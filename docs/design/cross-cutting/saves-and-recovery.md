@@ -97,6 +97,8 @@ come back where they were when the cut was taken.
   Steam account ID on Steam or by the stable peer ID derived from the authenticated signing key on IP direct. Revoking
   a session grant leaves the whitelist unchanged until the operator removes it explicitly. A world opened over
   IP-direct drops archived Steam session grants with a named reason. A saved character does not carry either layer.
+  A cut has a single grant roster, which may be empty. A malformed roster or duplicate rows leave all archived
+  grants unset and produce a damage report. Continue can still restore the world and its characters.
 - **Switching transports requires proof on both sides of the link.** The host records a direct
   fingerprint against the actual Steam sender only after verifying a signature covering the
   lobby, host and sender. The host links its own account locally. The same Steam account can

@@ -174,3 +174,41 @@ The existing identity and continue suites passed 94 selected checks earlier in t
 - The same reports explicitly leave the live frames unknown for the candidate query. The retained screenshots show
   item candidates or permission results, not a player-candidate row with the name and ID visible together. The 5e
   visual check therefore remains open. No visual pass is claimed from the returned labels alone.
+
+### 5e operator task and layout decision, December 24
+
+A player typing a target in the live console needs to identify the right peer before accepting or sending a
+command. The game continues behind the prompt. The [console surface](../../design/surfaces/command-overlay.md)
+keeps seven rows and a shared description column. The [selector rules](../../design/cross-cutting/permissions-and-commands.md)
+require distinct IDs for duplicate names. Admin and Players already label duplicate members with their decimal IDs.
+
+`CommandConsoleOverlay.DrawSuggestions` caps the split at 364 logical pixels and clips the label. The existing
+full-label detail helps only the active row. Widening the menu would cover more of the world. Keep the menu,
+hit targets, color markers and description column in place. Reserve the decimal ID on every player row, measuring
+the actual font. Shorten only the visible name at a text-element boundary with an ellipsis. Reveal the full label
+in the existing active detail. Do not change the preview, inserted token, or the command handler's target.
+
+- Start with the name or ID prefix. Review two same-name peers, including a long name and a 20-digit direct ID.
+  Both IDs should be readable before a hover or key press. Short names and non-player choices retain their labels.
+- Moving the selection changes preview and detail. Tab or a row click accepts only the chosen target. A duplicate
+  name entered without an ID must be refused before any action. Editing the prefix restores the list after no match.
+  Escape closes it and releases input. Reopening starts from the current session.
+- Test slot filtering, quoting, duplicate resolution and text fit independently. Inspect a live player list,
+  selection and insertion through the in-process driver. Review English and Chinese where available.
+  Screenshots establish what was visible. They do not establish which peer received the action.
+
+### Integration checkpoint, December 24
+
+- The selector and console filter passed 170 tests. Both duplicate rows retain distinct 20-digit IDs when
+  shortened, and each insertion resolves to the displayed peer. The active detail keeps the original label.
+  The two new fit tests failed before the renderer change. The live image and event path remain open.
+- The persisted account-link test now passes the actual owner sets into the Continue binder. It withholds the
+  Steam character from an older computer, an unrelated direct player and another account with the same name,
+  then binds it to the renamed peer on the most recently verified computer. The reverse Steam claim also passes.
+  The permission test keeps the direct grant out of the archive and drops Steam grants when opening over direct.
+- Three malformed roster samples failed before the decoder fix. Empty or malformed first rows could admit a
+  second roster, and duplicate nonempty rosters kept the first. The decoder now rejects all archived grants on
+  duplication and reports damaged data while keeping the world. The 203-test identity and save filter passed.
+- Preflight found two running Steam clients, one on the desktop and one in the configured guest sandbox.
+  The earlier initialization failure was on a different host sandbox. Verify the desktop and guest Steam pair
+  under acceptance and use an isolated direct pair for long-name UI checks. No live result claimed yet.

@@ -101,7 +101,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 	/// <summary>
 	/// Host only: add one member to the roster. Every refusal is a sentence the
 	/// operator reads where it typed <c>/op</c>, because the five grounds (no session,
-	/// IP-direct, the host itself, player 0, not a handshaken member) have five
+	/// unverified direct identity, the host itself, player 0, incomplete handshake) have five
 	/// different remedies. "Already holds" is answered by the command, which
 	/// re-announces the roster for exactly that case.
 	/// </summary>

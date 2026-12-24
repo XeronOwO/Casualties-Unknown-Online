@@ -234,6 +234,29 @@ public class CheatPermissionsTests
 	}
 
 	[Fact]
+	public void RestoringTheSameCharacterCannotCarryAnOperatorGrantAcrossTransports()
+	{
+		var transport = new FakeTransportIdentity { LocalPeerId = Host, IsIpDirect = true };
+		transport.VerifiedFingerprints[Guest] = "verified";
+		transport.Owners[Guest] = [$"steam-{Other}"];
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		using var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
+		session.AddMember(Guest, "Twin");
+		roster.RestoreSessionGrants([Other], fromIpDirect: true);
+		Assert.Empty(roster.Granted);
+		Assert.False(roster.IsGranted(Guest));
+		Assert.True(roster.Grant(Guest, out _));
+		var archived = roster.CaptureSessionGrants();
+		Assert.Empty(archived);
+
+		transport.IsIpDirect = false;
+		session.AddMember(Other, "Renamed");
+		roster.RestoreSessionGrants(archived, fromIpDirect: false);
+		Assert.False(roster.IsGranted(Other));
+		Assert.False(roster.IsGranted(Guest));
+	}
+
+	[Fact]
 	public void RestoringFromIpDirect_DropsArchivedSessionGrants()
 	{
 		var roster = Roster(out var session);

@@ -50,6 +50,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private readonly List<SaveWorldTransientRow> _worldTransients = [];
 	private readonly WorldSnapshotModStateDecoder _modWorldState = new();
 	private readonly List<ulong> _sessionCheatGrants = [];
+	private bool _sawCheatPermissions;
 
 	private WorldEntityState _worldEntities = WorldEntityState.Empty;
 	private RunState? _run;
@@ -173,16 +174,25 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 
 	private void DecodeCheatPermissions(JsonElement entry, SalvageSession session, string id)
 	{
-		var row = Decode<SaveCheatPermissionsRow>(entry, session, id);
-		if (row is null || row.SchemaVersion != 1 || row.GrantedSteamIds.Any(steamId => steamId == 0))
+		// A valid empty roster and a rejected first row both consume the one allowed entry.
+		// On duplicate rows the archive cannot establish which roster the host intended.
+		if (_sawCheatPermissions)
 		{
-			session.Skip(id, "the cheat-permissions row is invalid", _currentPath);
+			_sessionCheatGrants.Clear();
+			session.Skip(id, "duplicate cheat-permissions rows, no archived grants restored", _currentPath);
 			return;
 		}
 
-		if (_sessionCheatGrants.Count > 0)
+		_sawCheatPermissions = true;
+		var row = Decode<SaveCheatPermissionsRow>(entry, session, id);
+		if (row is null)
 		{
-			session.Skip(id, "a snapshot carries exactly one cheat-permissions row", _currentPath);
+			return;
+		}
+
+		if (row.SchemaVersion != 1 || row.GrantedSteamIds is null || row.GrantedSteamIds.Any(steamId => steamId == 0))
+		{
+			session.Skip(id, "the cheat-permissions row is invalid", _currentPath);
 			return;
 		}
 

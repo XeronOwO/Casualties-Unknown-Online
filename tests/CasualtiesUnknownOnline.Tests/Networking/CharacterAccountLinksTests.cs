@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -38,6 +40,40 @@ public sealed class CharacterAccountLinksTests
 		Assert.False(persisted.Verify(CharacterAccountLinks.Proof(a, 9, 8, 6), 9, 8, 6));
 		Assert.Equal([PlayerKey.ForSteam(6)], persisted.ForSteam(6));
 		Assert.Equal([account, keyA, keyB], Open(path).ForDirect(b.Fingerprint));
+	}
+
+	[Fact]
+	public void ReopenedLinksLetOnlyTheCurrentComputerClaimTheSteamCharacterAfterContinue()
+	{
+		var path = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));
+		var links = Open(path);
+		var first = IpDirectIdentity.Open(null);
+		var latest = IpDirectIdentity.Open(null);
+		var unrelated = IpDirectIdentity.Open(null);
+		Assert.True(links.Verify(CharacterAccountLinks.Proof(first, 9, 8, 7), 9, 8, 7));
+		Assert.True(links.Verify(CharacterAccountLinks.Proof(latest, 9, 8, 7), 9, 8, 7));
+		var persisted = Open(path);
+		var archived = new SavedCharacter(PlayerKey.ForSteam(7), new CharacterDataMsg(), "Twin");
+		PlayerIdentity[] others =
+		[
+			new(6, "Twin", persisted.ForSteam(6)),
+			new(21, "Twin", persisted.ForDirect(first.Fingerprint)),
+			new(22, "Twin", persisted.ForDirect(unrelated.Fingerprint)),
+		];
+		var early = WorldCharacterBinder.Resolve([archived], others);
+		Assert.Empty(early.Claimed);
+		Assert.Same(archived, Assert.Single(early.Unclaimed));
+
+		var late = WorldCharacterBinder.Resolve(early.Unclaimed,
+			[.. others, new(23, "Renamed", persisted.ForDirect(latest.Fingerprint))]);
+		Assert.Empty(late.Refusals);
+		Assert.Empty(late.Unclaimed);
+		Assert.Equal((archived, 23UL), Assert.Single(late.Claimed));
+
+		var direct = archived with { PlayerKey = PlayerKey.ForDirect(first.Fingerprint) };
+		var steam = WorldCharacterBinder.Resolve([direct],
+			[new(6, "Twin", persisted.ForSteam(6)), new(7, "Renamed", persisted.ForSteam(7))]);
+		Assert.Equal((direct, 7UL), Assert.Single(steam.Claimed));
 	}
 
 	[Fact]

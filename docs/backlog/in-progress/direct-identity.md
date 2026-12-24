@@ -107,9 +107,9 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   Steam session grants when restoring an IP-direct character. A character claim never supplies a permission grant.
 - **Acceptance:** the tests now cover whitelist auto-grant for an admitted verified direct peer and refusal to auto-grant
   an unverified peer. UI source checks confirm the handshaken-member action gate is transport-neutral. The Players
-  page and Quick Panel remain outside the host-admin surface. A live visual/interaction check of the corrected direct
-  UI and Steam cross-account/reconnect checks remain open. The latter cannot be claimed until the Steam API initializes
-  in both authorized sandbox clients.
+  page and Quick Panel remain outside the host-admin surface. The corrected direct UI now has a bounded live check,
+  recorded in the acceptance evidence. Steam cross-account/reconnect checks remain open and cannot be claimed until
+  the Steam API initializes in both authorized sandbox clients.
 
 ### 5c transport parity source audit — 2026-12-24
 

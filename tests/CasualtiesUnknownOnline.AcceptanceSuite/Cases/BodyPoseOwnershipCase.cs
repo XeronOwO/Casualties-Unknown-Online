@@ -163,6 +163,13 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 			Require(Boolean(keyDown, "ok") && Boolean(keyDown, "answered"), "the owner's native jump binding was not staged: " + Raw(keyDown));
 			var afterStage = await ReadNativeInputStateAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
 			context.Read($"{ownerLabel} post-stage input read {attempt + 1}", afterStage);
+			var sampledPairs = 0;
+			var airborneSamples = 0;
+			double? peakOwnerY = null;
+			double? peakOwnerVelocity = null;
+			double? peakCloneY = null;
+			double? peakOwnerCloneGap = null;
+			int? peakOwnerFrame = null;
 			try
 			{
 				var attemptDeadline = Math.Min(jumpDeadline, DeadlineAfter(TimeSpan.FromSeconds(2)));
@@ -170,9 +177,35 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 			{
 				var ownerY = Number(pair.Owner, "bodyY");
 				var velocityY = Number(pair.Owner, "jumpVelocity");
+				sampledPairs++;
+				if (ownerY is { } sampledOwnerY && (peakOwnerY is null || sampledOwnerY > peakOwnerY.Value))
+				{
+					peakOwnerY = sampledOwnerY;
+					peakOwnerFrame = Number(pair.Owner, "frame") is { } sampledFrame ? (int)sampledFrame : null;
+				}
+				if (velocityY is { } sampledVelocity && (peakOwnerVelocity is null || sampledVelocity > peakOwnerVelocity.Value))
+				{
+					peakOwnerVelocity = sampledVelocity;
+				}
+				if (velocityY is > 0.5 && !Boolean(pair.Owner, "grounded"))
+				{
+					airborneSamples++;
+				}
 				var clone = Body(pair.Viewer, local: false);
 				var viewerLocal = Body(pair.Viewer, local: true);
 				var cloneY = clone is null ? null : Number(clone, "y");
+				if (cloneY is { } sampledCloneY && (peakCloneY is null || sampledCloneY > peakCloneY.Value))
+				{
+					peakCloneY = sampledCloneY;
+				}
+				if (ownerY is { } currentOwnerY && cloneY is { } currentCloneY)
+				{
+					var gap = Math.Abs(currentCloneY - currentOwnerY);
+					if (peakOwnerCloneGap is null || gap > peakOwnerCloneGap.Value)
+					{
+						peakOwnerCloneGap = gap;
+					}
+				}
 				return ownerY is not null && velocityY is > 0.5
 					&& !Boolean(pair.Owner, "grounded")
 				&& clone is not null && cloneY is { } remoteY && viewerLocal is not null
@@ -187,6 +220,7 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 				var ownerAfter = await ReadLayerStateAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
 				context.Read($"{ownerLabel} jump attempt {attempt + 1} input trail", inputAfter);
 				context.Read($"{ownerLabel} jump attempt {attempt + 1} owner state", ownerAfter);
+				context.Note($"{ownerLabel} jump attempt {attempt + 1} sampled {sampledPairs} pairs, {airborneSamples} airborne; peak owner y={peakOwnerY?.ToString("F3", CultureInfo.InvariantCulture) ?? "?"} at frame {peakOwnerFrame?.ToString(CultureInfo.InvariantCulture) ?? "?"}, peak velocity={peakOwnerVelocity?.ToString("F3", CultureInfo.InvariantCulture) ?? "?"}, peak clone y={peakCloneY?.ToString("F3", CultureInfo.InvariantCulture) ?? "?"}, largest owner/clone gap={peakOwnerCloneGap?.ToString("F3", CultureInfo.InvariantCulture) ?? "?"}.");
 				var beforeAnswers = Number(inputBefore, "keyDownAnswers");
 				var afterAnswers = Number(inputAfter, "keyDownAnswers");
 				context.Note($"{ownerLabel} jump attempt {attempt + 1} failed; staged-key down answers changed {beforeAnswers?.ToString(CultureInfo.InvariantCulture) ?? "?"}->{afterAnswers?.ToString(CultureInfo.InvariantCulture) ?? "?"}; {exception.Message}");

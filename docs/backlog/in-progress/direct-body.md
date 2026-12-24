@@ -144,6 +144,39 @@ does not isolate a production defect from a fixture or environment condition.
 Keep 1a open. Compare the existing native jump path and run evidence before
 changing gameplay code or repeating the pair.
 
+**1a bounded jump-path diagnosis (2026-12-24):** The native `Body.Jump()`
+requires the grounded/climb/grace/water gate and applies `actualJumpSpeed`,
+which is reduced by `liquidSlipTime`. The current failed-run reading records
+the grounded state and input answer but not the effective jump speed or whether
+`wantsJumpInput` was consumed. Add those values plus frame, vertical velocity,
+and the existing jump gates to the already-used `native-input-state` recipe.
+Run d on the deployed `c652c3b5d` build confirmed all three host Space edges
+were consumed by the native jump path: each post-stage reading had
+`wantsJumpInput=false`, `grounded=false`, `jumpCooldown=0.25`, and positive
+`jumpVelocity=actualJumpSpeed=25.895` with `liquidSlipTime=0`. By the terminal
+sample about 2.2 seconds later, the owner was grounded again at the original
+Y and the receiver clone was also at that Y. This rules out a missed input or
+zero-speed launch, but did not distinguish a short local trajectory from a
+remote-pose sampling gap. The focused follow-up run recorded peak owner/clone
+Y and the count of airborne samples inside the existing pair poll. Keep
+gameplay code unchanged because the paired result is intermittent rather than
+a reproducible native defect.
+
+**1a jump-path reconciliation (2026-12-24):** The same-build run e passed the
+host and member directions after the added failure summary was deployed to the
+acceptance host. The host jump reached `y=-506.219` with velocity `14.508`
+while its clone was at `y=-506.667`; the member direction reached
+`y=-504.455` with velocity `4.522` while its clone was at `y=-505.830`.
+The receiver's local body stayed at its original position and the open remote
+panel did not prevent the owner/clone checks. Run d on the same game and mod
+artifact failed all three host jump attempts after observing valid local
+launches; run e then passed without a gameplay change. The two runs establish
+an intermittent remote-pose timing or acceptance-window residual, not a
+reproducible native input or jump-speed defect. Keep 1a open for a later
+representative visual cadence review, but do not change gameplay code or spend
+another blind run on this result. Walk, crouch, idle and the machine-level jump
+ownership path have current passing evidence.
+
 **Report 10, controlled injury/heal probe (2026-12-21):** The boxed IP-direct
 pair ran `0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. On the guest,
 the game's native `Limb.ImpactDamage` produced a right-forearm wound (skin 67,

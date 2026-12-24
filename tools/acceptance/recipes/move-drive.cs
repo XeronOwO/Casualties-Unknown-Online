@@ -20,7 +20,7 @@
 	var num = new System.Func<float, string>((value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
 	var x = {{n:x}};
 	var y = {{n:y}};
-	var speed = {{n:speed}};
+	var speed = (float){{n:speed}};
 	var crouch = {{n:crouch}};
 	var facing = {{n:facing}};
 	var mode = {{s:mode}};

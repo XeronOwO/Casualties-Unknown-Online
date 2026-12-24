@@ -357,3 +357,20 @@ the host returning to normal standing physics. Focused release tests pass
 13/13. Natural animation and carrier death (brainHealth=0) remain separate
 follow-up evidence; the current live proof covers the unconscious/ragdoll
 boundary in both directions.
+
+**Report 11b ordinary piggyback slice (2026-12-24):** The registered
+`direct-body-carry` case passed on the deployed `c652c3b5d` build in
+`.acceptance/direct-body-20261224-carry-b`. A fresh owned pair exercised both
+directions through the native `carry-start` path. In the host-carrier direction
+the host moved from `x=0.000` to `x=2.766`; its remote rider clone stayed
+`isCarriedRider=true`, `pinnedToLocalCarrier=true` and `mountedToLocalCarrier=true`
+with `pinCount=216`. The reverse member-carrier direction moved the member
+carrier from `x=1.957` to `x=3.892` with the same rider marks and mount. Both
+participants remained alive and conscious in the movement reads, and each
+direction cleared `localCarries` and `localCarriedBy` after the native release.
+The case window had zero warnings and zero errors on both clients. Captured
+frames include the native riding-stop label, but the characters are too small
+for a reliable cadence or limb-placement judgment. This closes the machine
+slice for ordinary two-direction piggyback movement and release. Natural
+animation quality, carrier death, disconnect release and the visual close-up
+remain open.

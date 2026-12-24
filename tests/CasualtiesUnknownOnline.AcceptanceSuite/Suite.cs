@@ -1888,6 +1888,7 @@ internal static class CaseRegistry
 		new RidingHudCase(),
 		new LifepodShowerOwnershipCase(),
 		new DirectBodyLiquidCase(),
+		new DirectBodyCarryCase(),
 		new BodyPoseOwnershipCase(),
 		new HostCrashRestartCase(),
 	];

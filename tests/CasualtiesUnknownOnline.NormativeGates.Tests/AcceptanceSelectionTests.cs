@@ -107,4 +107,11 @@ public sealed class AcceptanceSelectionTests
 		var selected = CaseRegistry.Select("direct-body-liquid");
 		Assert.Collection(selected, acceptanceCase => Assert.Equal("direct-body-liquid", acceptanceCase.Name));
 	}
+
+	[Fact]
+	public void DirectBodyCarryCaseCanBeSelectedByItsFocusedSuiteName()
+	{
+		var selected = CaseRegistry.Select("direct-body-carry");
+		Assert.Collection(selected, acceptanceCase => Assert.Equal("direct-body-carry", acceptanceCase.Name));
+	}
 }

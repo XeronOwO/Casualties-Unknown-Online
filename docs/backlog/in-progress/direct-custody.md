@@ -71,3 +71,34 @@ Build `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build
 This closes the current-build Continue boundary for the same selected
 character. Different-character re-entry and nested carried contents remain
 open, so the ticket stays In progress.
+
+## 2026-12-24 different-character Continue acceptance
+
+Build `0.1.0+c652c3b5d035326393eb5816398255cae8fdb64b` on game build
+`27388784`; isolated owned IP-direct pair, suite root
+`.acceptance/direct-custody-20261224-character-continue`.
+
+- `character-continue` passed in 64.8 seconds with zero case errors. Before
+  leaving, both clients had the saved character at `selected=0`, `charType=0`.
+- Both clients were deliberately changed to menu selection `1` before pressing
+  Continue. The command reported `lockedCharacter=0` and the restored pair
+  returned to `selected=0`, `charType=0`, with bodies present and the expected
+  remote character type.
+- The two native GUID slot arrays were identical before leaving, at the menu,
+  and after rejoin on both clients. The Continue restore applied the same live
+  snapshot revision 658 and retained the two character rows.
+
+This closes the different-character menu selection boundary. The remaining
+custody gap is nested carried contents across a leave/restore boundary. The
+existing `remote-backpack-nested` acceptance only proves live remote panel
+navigation, while `ItemRestingsCase`, `TransferTableRestoreMergeTests`, and
+`CarriedInventoryBoundaryTests` cover the live contained set, recursive merge,
+and deepest-first retirement separately. No current live case combines a
+nested carried tree with Continue and then checks every child ID and parent on
+both clients. Keep the ticket open until that combined acceptance exists or a
+documented technical blocker names its recovery condition.
+
+The focused custody regression selection passed 9/9 tests on 2026-12-24,
+including the recursive restore merge and the entire-tree retirement case. This
+is code-level evidence for the nested-row rules, not a substitute for the
+missing two-client Continue acceptance.

@@ -8,7 +8,9 @@
 
 ## 模组可以引用什么
 
-`CUO.Abstractions` 是模组唯一引用的程序集，而这句话说的是**契约**，不是给模组划的围栏：按名字给 CUO 自己的实现打[补丁](glossary.md)是允许的，但不带任何承诺；需要用到游戏自己代码的模组，通过声明式的[原生绑定](glossary.md)这一层去绑。哪一层是承诺、哪一层只是实现，模组可以改什么、作者能指望哪些诊断信息，写在[修改策略](modification-policy.md)，它的层级一节就是那张表。
+通过 `CasualtiesUnknownOnline.Abstractions.dll` 调用 CUO 的公开服务。编译插件外壳还需要 BepInEx 和 Unity。
+调用游戏私有代码时，模组需声明[原生绑定](glossary.md)。按名称对 CUO 内部实现打[补丁](glossary.md)时，
+要自行核对目标版本。[修改策略](modification-policy.md)列出了各层的兼容承诺和诊断方式。
 
 ## 模组是怎么被加载的
 
@@ -20,7 +22,8 @@ BepInEx 5 在一个循环里逐个加载插件，先加载、再 `Awake`。由�
 布局必须避开两个坑：
 
 - **双实例陷阱。** BepInEx 实例化外壳（`BaseUnityPlugin`），CUO 实例化 `[CuoMod]` 类。让同一个类型同时扮演两个角色，会得到两个各自持有状态的实例，所以外壳与模组类永远是两个类型；`src/CasualtiesUnknownOnline.ModExample/` 就是标准布局。
-- **与「不引用 BepInEx」的对账。** BepInEx.Core 只作为加载机制被引用（外壳继承 `BaseUnityPlugin`，仅此而已）；每一行业务逻辑只引用 `CUO.Abstractions`。
+- **编译外壳时带上加载所需的依赖。** 仓库示例引用 `BepInEx.Core` 包。生成的入门项目在设置
+  `GameDir` 后引用已安装的 `BepInEx.dll`。两个项目还会引用 `BaseUnityPlugin` 所需的 Unity 类型。
 
 ## 清单
 

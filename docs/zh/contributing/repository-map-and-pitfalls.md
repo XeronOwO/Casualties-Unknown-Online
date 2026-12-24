@@ -10,7 +10,7 @@
 ## 有哪些工程
 
 ```text
-src/CasualtiesUnknownOnline.Abstractions/      # 公开接口;模组唯一可以引用的包
+src/CasualtiesUnknownOnline.Abstractions/      # 模组逻辑使用的 CUO 公开接口
 src/CasualtiesUnknownOnline.GameState/         # 确定性内核;不引用任何其它工程
 src/CasualtiesUnknownOnline.Protocol/          # 只有线路 DTO 与编解码;不引用内核/运行时
 src/CasualtiesUnknownOnline.Application/       # 准入接缝 + 内核复制

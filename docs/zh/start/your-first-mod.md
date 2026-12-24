@@ -26,9 +26,15 @@ dotnet run --project $tool --no-build -- api (Join-Path $dir 'api.md')
 ```
 
 `check` 用 JSON 输出程序集哈希、已加载的模组清单、注册内容、内容指纹和诊断。依赖其他 CUO 模组时，
-把对应的 DLL 依次加在后面。声明或依赖被拒绝时，退出码非零。`custody` 会调用示例的房主命令。
-未开房时调用应被拒绝。背包由房主携带、交给队友、扔到地上时，包内物品的持有人应依次是 `1001`、
-`2001` 和 `0`。查询未知物品时应返回 `unknown`。原版绑定和真实网络收发仍需进游戏验证。
+把对应的 DLL 依次加在后面。声明或依赖被拒绝时，退出码非零。
+
+`custody` 会测试新项目 `StarterMod.cs` 中的房主命令 `holder`。成功时，JSON 中能看到
+`"ok": true`、`"custody": "org.example.custody"` 和空的 `diagnostics` 数组。工具在内部逐项核对回复。
+未开房时，命令应拒绝执行。开房后，工具跟踪背包里同一件物品的持有人。房主携带时是 `1001`，
+交给队友后是 `2001`，队友把背包扔到地上后是 `0`。查询未知物品应返回 `unknown`。
+
+`api` 把公开类型、成员和稳定性分级写入新的 `api.md`。再次导出时，请换一个尚未使用的文件名。
+原生绑定和真实网络收发仍需进游戏验证。
 
 把 `$game` 设为已装好 BepInEx 的游戏目录，即可编译含插件外壳的版本。请给压缩包选一个新路径。
 
@@ -43,6 +49,9 @@ dotnet run --project $tool --no-build -- pack $plugin (Join-Path $dir 'mod.zip')
 
 ## 同一个程序集里的两种职责
 
+下面改用仓库自带的 [ModExample](../../../src/CasualtiesUnknownOnline.ModExample/ExampleMod.cs)。
+后面要试的 `/exampledress` 和 `/examplehost` 都由它提供。上一步生成的入门项目演示的是 `holder`。
+
 `Plugin.cs` 里的**外壳**只负责让 BepInEx 加载程序集。它继承 `BaseUnityPlugin`，带 `[BepInPlugin(...)]` 特性，类体留空：
 
 ```csharp
@@ -54,7 +63,7 @@ public sealed class Plugin : BaseUnityPlugin
 
 BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 会在第一次更新时分别创建各个模组类的实例。把两种职责写进同一个类，会得到两个各自持有状态的对象。
 
-**模组类**实现 `ICuoMod`，并标注 `[CuoMod(...)]`。从 [ExampleMod.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleMod.cs) 开始看。同一程序集里的 `ExampleMachineMod.cs` 还单独注册了第二个模组。
+**模组类**实现 `ICuoMod`，并标注 `[CuoMod(...)]`。同一程序集里的 `ExampleMachineMod.cs` 还单独注册了第二个模组。
 
 ## 声明部分
 
@@ -103,7 +112,7 @@ CUO 在第一次更新时才调用 `Bind`，因此也能发现比它晚加载的
 
 ## 看着它跑起来
 
-1. 构建并部署你的构建 —— 见[搭好开发环境](set-up-dev-environment.md)。
+1. 按[开发环境部署步骤](set-up-dev-environment.md)给两端安装 ModExample。发行包不含这个示例。
 2. 启动游戏：日志里会出现 `[Example] bound (session active: …, host: …)`。
 3. 在 CUO 控制台输入 `/exampledress red` 和一个空格，用 Tab 选中 `small` 或 `large` 并提交。回复中应包含选择的颜色和尺寸。
 4. 两端都装好示例后，从客机执行 `/examplehost hello`。检查主机日志中是否有该请求，客机收到的回复里是否有自己的 ID 和 `hello`。
@@ -111,7 +120,9 @@ CUO 在第一次更新时才调用 `Bind`，因此也能发现比它晚加载的
 ## 常见坑
 
 - **绝对不要在外壳里碰 CUO 或游戏。** 它的 `Awake` 可能早于也可能晚于 CUO 的，而且只有模组类持有状态。
-- **逻辑只引用 `CUO.Abstractions`，外壳只引用 `BepInEx.Core`** —— 不引用游戏程序集，不引用 `CUO.Runtime`。
+- **模组逻辑通过公开接口调用 CUO。** 入门项目把 `CasualtiesUnknownOnline.Abstractions.dll` 复制到 `lib` 目录。
+  设置 `GameDir` 后，编译外壳还会引用安装目录里的 `BepInEx.dll`、`UnityEngine.dll` 和 `UnityEngine.CoreModule.dll`。
+  打包时把这些依赖留在原处。
 - **先声明再使用。** 特性里没写的权限，用到时会被拒绝。
 
 ## 相关阅读

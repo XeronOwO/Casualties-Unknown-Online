@@ -32,7 +32,7 @@ change that touches only documentation skips them; a change to code or tests mus
 
 | Project | What it is |
 |---|---|
-| `CasualtiesUnknownOnline.Abstractions` | the mod surface — the only assembly a mod references |
+| `CasualtiesUnknownOnline.Abstractions` | the public CUO API used by mod logic |
 | `CasualtiesUnknownOnline.Runtime` | the stable layer: protocol, session, mod loading, saves |
 | `CasualtiesUnknownOnline.GameAdapter` | the only layer that knows the game's private types |
 | `CasualtiesUnknownOnline.Plugin` | the BepInEx entry point that boots CUO |
@@ -46,11 +46,18 @@ change that touches only documentation skips them; a change to code or tests mus
 powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<game-dir>"
 ```
 
-Always pass `-GameDir` explicitly. The script deploys only the build output DLLs plus the Steam
-dependency and never touches BepInEx's own DLLs. It checks the selected install's running process and
-loaded DLLs; activity in another install does not block it. Sandboxie shadow roots require the explicit
-`-Sandboxed` flag for both deployment and verification. This local-development mode preserves and
-reports extra DLLs without treating them as this build; it is not formal acceptance evidence.
+Use the same explicit game path for deployment and verification. Run
+`./tools/verify-deploy.ps1 -GameDir "<game-dir>"` before testing. It checks the selected
+DLLs and their debug symbols against the build and reports the plugin version.
+
+The default development install includes ModExample. The script updates CUO's plugin files
+and removes stale files it manages. It leaves BepInEx's own DLLs alone. In an installation
+named `Casualties Unknown`, it also writes the Steam app ID to `steam_appid.txt` if needed.
+Close the game in that installation first. An instance in a different installation can keep running.
+
+For a Sandboxie shadow directory, pass `-Sandboxed` to both commands. This local development
+mode preserves and lists extra DLLs. Only files from the selected build count towards verification.
+The sandbox check only verifies the local development deployment.
 
 ## Related reading
 

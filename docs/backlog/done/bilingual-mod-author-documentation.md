@@ -32,3 +32,20 @@ Make the full human reading path for someone building a Mod against CUO availabl
 - `DocumentationTreeGateTests`, `DocumentCensusGateTests` and `DocumentSizeGateTests` pass: 24/24, including pair alignment, relative links, page shape, census reachability and size constraints.
 - The full solution test run passed: 888/888 normative gates and 7,813/7,813 functional tests.
 - `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore` passed after normalizing edited documentation to the repository line-ending convention.
+
+## Starter and public reference check · 2026-12-25
+
+The 47 English and 47 Chinese paths match. The 65 paired example blocks
+have the same count on each page. Executable snippets differ in translated
+labels, comments and path placeholders. The starter compiled with and
+without its BepInEx shell on revision `4b0f47626`. Both offline checks
+returned success and empty diagnostics. The API export listed 166 types,
+including world and item persistence. The sample ZIP held one plugin
+whose bytes matched the shell build.
+
+The guide now distinguishes the generated holder command from the
+repository's sample slash commands. It shows how to read custody success,
+which references the shell needs, and how development deployment and
+verification affect an installation. The API and policy pages use the
+same distinction between public services, loader dependencies and a
+declared binding to game code.

@@ -11,10 +11,10 @@
 
 | 接口面 | 地位 |
 |---|---|
-| `CasualtiesUnknownOnline.Abstractions` 的公开 API | **契约。** 它是模组唯一可以引用的程序集。 |
+| `CasualtiesUnknownOnline.Abstractions` 的公开 API | **契约。** 通过这个程序集调用 CUO 对模组提供的公开接口。插件外壳还要引用 BepInEx 和 Unity。 |
 | `CasualtiesUnknownOnline.Runtime` | **实现。** 它公开只是因为插件要把自己组合起来；对模组没有任何承诺，形状可以在任何一次提交里改。 |
-| `CasualtiesUnknownOnline.GameAdapter` | **实现。** 它是唯一可以引用游戏程序集的项目，所以它暴露出来的任何东西天生就绑在某一个游戏构建上。 |
-| 游戏程序集（`Assembly-CSharp`、Unity 各模块） | **通过声明可以够到。** 契约从不引用它们 —— 对 API 提供的一切来说，适配器就是边界 —— 但需要游戏自己代码的模组可以绑定它，并按下面的[层级（tier）](#层级)把这份绑定声明出来。 |
+| `CasualtiesUnknownOnline.GameAdapter` | **实现。** 框架正式运行时，由这一层绑定 `Assembly-CSharp`。其内部实现依赖具体的游戏版本。 |
+| 游戏程序集（`Assembly-CSharp`、Unity 各模块） | **原生代码。** CUO 公开接口独立于这些程序集。外壳通过 Unity 加载。模组调用游戏代码时，需按下方的[层级](#层级)声明绑定。 |
 
 **可见性规则。** 一个类型或成员默认取它实现所需的最小可见性。只有经过设计、写入文档并复核过的能力，才成为对第三方的公开契约 —— 「它编译得过，因为它当时是 public」不算契约；框架要和自己测试共享的一切，正常形态是 `internal` 加 `InternalsVisibleTo`。这条规则、它的理由和强制它的门禁，写在[门禁与绑定规则](../contributing/gates-and-rules.md)第 14 条。
 

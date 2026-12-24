@@ -14,10 +14,10 @@ are recorded, per entry, in [`../../contracts/abstractions-api-baseline.txt`](..
 
 | Surface | Status |
 |---|---|
-| `CasualtiesUnknownOnline.Abstractions` public API | **The contract.** It is the only assembly a mod may reference. |
+| `CasualtiesUnknownOnline.Abstractions` public API | **The contract.** Use this assembly for supported calls into CUO. The plugin shell also references BepInEx and Unity. |
 | `CasualtiesUnknownOnline.Runtime` | **Implementation.** Public only because the plug-in composes it; no promise to a mod, and it may change shape in any commit. |
-| `CasualtiesUnknownOnline.GameAdapter` | **Implementation.** It is the only project that may reference the game assemblies, so anything it exposes is coupled to a game build by construction. |
-| Game assemblies (`Assembly-CSharp`, the Unity modules) | **Reachable through a declaration.** The contract never references them — the adapter is the boundary for everything the API offers — but a mod that needs the game's own code may bind it and declare that binding under the [tiers](#the-tiers) below. |
+| `CasualtiesUnknownOnline.GameAdapter` | **Implementation.** This layer of the production framework binds `Assembly-CSharp`. Its implementation depends on the game build. |
+| Game assemblies (`Assembly-CSharp`, the Unity modules) | **Native code.** The public CUO API is independent of these assemblies. A shell uses Unity to load. Declare any binding to game code under the [tiers](#the-tiers) below. |
 
 **The visibility rule.** A type or member defaults to the narrowest visibility its implementation
 needs. Only a capability that is designed, documented and reviewed becomes a public third-party

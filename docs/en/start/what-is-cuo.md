@@ -14,7 +14,7 @@ player's game owns the world, the others join, and everyone plays the same
 [run](../reference/glossary.md) — the same map, the same loot, the same deaths.
 
 CUO is two things at once. It is a mod you install and play, and it is a base for other mods: the mod
-surface lives in `CUO.Abstractions`, and the multiplayer machinery under it is written to be reused
+surface lives in `CasualtiesUnknownOnline.Abstractions`, and the multiplayer machinery under it is written to be reused
 rather than rebuilt.
 
 ## One session, end to end
@@ -57,7 +57,7 @@ Each of these is a design of its own with a real cost, and a co-op session is pl
 
 If you are here to write a mod rather than to play:
 
-- the mod surface is `CUO.Abstractions`: a mod declares itself with an attribute, gets a lifecycle,
+- the mod surface is `CasualtiesUnknownOnline.Abstractions`: a mod declares itself with an attribute, gets a lifecycle,
   and may send its own messages, register content and add a panel to the game's UI;
 - CUO's own implementation can be patched by name, but only the abstractions are a promise — the
   [reference](../reference/README.md) will state which tier is which;

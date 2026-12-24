@@ -139,7 +139,7 @@ is loaded once before discovery and `Bind`, so a definition registered later is 
 
 ## The kinds with a typed definition
 
-For the kinds the framework binds into the game today, `CUO.Abstractions` ships a KIND INTERFACE and a
+For the kinds the framework binds into the game today, `CasualtiesUnknownOnline.Abstractions` ships a KIND INTERFACE and a
 ready-made data class that implements it. Fill the class in and register it when every value is a
 constant; implement the interface when a value is computed — the provider reads the interface, so both
 register the same way:

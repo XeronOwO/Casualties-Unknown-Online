@@ -27,7 +27,7 @@ dotnet test CasualtiesUnknownOnline.slnx
 
 | 工程 | 它是什么 |
 |---|---|
-| `CasualtiesUnknownOnline.Abstractions` | 模组接口 —— 模组唯一引用的程序集 |
+| `CasualtiesUnknownOnline.Abstractions` | 模组逻辑调用 CUO 的公开接口 |
 | `CasualtiesUnknownOnline.Runtime` | 稳定层：协议、会话、模组加载、存档 |
 | `CasualtiesUnknownOnline.GameAdapter` | 唯一认识游戏私有类型的层 |
 | `CasualtiesUnknownOnline.Plugin` | 启动 CUO 的 BepInEx 入口 |
@@ -41,7 +41,15 @@ dotnet test CasualtiesUnknownOnline.slnx
 powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<游戏目录>"
 ```
 
-必须显式传 `-GameDir`。脚本只部署构建产物 DLL 和 Steam 依赖，也从不碰 BepInEx 自己的 DLL；它只检查目标安装的游戏进程和已加载 DLL，其他安装正在运行不影响部署。Sandboxie 影子目录需要在部署和校验时都显式传 `-Sandboxed`。这个本地开发模式会保留并报告目录里额外的 DLL，但不会把它们算作本次构建产物，也不能替代正式验收。
+部署和校验时用同一个游戏目录。测试前运行
+`./tools/verify-deploy.ps1 -GameDir "<游戏目录>"`，比对本次构建的 DLL 和调试符号，确认插件版本。
+
+默认开发部署包含 ModExample。脚本更新 CUO 插件文件，移除由它管理的过期文件，保留 BepInEx 自身的 DLL。
+如果安装目录名为 `Casualties Unknown`，脚本还会在需要时把 Steam 应用 ID 写入 `steam_appid.txt`。
+先关闭目标目录中运行的游戏，其他安装目录中的实例可以继续运行。
+
+对 Sandboxie 影子目录，两条命令都要加 `-Sandboxed`。这个本地开发选项会保留并列出额外的 DLL，
+只校验所选构建包含的文件。这个结果只说明本地开发部署是否正确。
 
 ## 相关阅读
 

@@ -12,12 +12,11 @@ what each one promises. This is the contract a mod author codes against; the rea
 
 ## What a mod may reference
 
-`CUO.Abstractions` is the only assembly a mod references, and that is a statement about the contract,
-not a fence around what a mod may do: patching CUO's own implementation by name is allowed and carries
-no promise, and a mod that needs the game's own code binds it through the declared
-[native binding](glossary.md) tier. Which surface is a promise, which is only an implementation, what a
-mod may patch and what diagnostics an author can expect are
-[The modification policy](modification-policy.md); its tiers section is the one to read.
+Reference `CasualtiesUnknownOnline.Abstractions.dll` for CUO's public services. The plugin shell
+also needs BepInEx and Unity to load. A mod that calls private game code declares its
+[native binding](glossary.md). A [patch](glossary.md) that targets CUO internals by name depends
+on the particular build. See [the modification policy](modification-policy.md) for the tiers,
+compatibility promises and diagnostics.
 
 ## How a mod is loaded
 
@@ -37,9 +36,9 @@ Two traps the layout has to respect:
   instantiates the `[CuoMod]` class. A single type playing both roles yields two instances with
   independent state, so the shell and the mod class are always separate types;
   `src/CasualtiesUnknownOnline.ModExample/` is the canonical layout.
-- **The BepInEx reference reconciliation.** BepInEx.Core is referenced only as the loading mechanism
-  (the shell derives `BaseUnityPlugin` and nothing else); every line of business logic references
-  `CUO.Abstractions` only.
+- **Build the shell with its loader dependencies.** The repository example references the
+  `BepInEx.Core` package. The generated starter uses the installed `BepInEx.dll` when you set
+  `GameDir`. Both also reference the Unity types required by `BaseUnityPlugin`.
 
 ## The manifest
 

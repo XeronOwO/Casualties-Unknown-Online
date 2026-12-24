@@ -11,7 +11,7 @@ not built the solution yet.
 ## The projects
 
 ```text
-src/CasualtiesUnknownOnline.Abstractions/      # public API; the ONLY package mods may reference
+src/CasualtiesUnknownOnline.Abstractions/      # public CUO API for mod logic
 src/CasualtiesUnknownOnline.GameState/         # the deterministic kernel; references no other project
 src/CasualtiesUnknownOnline.Protocol/          # wire DTOs and codecs only; no kernel/runtime reference
 src/CasualtiesUnknownOnline.Application/       # admission seam + kernel replication

@@ -315,7 +315,8 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 
 	private void AutoGrantWhitelisted(ulong steamId)
 	{
-		if (_session.Role != SessionRole.Host || _transport.IsIpDirect)
+		if (_session.Role != SessionRole.Host
+			|| (_transport.IsIpDirect && _transport.VerifiedDirectFingerprint(steamId) is null))
 		{
 			return;
 		}

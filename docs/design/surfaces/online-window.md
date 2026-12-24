@@ -44,15 +44,17 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   malformed value. `Runtime/OnlineUi/OnlineUiHostRules.cs` uses `HostRuleSet.FromOptions(new HostRulesOptions(), new RespawnOptions())`
   and compares numbers before rounding. If rounding would hide a difference, both views display the exact
   value instead. Grouping does not reorder command completion.
-- **The Admin page owns member administration.** Granting or revoking Steam cheat access and editing the
+- **The Admin page owns member administration.** Granting or revoking session cheat access and editing the
   host-local reconnect whitelist live in `Admin` → `Members`. The host sees the two layers separately,
   including when a member has both. The global member-cheat switch is a separate gate, so the row names
   when it is off even if a session grant is set. Per-member entries remain editable while the switch is off,
   allowing the host to prepare a roster without enabling commands. A grant or revoke is announced to current
-  members after a successful edit. Whitelist changes persist on the host and affect automatic grants at admission or a new run. These
-  controls are absent for unhandshaken members and in IP-direct sessions. Other members do not see the
-  host-local whitelist, and the Players page does not project it as a session fact. The Quick Panel remains
-  focused on cooperative in-world actions.
+  members after a successful edit. The whitelist is tied to the admitted identity: Steam uses the account ID,
+  and IP direct uses the authenticated, stable identity derived from its signing key. Both may regain a grant
+  on a later admission when the host has whitelisted that identity. These controls require a completed
+  handshake. Other members do not see the host-local whitelist, and the Players page does not project it as
+  a session fact. A saved character does not carry grants across accounts or transports. The Quick Panel
+  remains focused on cooperative in-world actions.
 - **A permission edit reports failure where the host performed it.** The row re-renders the updated state
   after success. If the member left or the operation failed, the host sees a localized recovery message
   instead of a silent no-op.

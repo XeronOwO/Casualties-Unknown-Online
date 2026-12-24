@@ -199,7 +199,7 @@ internal static class OnlineUiMemberListDrawer
 				() => ctx.BanMember?.Invoke(row.SteamId)));
 		}
 
-		if (row.CanKick && row.Handshaken && !ctx.IpDirectActive)
+		if (row.CanKick && row.Handshaken)
 		{
 			if (row.IsCheatGranted)
 			{

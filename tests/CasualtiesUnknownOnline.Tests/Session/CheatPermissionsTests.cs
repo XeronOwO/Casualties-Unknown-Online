@@ -213,6 +213,27 @@ public class CheatPermissionsTests
 	}
 
 	[Fact]
+	public void AWhitelistedVerifiedIpDirectMember_IsAutoGrantedOnAdmission()
+	{
+		const ulong Unverified = 3001;
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", "cheat-whitelist", Guid.NewGuid().ToString("N"), "whitelist.bin");
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		var store = new CheatPermissionFileStore(path, NullLogger<CheatPermissionFileStore>.Instance);
+		Assert.True(store.Save([Guest, Unverified]));
+		var transport = new FakeTransportIdentity { IsIpDirect = true, LocalPeerId = Host };
+		transport.VerifiedFingerprints[Guest] = "guest-key";
+		var roster = new CheatPermissions(session, transport, store, NullLogger<CheatPermissions>.Instance);
+
+		session.AddMember(Guest, "bob");
+		session.FireMemberAdded(Guest);
+		session.AddMember(Unverified, "mallory");
+		session.FireMemberAdded(Unverified);
+
+		Assert.True(roster.IsGranted(Guest));
+		Assert.False(roster.IsGranted(Unverified), "a direct peer without a verified signing key cannot inherit a grant");
+	}
+
+	[Fact]
 	public void RestoringFromIpDirect_DropsArchivedSessionGrants()
 	{
 		var roster = Roster(out var session);

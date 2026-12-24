@@ -36,13 +36,15 @@ public sealed class OnlineUiCheatPermissionFlowPinTests
 	}
 
 	[Fact]
-	public void SteamPermissionControlsRequireAHandshakenMember()
+	public void VerifiedMemberPermissionControlsAreNotRestrictedToSteam()
 	{
 		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
 		var actions = MethodBody(memberList, "internal static IReadOnlyList<OnlineUiMemberAction> AdminActions(");
 
 		Assert.Contains("row.Handshaken", actions, StringComparison.Ordinal);
-		Assert.Contains("!ctx.IpDirectActive", actions, StringComparison.Ordinal);
+		Assert.DoesNotContain("!ctx.IpDirectActive", actions, StringComparison.Ordinal);
+		Assert.Contains("admin.cheat.grant", actions, StringComparison.Ordinal);
+		Assert.Contains("admin.cheat.revoke", actions, StringComparison.Ordinal);
 		Assert.Contains("if (row.IsCheatWhitelisted)", actions, StringComparison.Ordinal);
 		Assert.Contains("admin.cheat.whitelist", actions, StringComparison.Ordinal);
 	}

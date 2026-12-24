@@ -31,6 +31,7 @@ internal static class OnlineUiHomeDrawer
 	{
 		var steam = ctx.Steam;
 		var session = ctx.Session;
+		var direct = ctx.ShowIpDirect;
 
 		// The adapter's refusal is the first thing a player must know: the mod's window
 		// says which system this game update broke, instead of the plugin failing silently.
@@ -48,25 +49,28 @@ internal static class OnlineUiHomeDrawer
 			page.Label($"<color=#E6615A>{ctx.F("home.adapter_refused", names)}</color>");
 		}
 
-		page.Section(ctx.T("home.steam_status"));
-		var steamStatus = steam.IsInitialized
-			? $"<color=#70D28F>{ctx.T("home.steam_initialized")}</color>"
-			: $"<color=#E6615A>{ctx.T("home.steam_not_initialized")}</color>";
-		page.Label(steamStatus);
-		if (steam.IsInitialized)
+		if (!direct)
 		{
-			page.Muted(ctx.F("home.persona", ColoredName(ctx, steam.LocalSteamId)));
-			page.Muted(ctx.F("home.steam_id", steam.LocalSteamId));
+			page.Section(ctx.T("home.steam_status"));
+			var steamStatus = steam.IsInitialized
+				? $"<color=#70D28F>{ctx.T("home.steam_initialized")}</color>"
+				: $"<color=#E6615A>{ctx.T("home.steam_not_initialized")}</color>";
+			page.Label(steamStatus);
+			if (steam.IsInitialized)
+			{
+				page.Muted(ctx.F("home.persona", ColoredName(ctx, steam.LocalSteamId)));
+				page.Muted(ctx.F("home.steam_id", steam.LocalSteamId));
+			}
 		}
 
 		page.Section(ctx.T("home.session"));
-		var sessionText = ctx.IpDirectActive ? ctx.T("home.ip_direct") : ctx.T("home.steam_network");
+		var sessionText = direct ? ctx.T("home.ip_direct") : ctx.T("home.steam_network");
 		page.Label($"{ctx.F("home.role", ctx.RoleName(session.Role))}  {ctx.T(session.SessionActive ? "home.handshake_active" : "home.handshake_idle")} — {sessionText}");
 		if (ctx.IpDirectActive)
 		{
-			page.Muted(ctx.F("lobby.role_owner", ctx.RoleName(session.Role), ColoredName(ctx, session.HostSteamId)));
+			page.Muted(ctx.F("lobby.owner", ColoredName(ctx, session.HostSteamId)));
 		}
-		else
+		else if (!direct)
 		{
 			// The lobby id can outlive the lobby itself: after Steam drops the link, `CurrentLobbyId` keeps the old id while the owner query answers 0, and
 			// the page used to print a session block whose host was `player-0` over a lobby that no longer exists (user report 2026-10-26). The owner is
@@ -78,7 +82,7 @@ internal static class OnlineUiHomeDrawer
 				: ctx.T("home.lobby_none"));
 			if (lobbyIsLive)
 			{
-				page.Muted(ctx.F("lobby.role_owner", ctx.RoleName(session.Role), ColoredName(ctx, lobbyOwner)));
+				page.Muted(ctx.F("lobby.owner", ColoredName(ctx, lobbyOwner)));
 				page.Muted(ctx.F("lobby.members", steam.GetLobbyMembers().Length));
 
 				page.Button(

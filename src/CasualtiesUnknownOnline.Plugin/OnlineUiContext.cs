@@ -110,6 +110,11 @@ internal sealed class OnlineUiContext
 	// A join can complete between Update and the first IMGUI pass. Sample the transport as late as Session.Role.
 	internal bool IpDirectActive => Network.IsIpDirectActive;
 
+	// A live session takes priority over the form last selected before joining.
+	internal bool ShowIpDirect => IpDirectActive
+		|| (State.TransportMode == OnlineUiTransportMode.IpDirect && !Session.SessionActive
+			&& (Steam.CurrentLobbyId == 0 || Steam.GetLobbyOwner() == 0));
+
 	internal IpDirectConfigEditor? IpConfig;
 
 	internal PlayerColorConfigEditor? ColorConfig;

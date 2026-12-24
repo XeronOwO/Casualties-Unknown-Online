@@ -20,10 +20,14 @@ internal static class OnlineUiNetworkDrawer
 		var session = ctx.Session;
 
 		page.Section(ctx.T("network.connection"));
-		if (ctx.IpDirectActive)
+		if (ctx.ShowIpDirect)
 		{
 			page.Label(ctx.F("network.mode", ctx.T("ip.mode_label")));
-			page.Muted(ctx.F("network.address", ctx.IpConfig?.ListenPort.ToString() ?? ""));
+			var transport = ctx.Network.IpDirectTransport;
+			if (ctx.IpDirectActive && transport.HostPort > 0)
+			{
+				page.Muted(ctx.F(transport.IsHost ? "network.listening_port" : "network.host_port", transport.HostPort));
+			}
 		}
 		else
 		{

@@ -31,7 +31,20 @@ internal sealed class OnlineWindowReviewCase : AcceptanceCase
 
 					context.Read($"{language[i]} {page}", reading);
 					Require(reading.GetProperty("clipped").GetArrayLength() == 0, "tab text clipped " + reading);
-					Require(reading.GetProperty("labels").GetArrayLength() > 1, "empty page " + reading);
+					var labels = reading.GetProperty("labels").EnumerateArray().Select(label => label.GetString() ?? "").ToArray();
+					Require(labels.Length > 1, "empty page " + reading);
+					if (page == "Home")
+					{
+						Require(!labels.Any(label => label.StartsWith("STEAM ", StringComparison.Ordinal)),
+							"unrelated Steam status on direct Home");
+						Require(labels.Count(label => label.Contains(i == 0 ? "Role:" : "角色：", StringComparison.Ordinal)) == 1,
+							"Home must show the current role once");
+					}
+					else if (page == "Network")
+					{
+						var port = (i == 0 ? "Listening port: " : "主机端口：") + session.IpPort;
+						Require(labels.Contains(port), "missing live port " + port);
+					}
 				}
 			}
 		}

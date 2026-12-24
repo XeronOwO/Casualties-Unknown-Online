@@ -101,3 +101,29 @@ each switch. Return to the first task and close the window. Read both
 clients' frames, keeping the distinction between passive notices and
 explicit window content. Test profile changes must stay in the isolated
 client profiles. No desktop input or edits to installed preferences.
+
+### Connection details on Home and Network
+
+At `28815a253` both clients reached all seven pages, returned Home and
+closed the window. In the guest's Home frame a red Steam warning preceded
+a healthy direct session. Both pages repeated the role on Home, and both
+Network pages called the local listen preference an address. A player
+checking who is hosting or telling a friend which port to use needs the
+current session, even after changing how they connect.
+
+Show the selected transport before joining and the live one while connected.
+Keep Steam status and lobby actions on the Steam path. Show role once and
+the owner separately, keep the direct leave and player actions accessible.
+Network shows the actual bound port on the host and the port dialled by
+the guest, which may legitimately differ across port forwarding. Omit
+endpoint addresses and never substitute a saved preference for a live port.
+After leaving, return to the selected connection form. Verify the port
+lifecycle in the transport tests and run the same bilingual journey on a
+non-default port. Check both clients' visible labels and the exit to play.
+
+The transport now records the bound or dialled port when the link starts
+and clears it on disconnect. Home and Network use the selected form only
+while idle. Focused UI, IP, router and localization tests passed 740/740.
+The solution built without warnings or errors and the formatter requested
+no changes. The live check below uses the signed build and a non-default
+port.

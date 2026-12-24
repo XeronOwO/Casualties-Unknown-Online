@@ -34,7 +34,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	private volatile bool _running;
 	private bool _isHost;
 	private ulong _localPeerId;
-	private int _boundPort;
 
 	/// <summary>Raised on the Unity main thread via <see cref="Poll"/>.</summary>
 	public event Action<ulong, byte[]>? MessageReceived;
@@ -49,8 +48,11 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	/// <summary>The local logical peer id. Host = 1; guest = the random id sent in the connect hello.</summary>
 	public ulong LocalPeerId => _localPeerId;
 
-	/// <summary>The actual bound port after <see cref="StartHost"/> (0 when not hosting or when port 0 was requested).</summary>
-	public int BoundPort => _boundPort;
+	/// <summary>The port this host bound or this guest dialled, zero when disconnected.</summary>
+	public int HostPort { get; private set; }
+
+	/// <summary>The actual listener port, including an OS-assigned port. Guests have no listener.</summary>
+	public int BoundPort => IsHost ? HostPort : 0;
 
 	/// <summary>Remote logical peer ids currently connected (guest list on the host; host id on the guest).</summary>
 	public IReadOnlyCollection<ulong> ActiveRemotePeers
@@ -117,7 +119,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			_listener = listener;
 			_isHost = true;
 			_localPeerId = HostPeerId;
-			_boundPort = boundPort;
+			HostPort = boundPort;
 			_running = true;
 		}
 
@@ -176,6 +178,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 				_authenticated[HostPeerId] = fingerprint;
 				_isHost = false;
 				_localPeerId = _identity.PeerId;
+				HostPort = port;
 				_running = true;
 			}
 
@@ -286,7 +289,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			_events.Clear();
 			_isHost = false;
 			_localPeerId = 0;
-			_boundPort = 0;
+			HostPort = 0;
 		}
 
 		try

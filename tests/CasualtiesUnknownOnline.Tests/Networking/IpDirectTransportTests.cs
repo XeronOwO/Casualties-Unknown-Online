@@ -26,12 +26,15 @@ public class IpDirectTransportTests : IDisposable
 	{
 		Assert.True(_host.StartHost(0, out var error), $"host start failed: {error}");
 		Assert.True(_host.BoundPort > 0, "host must expose its bound port after StartHost(0)");
+		Assert.Equal(_host.BoundPort, _host.HostPort);
 		Assert.True(_guest.Connect("127.0.0.1", _host.BoundPort, out error), $"guest connect failed: {error}");
 
 		var guestId = WaitFor(() => _host.ActiveRemotePeers.SingleOrDefault(), () => _host.ActiveRemotePeers.Count > 0);
 		Assert.NotEqual(0ul, guestId);
 		Assert.NotEqual(IpDirectTransport.HostPeerId, guestId);
 		Assert.True(_guest.ActiveRemotePeers.Contains(IpDirectTransport.HostPeerId), "guest must see host id 1");
+		Assert.Equal(_host.BoundPort, _guest.HostPort);
+		Assert.Equal(0, _guest.BoundPort);
 		Assert.NotEqual(0ul, _guest.LocalPeerId);
 		Assert.NotEqual(IpDirectTransport.HostPeerId, _guest.LocalPeerId);
 
@@ -76,6 +79,10 @@ public class IpDirectTransportTests : IDisposable
 		WaitFor(() => !_host.ActiveRemotePeers.Contains(guestId), () => !_host.ActiveRemotePeers.Contains(guestId), timeoutMs: 5000);
 
 		Assert.Empty(_host.ActiveRemotePeers);
+		Assert.Equal(0, _guest.HostPort);
+		_host.Disconnect();
+		Assert.Equal(0, _host.HostPort);
+		Assert.Equal(0, _host.BoundPort);
 	}
 
 	[Fact]

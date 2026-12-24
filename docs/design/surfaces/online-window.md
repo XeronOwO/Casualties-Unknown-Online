@@ -19,11 +19,16 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
 
 ## Rules and states
 
+- **Home and Network follow the live transport.** Before connection they follow the selected form. Home shows
+  the role once, then the owner when connected. Steam status belongs to the Steam path. IP direct shows the
+  bound listening port on the host and the dialled host port on the guest. Disconnect clears the session port.
+  Forwarding can make these two ports different. Neither comes from the last saved form.
+
 - **When the adapter's install refuses, the window's Home page says what this game update broke, in the reader's
   language.** The refusal publishes the failing REQUIRED capabilities by id (`PatchInstallLifecycle.RefusedCapabilityIds` →
   `IGameAdapter.RefusedCapabilityIds` → `IAdapterCapabilityQuery`); the window owns the wording, turning each id into the
   `capability.<id>.title` key through `Runtime/OnlineUi/OnlineUiCapabilityTitles.cs`, and renders `home.adapter_refused` in
-  red above the Steam block: "CUO cannot start multiplayer: this game update broke {0}. Everything else in the game still
+  red above the connection details: "CUO cannot start multiplayer: this game update broke {0}. Everything else in the game still
   runs." A hook no capability claims reads as the unclassified-system line rather than vanishing, an OPTIONAL capability's
   failure degrades alone and never shows the line, and a healthy install answers an empty list. The normal installer reads
   real verification failures, not the old `CUO_FAULT_CAPABILITY` acceptance switch. Measured 2026-11-18 with the then-existing

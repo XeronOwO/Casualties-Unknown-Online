@@ -341,7 +341,7 @@ internal sealed class CommandConsoleOverlay
 		for (var i = 0; i < count; i++)
 		{
 			var item = menu.Rows[menu.First + i];
-			split = Mathf.Clamp(style.CalcSize(new GUIContent(item.DisplayText ?? item.Text)).x + (item.PlayerId == 0 ? 20f : 33f), split, 364f);
+			split = Mathf.Clamp(MeasureCandidate(item.DisplayText ?? item.Text) + (item.PlayerId == 0 ? 20f : 33f), split, 364f);
 		}
 
 		string? detail = null;
@@ -369,17 +369,18 @@ internal sealed class CommandConsoleOverlay
 			var labelWidth = (description.Length == 0 ? row.width : split) - inset - 8f;
 			var descriptionWidth = row.width - split - 8f;
 			GUI.color = active ? OnlineUiTheme.Accent : Color.white;
-			GUI.Label(new Rect(row.x + inset, row.y, labelWidth, RowHeight), label, style);
+			var visibleLabel = item.LabelWithin(labelWidth, MeasureCandidate);
+			GUI.Label(new Rect(row.x + inset, row.y, labelWidth, RowHeight), visibleLabel, style);
 			GUI.color = OnlineUiTheme.Muted;
 			GUI.Label(new Rect(row.x + split, row.y, descriptionWidth, RowHeight), description, style);
 			if (active)
 			{
-				if (style.CalcSize(new GUIContent(label)).x > labelWidth)
+				if (visibleLabel != label || MeasureCandidate(label) > labelWidth)
 				{
 					detail = label;
 				}
 
-				if (style.CalcSize(new GUIContent(description)).x > descriptionWidth || description.Contains('\n'))
+				if (MeasureCandidate(description) > descriptionWidth || description.Contains('\n'))
 				{
 					detail = detail == null ? description : detail + "\n" + description;
 				}
@@ -394,6 +395,8 @@ internal sealed class CommandConsoleOverlay
 
 		return detail == null ? rect.y : DrawHint(rect.y - 2f, detail, ConsoleLineKind.Info);
 	}
+
+	private static float MeasureCandidate(string text) => OnlineUiTheme.RowHint().CalcSize(new GUIContent(text)).x;
 
 	private bool HandleSuggestionPointer(ConsoleCompletionMenu menu, Rect rect, Event evt, bool moved)
 	{

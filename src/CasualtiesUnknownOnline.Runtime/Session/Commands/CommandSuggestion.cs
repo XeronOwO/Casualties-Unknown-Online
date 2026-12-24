@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
@@ -33,6 +36,43 @@ public sealed record CommandSuggestion(
 
 	/// <summary>The selected session member, independent of the spelling inserted into the line.</summary>
 	public ulong PlayerId { get; init; }
+
+	internal string? PlayerName { get; init; }
+
+	/// <summary>Fit the name to the row without clipping the identifier that distinguishes duplicate players.</summary>
+	public string LabelWithin(float width, Func<string, float> measure)
+	{
+		var full = DisplayText ?? Text;
+		if (PlayerId == 0 || PlayerName is not { Length: > 0 } name || measure(full) <= width)
+		{
+			return full;
+		}
+
+		var number = PlayerId.ToString(CultureInfo.InvariantCulture);
+		var suffix = $"… ({number})";
+		if (measure(suffix) > width)
+		{
+			return number;
+		}
+
+		var starts = StringInfo.ParseCombiningCharacters(name);
+		var low = 0;
+		var high = starts.Length - 1;
+		while (low < high)
+		{
+			var middle = (low + high + 1) / 2;
+			if (measure(name.Substring(0, starts[middle]) + suffix) <= width)
+			{
+				low = middle;
+			}
+			else
+			{
+				high = middle - 1;
+			}
+		}
+
+		return name.Substring(0, starts[low]) + suffix;
+	}
 
 	internal bool IsDataPath { get; init; }
 

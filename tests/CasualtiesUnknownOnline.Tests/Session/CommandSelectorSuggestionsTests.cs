@@ -97,6 +97,39 @@ public class CommandSelectorSuggestionsTests
 	}
 
 	[Fact]
+	public void EveryDuplicateKeepsItsFullIdBeforeSelectionAndInsertsTheMatchingPeer()
+	{
+		const string name = "WWWWWWWWWWWWWWWWWWWWWWWWWWWW";
+		CommandSelectorResolver.Target[] targets =
+		[
+			new(15525869024468738671UL, true, default, name),
+			new(15525869024468738672UL, false, default, name),
+		];
+		var rows = new CommandSelectorSuggestions(() => targets).Suggest("WW");
+		Assert.Equal(2, rows.Count);
+		foreach (var row in rows)
+		{
+			var label = row.LabelWithin(30, text => text.Length);
+			Assert.Equal($"WWWWWW… ({row.PlayerId})", label);
+			Assert.Equal($"{name} ({row.PlayerId})", row.DisplayText);
+			Assert.Equal([row.PlayerId], CommandSelectorResolver.Resolve(row.Text, targets));
+			Assert.Equal(row.Text, row.LabelWithin(20, text => text.Length));
+		}
+	}
+
+	[Fact]
+	public void CandidateFitRespectsTextElementsAndLeavesOtherLabelsAlone()
+	{
+		CommandSelectorResolver.Target[] targets = [new(3, false, default, "李e\u0301一二三四五六七八")];
+		var candidate = Assert.Single(new CommandSelectorSuggestions(() => targets).Suggest("李"));
+		Assert.Equal("李… (3)", candidate.LabelWithin(7, text => text.Length));
+		Assert.Equal("李e\u0301… (3)", candidate.LabelWithin(8, text => text.Length));
+		Assert.Equal(candidate.DisplayText, candidate.LabelWithin(100, text => text.Length));
+		var ordinary = new CommandSuggestion("cu:bandage") { DisplayText = "Bandage" };
+		Assert.Equal("Bandage", ordinary.LabelWithin(3, text => text.Length));
+	}
+
+	[Fact]
 	public void CompletedSelectorOffersNoMoreFiltersWhenAllAreUsed()
 	{
 		var close = Assert.Single(Selectors.Suggest("@a[type=player,name=Lee,sort=random,limit=1,distance=1..10"));

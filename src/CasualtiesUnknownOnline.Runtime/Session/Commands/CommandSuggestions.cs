@@ -57,6 +57,7 @@ internal static class CommandSuggestions
 			{
 				DisplayText = name.Length == 0 || name == number ? number : $"{name} ({number})",
 				PlayerId = id,
+				PlayerName = name == number ? null : name,
 				ResetCycle = filter,
 			});
 		}

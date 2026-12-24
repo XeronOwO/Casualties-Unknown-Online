@@ -42,6 +42,11 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   authorization persistence. The new permission path uses the authenticated direct identity for IP-direct grants and
   whitelist entries, while character claims still carry no permission. Moderation, invitations, joining, commands
   and settings remain to be checked against their existing evidence.
+- The 2026-12-24 persistence review corrected the whitelist model's Steam-only wording. The stored key is the active
+  transport peer ID: a Steam account ID on Steam or a stable ID derived from the verified direct signing key on IP
+  direct. The protobuf field number remains 2, so the local file layout is unchanged. `CheatPermissionFileStoreTests`
+  and `CheatPermissionsTests` passed 27 focused tests after the naming correction. The save/recovery design page now
+  distinguishes Steam grants archived for Continue from direct grants scoped to their session.
 - The shared command and host-rule paths were rechecked on the current branch. The focused host-admin, permission
   completion, dispatch, host-rule policy, handshake, announcement and replication suites passed 104 tests. This is
   machine evidence for the shared command/settings contract, not a live Steam transport run.
@@ -126,3 +131,15 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | Host settings | Host-rule announcements and member commands use the shared session protocol and host authority. The source review found no transport-specific restriction in the host-rule services. | The current ticket still needs its remaining rules/command cases aligned with existing run evidence. |
 
 The source review found intentional transport differences for platform invitations and account-link proof, with shared admission, moderation, command authorization and settings paths. This is a bounded source inventory, not a claim that every live transport scenario passed.
+
+### 5d evidence alignment — 2026-12-24
+
+| Required case | Existing evidence | What it does not prove |
+| --- | --- | --- |
+| Continue a character across Steam → IP direct → Steam with the same Steam account | Live two-account transport round trips are recorded under `1.0-transport-handover-identity.md` for builds 27388784, including both players' items and body positions through both switches. | Those rows do not establish a new direct signing key on a second computer for the same Steam account. |
+| Same Steam account on another computer, using the latest verified direct key | `CharacterAccountLinksTests.OnlyTheMostRecentlyVerifiedComputerCanRepresentTheAccount` links two distinct direct keys to one Steam account and checks that only the latest key represents it in direct play. | This is automated identity-link evidence, not a live two-computer Steam acceptance. |
+| A different Steam account cannot claim the linked character | The same test keeps Steam account 6 separate after account 7's keys are linked. `TheStatementBindsToTheAdmittedSteamSenderHostAndLobby` rejects proofs with a different sender, host, lobby or signature. | Refusal is covered by tests, not a new live wrong-account attempt. |
+| An unlinked direct key and late entry do not take another identity's character | `WorldSaveContinueTests.GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin` covers the transport-switch claim and entry ordering with fake transport services. | This test does not exercise a live Steam-backed proof exchange. |
+| Operator permissions do not travel with the character | `CheatPermissionsTests.RestoringFromIpDirect_DropsArchivedSessionGrants` and the current source path drop archived Steam grants on IP-direct restore. The live direct pair separately verified whitelist persistence for the same direct key. | The Steam-side live grant/revoke and wrong-account cases remain blocked by the current Steam API initialization failure. |
+
+The existing identity and continue suites passed 94 selected checks earlier in this checkpoint. The table now separates live transport evidence from unit and integration coverage. It does not close the remaining Steam-backed live cases.

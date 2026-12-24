@@ -6,7 +6,7 @@ using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Session;
 
-/// <summary>Atomic host-local storage for the permanent Steam-ID cheat whitelist.</summary>
+/// <summary>Atomic host-local storage for the permanent cheat whitelist.</summary>
 public sealed class CheatPermissionFileStore(string? filePath, ILogger<CheatPermissionFileStore> log)
 {
 	private readonly string? _filePath = filePath;
@@ -30,15 +30,15 @@ public sealed class CheatPermissionFileStore(string? filePath, ILogger<CheatPerm
 				return false;
 			}
 
-			foreach (var steamId in file.WhitelistedSteamIds)
+			foreach (var peerId in file.WhitelistedPeerIds)
 			{
-				if (steamId != 0)
+				if (peerId != 0)
 				{
-					ids.Add(steamId);
+					ids.Add(peerId);
 				}
 			}
 
-			_log.LogInformation("Loaded {Count} whitelisted SteamID(s) from {Path}.", ids.Count, _filePath);
+			_log.LogInformation("Loaded {Count} whitelisted peer ID(s) from {Path}.", ids.Count, _filePath);
 			return true;
 		}
 		catch (Exception ex)
@@ -68,7 +68,7 @@ public sealed class CheatPermissionFileStore(string? filePath, ILogger<CheatPerm
 		{
 			using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
 			{
-				Serializer.Serialize(stream, new CheatPermissionFile { WhitelistedSteamIds = [.. ids] });
+				Serializer.Serialize(stream, new CheatPermissionFile { WhitelistedPeerIds = [.. ids] });
 				stream.Flush(true);
 			}
 

@@ -75,9 +75,9 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 		}
 	}
 
-	public IReadOnlyCollection<ulong> GrantedSteamIds => Granted;
+	public IReadOnlyCollection<ulong> GrantedPeerIds => Granted;
 
-	public IReadOnlyCollection<ulong> WhitelistedSteamIds
+	public IReadOnlyCollection<ulong> WhitelistedPeerIds
 	{
 		get
 		{

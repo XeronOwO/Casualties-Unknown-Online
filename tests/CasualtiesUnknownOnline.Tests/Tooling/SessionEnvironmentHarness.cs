@@ -54,9 +54,7 @@ internal static class SessionEnvironmentHarness
 			var project = Path.Combine(directory.FullName, "tools", "acceptance", "host", "CasualtiesUnknownOnline.AcceptanceHost.csproj");
 			if (File.Exists(project))
 			{
-				BuildHost(project);
-				return FindBuiltExecutable(Path.GetDirectoryName(project)!)
-					?? throw new InvalidOperationException($"the acceptance host did not build next to {project}");
+				return BuildHost(project);
 			}
 
 			directory = directory.Parent;
@@ -65,43 +63,43 @@ internal static class SessionEnvironmentHarness
 		throw new InvalidOperationException($"tools/acceptance/host not found above {AppContext.BaseDirectory}");
 	}
 
-	private static string? FindBuiltExecutable(string projectDirectory)
+	// The live acceptance process can hold the checkout's executable and DLLs open for an entire
+	// playthrough. Build both the host and its references under this test host's scratch root.
+	private static string BuildHost(string project)
 	{
-		foreach (var configuration in new[] { "Debug", "Release" })
+		var artifacts = Path.Combine(TestScratch.Root, "env-build");
+		var output = Path.Combine(artifacts, "host");
+		var startInfo = new ProcessStartInfo("dotnet")
 		{
-			var candidate = Path.Combine(projectDirectory, "bin", configuration, "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.exe");
-			if (File.Exists(candidate))
+			ArgumentList =
 			{
-				return candidate;
-			}
-		}
-
-		return null;
-	}
-
-	private static void BuildHost(string project)
-	{
-		var startInfo = new ProcessStartInfo("dotnet", $"build \"{project}\" --nologo -nodeReuse:false -p:UseSharedCompilation=false")
-		{
+				"build", project, "--artifacts-path", artifacts, "--output", output,
+				"--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false",
+			},
 			UseShellExecute = false,
 			RedirectStandardOutput = true,
 			RedirectStandardError = true,
 			CreateNoWindow = true,
 		};
 		using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("dotnet did not start");
-		process.StandardOutput.ReadToEnd();
-		process.StandardError.ReadToEnd();
-		process.WaitForExit();
-		if (process.ExitCode != 0)
+		var stdout = process.StandardOutput.ReadToEndAsync();
+		var stderr = process.StandardError.ReadToEndAsync();
+		if (!process.WaitForExit(90000))
 		{
-			throw new InvalidOperationException($"dotnet build failed for {project}");
+			process.Kill(entireProcessTree: true);
+			throw new TimeoutException($"dotnet build exceeded 90 seconds for {project}");
 		}
+
+		var executable = Path.Combine(output, "CasualtiesUnknownOnline.AcceptanceHost.exe");
+		if (process.ExitCode != 0 || !File.Exists(executable))
+		{
+			throw new InvalidOperationException($"dotnet build for {project} exited {process.ExitCode} and did not deliver {executable}"
+				+ Environment.NewLine + stdout.GetAwaiter().GetResult() + Environment.NewLine + stderr.GetAwaiter().GetResult());
+		}
+
+		return executable;
 	}
 
-	/// <summary>
-	/// The tests were written against the PowerShell script's <c>-Name value</c> arguments; the host reads
-	/// <c>--name value</c>. One mapping keeps every call site and its assertion unchanged.
-	/// </summary>
 	private static IEnumerable<string> Translate(string[] arguments)
 	{
 		for (var index = 0; index < arguments.Length; index++)

@@ -57,13 +57,10 @@ detail lives in `how-to/` or `internals/`, linked, never duplicated.
 - **Every tracked document carries a row** in [`standard/document-census.txt`](standard/document-census.txt) naming what reaches
   it: `DocumentCensusGateTests` fails on a document with no row, a row naming a missing document, and a kept document nothing
   names back.
-- **A document is sized for a reader, and a gate holds the size.** 400 lines is the ceiling for a page. Longer means it keeps
-  what happened instead of what a reader needs: reorganise it (a table, one line a row), keep the conclusion, drop the log, or
-  delete it and let git hold the history. The pages already over it are listed with their recorded size in
-  [`standard/document-size-baseline.txt`](standard/document-size-baseline.txt); `DocumentSizeGateTests` lets that list only
-  shrink — a page that comes under the ceiling leaves it, nothing joins it, and no page grows past its own row. (User,
-  2026-11-29: "any document written so long that even you would not read it is meaningless — clean it up or delete it.")
-- **A cited reading has its copy in the repository.** What the repository ignores — the acceptance directory,
-  `reversing/`, build output, a log — is not evidence a page can argue from. A reading that changes a decision goes into
-  the page or `evidence/` with its artifact identity; raw output stays local. (User, 2026-11-29: "does full-75 even go
-  into git? you are citing a void.")
+- Keep pages within 400 lines. [Existing exceptions](standard/document-size-baseline.txt) may only shrink.
+- **A fresh checkout must explain the verdict.** Keep each finding once in its ticket, including the tested
+  revision, decisive observations, limits and a reproducible check. Only a separately useful comparison,
+  investigation or shared measurement belongs in a report. Link to it from the tickets it serves.
+- Never use ignored output, a local setting, a capture name or a run ID as proof. Operational instructions
+  may describe where to write output. Summarize readings before cleanup, distinguish observations from
+  inferences and keep gaps explicit. Retire superseded files and fix every inbound reference in the same change.

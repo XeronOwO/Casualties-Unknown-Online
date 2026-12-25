@@ -7,7 +7,7 @@ and when a scenario will not behave as the plan says.
 A lesson whose rule now lives in a page, a tool, a recipe or a gate is DELETED here rather than repeated:
 the conclusion belongs where its reader already opens it, and this page holds only what has no other home.
 Machine values belong in `AGENTS.local.md`, a rule that binds the repository in `docs/AGENTS.md` or
-`AGENTS.md`, and a run's own record in `docs/evidence/acceptance/`.
+`AGENTS.md`, and run results in the relevant ticket under `docs/backlog/`.
 
 ## How to add an entry
 

@@ -10,7 +10,7 @@ design. They are **audit evidence**, not the current open-work view — see
   per file, and a row says `historical` only when the mechanism the sheet delivered is
   no longer the active path. `current` records no supersession — it is not a verdict
   that the sheet matches today's code, so read the sheet before citing it.
-- Each file corresponds to one delivery cycle or architecture phase.
+- Record ordinary checks on the ticket. Keep a separate review only for a distinct technical question.
 - The canonical feature sync status lives in
   [`../../en/reference/feature-matrices.md`](../../en/reference/feature-matrices.md)
   (and its Chinese counterpart `docs/zh/reference/feature-matrices.md`), over the

@@ -45,13 +45,12 @@
   to snapshot the game assemblies and review patch-contract changes.
 - Use `knowledge.ps1 -Query "<topic>"` to find related design, decisions and
   evidence. Keep machine values in ignored configuration.
-- `./tools/clean.ps1 | Select-Object -First 20` shows the largest acceptance
-  directories, including ones without reports. Check the exact files, local
-  references and Recycle Bin capacity. Preview `-Run <names> -Apply -WhatIf`
-  before sending named completed, uncited runs to the Windows Recycle Bin.
-  `-KeepDays` defaults to 30. A blocked directory needs individual review,
-  not blanket removal. Retire disposable installations at the end of each
-  task; keep run reports and deciding frames separate from those copies.
+- Use `./tools/clean.ps1 -Inventory` to find output across the workspace.
+  Inspect exact paths, references, ownership, current use and bin capacity.
+  Preview `-Run <names> -Apply -WhatIf` before recycling named completed
+  runs. Review all other output individually, including partial runs, loose
+  files and replaced packages. Preserve current deliveries, backups and
+  unresolved evidence. Follow the [cleanup rules](../AGENTS.md#workflow).
 - For disposable PowerShell 7 tool output, dot-source `scratch.ps1` and use
   `Invoke-CuoScratch 'purpose' { param($dir) ... }`. It creates a unique
   directory and cleans it on success or failure. Never use a pre-existing

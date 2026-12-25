@@ -1527,3 +1527,4 @@ docs/backlog/done/namespaced-content-identifiers.md | keep | attribution | docs/
 docs/backlog/done/world-speed-control-permissions.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md
+docs/backlog/in-progress/portable-verification-evidence.md | keep | attribution | docs/backlog/README.md

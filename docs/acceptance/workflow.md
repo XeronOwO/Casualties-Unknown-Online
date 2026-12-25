@@ -51,7 +51,7 @@ The parallel run dispatches all four clients before waiting for readiness. Borde
 For a complete baseline, replace both suite options with `--balance-from <report.json>`. Supply `totalMs` for each eligible case. The runner writes `pair-plan.json` and keeps the unchipped-world cases together. Run the deferred cases after both pairs exit and check that every case has a verdict.
 When a managed client stops responding, its group writes the failed case, `notRun`, unresponsive endpoints and both log tails. Before cleanup it gives a separate writer up to eight seconds to capture a thread minidump of each affected owned process. Keep `report/*-interrupted.dmp` and any unfinished `.partial` files local, since thread stacks can contain process data. The other group keeps running. Ctrl+C or an empty `stop` file stops both pairs. Acceptance clients are muted and the desktop display preferences are restored on exit.
 
-The launcher reuses a startup hook path per DLL hash. If Win32 126 blocks a new hook path in the current desktop session, set `CUO_ACCEPTANCE_HOOK_CACHE` for that launch to the folder containing the identical staged DLL from a successful run. Record each case's verdict and measurements in §7's format and link the record from the relevant ticket.
+The launcher reuses a startup hook path per DLL hash. If Win32 126 blocks a new hook path in the current desktop session, set `CUO_ACCEPTANCE_HOOK_CACHE` for that launch to the folder containing the identical staged DLL from a successful run. Record results on the relevant ticket under §7.
 
 ## 2. Dependency preflight — a gate, not a formality
 
@@ -82,8 +82,7 @@ capability is missing and `1` on its own error.
 
 ## 3. Acceptance plan
 
-For every ticket in the batch, classify each row before running, and write the classification into
-that ticket's record:
+Classify each case on its ticket before running it.
 
 | Class | Meaning | Evidence it needs |
 |---|---|---|
@@ -113,7 +112,7 @@ page and line; open the pages it names before opening the code. `-Changed` runs 
 prints, for each file this checkout changed, the pages those words live on, so the pages this change
 made false are updated in the same commit. A mechanism page that describes behaviour the row had to
 work around (our own overlay reading the pointer first, a panel that must be closed) is itself part of
-the row's evidence: quote it in the ticket's record.
+the evidence. Link the relevant section from the ticket and explain the constraint.
 
 ## 4. Build, deploy, artifact identity
 
@@ -197,7 +196,7 @@ Run the setups in order in one session and collect each scenario's evidence whil
   `enemy-table-read` and `enemy-scene` on a 956-enemy world both answered `answered with a truncated value;
   the answer is not usable`, and the rows were judged from a batch-local probe that filtered to the ids or
   the radius under test. Read a large table through a probe that filters or aggregates it, and cite the
-  compact answer and the probe source in the record.
+  observed values and the committed probe or a repeatable method on the ticket.
 - **Keyboard rows use the acceptance plugin's `VirtualInput` channel.** The recipe stages the game's own
   `KeyCode` inside the client and never activates a window, changes focus or touches the OS input queue.
   `held=true` is only the staging/readback fact; the case must still read the game's state after its next
@@ -271,7 +270,7 @@ Run the setups in order in one session and collect each scenario's evidence whil
 Every row ends in exactly one of: `pass`, `fail`, `unproven`, `blocked`, `residual`.
 
 - `pass` requires evidence produced by this run, against the deployed artifact, and the evidence is
-  named in the record. Reading the captured frame is part of judging a visual row.
+  summarized on the ticket. Inspect each relevant frame before judging a visual result.
 - `fail` names what was observed against what was expected; it is the input to the rejection path.
 - `unproven` is honest, not a soft pass: the run could not put the world into the state the row
   needs, or the evidence is ambiguous. An `unproven` row keeps the ticket open.
@@ -306,67 +305,38 @@ unrun cases in each focused or core run. The
 [acceptance duration ticket](../backlog/done/1.0-one-acceptance-run-covers-every-case.md)
 tracks the latest recorded timings and unexplained costs.
 
-## 7. The record
+## 7. Recording results
 
-One record per ticket — `docs/evidence/acceptance/<ticket-slug>-<yyyymmdd>.md` — committed, English,
-no machine values: the local artifact directory is referenced by the key name, the frames by artifact
-id. Every record names the batch it belongs to, so a later reader can find the sibling tickets, the
-shared build and the session they came from.
+Write the result once in the [ticket](../backlog/README.md#workflow). Keep it useful after all local output is gone.
 
-```text
-# Acceptance record — <ticket title>
-
-- Ticket: <slug> — verdict: moved to done/ | back to todo/ (status field: `- Status: Todo — Rejected (…)`) | stays in review/
-- Batch: <run id, e.g. 20260927-a> — tickets <slug>, <slug>, …
-- Commit: <sha> · Deployed artifact: CasualtiesUnknownOnline.dll, ProductVersion +<sha>
-- Run: <start> → <end> · Host: physical machine · Guest: sandbox
-- Dependencies: <ids used, from dependencies.md>
-- Artifacts: <artifact-id> (<kind>) in the directory named by acceptance-artifacts-dir
-
-| # | Row | Class | Verdict | Evidence |
-|---|---|---|---|---|
-| 1 | … | visual | pass | <artifact-id> |
-
-## Residuals for the user
-<the rows a person must judge, each with its artifact id, in plain language>
-
-## Limits
-<what this run could not prove, and why>
-```
+- Identify the date, tested revision, installed build and relevant environment. Distinguish runs on different builds.
+- Give the preconditions, action and expected outcome. Name the test, recipe or steps that repeat the check.
+- State the verdict and what each affected client showed. Include deciding values, units, controls, sample size,
+  warnings, errors and timing where relevant. For a visual judgment, describe the visible result and comparison.
+- Keep failures, exclusions, uncertainty and remaining checks explicit. If an old reading is missing, say so.
+  Never infer a pass from a filename, ticket status or a later run.
+- Skip routine run reports, self-check sheets, scope files and copied output. A comparison or investigation
+  needed across tickets can have one shared page with a clear question, method, observations and limits.
+  Link the specific finding. Do not use local paths, configuration keys, file names or run IDs as evidence.
+  A build hash identifies what ran. It cannot establish the result.
 
 ## 8. Ticket transition
 
-- Every ticket in the batch whose rows all `pass`, or whose remainder are `residual`, moves to
-  `docs/backlog/done/`; the index rows move in the same change and each ticket links its record.
-- A ticket with a `fail` or `unproven` row moves back to `docs/backlog/todo/` with
-  `- Status: Todo — Rejected (…)` (the field repeats the folder's label) and the failing row named;
-  the fix is ordinary development work.
-- A ticket with a `blocked` row stays in `review/`, the blocker and the question asked are recorded
-  in the ticket, and the acceptance record says so.
-- `BacklogIntegrityGateTests` refuses a ticket that is not listed exactly once in its own section, so
-  the moves and the index are one edit.
+Apply the [scope check](../backlog/README.md#workflow) and update the ticket and index together.
+Move accepted work to done. Return failures to todo with the failing case and rejection reason.
+Leave missing checks open. In review, name any blocker and what would allow the check to resume.
 
-## 9. Residuals to the user
+## 9. Residuals
 
-Residuals are batched: one message per run, plain language, each item saying what to look at and
-which artifact shows it. The user's answer is recorded back into the records — a rejected residual
-returns that ticket to `todo/` with the same rejection marking as a failed row.
+Group judgments that only a person can make. Describe the effect and how to observe it.
+Summarize the decision without private context. Keep required judgments open until resolved.
 
-## 10. Lessons and the closing harvest
+## 10. Closeout
 
-Before the run closes, fold what it taught ([AGENTS.md](AGENTS.md) rule 9): reusable lessons into
-[lessons.md](lessons.md), machine values and local gotchas into `AGENTS.local.md`, and anything the run
-proved wrong or missing about this page into this page. That ledger holds only what has no other home —
-an entry is ONE bounded line naming the carrier its reader opens, a rule a page, a recipe or a tool can
-hold goes there instead, and an entry whose conclusion has landed elsewhere is deleted rather than
-repeated (`AcceptanceLessonsGateTests` refuses the narrative shape). A batch that ends without a lessons
-pass is not finished — the next batch pays for whatever this one noticed and did not write down.
-
-An acceptance conversation runs the same pass on its own before it ends, unasked: the agent summarizes
-what the run taught — what worked, what it stepped on, and the scripts or snippets it wrote. A helper
-general enough to reuse moves into `tools/acceptance/` (or the local artifact area named in the closing
-report when it is machine-specific) so the next run starts from it instead of rediscovering it; a script
-that stays only in a transcript is lost. The closing report names what was harvested and where it landed.
+Put reusable fixes in the tool or recipe, general pitfalls in [lessons.md](lessons.md) and machine settings
+in ignored local configuration. Apply the [cleanup rules](../../AGENTS.md#workflow) after each attempt.
+Check all output locations, including loose files, failed runs and staged installations. Preserve the minimum
+needed to investigate unresolved cases. Revisit retained material when the decision or delivery changes.
 
 ## Capability status
 

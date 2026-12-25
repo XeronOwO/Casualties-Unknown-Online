@@ -2,7 +2,7 @@
 # DocumentSizeGateTests reads this list: a page may not grow past its row, and a page that comes
 # under the ceiling must leave the list. Delete rows; never add one.
 docs/acceptance/lessons.md 540
-docs/acceptance/workflow.md 453
+docs/acceptance/workflow.md 422
 docs/architecture/current.md 572
 docs/architecture/save-archive-format.md 731
 docs/backlog/README.md 574

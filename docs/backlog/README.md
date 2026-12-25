@@ -6,6 +6,7 @@
 - **Mandatory before commit or push.** Write all tickets and index entries in idiomatic English, including examples, updates and closed records. Preserve the full intent, scope, constraints, optional choices and corrections. Describe localized output by meaning or resource key. Check the diff, linked evidence and commit message. Block delivery of conversations, literal translations of private remarks, personal context or identifying data. Use roles in place of names. In log excerpts and capture names, labels such as `guest-item-5` retain the issuing role and counter without the account number. Check these details by hand even when the language tests pass. Rewriting shared history requires explicit approval for the specific change.
 - Examples illustrate a request. Preserve the requested entry point and user action through design, implementation and acceptance. Enumerate applicable cases from their owning source. Before closing a ticket or batch, compare every requested outcome with actual behavior across roles, states and entry points. Record the comparison and keep omissions open unless the owner changes scope. Refusals, inventories and passing examples alone cannot establish full implementation.
 - Choose checks by impact under the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md). Compatible cases can share a session. Move accepted work to `done/`, rejected work to `todo/` with `- Status: Todo — Rejected (…)`, and missing dependencies to `review/` with the blocker. Keep pending checks open. Keep implementation gaps distinct from missing evidence.
+- Record each result once under [the evidence rules](../acceptance/workflow.md#7-recording-results). Keep repeat steps and limits with the verdict.
 ## Status folders
 | Folder | Meaning |
 |---|---|
@@ -18,12 +19,11 @@
 | `watchlist/` | Maintainability / architecture watch items |
 
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
-
 ## Ticket index
 ### In progress
+- [Portable verification](in-progress/portable-verification-evidence.md) — **High** — consolidate evidence and retire disposable output.
 ### Review
 ### Todo
-
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

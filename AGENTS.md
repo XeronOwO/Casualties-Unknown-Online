@@ -45,14 +45,15 @@ also belongs in behavior that explicitly measures or schedules time.
 Keep credentials, machine identifiers and paths in ignored local files.
 Communicate with the owner in Chinese.
 Keep user-owned windows, client processes and saves undisturbed.
-For cleanup, identify the exact paths and confirm they belong to this task.
-Prefer the Recycle Bin for local files. Avoid recursive deletion and complex
-deletion scripts. Keep temporary test, acceptance and redirected-output files
-in a task-owned location. At closeout, account for sizes and references,
-retain the deciding evidence, and remove verified disposable files including
-staged game copies. Never use a broad wildcard or remove a directory without
-checking its contents and ownership. Moving files to a sibling archive does
-not count as cleanup. Check both the remaining footprint and free space.
+Record the verdict, decisive observations, limits and repeatable checks in
+the ticket under [the evidence rules](docs/AGENTS.md#6-decay-control).
+Use task-owned locations for temporary output. On success, failure and retry,
+review all output locations, loose files, older runs and superseded packages.
+Check ownership, contents, active use, references and retention needs. Protect
+saves, backups, current deliverables and unresolved evidence. Recycle only
+verified disposable paths, including staged copies. Avoid wildcards, recursive
+deletes and complex removal scripts. Measure remaining size and free space.
+Moving files elsewhere in the tree does not count as cleanup.
 
 ## Game verification
 
@@ -81,7 +82,5 @@ package only when the task calls for packaging or release.
 - [Architecture decisions](docs/decisions/active.md) and [implementation reference](docs/development/agent-reference.md)
 - [Active work](docs/backlog/README.md) and [verification evidence](docs/evidence/verification.md)
 
-The root and relevant directory instructions define the active workflow. The
-former numbered workflow and its records are historical. Local notes supply
-machine configuration. Use the current source, ticket and measured evidence
-to confirm any remembered state.
+The root and relevant directory instructions define the active workflow. Local notes supply
+machine configuration. Check remembered facts against source, tickets and measurements.

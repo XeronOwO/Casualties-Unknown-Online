@@ -21,7 +21,7 @@ which an agent loads automatically on entering `docs/`; this page is the human e
   matrices — while the JSON baselines under `docs/evidence/` still sit beside their subject.
 - A document is a layer, not just a file: an agent document answers "how do I do the work" and is
   English only, while a human page answers "what is the product" and is paired English + Chinese.
-- Process records — `docs/backlog/`, `docs/evidence/`, `docs/decisions/` and the per-cycle logs — stay
+- Process records — `docs/backlog/`, `docs/evidence/`, and `docs/decisions/` — stay
   English, stay where they are, and are not part of the human navigation. Their conclusions are
   absorbed into the pages; the record itself is not translated.
 - Every directory carries a `README.md` as its index. An `AGENTS.md` sits only at junctions
@@ -110,9 +110,10 @@ natural, or whether a claim is true; that stays a review duty, checked against t
 
 - Editing one side of a page obliges the other side in the same change; the alignment record reports
   the drift when you forget.
-- Keep distilled conclusions — decisions, rule-to-gate maps, checklists, self-checks. Delete a process
-  log once its conclusions are absorbed and its inbound links re-pointed: delete, do not archive, git
-  keeps the history and an archive invites stale reading.
+- Keep results on the ticket. A reader with a fresh checkout needs the tested build, the action, the
+  observed outcome for each affected role, the limits and a way to repeat the check. Local output names
+  cannot supply those facts. Keep a separate report only for an independent investigation or comparison.
+  Fold duplicate results into their owner, update references and remove redundant records.
 - **Name the reader before you land the file.** Who opens it, and when: an agent at a decision point (then
   it has to be a file that is loaded or routed at that moment), or a reader arriving from an index. A file
   that answers neither is not landed — its conclusion goes into the page that reader already opens. An

@@ -1,7 +1,7 @@
 # Verification and Evidence
 
 This page starts the evidence chain for the current architecture. Key mechanisms
-should be traceable to a source path, a test, or a self-check fact sheet.
+should be traceable to implementation, repeatable checks and the observations that established each verdict.
 
 The [December 20 playtest record](acceptance/private-playtest-20261220.md) links all 22 original reports and additions to the December 25 scope review. All 133 original local scenarios passed across builds. The command corrections used two targeted paired scenarios. The revised `mp3-player` case passed with ordinary Play, two independent devices and a mid-song rejoin. `console-completion` passed. The original IP connection was not retested.
 
@@ -305,34 +305,19 @@ review the diff. If a documentation change accompanies code, run the full gates.
 
 ## Evidence chain
 
-For a mechanism, prefer this order:
+Start with the [ticket](../backlog/README.md). Follow its source references and repeat the named tests or
+simulation to check the mechanism. When only a live session can establish the result, use the
+[acceptance workflow](../acceptance/workflow.md#7-recording-results). The ticket carries the build,
+actions, readings for each role and limits. Independent comparisons and investigations can support several
+tickets. Keep the measurements in one place and link the relevant finding.
 
-1. **Source** — a `src/...` file path (and line when available) proving the
-   implementation.
-2. **Behavior test** — a test name in `dotnet test` proving the runtime behavior.
-3. **Replay/simulation** — a `.replay` trace or network-simulation test proving
-   convergence under delay/reorder/loss.
-4. **Self-check fact sheet** — a `docs/evidence/selfchecks/<topic>-selfcheck.md`
-   recording the delivery cycle, verification design, and evidence.
-5. **Acceptance record** — a two-client reading on the deployed game under
-   `docs/evidence/acceptance/`, used when the behaviour only exists in a live
-   session (for example `bandage-consumed-minigame-ends-20261106-e.md`: the
-   remote bandage minigame closes when the item is spent,
-   `cross-player-eat-replacement-20261106-g.md`: a replaced fruit lands in the
-   owner's slot instead of dropping at their feet, and
-   `remote-medical-stage-2-shrapnel-20261106-h.md`: the last shrapnel piece
-   ends the shared session `Completed` with the limb's final state, and
-   `remote-medical-stage-2-shrapnel-20261106-k.md`: two operators remove
-   different pieces inside one shared shrapnel session, and
-   `remote-medical-stage-2-shrapnel-20261106-n.md`: a bystander's client runs no
-   minigame while the operators' clients do, and
-   `remote-medical-stage-1-injection-session-20261106-o.md`: a handshake carrying a
-   retired protocol number is refused by the host's version gate and the running
-   session survives).
+Examples include the [last bandage use](acceptance/bandage-consumed-minigame-ends-20261106-e.md) closing
+the minigame and a [replacement fruit](acceptance/cross-player-eat-replacement-20261106-g.md) occupying
+the original slot.
 
 ## Self-checks
 
-[`selfchecks/`](selfchecks/README.md) holds the per-delivery fact sheets. They are
+[`selfchecks/`](selfchecks/README.md) indexes existing technical reviews. They are
 audit records, not open-work status: [`MANIFEST.md`](selfchecks/MANIFEST.md) is the
 register that goes with them, and a sheet whose row is `historical` — the sheet itself
 carries the `HISTORICAL` banner — is not current evidence. A `current` row only means
@@ -393,7 +378,7 @@ The legacy-vs-kernel semantic diff (`ItemSimWorld.CompareKernel`) is item-domain
 
 ## Evidence for a change
 
-Report each check's coverage. Link live evidence from the ticket and name the artifact and unverified cases. See the [working agreement](../../AGENTS.md).
+Keep each verdict and its limits with the change. Use the [evidence chain](#evidence-chain). See the [working agreement](../../AGENTS.md).
 
 ## Related pages
 

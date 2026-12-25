@@ -98,7 +98,9 @@ Adversarially verify:
   actually pin the claimed behaviour, or does the name merely sound right?) and the production call
   sites (is the path reachable at all?).
 - **D. Reference integrity.** No dangling paths; index and table entries match reality in BOTH
-  directions (every entry resolves, every item is listed); status fields match their containers.
+  directions (every entry resolves, every item is listed). Check that a fresh checkout explains the verdict,
+  including observations, constraints and repeat steps. Treat missing evidence and an untested claim separately.
+  Check cleanup across output locations and verify the reason for keeping each remaining dependency.
 - **E. What the change does NOT say.** Missing rows, unstated limits, over-claims, evidence that was
   deleted rather than moved.
 - **F. Contract shape — only when the change adds or changes an `Abstractions` member.** Ask the three

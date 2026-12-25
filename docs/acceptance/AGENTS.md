@@ -38,7 +38,7 @@ side effects.
    and frames, record the control where it matters, and count warnings and
    errors in the case window. Observe visual outcomes from each relevant
    client without interacting with the user's windows.
-6. Record the run and artifact identity, cases, verdicts, readings and limits.
-   Update the [ticket](../backlog/README.md) when the evidence supports a
-   status change. Keep raw captures local and put the deciding measurements
-   in the repository record.
+6. Put the tested build, case, expected and observed results by role, verdict,
+   limits and repeat steps in the [ticket](../backlog/README.md). Use
+   [workflow §7](workflow.md#7-recording-results) for shared findings.
+   Review local output after every attempt and retire it when its job is done.

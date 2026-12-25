@@ -35,8 +35,8 @@ public class VanillaItemResourceLocationSourceContractTests
 	{
 		var entries = Build([("fentanyl", "芬太尼"), ("bandage", "绷带")]);
 
-		Assert.Equal(["cu:fentanyl", "cu:bandage"], entries.Select(e => e.Id.ToString()));
-		Assert.Equal("芬太尼", entries.Single(e => e.Id.ToString() == "cu:fentanyl").DisplayName);
+		Assert.Equal(["casualties_unknown:fentanyl", "casualties_unknown:bandage"], entries.Select(e => e.Id.ToString()));
+		Assert.Equal("芬太尼", entries.Single(e => e.Id.ToString() == "casualties_unknown:fentanyl").DisplayName);
 		Assert.All(entries, e => Assert.Equal(ModContentKind.Item, e.Kind));
 	}
 
@@ -46,7 +46,7 @@ public class VanillaItemResourceLocationSourceContractTests
 		var entries = Build([("fentanyl", "芬太尼"), ("woodensword", "Wooden Sword")], ["woodensword"]);
 
 		var entry = Assert.Single(entries);
-		Assert.Equal("cu:fentanyl", entry.Id.ToString());
+		Assert.Equal("casualties_unknown:fentanyl", entry.Id.ToString());
 	}
 
 	[Fact]
@@ -54,7 +54,7 @@ public class VanillaItemResourceLocationSourceContractTests
 	{
 		var entries = Build([("Bad Id", "Broken"), ("bad/id", "Broken"), ("UPPER", "Normalised"), ("bandage", "绷带")]);
 
-		Assert.Equal(["cu:upper", "cu:bandage"], entries.Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:upper", "casualties_unknown:bandage"], entries.Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
@@ -62,8 +62,8 @@ public class VanillaItemResourceLocationSourceContractTests
 	{
 		var entries = Build([("bandage", null), ("fentanyl", "   ")]);
 
-		Assert.Equal("bandage", entries.Single(e => e.Id.ToString() == "cu:bandage").DisplayName);
-		Assert.Equal("fentanyl", entries.Single(e => e.Id.ToString() == "cu:fentanyl").DisplayName);
+		Assert.Equal("bandage", entries.Single(e => e.Id.ToString() == "casualties_unknown:bandage").DisplayName);
+		Assert.Equal("fentanyl", entries.Single(e => e.Id.ToString() == "casualties_unknown:fentanyl").DisplayName);
 	}
 
 	[Fact]

@@ -90,7 +90,7 @@ internal static class CommandSuggestionHintText
 	}
 
 	/// <summary>
-	/// A content-id candidate's row: the reader's own name for the content, and what kind it is (`cu:waterbottle` + "bottled water (item)"). The id itself is the
+	/// A content-id candidate's row: the reader's own name for the content, and what kind it is (`casualties_unknown:waterbottle` + "bottled water (item)"). The id itself is the
 	/// button's text; this is the grey half that makes a transliterated match readable (user's 2026-10-30 report: a pinyin hit listed a bare id with nothing else).
 	/// </summary>
 	private static string? ResourceLocation(OnlineUiContext ctx, CommandSuggestion suggestion)
@@ -113,7 +113,7 @@ internal static class CommandSuggestionHintText
 		["distance"] => ctx.T("console.suggest.filter.distance"),
 		["limit"] => ctx.T("console.suggest.filter.limit"),
 		["sort"] => ctx.T("console.suggest.filter.sort"),
-		["type", "player" or "cu:player"] => ctx.T("console.suggest.filter.player"),
+		["type", string type] when CommandSelectorFilter.IsTypeMatch(type) => ctx.T("console.suggest.filter.player"),
 		["limit", "1"] => ctx.T("console.suggest.filter.one"),
 		["sort", "nearest"] => ctx.T("console.suggest.sort.nearest"),
 		["sort", "furthest"] => ctx.T("console.suggest.sort.furthest"),

@@ -19,7 +19,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 public class ModResourceCompletionTests
 {
 	private static ResourceLocationEntry Fentanyl =>
-		new(ContentId.Parse("cu:fentanyl"), ModContentKind.Item, "芬太尼");
+		new(ContentId.Parse("casualties_unknown:fentanyl"), ModContentKind.Item, "芬太尼");
 
 	private static (ResourceLocationCatalog Catalog, ModResourceCompletionStore Stages) NewCatalog()
 	{
@@ -51,7 +51,7 @@ public class ModResourceCompletionTests
 		Assert.True(completion.IsMatchStageRegistered("pinyin"));
 		Assert.Equal(1, completion.MatchStageCount);
 		Assert.Equal(["pinyin"], completion.MatchStageIds);
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("ftn").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("ftn").Select(e => e.Id.ToString()));
 
 		Assert.True(completion.TryUnregisterMatchStage("pinyin"));
 		Assert.False(completion.IsMatchStageRegistered("pinyin"));
@@ -75,15 +75,15 @@ public class ModResourceCompletionTests
 		Assert.True(second.IsMatchStageRegistered("pinyin"));
 		Assert.Equal(1, first.MatchStageCount);
 		Assert.Equal(1, second.MatchStageCount);
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("aaa").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("bbb").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("aaa").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("bbb").Select(e => e.Id.ToString()));
 
 		// Unregistering on one mod never touches the other mod's stage.
 		Assert.True(first.TryUnregisterMatchStage("pinyin"));
 		Assert.False(first.IsMatchStageRegistered("pinyin"));
 		Assert.True(second.IsMatchStageRegistered("pinyin"));
 		Assert.Empty(catalog.Suggest("aaa"));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("bbb").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("bbb").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]

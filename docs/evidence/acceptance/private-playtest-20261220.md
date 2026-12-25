@@ -2,8 +2,7 @@
 
 All 22 reports are closed. The original numbers below link each fix to
 its evidence and limits. Some reports split into several checks.
-Two later command requests also used numbers 10 and 11 on the command
-ticket. The original reports 10 and 11 concern bodies and carrying.
+Later command requests reused numbers 10 and 11. The original reports concern bodies and carrying.
 
 ## Reports
 
@@ -34,6 +33,8 @@ ticket. The original reports 10 and 11 concern bodies and carrying.
 
 ## Other work in the batch
 
+- [Built-in IDs](../../backlog/done/namespaced-content-identifiers.md) now use `casualties_unknown` for items, blocks and the player selector.
+  Both `world-commands` and `console-completion` passed on the December 25 build.
 - [Custody](../../backlog/done/direct-custody.md) covers disappearing trees
   at boundaries and stable parent and child identities through two Continues.
 - [Command feedback](../../backlog/done/direct-commands.md) identifies the

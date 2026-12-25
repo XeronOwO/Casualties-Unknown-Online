@@ -115,7 +115,7 @@ position. Preview never writes. Before the first write check the entire source,
 destination, layer, permission, tile binding and available change-table capacity.
 Limit one region to 4,096 cells so an accidental long cross-map drag cannot
 synchronously rebuild the whole world. Return the changed count or an actionable
-refusal. Repeating with a replacement or `cu:air` fixes mistakes.
+refusal. Repeating with a replacement or `casualties_unknown:air` fixes mistakes.
 
 The native foreground uses `worldBlocks` and the existing SetBlock support and
 damage hooks. Native backgrounds are chunk sprites, with a separate crystal

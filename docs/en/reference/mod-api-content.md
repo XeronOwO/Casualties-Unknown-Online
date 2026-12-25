@@ -101,11 +101,12 @@ context.Content.TryUnregister("wooden.sword");
   mod-local concerns and a mod entity type is a parked capability, so the vocabulary leaves each of
   them out until the provider that binds it exists.
 - **Namespaced [content ids](glossary.md)**: every CUO content id is a canonical `namespace:path`.
-  Declare the mod's [namespace](glossary.md) in the manifest (`[CuoMod(..., Namespace = "mymod")]`);
-  its content is then addressable as `mymod:wooden.sword`, while built-in game content is
-  `cu:<item id>` (for example `cu:fentanyl`). The grammar is `[a-z][a-z0-9_]{0,31}` for the namespace
-  and `[a-z0-9][a-z0-9_.-]{0,94}` for the path; `ContentId` in Abstractions parses and formats it and
-  normalises input case. A mod without a declared namespace keeps the bare id (mod-scoped; cross-mod
+  Declare your [namespace](glossary.md) in the manifest (`[CuoMod(..., Namespace = "mymod")]`)
+  to address an item as `mymod:wooden.sword`. The game reserves `ContentId.BuiltInNamespace`
+  (`casualties_unknown`) for built-ins. Examples include the item `casualties_unknown:fentanyl`,
+  the block `casualties_unknown:glass` and the selector `@a[type=casualties_unknown:player]`.
+  The namespace matches `[a-z][a-z0-9_]{0,31}` and the path matches `[a-z0-9][a-z0-9_.-]{0,94}`.
+  `ContentId` in Abstractions parses, formats and lowercases input. A mod without a declared namespace keeps the bare id (mod-scoped; cross-mod
   duplicates are still reported as conflicts). The bare id is also the game-table key that content
   providers materialise, so two mods in different namespaces registering the same bare id for the same
   kind are still a conflict — the canonical addresses resolve, but only one game entry can exist. The

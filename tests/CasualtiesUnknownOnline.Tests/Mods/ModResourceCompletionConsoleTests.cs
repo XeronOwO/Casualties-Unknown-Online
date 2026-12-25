@@ -31,22 +31,22 @@ public class ModResourceCompletionConsoleTests
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId, extraRegistrations: services =>
 			services.AddSingleton<IResourceLocationSource>(new StubResourceSource(
-				new ResourceLocationEntry(ContentId.Parse("cu:widget"), ModContentKind.Item, "微吉特"))));
+				new ResourceLocationEntry(ContentId.Parse("casualties_unknown:widget"), ModContentKind.Item, "微吉特"))));
 		var completion = ContextOf(host).ResourceCompletion;
 		var suggestions = host.Services.GetRequiredService<ICommandArgumentSuggestions>();
 
 		// The built-in ranks answer on their own: an id prefix completes with no
 		// stage registered, while the display name does not complete at all.
 		Assert.Equal(
-			["cu:widget"],
-			suggestions.Suggest(CommandArgumentKind.ResourceLocation, "cu:wid").Select(s => s.Text));
+			["casualties_unknown:widget"],
+			suggestions.Suggest(CommandArgumentKind.ResourceLocation, "casualties_unknown:wid").Select(s => s.Text));
 		Assert.Empty(suggestions.Suggest(CommandArgumentKind.ResourceLocation, "wjt"));
 
 		Assert.True(completion.TryRegisterMatchStage(
 			"initials",
 			new StubMatchStage((entry, prefix) => entry.DisplayName == "微吉特" && prefix == "wjt")));
 		Assert.Equal(
-			"cu:widget",
+			"casualties_unknown:widget",
 			Assert.Single(suggestions.Suggest(CommandArgumentKind.ResourceLocation, "wjt")).Text);
 
 		// Unregistering takes the stage back off the console's path.

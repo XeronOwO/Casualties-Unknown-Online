@@ -101,7 +101,18 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 				{
 					Require(Boolean(registry, "canGive"), "the host is missing the give command");
 					await CheckCatalogueAsync(context, cancellationToken);
+					await CheckItemDraftAsync(context, cancellationToken);
 				}
+
+				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get @a[type=cas"));
+				var player = await LayoutAsync("hints", cancellationToken);
+				context.Read(side + " player type", player);
+				Require(Boolean(player, "ok") && player!.Value.GetProperty("labels").GetArrayLength() == 1
+					&& player.Value.GetProperty("labels")[0].GetString() == "casualties_unknown:player"
+					&& player.Value.GetProperty("descriptions")[0].GetString() is { Length: > 0 } hint
+					&& !hint.StartsWith("console.", StringComparison.Ordinal), side + " lost the player type hint: " + Raw(player));
+				var typed = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
+				Require(StringValue(typed, "input") == "/data get @a[type=casualties_unknown:player", side + " lost the player type");
 
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get "));
 				var targets = await LayoutAsync("hints", cancellationToken);
@@ -166,6 +177,40 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			Task<JsonElement?> LayoutAsync(string mode, CancellationToken token) => member
 				? context.MemberRecipeAsync("console-layout", token, ("mode", mode))
 				: context.RecipeAsync("console-layout", token, ("mode", mode));
+		}
+	}
+
+	private static async Task CheckItemDraftAsync(CaseContext context, CancellationToken token)
+	{
+		const string id = "casualties_unknown:waterbottle";
+		const string draft = "/give @s " + id;
+		await context.Session.ActionAsync(context.Session.HostUrl, "console-ui", token, ("-Text", "/give @s waterbottl"));
+		var item = await UntilAsync(() => InputAsync("read"), r => StringValue(r, "item") == id
+			&& Count(r, "renderedRows") == Count(r, "visible"), "water bottle row", token);
+		context.Read("bare path match", item);
+		await CompleteAsync(id, draft);
+		await InputAsync("state");
+		await CompleteAsync("Liquids:", draft + "{Condition:0.5f,Liquids:");
+		await InputAsync("contents");
+		const string filled = draft + "{Condition:0.5f,Liquids:[{LiquidId:'water',Amount:250f}],Favourited:";
+		await CompleteAsync("Favourited:", filled);
+		var field = await UntilAsync(() => context.RecipeAsync("console-layout", token, ("mode", "input")),
+			r => Count(r, "cursor") == filled.Length && StringValue(r, "input") == filled && Boolean(r, "opened")
+				&& r!.Value.GetProperty("candidateX").GetDouble() >= r.Value.GetProperty("left").GetDouble()
+				&& r.Value.GetProperty("candidateX").GetDouble() <= r.Value.GetProperty("right").GetDouble(), "scrolled item draft", token);
+		context.Read("scrolled item draft", field);
+
+		Task<JsonElement?> InputAsync(string action) => context.RecipeAsync("console-completion-input", token, ("action", action));
+
+		async Task CompleteAsync(string label, string expected)
+		{
+			var row = await context.RecipeAsync("console-layout", token, ("mode", "hints"));
+			context.Read("item row " + label, row);
+			Require(Boolean(row, "ok") && row!.Value.GetProperty("labels")[0].GetString() == label,
+				"unexpected item label: " + Raw(row));
+			var tab = await InputAsync("tab");
+			Require(Boolean(tab, "consumed") && StringValue(tab, "input") == expected, "item draft changed: " + Raw(tab));
+			context.Read("Tab " + label, tab);
 		}
 	}
 

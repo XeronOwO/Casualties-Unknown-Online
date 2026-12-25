@@ -25,8 +25,8 @@ public sealed class BlockEditCommandsTests
 		internal NetVector2 Pointer { get; set; } = new(-3.5f, -2.5f);
 		public IReadOnlyList<ResourceLocationEntry> Entries { get; } =
 		[
-			new(ContentId.Parse("cu:air"), ModContentKind.Tile, "Air"),
-			new(ContentId.Parse("cu:glass"), ModContentKind.Tile, "Glass"),
+			new(ContentId.Parse("casualties_unknown:air"), ModContentKind.Tile, "Air"),
+			new(ContentId.Parse("casualties_unknown:glass"), ModContentKind.Tile, "Glass"),
 			new(ContentId.Parse("paint:glass"), ModContentKind.Tile, "Tinted glass"),
 		];
 
@@ -34,8 +34,8 @@ public sealed class BlockEditCommandsTests
 		{
 			block = id.ToString() switch
 			{
-				"cu:air" => 0,
-				"cu:glass" => 7,
+				"casualties_unknown:air" => 0,
+				"casualties_unknown:glass" => 7,
 				"paint:glass" => 43,
 				_ => ushort.MaxValue,
 			};
@@ -100,19 +100,29 @@ public sealed class BlockEditCommandsTests
 		Assert.Equal(43, Map(host).Read(48, 49, true));
 		Assert.Equal(43, Map(host).Read(50, 51, true));
 		Assert.Empty(Map(guest).Cells);
-		Assert.True(Control(host).TryExecute("/setblock -2 -1 cu:glass"));
-		Assert.True(Control(host).TryExecute("/setblockbg -2 -1 cu:air"));
+		Assert.True(Control(host).TryExecute("/setblock -2 -1 casualties_unknown:glass"));
+		Assert.True(Control(host).TryExecute("/setblockbg -2 -1 casualties_unknown:air"));
 		Assert.Equal(7, Map(host).Read(48, 49, false));
 		Assert.Equal(0, Map(host).Read(48, 49, true));
 		Assert.Equal(11, received.Count);
 		Assert.Equal(0, received[^1].Block);
 	}
 
+	[Theory]
+	[InlineData("glass")]
+	[InlineData("CASUALTIES_UNKNOWN:Glass")]
+	public void BareAndQualifiedBlockNamesSelectTheSameBuiltInTile(string name)
+	{
+		var (host, guest) = Pair();
+		Control(guest).TryExecute($"/setblock ~ ~ {name}");
+		Assert.Equal(7, Map(host).Read(55, 54, false));
+	}
+
 	[Fact]
 	public void OverlappingCloneReadsAllSourceCellsBeforeWritingAndUsesTheIssuersOrigin()
 	{
 		var (host, guest) = Pair();
-		Control(guest).TryExecute("/setblock ~ ~ cu:glass");
+		Control(guest).TryExecute("/setblock ~ ~ casualties_unknown:glass");
 		Control(guest).TryExecute("/setblock ~1 ~ paint:glass");
 		Control(guest).TryExecute("/clone ~ ~ ~1 ~ ~1 ~");
 		Assert.Equal(7, Map(host).Read(55, 54, false));
@@ -121,13 +131,14 @@ public sealed class BlockEditCommandsTests
 	}
 
 	[Theory]
-	[InlineData("/fill 0 0 50 0 cu:glass")]
-	[InlineData("/fill 0 0 -51 0 cu:glass")]
-	[InlineData("/fill -50 -50 49 49 cu:glass")]
+	[InlineData("/fill 0 0 50 0 casualties_unknown:glass")]
+	[InlineData("/fill 0 0 -51 0 casualties_unknown:glass")]
+	[InlineData("/fill -50 -50 49 49 casualties_unknown:glass")]
 	[InlineData("/setblock 1 2 other:glass")]
-	[InlineData("/setblock NaN 1 cu:glass")]
+	[InlineData("/setblock 1 2 cu:glass")]
+	[InlineData("/setblock NaN 1 casualties_unknown:glass")]
 	[InlineData("/clonebg 0 0 1 1 49 49")]
-	[InlineData("/fillbg 1 2 3 cu:glass")]
+	[InlineData("/fillbg 1 2 3 casualties_unknown:glass")]
 	public void InvalidPlansNeverPartiallyApply(string input)
 	{
 		var (host, _) = Pair();
@@ -140,10 +151,10 @@ public sealed class BlockEditCommandsTests
 	public void PermissionAndLayerMismatchRejectWritesBeforeMutation()
 	{
 		var (host, guest) = Pair(false);
-		Control(guest).TryExecute("/setblock 0 0 cu:glass");
+		Control(guest).TryExecute("/setblock 0 0 casualties_unknown:glass");
 		Assert.Equal(ConsoleLineKind.Error, Control(guest).Lines[^1].Kind);
 		Map(host).LayerIndex++;
-		Control(host).TryExecute("/setblockbg 0 0 cu:glass");
+		Control(host).TryExecute("/setblockbg 0 0 casualties_unknown:glass");
 		Assert.Equal(ConsoleLineKind.Error, Control(host).Lines[^1].Kind);
 		Assert.Empty(Map(host).Cells);
 	}

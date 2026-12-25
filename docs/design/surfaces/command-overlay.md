@@ -149,6 +149,11 @@ Chat and host-relayed requests travel through their respective channels. Local e
 `Plugin/CommandConsoleOverlay.cs` sets a 680-pixel logical width, a 14-pixel margin and a 32-pixel input row.
 Above it are up to seven 24-pixel candidate rows or a hint, then up to 270 pixels of transcript. Candidate
 descriptions share a column edge. A faint suffix previews a matching continuation at the end of the line.
+For [content IDs](../mechanics/console.md), the row keeps the full path whenever it fits.
+If the address overflows, `CommandSuggestion.LabelWithin` shortens the namespace first,
+then the middle of a very long path. The active row shows the full address above the list.
+Tab inserts the unabridged token. When editing state, the list shows just the next fragment
+and the input scrolls to the caret. See `ItemCompletionFlowTests`.
 
 ## What it replaced
 

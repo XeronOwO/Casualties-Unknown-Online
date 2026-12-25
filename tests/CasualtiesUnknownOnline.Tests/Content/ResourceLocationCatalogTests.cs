@@ -33,27 +33,27 @@ public class ResourceLocationCatalogTests
 	public void Entries_MergeSourcesAndDeduplicateByCanonicalId()
 	{
 		var catalog = CreateCatalog(
-			Source(Entry("cu:fentanyl", displayName: "芬太尼"), Entry("cu:bandage", displayName: "绷带")),
-			Source(Entry("cu:fentanyl", displayName: "duplicate loser"), Entry("mymod:sword", displayName: "Wooden Sword")));
+			Source(Entry("casualties_unknown:fentanyl", displayName: "芬太尼"), Entry("casualties_unknown:bandage", displayName: "绷带")),
+			Source(Entry("casualties_unknown:fentanyl", displayName: "duplicate loser"), Entry("mymod:sword", displayName: "Wooden Sword")));
 
 		var entries = catalog.Entries;
 
 		Assert.Equal(3, entries.Count);
-		Assert.Equal("芬太尼", entries.Single(e => e.Id.ToString() == "cu:fentanyl").DisplayName);
-		Assert.Equal(["cu:bandage", "cu:fentanyl", "mymod:sword"], entries.Select(e => e.Id.ToString()));
+		Assert.Equal("芬太尼", entries.Single(e => e.Id.ToString() == "casualties_unknown:fentanyl").DisplayName);
+		Assert.Equal(["casualties_unknown:bandage", "casualties_unknown:fentanyl", "mymod:sword"], entries.Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
 	public void Suggest_MatchesBarePathCanonicalPrefixAndDisplayName()
 	{
 		var catalog = CreateCatalog(Source(
-			Entry("cu:fentanyl", displayName: "芬太尼"),
+			Entry("casualties_unknown:fentanyl", displayName: "芬太尼"),
 			Entry("mymod:wooden.sword", displayName: "Wooden Sword")));
 
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("fen").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("cu:fen").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("FEN").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("fen").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("casualties_unknown:fen").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("FEN").Select(e => e.Id.ToString()));
 		Assert.Equal(["mymod:wooden.sword"], catalog.Suggest("wo").Select(e => e.Id.ToString()));
 		Assert.Equal(["mymod:wooden.sword"], catalog.Suggest("wooden").Select(e => e.Id.ToString()));
 		Assert.Equal(["mymod:wooden.sword"], catalog.Suggest("mymod:wo").Select(e => e.Id.ToString()));
@@ -63,12 +63,12 @@ public class ResourceLocationCatalogTests
 	[Fact]
 	public void Suggest_ReturnsCanonicalIdNeverTheInputAlias()
 	{
-		var catalog = CreateCatalog(Source(Entry("cu:fentanyl", displayName: "芬太尼")));
+		var catalog = CreateCatalog(Source(Entry("casualties_unknown:fentanyl", displayName: "芬太尼")));
 
-		foreach (var prefix in new[] { "fen", "cu:fen", "芬太", "FEN" })
+		foreach (var prefix in new[] { "fen", "casualties_unknown:fen", "芬太", "FEN" })
 		{
 			var suggestion = Assert.Single(catalog.Suggest(prefix));
-			Assert.Equal("cu:fentanyl", suggestion.Id.ToString());
+			Assert.Equal("casualties_unknown:fentanyl", suggestion.Id.ToString());
 			Assert.NotEqual(prefix, suggestion.Id.ToString());
 			Assert.Equal("芬太尼", suggestion.DisplayName);
 		}
@@ -78,63 +78,63 @@ public class ResourceLocationCatalogTests
 	public void Suggest_ExactCanonicalMatchRanksBeforePrefixAndNameMatches()
 	{
 		var catalog = CreateCatalog(Source(
-			Entry("cu:fen", displayName: "Fen Something"),
-			Entry("cu:fentanyl", displayName: "Fen"),
-			Entry("cu:bandage", displayName: "cu:fen")));
+			Entry("casualties_unknown:fen", displayName: "Fen Something"),
+			Entry("casualties_unknown:fentanyl", displayName: "Fen"),
+			Entry("casualties_unknown:bandage", displayName: "casualties_unknown:fen")));
 
-		var suggestions = catalog.Suggest("cu:fen").Select(e => e.Id.ToString()).ToList();
+		var suggestions = catalog.Suggest("casualties_unknown:fen").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal("cu:fen", suggestions[0]);
-		Assert.Contains("cu:fentanyl", suggestions);
+		Assert.Equal("casualties_unknown:fen", suggestions[0]);
+		Assert.Contains("casualties_unknown:fentanyl", suggestions);
 	}
 
 	[Fact]
 	public void Suggest_PathPrefixRanksBeforeDisplayNamePrefix()
 	{
 		var catalog = CreateCatalog(Source(
-			Entry("cu:bandage", displayName: "Unrelated"),
-			Entry("cu:aaa", displayName: "Bandage Box")));
+			Entry("casualties_unknown:bandage", displayName: "Unrelated"),
+			Entry("casualties_unknown:aaa", displayName: "Bandage Box")));
 
 		var suggestions = catalog.Suggest("ban").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal(["cu:bandage", "cu:aaa"], suggestions);
+		Assert.Equal(["casualties_unknown:bandage", "casualties_unknown:aaa"], suggestions);
 	}
 
 	[Fact]
 	public void Suggest_ListsEveryMatchInDeterministicOrder()
 	{
 		var entries = Enumerable.Range(0, 87)
-			.Select(i => Entry($"cu:item{i:D2}"))
+			.Select(i => Entry($"casualties_unknown:item{i:D2}"))
 			.ToArray();
 		var catalog = CreateCatalog(Source(entries));
 
 		Assert.Equal(entries.Length, catalog.Suggest("").Count);
-		var first = catalog.Suggest("cu:").Select(e => e.Id.ToString()).ToList();
-		var second = catalog.Suggest("cu:").Select(e => e.Id.ToString()).ToList();
+		var first = catalog.Suggest("casualties_unknown:").Select(e => e.Id.ToString()).ToList();
+		var second = catalog.Suggest("casualties_unknown:").Select(e => e.Id.ToString()).ToList();
 
 		Assert.Equal(entries.Length, first.Count);
 		Assert.Equal(first, second);
-		Assert.Equal("cu:item00", first[0]);
-		Assert.Equal("cu:item86", first[first.Count - 1]);
+		Assert.Equal("casualties_unknown:item00", first[0]);
+		Assert.Equal("casualties_unknown:item86", first[first.Count - 1]);
 	}
 
 	[Fact]
 	public void Suggest_EmptyOrNullPrefix_ReturnsFirstEntriesInIdOrder()
 	{
-		var catalog = CreateCatalog(Source(Entry("cu:bandage"), Entry("cu:fentanyl")));
+		var catalog = CreateCatalog(Source(Entry("casualties_unknown:bandage"), Entry("casualties_unknown:fentanyl")));
 
-		Assert.Equal(["cu:bandage", "cu:fentanyl"], catalog.Suggest("").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:bandage", "cu:fentanyl"], catalog.Suggest(null!).Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:bandage", "cu:fentanyl"], catalog.Suggest("   ").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:bandage", "casualties_unknown:fentanyl"], catalog.Suggest("").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:bandage", "casualties_unknown:fentanyl"], catalog.Suggest(null!).Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:bandage", "casualties_unknown:fentanyl"], catalog.Suggest("   ").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
 	public void Suggest_NoMatch_ReturnsEmpty()
 	{
-		var catalog = CreateCatalog(Source(Entry("cu:bandage")));
+		var catalog = CreateCatalog(Source(Entry("casualties_unknown:bandage")));
 
 		Assert.Empty(catalog.Suggest("zzz"));
-		Assert.Empty(CreateCatalog().Suggest("cu:"));
+		Assert.Empty(CreateCatalog().Suggest("casualties_unknown:"));
 		Assert.Empty(CreateCatalog().Entries);
 	}
 
@@ -143,44 +143,44 @@ public class ResourceLocationCatalogTests
 	{
 		var catalog = CreateCatalog(Source(
 			new ResourceLocationEntry(default, ModContentKind.Item, "broken"),
-			Entry("cu:bandage")));
+			Entry("casualties_unknown:bandage")));
 
 		var entry = Assert.Single(catalog.Entries);
-		Assert.Equal("cu:bandage", entry.Id.ToString());
-		Assert.Single(catalog.Suggest("cu:"));
+		Assert.Equal("casualties_unknown:bandage", entry.Id.ToString());
+		Assert.Single(catalog.Suggest("casualties_unknown:"));
 	}
 
 	[Theory]
-	[InlineData("cu:exact", "cu:exact")]
-	[InlineData("cu:ex", "cu:exact")]
-	[InlineData("fenp", "cu:fenpath")]
-	[InlineData("芬太", "cu:name")]
+	[InlineData("casualties_unknown:exact", "casualties_unknown:exact")]
+	[InlineData("casualties_unknown:ex", "casualties_unknown:exact")]
+	[InlineData("fenp", "casualties_unknown:fenpath")]
+	[InlineData("芬太", "casualties_unknown:name")]
 	public void Suggest_ExtraStageMatches_RankAfterEveryBuiltInRank(string query, string builtInId)
 	{
 		var catalog = CreateCatalogWithStages(
 			Source(
-				Entry("cu:exact", displayName: "Unrelated"),
-				Entry("cu:fenpath", displayName: "Unrelated"),
-				Entry("cu:name", displayName: "芬太尼"),
-				Entry("cu:zzz", displayName: "Stage only")),
+				Entry("casualties_unknown:exact", displayName: "Unrelated"),
+				Entry("casualties_unknown:fenpath", displayName: "Unrelated"),
+				Entry("casualties_unknown:name", displayName: "芬太尼"),
+				Entry("casualties_unknown:zzz", displayName: "Stage only")),
 			new StubMatchStage((entry, _) => entry.Id.Path == "zzz"));
 
 		var suggestions = catalog.Suggest(query).Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal([builtInId, "cu:zzz"], suggestions);
+		Assert.Equal([builtInId, "casualties_unknown:zzz"], suggestions);
 	}
 
 	[Fact]
 	public void Suggest_ExtraStages_RankInRegistrationOrder()
 	{
 		var catalog = CreateCatalogWithStages(
-			Source(Entry("cu:aaa", displayName: "None"), Entry("cu:bbb", displayName: "None")),
+			Source(Entry("casualties_unknown:aaa", displayName: "None"), Entry("casualties_unknown:bbb", displayName: "None")),
 			new StubMatchStage((entry, _) => entry.Id.Path == "bbb"),
 			new StubMatchStage((entry, _) => entry.Id.Path == "aaa"));
 
 		var suggestions = catalog.Suggest("zz").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal(["cu:bbb", "cu:aaa"], suggestions);
+		Assert.Equal(["casualties_unknown:bbb", "casualties_unknown:aaa"], suggestions);
 	}
 
 	[Fact]
@@ -189,7 +189,7 @@ public class ResourceLocationCatalogTests
 		// The source order is deliberately the reverse of the id order: the
 		// result must come back ordered by canonical id, not by source position.
 		var entries = Enumerable.Range(0, 87)
-			.Select(i => Entry($"cu:item{i:D2}"))
+			.Select(i => Entry($"casualties_unknown:item{i:D2}"))
 			.Reverse()
 			.ToArray();
 		var catalog = CreateCatalogWithStages(Source(entries), new StubMatchStage((_, _) => true));
@@ -199,22 +199,22 @@ public class ResourceLocationCatalogTests
 
 		Assert.Equal(entries.Length, first.Count);
 		Assert.Equal(first, second);
-		Assert.Equal("cu:item00", first[0]);
-		Assert.Equal("cu:item86", first[first.Count - 1]);
+		Assert.Equal("casualties_unknown:item00", first[0]);
+		Assert.Equal("casualties_unknown:item86", first[first.Count - 1]);
 	}
 
 	[Fact]
 	public void Suggest_BuiltInsPrecedeEveryExtraStageMatch()
 	{
 		var stageOnly = Enumerable.Range(0, 87)
-			.Select(i => Entry($"cu:aaa{i:D2}"))
+			.Select(i => Entry($"casualties_unknown:aaa{i:D2}"))
 			.ToArray();
 		var builtIn = Enumerable.Range(0, 87)
-			.Select(i => Entry($"cu:item{i:D2}"))
+			.Select(i => Entry($"casualties_unknown:item{i:D2}"))
 			.ToArray();
 		var catalog = CreateCatalogWithStages(Source([.. stageOnly, .. builtIn]), new StubMatchStage((_, _) => true));
 
-		var suggestions = catalog.Suggest("cu:item").Select(e => e.Id.ToString()).ToList();
+		var suggestions = catalog.Suggest("casualties_unknown:item").Select(e => e.Id.ToString()).ToList();
 
 		Assert.Equal(builtIn.Concat(stageOnly).Select(e => e.Id.ToString()), suggestions);
 	}
@@ -222,10 +222,10 @@ public class ResourceLocationCatalogTests
 	[Fact]
 	public void Suggest_WithoutMatchStages_KeepsTheBuiltInResultsExactly()
 	{
-		var catalog = CreateCatalog(Source(Entry("cu:fentanyl", displayName: "芬太尼")));
+		var catalog = CreateCatalog(Source(Entry("casualties_unknown:fentanyl", displayName: "芬太尼")));
 
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("fen").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("fen").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
 		Assert.Empty(catalog.Suggest("ftn"));
 	}
 
@@ -234,14 +234,14 @@ public class ResourceLocationCatalogTests
 	{
 		var consulted = false;
 		var catalog = CreateCatalogWithStages(
-			Source(Entry("cu:aaa"), Entry("cu:bbb")),
+			Source(Entry("casualties_unknown:aaa"), Entry("casualties_unknown:bbb")),
 			new StubMatchStage((_, _) =>
 			{
 				consulted = true;
 				return true;
 			}));
 
-		Assert.Equal(["cu:aaa", "cu:bbb"], catalog.Suggest("").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:aaa", "casualties_unknown:bbb"], catalog.Suggest("").Select(e => e.Id.ToString()));
 		Assert.False(consulted, "an empty prefix takes the catalog's own first-entries path");
 	}
 
@@ -251,9 +251,9 @@ public class ResourceLocationCatalogTests
 		var log = new RecordingLogger<ResourceLocationCatalog>();
 		var catalog = new ResourceLocationCatalog(
 			[Source(
-				Entry("cu:aaa", displayName: "None"),
-				Entry("cu:bbb", displayName: "None"),
-				Entry("cu:ccc", displayName: "None"))],
+				Entry("casualties_unknown:aaa", displayName: "None"),
+				Entry("casualties_unknown:bbb", displayName: "None"),
+				Entry("casualties_unknown:ccc", displayName: "None"))],
 			[
 				new StubMatchStage((entry, _) => entry.Id.Path == "bbb"
 					? throw new InvalidOperationException("stage failure")
@@ -266,7 +266,7 @@ public class ResourceLocationCatalogTests
 		// "bbb" is reachable only through the SECOND stage, so the throwing first
 		// stage was treated as "no match" rather than aborting the entry, and
 		// "ccc" — the throwing stage's own match — keeps the rank it earned.
-		Assert.Equal(["cu:ccc", "cu:bbb"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:ccc", "casualties_unknown:bbb"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
 		Assert.Contains(
 			log.Entries,
 			entry => entry.Level == LogLevel.Debug
@@ -280,7 +280,7 @@ public class ResourceLocationCatalogTests
 		var modStages = new ModResourceCompletionStore();
 		var added = false;
 		var catalog = new ResourceLocationCatalog(
-			[Source(Entry("cu:aaa", displayName: "None"))],
+			[Source(Entry("casualties_unknown:aaa", displayName: "None"))],
 			[
 				new StubMatchStage((_, _) =>
 				{
@@ -300,7 +300,7 @@ public class ResourceLocationCatalogTests
 		// failure on the collection the stage just modified...
 		Assert.Empty(catalog.Suggest("zz"));
 		// ...and the next query consults the stage that was added.
-		Assert.Equal(["cu:aaa"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:aaa"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
@@ -309,9 +309,9 @@ public class ResourceLocationCatalogTests
 		var modStages = new ModResourceCompletionStore();
 		var catalog = new ResourceLocationCatalog(
 			[Source(
-				Entry("cu:aaa", displayName: "None"),
-				Entry("cu:bbb", displayName: "None"),
-				Entry("cu:ccc", displayName: "None"))],
+				Entry("casualties_unknown:aaa", displayName: "None"),
+				Entry("casualties_unknown:bbb", displayName: "None"),
+				Entry("casualties_unknown:ccc", displayName: "None"))],
 			[new StubMatchStage((entry, _) => entry.Id.Path == "aaa")],
 			modStages,
 			NullLogger<ResourceLocationCatalog>.Instance);
@@ -324,6 +324,6 @@ public class ResourceLocationCatalogTests
 		// registration order. "bbb" is only reachable through the LAST stage,
 		// which proves the throwing stage counted as no match instead of
 		// aborting the query.
-		Assert.Equal(["cu:aaa", "cu:ccc", "cu:bbb"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:aaa", "casualties_unknown:ccc", "casualties_unknown:bbb"], catalog.Suggest("zz").Select(e => e.Id.ToString()));
 	}
 }

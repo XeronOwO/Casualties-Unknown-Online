@@ -1,6 +1,6 @@
 using System;
-using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -58,7 +58,7 @@ internal sealed record CommandSelectorFilter(
 
 	internal static bool IsTypeMatch(string type) =>
 		string.Equals(type, "player", StringComparison.OrdinalIgnoreCase)
-			|| string.Equals(type, $"{ContentId.BuiltInNamespace}:player", StringComparison.OrdinalIgnoreCase);
+			|| string.Equals(type, BuiltInResourceLocationSource.PlayerAddress, StringComparison.OrdinalIgnoreCase);
 
 	private static float DistanceSquared(NetVector2 a, NetVector2 b)
 	{

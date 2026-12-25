@@ -80,7 +80,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Scop
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Syntax|property|-> IReadOnlyList<CommandSyntax> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Usage|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.ctor(string name, string description, Func<ICommandInvocation, ConsoleAnswer> handler, CommandPermission permission = Anyone, CommandScope scope = Local, IReadOnlyList<CommandSyntax>? syntax = null, IReadOnlyList<string>? aliases = null, string? descriptionKey = null, string? usage = null)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition
-member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.BuiltInNamespace|const field|-> string = "cu"
+member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.BuiltInNamespace|const field|-> string = "casualties_unknown"
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.CompareTo(ContentId other)|method|-> int
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.Equals(ContentId other)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.Equals(object? obj)|override method|-> bool

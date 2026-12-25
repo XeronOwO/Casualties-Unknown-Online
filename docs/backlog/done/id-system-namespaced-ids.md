@@ -14,7 +14,8 @@
 
 ## Delivered
 
-Code-complete and verified; awaiting the final unified acceptance pass.
+The October results below use that build's spelling. The [current console rules](../../design/mechanics/console.md)
+reserve `casualties_unknown` for built-in content.
 
 - `ContentId` (`namespace:path`) value type in `CUO.Abstractions`, with
   `TryParse`/`TryCreate`/`Parse`/`IsValidNamespace`/`IsValidPath`, value

@@ -23,7 +23,7 @@ public class CommandConsoleItemDataStringTests
 	[InlineData("'true'", "true")]
 	[InlineData("\"1.2f\"", "1.2f")]
 	[InlineData("\"\"", "")]
-	[InlineData("\"cu:water\"", "cu:water")]
+	[InlineData("\"casualties_unknown:water\"", "casualties_unknown:water")]
 	[InlineData("\"a\\\"b\\\\c\\u0020d\"", "a\"b\\c d")]
 	public void TypedValue_IsDecodedOnceBySnbt(string token, string expected)
 	{
@@ -38,7 +38,7 @@ public class CommandConsoleItemDataStringTests
 	[InlineData("\"tw", "two words")]
 	[InlineData("'tr", "true")]
 	[InlineData("42", "42")]
-	[InlineData("cu:", "cu:water")]
+	[InlineData("casualties_unknown:", "casualties_unknown:water")]
 	[InlineData("a", "a\"b\\c")]
 	public void Completion_InsertsTheSameLiteralThatCanBeTyped(string partial, string expected)
 	{
@@ -130,7 +130,7 @@ public class CommandConsoleItemDataStringTests
 
 		public ItemStateSchema DescribeSchema(ItemData state)
 		{
-			var label = new ItemStateScalarShape(ItemStateValueKind.String, ["two words", "true", "42", "cu:water", "a\"b\\c"]);
+			var label = new ItemStateScalarShape(ItemStateValueKind.String, ["two words", "true", "42", "casualties_unknown:water", "a\"b\\c"]);
 			var tag = new ItemStateCompoundShape([new ItemStateKeyShape("label", label)]);
 			var components = new ItemStateCompoundShape([new ItemStateKeyShape("Tag", tag)]);
 			return new ItemStateSchema(new ItemStateCompoundShape([new ItemStateKeyShape("Components", components)]));

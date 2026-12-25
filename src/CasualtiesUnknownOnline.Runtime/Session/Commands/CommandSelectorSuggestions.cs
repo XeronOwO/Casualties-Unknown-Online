@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -94,7 +95,7 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 	{
 		string[] values = key switch
 		{
-			"type" => ["player", "cu:player"],
+			"type" => ["player", BuiltInResourceLocationSource.PlayerAddress],
 			"sort" => ["nearest", "furthest", "random", "arbitrary"],
 			"limit" => ["1"],
 			_ => [],

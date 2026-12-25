@@ -38,12 +38,12 @@ public class ConsoleCompletionCostTests
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
 		// Warm every path once: the first call pays for JIT and for the session snapshot's own lazily built lists.
-		foreach (var line in new[] { "/give @p cu:wat", "/summon item ", "/cmode survivor ", "/music ", "/" })
+		foreach (var line in new[] { "/give @p casualties_unknown:wat", "/summon item ", "/cmode survivor ", "/music ", "/" })
 		{
 			completion.Suggest(line);
 		}
 
-		var perCall = PerCallCpuMilliseconds(() => completion.Suggest("/give @p cu:wat"));
+		var perCall = PerCallCpuMilliseconds(() => completion.Suggest("/give @p casualties_unknown:wat"));
 		Assert.True(
 			perCall < BudgetMilliseconds,
 			$"completion took {perCall:F3} ms per call over {Calls} calls (budget {BudgetMilliseconds} ms): a keystroke would stall the frame");

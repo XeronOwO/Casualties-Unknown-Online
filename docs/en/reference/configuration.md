@@ -149,13 +149,13 @@ target's own coordinate. Edits measure offsets from the sender.
 
 Type `/fillbg` and a space. Point at the first corner and press Tab to insert
 both coordinates. Type another space, point at the opposite corner and press
-Tab again. Add a space, choose a tile such as `cu:glass` and submit.
+Tab again. Add a space, choose a tile such as `casualties_unknown:glass` and submit.
 The tile list includes registered mod tiles. Both corners count, in either
 order. Keep the entire rectangle within this layer and at most 4,096 cells.
 
 Copying reads the source before writing, so rectangles can overlap. Only tiles
 move through this command. Buildings, items and occupants stay in place.
-Background tiles have no collision. Replace them with `cu:air` to reveal the
+Background tiles have no collision. Replace them with `casualties_unknown:air` to reveal the
 original scenery. Foreground and background changes survive rejoining and
 continuing a saved game independently.
 

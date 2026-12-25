@@ -158,7 +158,7 @@ public class StandingItemPlanTests
 			var location = parent == 0
 				? ItemLocation.Carried(new ActorId(owner))
 				: ItemLocation.Contained(new ActorId(owner), parent);
-			map[id] = new ItemState(new ItemIdentity(id, "cu:widget"), 1, location);
+			map[id] = new ItemState(new ItemIdentity(id, "casualties_unknown:widget"), 1, location);
 		}
 
 		return BuildFromRows.Invoke(null, [owner, items, (Func<ulong, bool>)(_ => false), map])!;

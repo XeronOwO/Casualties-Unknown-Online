@@ -17,9 +17,9 @@ public class ConsoleCompletionEditTests
 	[Theory]
 	[InlineData("""{Name:"Mi|lk, Tea",Other:1}""", "{Name:'Milk'", ",Other:1}")]
 	[InlineData("{Name:'Mi|lk: Tea',Other:1}", "{Name:'Milk'", ",Other:1}")]
-	[InlineData("@a[type=cu:pl|ayer,limit=1]", "@a[type=player", ",limit=1]")]
+	[InlineData("@a[type=casualties_unknown:pl|ayer,limit=1]", "@a[type=player", ",limit=1]")]
 	[InlineData("@a[so|rt=nearest]", "@a[sort=", "nearest]")]
-	[InlineData("cu:wa|ter{Condition:1f}", "cu:waterbottle", "{Condition:1f}")]
+	[InlineData("casualties_unknown:wa|ter{Condition:1f}", "casualties_unknown:waterbottle", "{Condition:1f}")]
 	public void NestedEditsRespectQuotesSeparatorsAndNamespacedIds(string marked, string candidate, string tail) =>
 		Check(marked, new CommandSuggestion(candidate, Verbatim: true), tail);
 

@@ -142,9 +142,9 @@ public class ModConsoleCommandTests
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
-		var suggestions = completion.Suggest("/cresource cu:");
+		var suggestions = completion.Suggest("/cresource casualties_unknown:");
 
-		Assert.Contains(suggestions, s => s.Text == "cu:player");
+		Assert.Contains(suggestions, s => s.Text == "casualties_unknown:player");
 	}
 
 	[Fact]
@@ -182,9 +182,9 @@ public class ModConsoleCommandTests
 		var mod = CommandMod(host);
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/cresource cu:player"));
+		Assert.True(console.TryExecute("/cresource casualties_unknown:player"));
 
-		Assert.Contains(console.Lines, l => l.Text == "resource:cu:player");
+		Assert.Contains(console.Lines, l => l.Text == "resource:casualties_unknown:player");
 		Assert.Contains(mod.ConsoleExecutions, e => e.Name == "cresource" && e.LocalSteamId == HostId);
 	}
 

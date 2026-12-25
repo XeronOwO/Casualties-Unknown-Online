@@ -17,16 +17,42 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 public class ItemCompletionFlowTests
 {
+	[Theory]
+	[InlineData("casualties_unknown:heatresistantalloy", "heatresistantalloy")]
+	[InlineData("casualties_unknown:indestructiblealloy", "indestructiblealloy")]
+	[InlineData("some_very_long_mod_namespace:bandage", "bandage")]
+	public void AConstrainedResourceRowKeepsThePathWithoutChangingTheInsertedId(string id, string path)
+	{
+		var row = new CommandSuggestion(id, CommandSuggestionHint.ResourceLocation);
+		var label = row.LabelWithin(25, text => text.Length);
+		Assert.True(label.Length <= 25);
+		Assert.EndsWith("…:" + path, label);
+		Assert.Equal(id, row.LabelWithin(id.Length, text => text.Length));
+		Assert.Equal(id, row.Text);
+	}
+
+	[Fact]
+	public void LongResourcePathsKeepBothEndsVisible()
+	{
+		var id = "casualties_unknown:water" + new string('x', 80) + "bottle";
+		var row = new CommandSuggestion(id, CommandSuggestionHint.ResourceLocation);
+		var label = row.LabelWithin(25, text => text.Length);
+		Assert.True(label.Length <= 25);
+		Assert.StartsWith("…:water", label);
+		Assert.EndsWith("bottle", label);
+		Assert.Equal(id, row.Text);
+	}
+
 	[Fact]
 	public void SummonUsesBareBuildingIdsAndFiltersUnrelatedKinds()
 	{
 		var recipes = Enumerable.Range(0, 65)
-			.Select(i => new ResourceLocationEntry(ContentId.Parse($"cu:crate{i}"), ModContentKind.Recipe, "Recipe"));
+			.Select(i => new ResourceLocationEntry(ContentId.Parse($"casualties_unknown:crate{i}"), ModContentKind.Recipe, "Recipe"));
 		ResourceLocationEntry[] entries = [.. recipes,
 			new(ContentId.Parse("example:cratebox"), ModContentKind.Building, "Storage"),
 			new(ContentId.Parse("example:item"), ModContentKind.Building, "Reserved"),
-			new(ContentId.Parse("cu:cratesupply"), ModContentKind.Item, "Supply"),
-			new(ContentId.Parse("cu:cursor"), ModContentKind.Item, "Cursor")];
+			new(ContentId.Parse("casualties_unknown:cratesupply"), ModContentKind.Item, "Supply"),
+			new(ContentId.Parse("casualties_unknown:cursor"), ModContentKind.Item, "Cursor")];
 		var (host, _) = CreateSession(services => services.AddSingleton<IResourceLocationSource>(new StubResourceSource(entries)));
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
@@ -40,14 +66,14 @@ public class ItemCompletionFlowTests
 		}
 
 		Assert.Single(completion.Suggest("/summon "), candidate => candidate.Text == "item");
-		Assert.Empty(completion.Suggest("/summon cu:player"));
+		Assert.Empty(completion.Suggest("/summon casualties_unknown:player"));
 		Assert.Contains(completion.Suggest("/summon medcrate \"\""), candidate => candidate.Text == "player");
 		Assert.Empty(completion.Suggest("/summon medcrate player {"));
 		Assert.Empty(completion.Suggest("/summon item cratebox{} "));
-		Assert.Empty(completion.Suggest("/summon item cu: "));
-		Assert.Equal("cu:cratesupply", Assert.Single(completion.Suggest("/summon item crate")).Text);
-		Assert.Equal("cu:cratesupply", Assert.Single(completion.Suggest("/give @s crate")).Text);
-		Assert.DoesNotContain(completion.Suggest("/give @s cu:cursor"), candidate => candidate.Text == "cu:cursor");
+		Assert.Empty(completion.Suggest("/summon item casualties_unknown: "));
+		Assert.Equal("casualties_unknown:cratesupply", Assert.Single(completion.Suggest("/summon item crate")).Text);
+		Assert.Equal("casualties_unknown:cratesupply", Assert.Single(completion.Suggest("/give @s crate")).Text);
+		Assert.DoesNotContain(completion.Suggest("/give @s casualties_unknown:cursor"), candidate => candidate.Text == "casualties_unknown:cursor");
 		Assert.Empty(completion.Suggest("/give @s cursor "));
 	}
 
@@ -55,23 +81,23 @@ public class ItemCompletionFlowTests
 	public void ItemIdsOccupyDifferentArgumentsForGiveAndSummon()
 	{
 		var (host, _) = CreateSession(services => services.AddSingleton<IResourceLocationSource>(new StubResourceSource(
-			new ResourceLocationEntry(ContentId.Parse("cu:widget"), ModContentKind.Item, "Widget"),
-			new ResourceLocationEntry(ContentId.Parse("cu:widgetrecipe"), ModContentKind.Recipe, "Recipe"))));
+			new ResourceLocationEntry(ContentId.Parse("casualties_unknown:widget"), ModContentKind.Item, "Widget"),
+			new ResourceLocationEntry(ContentId.Parse("casualties_unknown:widgetrecipe"), ModContentKind.Recipe, "Recipe"))));
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
 		foreach (var line in new[] { "/give Kim wid", "/give @s wid", "/summon item wid" })
 		{
-			Assert.Equal("cu:widget", Assert.Single(completion.Suggest(line)).Text);
+			Assert.Equal("casualties_unknown:widget", Assert.Single(completion.Suggest(line)).Text);
 		}
 
 		Assert.Empty(completion.Suggest("/give wid"));
-		Assert.DoesNotContain(completion.Suggest("/give "), candidate => candidate.Text == "cu:widget");
+		Assert.DoesNotContain(completion.Suggest("/give "), candidate => candidate.Text == "casualties_unknown:widget");
 		Assert.Contains(completion.Suggest("/give "), candidate => candidate.Text == "@s");
 		Assert.Equal("item", Assert.Single(completion.Suggest("/summon it")).Text);
 		Assert.Empty(completion.Suggest("/summon wid"));
 		Assert.DoesNotContain(completion.Suggest("/summon item waterbottle"), candidate => candidate.Text.EndsWith("{"));
 		Assert.Contains(completion.Suggest("/summon item waterbottle "), candidate => candidate.Text == "{");
-		Assert.Contains(completion.Suggest("/summon item cu:waterbottle player {Li"), candidate => candidate.Text == "{Liquids:");
+		Assert.Contains(completion.Suggest("/summon item casualties_unknown:waterbottle player {Li"), candidate => candidate.Text == "{Liquids:");
 		Assert.Empty(completion.Suggest("/summon item waterbottle missing {Li"));
 	}
 
@@ -93,8 +119,8 @@ public class ItemCompletionFlowTests
 		Assert.Contains(completion.Suggest("/summon item " + summon + " "), candidate => candidate.Text == "player");
 		Assert.Empty(completion.Suggest("/give @s unknown:waterbottle{Li"));
 		Assert.Empty(completion.Suggest("/summon item unknown:waterbottle {Li"));
-		Assert.Empty(completion.Suggest("/give @s cu:waterbottle "));
-		Assert.Empty(completion.Suggest("/summon item cu:waterbottle "));
+		Assert.Empty(completion.Suggest("/give @s casualties_unknown:waterbottle "));
+		Assert.Empty(completion.Suggest("/summon item casualties_unknown:waterbottle "));
 
 		// A second owner makes the bare game-table key ambiguous, including for an already typed id.
 		store.Add("test.other", "other", new ModItemDefinition { Id = FakeItemState.WaterBottle });

@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// The accept-vs-inject rule of the item content provider, exercised against the
 /// real Game Adapter assembly: a mod definition whose id already exists in the
 /// vanilla item table is accepted but NEVER injected, so the vanilla entry (and
-/// its <c>cu:&lt;id&gt;</c> resource id) stays authoritative. The pure table →
+/// its <c>casualties_unknown:&lt;id&gt;</c> resource id) stays authoritative. The pure table →
 /// entry mapping is covered by <see cref="VanillaItemResourceLocationSourceContractTests"/>;
 /// this test locks the wiring that decides which ids count as injected.
 /// </summary>
@@ -68,11 +68,12 @@ public class GameAdapterItemInjectionContractTests : IDisposable
 		Assert.False(_injected.IsInjected(registration));
 		Assert.Empty(source.Entries);
 		Assert.False(ItemDefinitionId.TryResolve("first:bandage", source, out _));
-		Assert.True(ItemDefinitionId.TryResolve("cu:bandage", source, out var id));
+		Assert.False(ItemDefinitionId.TryResolve("cu:bandage", source, out _));
+		Assert.True(ItemDefinitionId.TryResolve("casualties_unknown:bandage", source, out var id));
 		Assert.Equal("bandage", id);
 		Assert.True(ItemDefinitionId.TryResolve("bandage", ModSource(registration, Bandage("second")), out _));
 		var entry = Assert.Single(_vanilla.Entries);
-		Assert.Equal("cu:bandage", entry.Id.ToString());
+		Assert.Equal("casualties_unknown:bandage", entry.Id.ToString());
 		Assert.Equal("Vanilla Bandage", entry.DisplayName);
 	}
 
@@ -93,14 +94,14 @@ public class GameAdapterItemInjectionContractTests : IDisposable
 		Assert.True(ItemDefinitionId.TryResolve("first:bandage", source, out var id));
 		Assert.Equal("bandage", id);
 		Assert.True(ItemDefinitionId.TryResolve("bandage", source, out _));
-		Assert.False(ItemDefinitionId.TryResolve("cu:bandage", source, out _));
+		Assert.False(ItemDefinitionId.TryResolve("casualties_unknown:bandage", source, out _));
 
 		SetVanillaBandage();
 		Assert.False(_injected.IsInjected(registration));
 		Assert.Empty(source.Entries);
 		Assert.False(ItemDefinitionId.TryResolve("first:bandage", source, out _));
-		Assert.True(ItemDefinitionId.TryResolve("cu:bandage", source, out _));
-		Assert.Equal("cu:bandage", Assert.Single(_vanilla.Entries).Id.ToString());
+		Assert.True(ItemDefinitionId.TryResolve("casualties_unknown:bandage", source, out _));
+		Assert.Equal("casualties_unknown:bandage", Assert.Single(_vanilla.Entries).Id.ToString());
 	}
 
 	[Fact]
@@ -119,7 +120,7 @@ public class GameAdapterItemInjectionContractTests : IDisposable
 		var source = ModSource(first, second);
 		Assert.Empty(source.Entries);
 		Assert.Empty(_vanilla.Entries);
-		foreach (var token in new[] { "bandage", "first:bandage", "second:bandage", "cu:bandage" })
+		foreach (var token in new[] { "bandage", "first:bandage", "second:bandage", "casualties_unknown:bandage" })
 		{
 			Assert.False(ItemDefinitionId.TryResolve(token, source, out _), token);
 		}

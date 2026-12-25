@@ -73,7 +73,7 @@
 		}
 		if (offset) editor.InsertText(" ");
 	}
-	if (mode == "block") editor.InsertText(" cu:gla");
+	if (mode == "block") editor.InsertText(" casualties_unknown:gla");
 	if (mode == "submit") editor.SubmitOrClose();
 	if (mode == "stop") {
 		editor.Close();

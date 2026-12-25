@@ -42,6 +42,8 @@
 		var handled = overlayType.GetMethod("HandleKey", instance).Invoke(overlay, new object[] { evt });
 		consumed = (bool)handled && evt.type == UnityEngine.EventType.Used;
 		if (action == "tab") { accepted = editor.Input; }
+	} else if (action == "state" || action == "contents") {
+		editor.InsertText(action == "state" ? "{Condition:0.5f,Li" : "[{LiquidId:'water',Amount:250f}],Fav");
 	} else if (action != "read") {
 		return "{\"ok\":false,\"error\":\"bad-action\"}";
 	}

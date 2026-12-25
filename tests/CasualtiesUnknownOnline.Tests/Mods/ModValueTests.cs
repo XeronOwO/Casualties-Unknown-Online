@@ -39,7 +39,7 @@ public class ModValueTests
 	public void Containers_ReadBackTheirMembersAndNothingElse()
 	{
 		var list = ModValue.List(ModValue.Integer(1), ModValue.Text("two"));
-		var map = ModValue.Map(("id", ModValue.Text("cu:thing")), ("count", ModValue.Integer(2)));
+		var map = ModValue.Map(("id", ModValue.Text("casualties_unknown:thing")), ("count", ModValue.Integer(2)));
 
 		Assert.Equal(2, list.Items!.Count);
 		Assert.Null(list.Fields);
@@ -89,7 +89,7 @@ public class ModValueTests
 	[Fact]
 	public void ToString_IsBoundedAndLogSafe()
 	{
-		Assert.Equal("{\"id\": \"cu:thing\", \"count\": 2}", ModValue.Map(("id", ModValue.Text("cu:thing")), ("count", ModValue.Integer(2))).ToString());
+		Assert.Equal("{\"id\": \"casualties_unknown:thing\", \"count\": 2}", ModValue.Map(("id", ModValue.Text("casualties_unknown:thing")), ("count", ModValue.Integer(2))).ToString());
 		Assert.Equal("true", ModValue.Boolean(true).ToString());
 		Assert.Equal("<3 bytes>", ModValue.Binary(new byte[] { 1, 2, 3 }).ToString());
 

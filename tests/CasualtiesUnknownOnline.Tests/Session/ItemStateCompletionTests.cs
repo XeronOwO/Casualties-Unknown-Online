@@ -230,8 +230,8 @@ public class ItemStateCompletionTests
 		Assert.Equal("waterbottle{", onTheId.Text);
 
 		// The typed id form is kept: a player who wrote the namespace must not have it rewritten by accepting the brace.
-		var namespaced = Assert.Single(completion.Suggest("/give @p cu:waterbottle"));
-		Assert.Equal("cu:waterbottle{", namespaced.Text);
+		var namespaced = Assert.Single(completion.Suggest("/give @p casualties_unknown:waterbottle"));
+		Assert.Equal("casualties_unknown:waterbottle{", namespaced.Text);
 
 		var afterTheId = completion.Suggest("/give @p waterbottle ");
 		Assert.DoesNotContain(afterTheId, candidate => candidate.Text == "{");
@@ -245,8 +245,8 @@ public class ItemStateCompletionTests
 		var (host, _) = CreateSession();
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
-		var canonical = completion.Suggest("/give @p cu:waterbottle{");
-		Assert.Contains(canonical, candidate => candidate.Text.EndsWith("{Condition:", StringComparison.Ordinal) && candidate.Text.StartsWith("cu:waterbottle", StringComparison.Ordinal));
+		var canonical = completion.Suggest("/give @p casualties_unknown:waterbottle{");
+		Assert.Contains(canonical, candidate => candidate.Text.EndsWith("{Condition:", StringComparison.Ordinal) && candidate.Text.StartsWith("casualties_unknown:waterbottle", StringComparison.Ordinal));
 
 		var suggestions = completion.Suggest("/give @p waterbottle{");
 

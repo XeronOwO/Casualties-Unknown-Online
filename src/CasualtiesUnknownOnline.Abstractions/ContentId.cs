@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// <item><description>namespace: <c>[a-z][a-z0-9_]{0,31}</c></description></item>
 /// <item><description>path: <c>[a-z0-9][a-z0-9_.-]{0,94}</c></description></item>
 /// </list>
-/// Parsing lower-cases its input, so <c>cu:Fentanyl</c> and <c>cu:fentanyl</c>
+/// Parsing lower-cases its input, so <c>casualties_unknown:Fentanyl</c> and <c>casualties_unknown:fentanyl</c>
 /// are the same id and <see cref="ToString"/> always returns the canonical
 /// lower-case form.
 /// </summary>
@@ -25,7 +25,7 @@ public readonly struct ContentId : IEquatable<ContentId>, IComparable<ContentId>
 	public const char Separator = ':';
 
 	/// <summary>The reserved built-in namespace for CUO/game content.</summary>
-	public const string BuiltInNamespace = "cu";
+	public const string BuiltInNamespace = "casualties_unknown";
 
 	/// <summary>Maximum namespace length (32).</summary>
 	public const int MaxNamespaceLength = 32;
@@ -48,7 +48,7 @@ public readonly struct ContentId : IEquatable<ContentId>, IComparable<ContentId>
 	/// <summary>The bare content id inside the namespace, always lower-case.</summary>
 	public string Path { get; }
 
-	/// <summary>True when this id belongs to the built-in <c>cu</c> namespace.</summary>
+	/// <summary>True when this id belongs to the built-in <c>casualties_unknown</c> namespace.</summary>
 	public bool IsBuiltIn => string.Equals(Namespace, BuiltInNamespace, StringComparison.Ordinal);
 
 	/// <summary>
@@ -93,7 +93,7 @@ public readonly struct ContentId : IEquatable<ContentId>, IComparable<ContentId>
 	/// Build an id from a namespace and a path. Both parts are lower-cased
 	/// before validation, so mixed-case input is accepted and normalised. The
 	/// parts are NOT trimmed: surrounding whitespace is invalid, so a typo such
-	/// as <c>"cu : a"</c> is refused instead of silently normalised.
+	/// as <c>"casualties_unknown : a"</c> is refused instead of silently normalised.
 	/// </summary>
 	public static bool TryCreate(string? @namespace, string? path, out ContentId id)
 	{

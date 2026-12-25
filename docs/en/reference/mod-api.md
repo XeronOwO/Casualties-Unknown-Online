@@ -61,7 +61,7 @@ a duplicated id, an abstract or non-public type, a missing public parameterless 
 non-SemVer version, unknown permission bits, host/state permissions on `ClientOnly`/`Cosmetic`, and
 malformed or unsatisfiable dependencies (missing target, self, duplicate, cycle — a transitive failure
 propagates to the dependent). A declared `Namespace` adds three more: an invalid grammar, the reserved
-built-in namespace `cu`, or a namespace another loaded mod already declared. One rejected mod never
+built-in namespace `casualties_unknown`, or a namespace another loaded mod already declared. One rejected mod never
 blocks the scan: per-mod fail-closed.
 
 **`Permissions`** are never implicit — the default is `ModPermission.None`. The ten declared flags

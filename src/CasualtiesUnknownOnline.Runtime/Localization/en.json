@@ -237,7 +237,7 @@
   "summon.answer.invalid_position": "'{0}' is not a position. Use {1}.",
   "summon.answer.attached_state": "The state is its own argument, e.g. {0}.",
   "summon.answer.missing_item": "Supply the item ID after item: /summon item <itemId> [<position>] [<snbt-state>].",
-  "item.answer.invalid_address": "'{0}' is not a namespaced ID. Use namespace:path, e.g. cu:bandage.",
+  "item.answer.invalid_address": "'{0}' is not a namespaced ID. Use namespace:path, e.g. {1}.",
   "item.answer.expected_compound": "The state is a compound, e.g. {0}.",
   "item.answer.state_too_long": "The state is {0} characters long; at most {1} are accepted.",
   "item.answer.snbt_key": "The state is not SNBT: at {0}, expected a nonempty key.",

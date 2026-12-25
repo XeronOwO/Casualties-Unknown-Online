@@ -129,14 +129,14 @@ public class ItemCustodyComparisonTests
 	}
 
 	private static ItemState Row(ulong id, ItemLocation location, int slot) =>
-		new(new ItemIdentity(id, "cu:widget"), 1, location) { Data = ItemData.Empty with { SlotIndex = slot } };
+		new(new ItemIdentity(id, "casualties_unknown:widget"), 1, location) { Data = ItemData.Empty with { SlotIndex = slot } };
 
 	private static Dictionary<ulong, ItemState> Rows(params (ulong Id, ItemLocation Location)[] rows)
 	{
 		var map = new Dictionary<ulong, ItemState>();
 		foreach (var (id, location) in rows)
 		{
-			map[id] = new ItemState(new ItemIdentity(id, "cu:widget"), 1, location);
+			map[id] = new ItemState(new ItemIdentity(id, "casualties_unknown:widget"), 1, location);
 		}
 
 		return map;
@@ -171,7 +171,7 @@ public class ItemCustodyComparisonTests
 	private static CharacterDataMsg Snapshot(ulong owner, params (ulong Id, int Slot)[] items) => new()
 	{
 		OwnerSteamId = owner,
-		Items = [.. items.Select(item => new CharacterItemMsg { InstanceId = item.Id, ItemId = "cu:widget", SlotIndex = item.Slot })],
+		Items = [.. items.Select(item => new CharacterItemMsg { InstanceId = item.Id, ItemId = "casualties_unknown:widget", SlotIndex = item.Slot })],
 	};
 	[Fact]
 	public void ARowOwnedByADepartedMember_IsNotReported()
@@ -204,7 +204,7 @@ public class ItemCustodyComparisonTests
 		var map = new Dictionary<ulong, ItemState>();
 		foreach (var (id, location) in rows)
 		{
-			map[id] = new ItemState(new ItemIdentity(id, "cu:widget"), 1, location);
+			map[id] = new ItemState(new ItemIdentity(id, "casualties_unknown:widget"), 1, location);
 		}
 
 		return map;

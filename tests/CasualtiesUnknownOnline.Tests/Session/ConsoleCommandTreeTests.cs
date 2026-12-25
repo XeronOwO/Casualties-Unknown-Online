@@ -18,7 +18,7 @@ public class ConsoleCommandTreeTests
 		Assert.Equal(CommandArgumentKind.Selector, tree.GetNode(0)!.Kind);
 		Assert.Equal(CommandArgumentKind.ResourceLocation, tree.GetNode(1)!.Kind);
 		Assert.False(tree.Accepts(["@s"], alreadyBound: false));
-		Assert.True(tree.Accepts(["@s", "cu:bandage"], alreadyBound: false));
+		Assert.True(tree.Accepts(["@s", "casualties_unknown:bandage"], alreadyBound: false));
 	}
 
 	[Fact]

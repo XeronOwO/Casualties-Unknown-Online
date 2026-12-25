@@ -33,13 +33,13 @@ public class PinyinSearchModConsoleTests
 	private const ulong LobbyId = 9001;
 
 	private static readonly ResourceLocationEntry Fentanyl =
-		new(ContentId.Parse("cu:fentanyl"), ModContentKind.Item, "芬太尼");
+		new(ContentId.Parse("casualties_unknown:fentanyl"), ModContentKind.Item, "芬太尼");
 
 	[Theory]
 	[InlineData("fent")]
 	[InlineData("ftn")]
 	[InlineData("芬太")]
-	[InlineData("cu:fent")]
+	[InlineData("casualties_unknown:fent")]
 	public void Suggest_ReachesTheCanonicalId_FromPinyinInitialsChineseAndIdPrefixes(string query)
 	{
 		var host = Host(out var context);
@@ -49,7 +49,7 @@ public class PinyinSearchModConsoleTests
 
 		var suggestion = Assert.Single(suggestions.Suggest(CommandArgumentKind.ResourceLocation, query));
 
-		Assert.Equal("cu:fentanyl", suggestion.Text);
+		Assert.Equal("casualties_unknown:fentanyl", suggestion.Text);
 	}
 
 	[Fact]
@@ -60,8 +60,8 @@ public class PinyinSearchModConsoleTests
 
 		Assert.Empty(suggestions.Suggest(CommandArgumentKind.ResourceLocation, "ftn"));
 		Assert.Equal(
-			["cu:fentanyl"],
-			suggestions.Suggest(CommandArgumentKind.ResourceLocation, "cu:fent").Select(s => s.Text));
+			["casualties_unknown:fentanyl"],
+			suggestions.Suggest(CommandArgumentKind.ResourceLocation, "casualties_unknown:fent").Select(s => s.Text));
 	}
 
 	/// <summary>

@@ -192,7 +192,7 @@ internal sealed class CommandConsoleCompletion(
 		{
 			if (argumentIndex == 1)
 			{
-				// Building templates are registered by bare prefab id. The selector type cu:player is not a prefab.
+				// Building templates are registered by bare prefab id. The selector type casualties_unknown:player is not a prefab.
 				var prefabs = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Building
 					&& !string.Equals(entry.Id.Path, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase), bare: true);
 				return WorldSummonParser.ItemKeyword.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)

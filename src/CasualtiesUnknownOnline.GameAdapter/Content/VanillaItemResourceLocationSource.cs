@@ -8,7 +8,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>
 /// The vanilla game-content half of the resource vocabulary: every entry in the
-/// game's own item table (<c>Item.GlobalItems</c>) becomes <c>cu:&lt;item id&gt;</c>
+/// game's own item table (<c>Item.GlobalItems</c>) becomes <c>casualties_unknown:&lt;item id&gt;</c>
 /// with the game-localised <c>ItemInfo.fullName</c> as display name (evidence:
 /// <c>Item.cs:7096</c> assigns <c>Locale.GetItem(id)</c>, so a Chinese client
 /// sees and completes by the Chinese name). Mod items actually injected into the

@@ -170,7 +170,7 @@ public class ModDiscoveryTests
 		var discovered = CreateRegistry().Discover(TestAssembly);
 
 		var namespaced = discovered.Single(d => d.Manifest.Id == "test.nsok");
-		Assert.Equal("testns", namespaced.Manifest.Namespace);
+		Assert.Equal("cu", namespaced.Manifest.Namespace);
 		Assert.Null(discovered.Single(d => d.Manifest.Id == "test.echo").Manifest.Namespace);
 	}
 
@@ -549,7 +549,7 @@ public class ModDiscoveryTests
 
 	// ---- Namespaced-id candidates (nested — they belong to this test) ----
 
-	[CuoMod("test.nsok", "Namespaced OK", "1.0.0", NetworkMode = NetworkMode.ClientOnly, Namespace = "testns")]
+	[CuoMod("test.nsok", "Namespaced OK", "1.0.0", NetworkMode = NetworkMode.ClientOnly, Namespace = "cu")]
 	public sealed class NamespacedMod : ICuoMod
 	{
 		public void Bind(IModContext context)
@@ -577,7 +577,7 @@ public class ModDiscoveryTests
 		}
 	}
 
-	[CuoMod("test.nsreserved", "Reserved Namespace", "1.0.0", NetworkMode = NetworkMode.ClientOnly, Namespace = "cu")]
+	[CuoMod("test.nsreserved", "Reserved Namespace", "1.0.0", NetworkMode = NetworkMode.ClientOnly, Namespace = "casualties_unknown")]
 	public sealed class ReservedNamespaceMod : ICuoMod
 	{
 		public void Bind(IModContext context) => throw new InvalidOperationException("must never load");

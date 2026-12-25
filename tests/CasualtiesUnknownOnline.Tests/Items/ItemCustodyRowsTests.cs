@@ -50,5 +50,5 @@ public class ItemCustodyRowsTests
 		(bool)OwnsCarried.Invoke(null, [rows, steamId, itemId])!;
 
 	private static Dictionary<ulong, ItemState> Rows(params (ulong Id, ItemLocation Location)[] rows) =>
-		rows.ToDictionary(row => row.Id, row => new ItemState(new ItemIdentity(row.Id, "cu:widget"), 1, row.Location));
+		rows.ToDictionary(row => row.Id, row => new ItemState(new ItemIdentity(row.Id, "casualties_unknown:widget"), 1, row.Location));
 }

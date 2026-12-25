@@ -23,8 +23,8 @@
 		if (suggestion.Text == "help") description = suggestion.Description;
 	}
 	var nbt = false;
-	foreach (var suggestion in source.Suggest("/give @s cu:waterbottle{Li")) {
-		if (suggestion.Text == "cu:waterbottle{Liquids:") nbt = true;
+	foreach (var suggestion in source.Suggest("/give @s casualties_unknown:waterbottle{Li")) {
+		if (suggestion.Text == "casualties_unknown:waterbottle{Liquids:") nbt = true;
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, commands = names.Count, lines = console.Lines.Count, names = string.Join(",", names), language = locale.Language,

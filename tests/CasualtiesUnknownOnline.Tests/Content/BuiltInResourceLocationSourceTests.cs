@@ -23,7 +23,7 @@ public class BuiltInResourceLocationSourceTests
 	{
 		var entry = Assert.Single(new BuiltInResourceLocationSource(new StubLocalization("玩家")).Entries);
 
-		Assert.Equal(ContentId.Parse("cu:player"), entry.Id);
+		Assert.Equal(ContentId.Parse("casualties_unknown:player"), entry.Id);
 		Assert.Equal("entity", entry.Kind);
 		Assert.Equal("玩家", entry.DisplayName);
 	}

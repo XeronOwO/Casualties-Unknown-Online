@@ -172,7 +172,7 @@ public static class GameAdapterComposition
 		// asks every source before it falls back to the vanilla tables. Neither
 		// registration is an ICuoService, so the pump order does not move.
 		services.AddSingleton<ICraftingQualitySource>(p => p.GetRequiredService<GameAdapterItemContentProvider>());
-		// Vanilla content ids: the game's own item table becomes cu:<item id>
+		// Vanilla content ids: the game's own item table becomes casualties_unknown:<item id>
 		// with the game-localised display name, feeding the console's
 		// resource-location completion (the Runtime catalog aggregates it).
 		services.AddSingleton<VanillaItemResourceLocationSource>();

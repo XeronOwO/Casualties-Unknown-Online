@@ -133,16 +133,20 @@ grant. See [the edit rules](world-interaction.md#command-edits).
 - `ICommandInvocation.ResolvePlayers` reads an invocation snapshot under `ReadGameState`. On a relayed
   command the requester is the origin and `@s` target. A requester without a body has no targets.
   `ModCommandSyntaxTests` covers local permission checks, relay, distances and departure.
-- `/give @s cu:foliage` names the target before the item. Requiring the target avoids mixing player
+- `/give @s casualties_unknown:foliage` names the target before the item. Requiring the target avoids mixing player
   and item suggestions. Both `/give` and `/summon item` accept an item id. A bare id or display-name
   prefix can find a candidate, but Tab
-  inserts its full `namespace:path`. `cu:` names the game's own entries. A mod's namespace names an item only
+  inserts its full `namespace:path`. `casualties_unknown:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
 - Player-directed verbs default to the command requester when their grammar allows an omitted target. `/heal` is
   shorthand for `/heal @s`; `/give` keeps an explicit target because its first argument must distinguish player from item.
-- If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `cu:` address.
+- If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `casualties_unknown:` address.
   If two mods claim the same non-vanilla item key, neither address is offered and typing the bare id cannot
   select a winner by load order. These rules do not apply to non-item prefabs in `/summon`.
+- The world palette and player filter share the reserved namespace. The block
+  `glass` resolves to `casualties_unknown:glass`. Both `@a[type=player]` and
+  `@a[type=casualties_unknown:player]` select players. A different prefix
+  can identify only its owner's registered content.
 - Escape closes the surface and must not reach the game's own pause handling.
 - The line is a single line with its own cursor and selection; the cursor sits where the next character goes.
 - Up and Down recall submitted lines when no list is active. Ctrl+Up and Ctrl+Down recall only commands.
@@ -170,6 +174,8 @@ fields on the reading client from the local persona or the session roster. Histo
 even after a rename or departure. Missing names use a localized role or unknown-player label. Peer IDs remain
 valid for routing, exact target selection and diagnostics. Amounts, slots and item identifiers are not player fields.
 
+Malformed item addresses return `item.answer.invalid_address` with the input and
+`casualties_unknown:bandage` as a valid example. Unknown blocks return `edit.tile`.
 An unknown namespace, a mod address with no matching injection or an ambiguous mod item key is refused with
 `item.answer.refused_unknown_definition`, naming the original input. No item is created.
 
@@ -204,6 +210,10 @@ the game-table key". Its case 18 allows both conflicting addresses to resolve in
 to create both items. `Runtime/Session/Content/ModContentResourceLocationSource.cs` (`OwnsItemAddress`) and
 `Runtime/Session/Commands/ItemDefinitionId.cs` (`TryResolve`) enforce that distinction for commands. See
 `GameAdapterItemInjectionContractTests` and `CommandConsoleWorldSummonTests`.
+The [content namespace decision](../../backlog/done/namespaced-content-identifiers.md)
+supersedes that ticket's prefix. `Abstractions/ContentId.cs` defines
+`BuiltInNamespace = "casualties_unknown"`. See `WorldBlockCatalog`,
+`BuiltInResourceLocationSource` and `CommandSelectorResolverTests`.
 `Runtime/Session/Handlers/PrivateChatHandler.cs` (`packets.Send(author, NetMsg.PrivateChat, msg);`)
 and `PrivateChatTests` cover relay, refusals and isolation from bystanders. `ChatSubmissionTests` covers
 transport failure, partial delivery and the boundary between a failed draft and input history.

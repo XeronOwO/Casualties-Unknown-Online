@@ -27,7 +27,9 @@ internal static class ItemDefinitionId
 
 		if (!ContentId.TryParse(token, out var id))
 		{
-			error = new GrantRefusal($"'{token}' is not a namespaced id — the form is namespace:path, e.g. cu:bandage.", "item.answer.invalid_address", token);
+			const string example = ContentId.BuiltInNamespace + ":bandage";
+			error = new GrantRefusal($"'{token}' is not a namespaced ID. Use namespace:path, e.g. {example}.",
+				"item.answer.invalid_address", token, example);
 			return false;
 		}
 

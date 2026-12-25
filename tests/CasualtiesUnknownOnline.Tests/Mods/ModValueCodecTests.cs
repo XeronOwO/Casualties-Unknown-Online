@@ -71,7 +71,7 @@ public class ModValueCodecTests
 		var value = ModValue.Map(
 			("steam", ModValue.Integer(76561198000000001L)),
 			("amount", ModValue.Number(0.5)),
-			("tags", ModValue.List(ModValue.Text("cu:one"), ModValue.Text("cu:two"))),
+			("tags", ModValue.List(ModValue.Text("casualties_unknown:one"), ModValue.Text("casualties_unknown:two"))),
 			("blob", ModValue.Binary(new byte[] { 9, 8, 7 })));
 
 		RoundTrips(value);

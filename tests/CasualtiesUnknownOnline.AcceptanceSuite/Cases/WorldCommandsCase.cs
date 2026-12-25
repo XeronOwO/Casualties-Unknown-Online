@@ -37,9 +37,12 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			await Sample(host, "install", token);
 			await Sample(guest, "install", token);
 			await DebugKeys();
+			var unknown = await Command(host, $"/setblock {first} cu:glass", token);
+			Require(Text(unknown, "key") == "edit.tile" && All(await Sample(host, "read", token), "front", 0),
+				"an unregistered namespace selected a built-in tile");
 			if (grant)
 			{
-				var rejected = await Command(guest, $"/setblock {first} cu:glass", token);
+				var rejected = await Command(guest, $"/setblock {first} casualties_unknown:glass", token);
 				Require(!Flag(rejected, "accepted") && All(await Sample(host, "read", token), "front", 0),
 					"a member without a grant could edit");
 			}
@@ -61,21 +64,21 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			await Toggle(guest, true);
 			await Tab("first", first, "/fillbg " + first);
 			await Tab("second", second, $"/fillbg {first} {second}");
-			await Tab("block", "cu:glass", $"/fillbg {first} {second} cu:glass");
+			await Tab("block", "casualties_unknown:glass", $"/fillbg {first} {second} casualties_unknown:glass");
 			await Sample(guest, "submit", token);
 			await Compare("guest background", 0, 7);
 			await Toggle(guest, false);
-			await Command(guest, $"/setblockbg {first} cu:air", token);
+			await Command(guest, $"/setblockbg {first} casualties_unknown:air", token);
 			await UntilAsync(() => Sample(host, "read", token), s => IntAt(s, "back", 0) == 0, "background correction", token);
 			await Command(host, $"/clonebg {second} {second} {first}", token);
 			await Compare("single background clone", 0, 7);
-			await Command(host, $"/fill {second} {first} cu:wood", token);
+			await Command(host, $"/fill {second} {first} casualties_unknown:wood", token);
 			await Compare("reverse foreground", 11, 7);
-			await Command(host, $"/setblock {first} cu:air", token);
+			await Command(host, $"/setblock {first} casualties_unknown:air", token);
 			await UntilAsync(() => Sample(guest, "read", token), s => IntAt(s, "front", 0) == 0, "foreground correction", token);
 			await Command(guest, $"/clone {second} {second} {first}", token);
 			await Compare("member clone", 11, 7);
-			var outside = await Command(host, $"/fill {first} 999999 0 cu:air", token);
+			var outside = await Command(host, $"/fill {first} 999999 0 casualties_unknown:air", token);
 			Require(Text(outside, "key") == "edit.bounds", "off-map edit accepted");
 			await Command(guest, "/noclip on", token);
 			await Sample(guest, "aim", token);

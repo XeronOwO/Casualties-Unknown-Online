@@ -25,7 +25,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 
 ### Todo
-- [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
@@ -51,6 +50,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Built-in content IDs](done/namespaced-content-identifiers.md) - **Medium** - Use `casualties_unknown` for items, blocks and the player selector.
 - [Motion and fluid cadence](done/direct-cadence.md) - **Medium** - Schedule each recipient independently and measure delivery under load.
 - [Passive notices over native panels](done/hud-notices-over-native-panels.md) - **Medium** - Keep game tasks readable.
 - [Recipe availability](done/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.

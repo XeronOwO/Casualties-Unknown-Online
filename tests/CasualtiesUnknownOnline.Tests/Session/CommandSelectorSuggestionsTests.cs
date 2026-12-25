@@ -38,7 +38,11 @@ public class CommandSelectorSuggestionsTests
 		var suggestions = Selectors.Suggest("@a[type=");
 
 		Assert.Contains(suggestions, s => s.Text == "@a[type=player");
-		Assert.Contains(suggestions, s => s.Text == "@a[type=cu:player");
+		var qualified = Assert.Single(Selectors.Suggest("@a[type=casualties_un"));
+		Assert.Equal("@a[type=casualties_unknown:player", qualified.Text);
+		Assert.Equal("casualties_unknown:player", qualified.DisplayText);
+		Assert.Contains(suggestions, s => s.Text == qualified.Text);
+		Assert.Empty(Selectors.Suggest("@a[type=cu:"));
 	}
 
 	[Fact]
@@ -125,7 +129,7 @@ public class CommandSelectorSuggestionsTests
 		Assert.Equal("李… (3)", candidate.LabelWithin(7, text => text.Length));
 		Assert.Equal("李e\u0301… (3)", candidate.LabelWithin(8, text => text.Length));
 		Assert.Equal(candidate.DisplayText, candidate.LabelWithin(100, text => text.Length));
-		var ordinary = new CommandSuggestion("cu:bandage") { DisplayText = "Bandage" };
+		var ordinary = new CommandSuggestion("casualties_unknown:bandage") { DisplayText = "Bandage" };
 		Assert.Equal("Bandage", ordinary.LabelWithin(3, text => text.Length));
 	}
 

@@ -239,7 +239,7 @@ public sealed class GameAdapterItemContentProvider(
 
 				// The id already belongs to the vanilla table: the mod copy is
 				// accepted as a definition but never injected, so the vanilla
-				// entry (and its cu:<id> resource id) stays authoritative. A label
+				// entry (and its casualties_unknown:<id> resource id) stays authoritative. A label
 				// this definition declared is therefore provided by nothing, which
 				// is said out loud here because a recipe requiring it can never be
 				// crafted (the ticket records that as a limit).
@@ -312,9 +312,9 @@ public sealed class GameAdapterItemContentProvider(
 	/// <summary>
 	/// The mod-owned item ids this provider actually injected into the vanilla
 	/// item table. The vanilla resource-id source excludes them so a custom item
-	/// is addressable only through its own namespace, never as <c>cu:&lt;id&gt;</c>.
+	/// is addressable only through its own namespace, never as <c>casualties_unknown:&lt;id&gt;</c>.
 	/// A mod definition whose id already exists in the vanilla table is never
-	/// injected, so it is not listed here (the vanilla <c>cu:&lt;id&gt;</c> stays
+	/// injected, so it is not listed here (the vanilla <c>casualties_unknown:&lt;id&gt;</c> stays
 	/// authoritative).
 	/// </summary>
 	internal IReadOnlyCollection<string> InjectedItemIds => [.. _injected.Keys.Where(IsInjected)];

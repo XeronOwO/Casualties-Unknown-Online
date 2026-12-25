@@ -308,17 +308,17 @@ public class ConsoleInputSessionTests
 		// The user correction of 2026-10-31: after the opening brace the next Tab must complete the keys INSIDE the block, not walk the id list again.
 		var calls = 0;
 		var session = CreateSession(new StubControl(), new StubCompletion(_ => ++calls == 1
-			? [new CommandSuggestion("cu:waterbottle{", Verbatim: true) { ResetCycle = true }]
-			: [new CommandSuggestion("cu:waterbottle{Condition:", Verbatim: true) { ResetCycle = true }], _ => null));
+			? [new CommandSuggestion("casualties_unknown:waterbottle{", Verbatim: true) { ResetCycle = true }]
+			: [new CommandSuggestion("casualties_unknown:waterbottle{Condition:", Verbatim: true) { ResetCycle = true }], _ => null));
 		session.Open();
-		session.SetInput("/give @s cu:waterbottle");
+		session.SetInput("/give @s casualties_unknown:waterbottle");
 
 		Assert.True(session.CycleCompletion());
-		Assert.Equal("/give @s cu:waterbottle{", session.Input);
+		Assert.Equal("/give @s casualties_unknown:waterbottle{", session.Input);
 		Assert.Equal(-1, session.SelectedSuggestionIndex);
 
 		Assert.True(session.CycleCompletion());
-		Assert.Equal("/give @s cu:waterbottle{Condition:", session.Input);
+		Assert.Equal("/give @s casualties_unknown:waterbottle{Condition:", session.Input);
 	}
 
 	[Fact]
@@ -549,10 +549,10 @@ public class ConsoleInputSessionTests
 	[Fact]
 	public void AcceptSuggestion_CompletesAKeyWithoutDuplicatingTheColonOrDroppingOtherFields()
 	{
-		const string completed = "cu:waterbottle{Condition:";
+		const string completed = "casualties_unknown:waterbottle{Condition:";
 		var session = CreateSession(new StubControl(), new StubCompletion(_ => [], _ => null));
 		session.Open();
-		session.SetInput("/give @s cu:waterbottle{Conxx:1f,Favourited:true} 2", cursor: "/give @s cu:waterbottle{Con".Length);
+		session.SetInput("/give @s casualties_unknown:waterbottle{Conxx:1f,Favourited:true} 2", cursor: "/give @s casualties_unknown:waterbottle{Con".Length);
 
 		Assert.True(session.AcceptSuggestion(new CommandSuggestion(completed, Verbatim: true)));
 		Assert.Equal("/give @s " + completed + "1f,Favourited:true} 2", session.Input);

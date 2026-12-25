@@ -237,7 +237,7 @@
   "summon.answer.invalid_position": "“{0}”不是有效位置。可用位置：{1}。",
   "summon.answer.attached_state": "物品状态应单独写在命令末尾，例如 {0}。",
   "summon.answer.missing_item": "item 后缺少物品 ID。用法：/summon item <物品 ID>，例如填入 bandage。",
-  "item.answer.invalid_address": "“{0}”不是有效的物品 ID。请使用“命名空间:物品名”格式，例如 cu:bandage。",
+  "item.answer.invalid_address": "“{0}”不是有效的物品 ID。请使用“命名空间:物品名”格式，例如 {1}。",
   "item.answer.expected_compound": "物品状态需要用花括号包围，例如 {0}。",
   "item.answer.state_too_long": "物品状态共 {0} 个字符，最多允许 {1} 个。",
   "item.answer.snbt_key": "SNBT 第 {0} 个字符处需要填写字段名。",

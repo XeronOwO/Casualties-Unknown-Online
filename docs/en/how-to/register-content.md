@@ -28,8 +28,8 @@ A content id is canonical `namespace:path`, and the namespace comes from the mod
 public sealed class ExampleMod : ICuoMod
 ```
 
-With `Namespace = "example"`, your item is addressed as `example:wooden.sword`, while built-in game
-content stays `cu:<item id>` — `cu:fentanyl`, for example. The namespace grammar is
+With `Namespace = "example"`, your item is addressed as `example:wooden.sword`.
+The game reserves `casualties_unknown` for built-in content such as `casualties_unknown:fentanyl`. The namespace grammar is
 `[a-z][a-z0-9_]{0,31}` and the path-segment grammar is `[a-z0-9][a-z0-9_.-]{0,94}` — a leading
 character and up to 94 more, 95 in all. `ContentId` parses and formats both, and normalises case for
 external input; registration itself requires the canonical lower-case form. A mod without a declared

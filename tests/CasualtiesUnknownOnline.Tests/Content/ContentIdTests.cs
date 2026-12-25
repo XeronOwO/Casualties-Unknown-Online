@@ -12,11 +12,11 @@ namespace CasualtiesUnknownOnline.Tests.Content;
 public class ContentIdTests
 {
 	[Theory]
-	[InlineData("cu:fentanyl", "cu", "fentanyl")]
-	[InlineData("CU:Fentanyl", "cu", "fentanyl")]
-	[InlineData("  cu:bandage  ", "cu", "bandage")]
+	[InlineData("casualties_unknown:fentanyl", "casualties_unknown", "fentanyl")]
+	[InlineData("CASUALTIES_UNKNOWN:Fentanyl", "casualties_unknown", "fentanyl")]
+	[InlineData("  casualties_unknown:bandage  ", "casualties_unknown", "bandage")]
 	[InlineData("mymod:wooden.sword", "mymod", "wooden.sword")]
-	[InlineData("cu:9mm", "cu", "9mm")]
+	[InlineData("casualties_unknown:9mm", "casualties_unknown", "9mm")]
 	[InlineData("a1_b2:a-b_c.9", "a1_b2", "a-b_c.9")]
 	public void TryParse_AcceptsAndNormalisesCase(string text, string expectedNamespace, string expectedPath)
 	{
@@ -30,23 +30,31 @@ public class ContentIdTests
 	[Theory]
 	[InlineData("")]
 	[InlineData("   ")]
-	[InlineData("cu")]
+	[InlineData("casualties_unknown")]
 	[InlineData(":x")]
-	[InlineData("cu:")]
-	[InlineData("cu:a:b")]
-	[InlineData("CU Fentanyl")]
-	[InlineData("cu :a")]
-	[InlineData("cu: fen")]
-	[InlineData("cu:fen tanyl")]
-	[InlineData("cu:fen/tanyl")]
-	[InlineData("cu:芬太尼")]
+	[InlineData("casualties_unknown:")]
+	[InlineData("casualties_unknown:a:b")]
+	[InlineData("CASUALTIES_UNKNOWN Fentanyl")]
+	[InlineData("casualties_unknown :a")]
+	[InlineData("casualties_unknown: fen")]
+	[InlineData("casualties_unknown:fen tanyl")]
+	[InlineData("casualties_unknown:fen/tanyl")]
+	[InlineData("casualties_unknown:芬太尼")]
 	[InlineData("9cu:x")]
 	[InlineData("_cu:x")]
-	[InlineData("cu:fen:tanyl")]
+	[InlineData("casualties_unknown:fen:tanyl")]
 	public void TryParse_RejectsMalformedInput(string text)
 	{
 		Assert.False(ContentId.TryParse(text, out var id));
 		Assert.Equal(default, id);
+	}
+
+	[Fact]
+	public void OnlyTheFullGameNamespaceIsReserved()
+	{
+		Assert.Equal("casualties_unknown", ContentId.BuiltInNamespace);
+		Assert.True(ContentId.Parse("CASUALTIES_UNKNOWN:Glass").IsBuiltIn);
+		Assert.False(ContentId.Parse("cu:glass").IsBuiltIn);
 	}
 
 	[Fact]
@@ -65,8 +73,8 @@ public class ContentIdTests
 		var maxPath = new string('a', ContentId.MaxPathLength);
 		var overPath = new string('a', ContentId.MaxPathLength + 1);
 
-		Assert.True(ContentId.TryParse($"cu:{maxPath}", out _));
-		Assert.False(ContentId.TryParse($"cu:{overPath}", out _));
+		Assert.True(ContentId.TryParse($"casualties_unknown:{maxPath}", out _));
+		Assert.False(ContentId.TryParse($"casualties_unknown:{overPath}", out _));
 		Assert.Equal(ContentId.MaxLength, ContentId.MaxNamespaceLength + 1 + ContentId.MaxPathLength);
 	}
 
@@ -81,7 +89,7 @@ public class ContentIdTests
 		Assert.False(ContentId.TryCreate("", "sword", out _));
 		Assert.False(ContentId.TryCreate("mymod", "", out _));
 		Assert.False(ContentId.TryCreate("my mod", "sword", out _));
-		Assert.False(ContentId.TryCreate(" cu", "sword", out _));
+		Assert.False(ContentId.TryCreate(" casualties_unknown", "sword", out _));
 		Assert.False(ContentId.TryCreate("mymod", " sword", out _));
 		Assert.False(ContentId.TryCreate("mymod", "sword:x", out _));
 	}
@@ -94,7 +102,7 @@ public class ContentIdTests
 		Assert.Equal(string.Empty, id.ToString());
 		Assert.Equal(0, id.GetHashCode());
 		Assert.False(id.IsBuiltIn);
-		Assert.NotEqual(id, ContentId.Parse("cu:player"));
+		Assert.NotEqual(id, ContentId.Parse("casualties_unknown:player"));
 	}
 
 	[Fact]
@@ -114,10 +122,10 @@ public class ContentIdTests
 	[Fact]
 	public void IsValidNamespace_IsStrictLowercase()
 	{
-		Assert.True(ContentId.IsValidNamespace("cu"));
+		Assert.True(ContentId.IsValidNamespace("casualties_unknown"));
 		Assert.True(ContentId.IsValidNamespace("my_mod2"));
 
-		Assert.False(ContentId.IsValidNamespace("Cu"));
+		Assert.False(ContentId.IsValidNamespace("Casualties_Unknown"));
 		Assert.False(ContentId.IsValidNamespace("9mod"));
 		Assert.False(ContentId.IsValidNamespace("mod!"));
 		Assert.False(ContentId.IsValidNamespace(""));
@@ -127,9 +135,9 @@ public class ContentIdTests
 	[Fact]
 	public void Equality_IsValueBased()
 	{
-		ContentId.TryParse("cu:fentanyl", out var first);
-		ContentId.TryParse("CU:FENTANYL", out var second);
-		ContentId.TryParse("cu:bandage", out var other);
+		ContentId.TryParse("casualties_unknown:fentanyl", out var first);
+		ContentId.TryParse("CASUALTIES_UNKNOWN:FENTANYL", out var second);
+		ContentId.TryParse("casualties_unknown:bandage", out var other);
 
 		Assert.True(first == second);
 		Assert.False(first != second);
@@ -145,7 +153,7 @@ public class ContentIdTests
 	[Fact]
 	public void Parse_ReturnsCanonicalIdOrThrows()
 	{
-		Assert.Equal("cu:fentanyl", ContentId.Parse("CU:Fentanyl").ToString());
+		Assert.Equal("casualties_unknown:fentanyl", ContentId.Parse("CASUALTIES_UNKNOWN:Fentanyl").ToString());
 		Assert.Throws<FormatException>(() => ContentId.Parse("not-an-id"));
 	}
 }

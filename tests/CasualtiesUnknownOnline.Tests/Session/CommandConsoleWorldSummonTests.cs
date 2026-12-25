@@ -137,15 +137,34 @@ public class CommandConsoleWorldSummonTests
 	}
 
 	[Fact]
-	public void Host_GivesAndSummonsTheAdvertisedModItem_WithTheSameBareGameId()
+	public void BuiltInItemAddressesResolveToBareKeysForInventoryAndWorldState()
+	{
+		var (host, summon) = CreateSummonSession();
+		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
+
+		Run(host, "/give @s casualties_unknown:waterbottle{Condition:0.25f}");
+		Run(host, "/summon item CASUALTIES_UNKNOWN:WaterBottle player {Condition:0.5f}");
+
+		var carried = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
+		var loose = Assert.Single(summon.CreatedItems);
+		Assert.Equal(FakeItemState.WaterBottle, carried.ItemId);
+		Assert.Equal(FakeItemState.WaterBottle, loose.ItemId);
+		Assert.Equal(0.25f, Kernel(host).FindItem(carried.InstanceId)!.Value.Data.Condition);
+		Assert.Equal(0.5f, Kernel(host).FindItem(loose.InstanceId)!.Value.Data.Condition);
+	}
+
+	[Theory]
+	[InlineData("flasks")]
+	[InlineData("cu")]
+	public void Host_GivesAndSummonsTheAdvertisedModItem_WithTheSameBareGameId(string owner)
 	{
 		var (host, summon) = CreateSummonSession();
 		var grant = Assert.IsType<FakeItemGrantSource>(host.Services.GetRequiredService<IItemGrantSource>());
 		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
-		host.Services.GetRequiredService<ModContentStore>().Add("test.flasks", "flasks", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		host.Services.GetRequiredService<ModContentStore>().Add("test.flasks", owner, new ModItemDefinition { Id = FakeItemState.WaterBottle });
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
-		var id = Assert.Single(completion.Suggest("/give @s flasks:wa")).Text;
-		Assert.Equal("flasks:waterbottle", id);
+		var id = Assert.Single(completion.Suggest($"/give @s {owner}:wa")).Text;
+		Assert.Equal($"{owner}:waterbottle", id);
 
 		Run(host, "/give @s " + id + "{Condition:0.25f}");
 		Run(host, "/summon item " + id + " player {Condition:0.5f}");
@@ -166,7 +185,7 @@ public class CommandConsoleWorldSummonTests
 
 	[Theory]
 	[InlineData("unknown:waterbottle", false)]
-	[InlineData("cu:waterbottle", false)]
+	[InlineData("casualties_unknown:waterbottle", false)]
 	[InlineData("flasks:waterbottle", true)]
 	[InlineData("other:waterbottle", true)]
 	[InlineData("waterbottle", true)]
@@ -300,7 +319,24 @@ public class CommandConsoleWorldSummonTests
 		Assert.Equal(0, Registry(host).Count);
 	}
 
-	private static (TestNode Host, FakeWorldSummon Summon) CreateSummonSession(bool memberCheatSwitch = false)
+	[Theory]
+	[InlineData("en", "'broken:' is not a namespaced ID. Use namespace:path, e.g. casualties_unknown:bandage.")]
+	[InlineData("zh", "“broken:”不是有效的物品 ID。请使用“命名空间:物品名”格式，例如 casualties_unknown:bandage。")]
+	public void MalformedItemAddressesSuggestTheBuiltInExampleInTheReadersLanguage(string language, string correction)
+	{
+		var (host, summon) = CreateSummonSession(language: language);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		foreach (var line in new[] { "/give @s broken:", "/summon item broken:" })
+		{
+			Assert.Contains(correction, Run(host, line));
+			Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
+		}
+
+		Assert.Empty(Assert.IsType<FakeItemGrantSource>(host.Services.GetRequiredService<IItemGrantSource>()).Attempts);
+		Assert.Empty(summon.Attempts);
+	}
+
+	private static (TestNode Host, FakeWorldSummon Summon) CreateSummonSession(bool memberCheatSwitch = false, string language = "en")
 	{
 		var rules = new MutableOptionsMonitor<HostRulesOptions>(
 			new HostRulesOptions { AllowMemberCheatVerbs = memberCheatSwitch });
@@ -314,6 +350,8 @@ public class CommandConsoleWorldSummonTests
 			// two verbs bind, and both must come from the same table and the same bind.
 			services.Replace(ServiceDescriptor.Singleton<IItemGrantSource>(new FakeItemGrantSource()));
 			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(rules));
+			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(
+				new MutableOptionsMonitor<LocalizationOptions>(new() { Language = language })));
 		});
 
 		return (host, (FakeWorldSummon)host.Services.GetRequiredService<IWorldSummon>());

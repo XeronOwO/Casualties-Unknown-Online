@@ -27,15 +27,15 @@ public class CommandConsoleCompletionTests
 		// canonical id — the form every other surface shows — and accepting it runs. The test host registers one content entry, which is enough to read the projection.
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId, extraRegistrations: services =>
 			services.AddSingleton<IResourceLocationSource>(new StubResourceSource(
-				new ResourceLocationEntry(ContentId.Parse("cu:widget"), ModContentKind.Item, "Widget"))));
+				new ResourceLocationEntry(ContentId.Parse("casualties_unknown:widget"), ModContentKind.Item, "Widget"))));
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
-		Assert.Contains(completion.Suggest("/give @p wid"), s => s.Text == "cu:widget");
+		Assert.Contains(completion.Suggest("/give @p wid"), s => s.Text == "casualties_unknown:widget");
 		Assert.DoesNotContain(completion.Suggest("/give @p wid"), s => s.Text == "widget");
 
 		// The kind's own endpoint still speaks the canonical form, because it is not tied to a verb.
 		var kinds = host.Services.GetRequiredService<ICommandArgumentSuggestions>();
-		Assert.Contains(kinds.Suggest(CommandArgumentKind.ResourceLocation, "cu:wid"), s => s.Text == "cu:widget");
+		Assert.Contains(kinds.Suggest(CommandArgumentKind.ResourceLocation, "casualties_unknown:wid"), s => s.Text == "casualties_unknown:widget");
 	}
 
 	[Fact]
@@ -46,11 +46,11 @@ public class CommandConsoleCompletionTests
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
-		Assert.Contains(completion.Suggest("/summon cu:aed "), s => s.Text == "cursor");
-		Assert.Contains(completion.Suggest("/summon cu:aed "), s => s.Text == "player");
-		Assert.Contains(completion.Suggest("/summon item cu:aed "), s => s.Text == "random");
+		Assert.Contains(completion.Suggest("/summon casualties_unknown:aed "), s => s.Text == "cursor");
+		Assert.Contains(completion.Suggest("/summon casualties_unknown:aed "), s => s.Text == "player");
+		Assert.Contains(completion.Suggest("/summon item casualties_unknown:aed "), s => s.Text == "random");
 
-		Assert.Contains(completion.Suggest("/give @p cu:aed "), s => s.Text == "slot");
+		Assert.Contains(completion.Suggest("/give @p casualties_unknown:aed "), s => s.Text == "slot");
 	}
 
 	[Fact]
@@ -131,9 +131,9 @@ public class CommandConsoleCompletionTests
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var suggestions = host.Services.GetRequiredService<ICommandArgumentSuggestions>();
 
-		var matches = suggestions.Suggest(CommandArgumentKind.ResourceLocation, "cu:");
+		var matches = suggestions.Suggest(CommandArgumentKind.ResourceLocation, "casualties_unknown:");
 
-		Assert.Contains(matches, s => s.Text == "cu:player" && s.Hint == CommandSuggestionHint.ResourceLocation);
+		Assert.Contains(matches, s => s.Text == "casualties_unknown:player" && s.Hint == CommandSuggestionHint.ResourceLocation);
 	}
 
 	[Fact]

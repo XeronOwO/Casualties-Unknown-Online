@@ -12,7 +12,7 @@ public sealed class ItemDestroyReportPolicyTests
 	{
 		var rows = new Dictionary<ulong, ItemState>
 		{
-			[7] = new(new ItemIdentity(7, "cu:widget"), 2, ItemLocation.Terminal()),
+			[7] = new(new ItemIdentity(7, "casualties_unknown:widget"), 2, ItemLocation.Terminal()),
 		};
 
 		Assert.True(ItemWorldSync.IsAlreadyTerminal(rows, 7));
@@ -23,7 +23,7 @@ public sealed class ItemDestroyReportPolicyTests
 	{
 		var rows = new Dictionary<ulong, ItemState>
 		{
-			[7] = new(new ItemIdentity(7, "cu:widget"), 2, ItemLocation.World(1, 2)),
+			[7] = new(new ItemIdentity(7, "casualties_unknown:widget"), 2, ItemLocation.World(1, 2)),
 		};
 
 		Assert.False(ItemWorldSync.IsAlreadyTerminal(rows, 7));

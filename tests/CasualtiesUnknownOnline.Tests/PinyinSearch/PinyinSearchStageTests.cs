@@ -30,7 +30,7 @@ namespace CasualtiesUnknownOnline.Tests.PinyinSearch;
 public class PinyinSearchStageTests
 {
 	private static readonly ResourceLocationEntry Fentanyl =
-		new(ContentId.Parse("cu:fentanyl"), ModContentKind.Item, "芬太尼");
+		new(ContentId.Parse("casualties_unknown:fentanyl"), ModContentKind.Item, "芬太尼");
 
 	/// <summary>Binds the mod's switch to a throwaway config file — the entry every surface reads live.</summary>
 	private static ConfigEntry<bool> Switch(bool enabled)
@@ -67,12 +67,12 @@ public class PinyinSearchStageTests
 	[InlineData("fent")]
 	[InlineData("ftn")]
 	[InlineData("芬太")]
-	[InlineData("cu:fent")]
+	[InlineData("casualties_unknown:fent")]
 	public void Suggest_ReachesTheCanonicalId_FromPinyinInitialsChineseAndIdPrefixes(string query)
 	{
 		var suggestion = Assert.Single(Catalog(true, Fentanyl).Suggest(query));
 
-		Assert.Equal("cu:fentanyl", suggestion.Id.ToString());
+		Assert.Equal("casualties_unknown:fentanyl", suggestion.Id.ToString());
 		Assert.Equal("芬太尼", suggestion.DisplayName);
 	}
 
@@ -82,9 +82,9 @@ public class PinyinSearchStageTests
 		var catalog = Catalog(false, Fentanyl);
 
 		Assert.Empty(catalog.Suggest("ftn"));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("fent").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("cu:fent").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("fent").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("芬太").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("casualties_unknown:fent").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
@@ -101,18 +101,18 @@ public class PinyinSearchStageTests
 
 		switchEntry.Value = true;
 
-		Assert.Equal(["cu:fentanyl"], catalog.Suggest("ftn").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentanyl"], catalog.Suggest("ftn").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
 	public void Suggest_MatchesTheDisplayName_NeverTheIdString()
 	{
 		var idLooksLikePinyin = new ResourceLocationEntry(
-			ContentId.Parse("cu:fentaini"), ModContentKind.Item, "Some English Name");
+			ContentId.Parse("casualties_unknown:fentaini"), ModContentKind.Item, "Some English Name");
 		var catalog = Catalog(true, idLooksLikePinyin);
 
 		Assert.Empty(catalog.Suggest("ftn"));
-		Assert.Equal(["cu:fentaini"], catalog.Suggest("fent").Select(e => e.Id.ToString()));
+		Assert.Equal(["casualties_unknown:fentaini"], catalog.Suggest("fent").Select(e => e.Id.ToString()));
 	}
 
 	[Fact]
@@ -128,7 +128,7 @@ public class PinyinSearchStageTests
 	public void Matches_EmptyDisplayNameOrEmptyPrefix_IsFalse()
 	{
 		var stage = Stage(true);
-		var unnamed = new ResourceLocationEntry(ContentId.Parse("cu:thing"), ModContentKind.Item, "");
+		var unnamed = new ResourceLocationEntry(ContentId.Parse("casualties_unknown:thing"), ModContentKind.Item, "");
 
 		Assert.False(stage.Matches(unnamed, "ftn"));
 		Assert.False(stage.Matches(Fentanyl, ""));

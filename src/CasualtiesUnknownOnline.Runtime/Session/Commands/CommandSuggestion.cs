@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -39,10 +40,16 @@ public sealed record CommandSuggestion(
 
 	internal string? PlayerName { get; init; }
 
-	/// <summary>Fit the name to the row without clipping the identifier that distinguishes duplicate players.</summary>
+	/// <summary>Keep resource paths and duplicate players' numbers visible in narrow rows.</summary>
 	public string LabelWithin(float width, Func<string, float> measure)
 	{
 		var full = DisplayText ?? Text;
+		if (Hint == CommandSuggestionHint.ResourceLocation && DisplayText is null && measure(full) > width
+			&& ContentId.TryParse(full, out var id))
+		{
+			return FitAddress(id, width, measure);
+		}
+
 		if (PlayerId == 0 || PlayerName is not { Length: > 0 } name || measure(full) <= width)
 		{
 			return full;
@@ -72,6 +79,34 @@ public sealed record CommandSuggestion(
 		}
 
 		return name.Substring(0, starts[low]) + suffix;
+	}
+
+	// Canonical IDs contain only ASCII. Preserve the path before spending width on the namespace.
+	private static string FitAddress(ContentId id, float width, Func<string, float> measure)
+	{
+		var suffix = "…:" + id.Path;
+		var wholePath = measure(suffix) <= width;
+		var low = 0;
+		var high = wholePath ? id.Namespace.Length - 1 : id.Path.Length - 1;
+		var best = wholePath ? suffix : "…";
+		while (low <= high)
+		{
+			var count = (low + high) / 2;
+			var label = wholePath
+				? id.Namespace.Substring(0, count) + suffix
+				: "…:" + id.Path.Substring(0, (count + 1) / 2) + "…" + id.Path.Substring(id.Path.Length - count / 2);
+			if (measure(label) <= width)
+			{
+				best = label;
+				low = count + 1;
+			}
+			else
+			{
+				high = count - 1;
+			}
+		}
+
+		return best;
 	}
 
 	internal bool IsDataPath { get; init; }

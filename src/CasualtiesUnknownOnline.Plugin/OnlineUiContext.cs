@@ -179,6 +179,8 @@ internal sealed class OnlineUiContext
 	/// <summary>Sets that preference; the plugin writes it to the config, so the change is live and survives a restart.</summary>
 	internal Action<bool>? SetSpectatorEffects;
 
+	internal WorldPalettePreference? WorldPalette;
+
 	internal Func<ulong, bool>? BanMember;
 
 	internal Func<ulong, bool>? UnbanMember;

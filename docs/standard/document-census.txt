@@ -215,6 +215,7 @@ docs/backlog/done/a-limb-component-applied-outside-a-world-throws-every-frame.md
 docs/backlog/done/escape-closing-the-console-also-opens-the-pause-menu.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-remote-organic-amputation-native-parity.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-remote-loaded-flesh-rebuilder.md | keep | index | docs/backlog/README.md
+docs/backlog/done/world-colour-filters.md | keep | attribution | docs/backlog/README.md
 docs/backlog/README.md | keep | index | -
 docs/backlog/done/battery-charger-slots.md | keep | index | docs/backlog/README.md
 docs/backlog/done/layer-generation-and-arrival.md | keep | index | docs/backlog/README.md

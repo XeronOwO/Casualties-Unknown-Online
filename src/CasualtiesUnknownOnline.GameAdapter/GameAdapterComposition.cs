@@ -60,6 +60,7 @@ public static class GameAdapterComposition
 		services.AddSingleton<ItemIdAllocator>();
 		services.AddSingleton<GameAdapter>();
 		services.AddSingleton<ICuoService>(p => p.GetRequiredService<GameAdapter>());
+		services.AddSingleton<ICuoService, OnlineUi.WorldColorFilter>();
 		// The host runs the game's own vital stages on its per-player clones (stage 2 of the
 		// health-authority ticket), so the live run settings are read inside the game's code; no
 		// run-setting port is registered here.

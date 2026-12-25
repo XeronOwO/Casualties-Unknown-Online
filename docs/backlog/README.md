@@ -22,7 +22,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 ### In progress
 ### Review
-
 ### Todo
 
 ### Future
@@ -49,6 +48,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [World colour filters](done/world-colour-filters.md) — **Medium** — Local, luminance-preserving scene colours.
 - [Nearby MP3 playback](done/player-music-sync-playback.md) — **Medium** — Ordinary Play starts nearby listeners together.
 - [Built-in content IDs](done/namespaced-content-identifiers.md) - **Medium** - Use `casualties_unknown` for items, blocks and the player selector.
 - [Motion and fluid cadence](done/direct-cadence.md) - **Medium** - Schedule each recipient independently and measure delivery under load.

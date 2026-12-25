@@ -1732,6 +1732,7 @@ internal static class CaseRegistry
 		new Mp3PlayerCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),
+		new WorldPaletteCase(),
 		new OnlineWindowReviewCase(),
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run
 		new WorldClockCase(), // the run's clock is the host's: a requested speed reaches the member

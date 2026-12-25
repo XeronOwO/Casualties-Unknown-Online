@@ -19,6 +19,12 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
 
 ## Rules and states
 
+- **Preferences → Colour vision.** Choose Original (off), Red to violet or Green to teal. Compare
+  the preview swatches or look at the scene. The choice takes effect immediately and stays on
+  this client. Apply the same luminance-preserving
+  map across the game view after its own effects. Keep the menus readable and leave all cue
+  geometry, timing and visibility alone. A neutral white dot may remain hard to see.
+  See [world colours and balance checks](../../backlog/done/world-colour-filters.md).
 - **Home and Network follow the live transport.** Before connection they follow the selected form. Home shows
   the role once, then the owner when connected. Steam status belongs to the Steam path. IP direct shows the
   bound listening port on the host and the dialled host port on the guest. Disconnect clears the session port.

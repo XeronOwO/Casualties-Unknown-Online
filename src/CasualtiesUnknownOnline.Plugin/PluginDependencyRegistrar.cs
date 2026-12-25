@@ -216,6 +216,10 @@ internal static class PluginDependencyRegistrar
 				language.Definition)));
 		services.AddSingleton(new LocalizationConfigEditor(config, language));
 
+		services.AddSingleton(new WorldPalettePreference(config.Bind(
+			"UI", "WorldPalette", WorldPalette.Original,
+			"Local game view colour scheme. Original disables filtering. Violet shifts reds toward violet, Teal shifts greens toward cyan.")));
+
 		// Local player marker colour: empty = the automatic per-SteamId palette, otherwise the colour's
 		// own hex text (#RRGGBB, or #RRGGBBAA for a translucent marker) — an arbitrary colour is not an
 		// index. This is a local preference shared through handshake / roster messages; config profiles

@@ -8,7 +8,7 @@ namespace CasualtiesUnknownOnline;
 
 /// <summary>
 /// Preferences page: local CUO multiplayer personal settings, deliberately
-/// separate from the game's own options — the UI language, the CUO log level,
+/// separate from the game's own options — the world palette, UI language, CUO log level,
 /// the local player colour and the saved configuration profiles. All of them are
 /// BepInEx-config-backed and apply immediately without a restart.
 ///
@@ -80,6 +80,8 @@ internal static class OnlineUiPreferencesDrawer
 		page.Section(ctx.T("prefs.title"));
 		page.Muted(ctx.T("prefs.local_note"));
 
+		BuildWorldPalette(ctx, page);
+
 		BuildLogLevel(ctx, page);
 
 		BuildSpectatorEffects(ctx, page);
@@ -89,6 +91,51 @@ internal static class OnlineUiPreferencesDrawer
 		BuildColor(ctx, page);
 
 		BuildProfiles(ctx, page);
+	}
+
+	private static void BuildWorldPalette(OnlineUiContext ctx, OnlineUiPageBuilder page)
+	{
+		if (ctx.WorldPalette is not { } preference)
+		{
+			return;
+		}
+
+		page.Section(ctx.T("prefs.vision"));
+		var palette = preference.Current;
+		page.Dropdown(
+			"prefs.world_palette",
+			ctx.T("prefs.world_palette"),
+			[ctx.T("prefs.palette_original"), ctx.T("prefs.palette_violet"), ctx.T("prefs.palette_teal")],
+			(int)palette,
+			index =>
+			{
+				if (index is >= 0 and <= (int)WorldPalette.Teal)
+				{
+					preference.Current = (WorldPalette)index;
+				}
+			},
+			width: 220f);
+		if (preference.Unavailable)
+		{
+			page.Status(ctx.T("prefs.palette_unavailable"), OnlineUiTheme.Error);
+			return;
+		}
+
+		// Two pairs at nearly equal luminance, then a neutral reference. The menu is outside the
+		// world camera, so the preview applies the same linear transform exactly once.
+		OnlineUiElementModel Sample(float r, float g, float b)
+		{
+			var mapped = WorldColors.Map(palette, r, g, b);
+			var color = new Color(mapped.R, mapped.G, mapped.B).gamma;
+			return page.ColorSwatchElement("", new PlayerColorValue(color.r, color.g, color.b), width: 52f);
+		}
+
+		page.Row(
+			page.LabelElement(ctx.T("prefs.palette_preview"), color: OnlineUiTheme.Muted),
+			Sample(0.22f, 0.035f, 0.025f), Sample(0.03f, 0.09145f, 0.025f),
+			Sample(0.035f, 0.1f, 0.255f), Sample(0.035f, 0.12f, 0.057f),
+			Sample(0.25f, 0.25f, 0.25f));
+		page.Muted(ctx.T("prefs.palette_hint"));
 	}
 
 	/// <summary>

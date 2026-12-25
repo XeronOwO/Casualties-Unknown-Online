@@ -65,6 +65,7 @@ internal sealed class OnlineUiHost
 	private readonly HostRulesConfigEditor _rulesEditor;
 	private readonly LoggingConfigEditor _loggingEditor;
 	private readonly LocalizationConfigEditor _languageEditor;
+	private readonly WorldPalettePreference _worldPalette;
 	private readonly ConfigurationProfileStore _profiles;
 	private readonly INativeInputBlocker? _inputBlocker;
 	private readonly IPlayerAnchorQuery? _anchorQuery;
@@ -147,6 +148,7 @@ internal sealed class OnlineUiHost
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
 		_loggingEditor = services.GetRequiredService<LoggingConfigEditor>();
 		_languageEditor = services.GetRequiredService<LocalizationConfigEditor>();
+		_worldPalette = services.GetRequiredService<WorldPalettePreference>();
 		_profiles = services.GetRequiredService<ConfigurationProfileStore>();
 		// The capability ports are optional here exactly as they are in the
 		// container: a composition without an adapter draws the UI without them.
@@ -440,6 +442,7 @@ internal sealed class OnlineUiHost
 		WatchingSteamId = _onlineUi.WatchingSteamId,
 		IsSpectator = _onlineUi.IsSpectator,
 		SpectatorEffects = _mirrorEffects.Value,
+		WorldPalette = _worldPalette,
 		SetSpectatorEffects = value => _mirrorEffects.Value = value,
 		IsFreeFly = _onlineUi.IsFreeFly,
 		CycleWatch = _onlineUi.CycleWatch,

@@ -40,6 +40,15 @@ value and `Count`; each `IModInventoryEntry` gives `InstanceId`, `ItemId`, `Slot
 `Favourited` and a recursive `Contents` list, so a container's contents are walked as a tree. A
 negative `SlotIndex` is a worn item — that is the game's own encoding, not a CUO invention.
 
+## Locate a moving sound
+
+A native binding that already holds an item can read `item.GetComponent<IModItemIdentity>()?.Id`.
+Wait for a nonzero id before calling `TryGetItem`. For a carried or contained item use the
+holder's `OwnerSteamId`. Call `context.GameState.TryGetPlayerPosition(steamId, out var x, out var y)`
+for the holder and for the local listener. It reads the latest player entity position independently
+of the vitals stream. Missing permission, presence or entity returns `false`. Keep the source silent
+until both positions are known. A loose item uses its own world coordinates.
+
 ## Follow one item by its id
 
 An instance id names one item for its whole life. Read that id and you get what the item is and where
@@ -113,8 +122,8 @@ online UI draws from. Nothing here is pushed at you:
 
 ## What this surface does not cover
 
-The local player's own character state is not part of `IModGameState`; it is available through the
-native API's read-only local-player projection instead. Block and entity tables are not exposed here,
+For local vitals and equipment, use the native API's read-only local-player projection.
+The position query above works for both local and remote players. Block and entity tables are not exposed here,
 and there is no way to enumerate items: the by-id read answers for an id you already hold, which is
 what makes it a follow-the-item read rather than a world dump. A world item's position is the only
 world fact it carries.

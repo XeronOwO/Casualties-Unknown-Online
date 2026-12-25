@@ -31,6 +31,14 @@ if (context.GameState.CanRead && context.GameState.TryGetPlayer(steamId, out var
 
 `Vitals` 带 `BrainHealth`、`Hunger`、`Thirst`、`Stamina`、`Energy`、`Temperature`，以及派生出来的 `Alive`、`Conscious` 两个标志。`Inventory` 带顶层 `Items`、原始的 `HandSlot` 值和 `Count`；每一条 `IModInventoryEntry` 给出 `InstanceId`、`ItemId`、`SlotIndex`、`Condition`、`Favourited` 和可递归的 `Contents`，所以容器的内容物是按树走的。`SlotIndex` 为负表示这件物品穿在身上 —— 那是游戏自己的编码，不是 CUO 的发明。
 
+## 确定移动中的声源位置
+
+原生绑定拿到物品对象后，可用 `item.GetComponent<IModItemIdentity>()?.Id` 读取编号。等编号非零再调用
+`TryGetItem`。物品由玩家携带或装在随身容器中时，用 `OwnerSteamId` 找到持有人。分别对持有人和本机听众调用
+`context.GameState.TryGetPlayerPosition(steamId, out var x, out var y)`。它直接读取玩家实体最近的位置，
+与生命体征分开更新。没有权限、玩家不在世界里或实体还没出现时返回 `false`。在两端位置都明确前，让声源保持静音。
+物品落地后改用物品的世界坐标。
+
 ## 按编号跟住一件物品
 
 一个实例编号只指一件物品，从出生到结束。拿这个编号去读，就能知道这件东西是什么、现在在哪 —— 无论你记下它之后它搬去了哪里：
@@ -83,7 +91,7 @@ if (context.GameState.TryGetItem(itemId, out var item))
 
 ## 这一片没有覆盖什么
 
-本机玩家自己的角色状态不在 `IModGameState` 里；它走原生接口的只读本机玩家投影。方块与实体表同样没有开放，而且这里也没有枚举物品的办法：按编号读只回答你手里已经有的编号，所以它是「跟住一件物品」的读法，不是把世界倒出来。一件世界物品的位置是它唯一携带的世界事实。
+本机角色的生命体征和装备仍走原生接口的只读本机玩家投影。上面的位置查询同时支持本机和远端玩家。方块与实体表同样没有开放，而且这里也没有枚举物品的办法：按编号读只回答你手里已经有的编号，所以它是「跟住一件物品」的读法，不是把世界倒出来。一件世界物品的位置是它唯一携带的世界事实。
 
 ## 常见坑
 

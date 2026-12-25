@@ -47,7 +47,7 @@ foreach ($edition in 'Standard', 'Pinyin') {
     $player = Get-CuoPlayerPackage $Configuration $edition 'Plugins' ''
     $development = Get-CuoSelectedMods $edition
     $expected = $base + @($mods | Where-Object { $_.Release -and ($_.Deploy -or $edition -eq 'Pinyin') } |
-        ForEach-Object { $_.Assemblies })
+        ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
     $expected += @($expected -like 'CasualtiesUnknownOnline*.dll' | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
     Assert-Manifest $player.Plugins $expected
     foreach ($name in $expected) {

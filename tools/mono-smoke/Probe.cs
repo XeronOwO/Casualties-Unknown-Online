@@ -55,6 +55,10 @@ internal static class Probe
 		Run("SaveArchiveJson.HasProperties", Properties);
 		Run("SaveArchiveJson finite Single", FiniteSingle);
 		Run("ModValueCodec.TryEncode/TryDecode", ModCodec);
+		if (File.Exists("CasualtiesUnknownOnline.Music.Core.dll"))
+		{
+			Run("MP3 streaming codec", MusicCodec);
+		}
 		Run("Mapster", Adapt);
 		Run("CharacterDataMapper.Configure/Compile", CharacterMapping);
 		Run("Dependency injection", ResolveServices);
@@ -191,6 +195,20 @@ internal static class Probe
 		Check((bool)RuntimeMethod(Codec, "TryEncode").Invoke(null, encode) && encode[3] is null);
 		object[] decode = [encode[2], 65536, null, null];
 		Check((bool)RuntimeMethod(Codec, "TryDecode").Invoke(null, decode) && decode[3] is null && sample.Equals(decode[2]));
+	}
+
+	private static void MusicCodec()
+	{
+		const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+		var music = Assembly.Load("CasualtiesUnknownOnline.Music.Core");
+		var encoder = music.GetType("CasualtiesUnknownOnline.Music.MusicEncoder", true);
+		var decoder = music.GetType("CasualtiesUnknownOnline.Music.MusicDecoder", true);
+		using var sender = (IDisposable)Activator.CreateInstance(encoder, flags, null, [32000, 1, 32000], null);
+		var track = encoder.GetProperty("Track", flags).GetValue(sender);
+		var page = encoder.GetMethod("Encode", flags).Invoke(sender, [new float[32000]]);
+		using var receiver = (IDisposable)Activator.CreateInstance(decoder, flags | BindingFlags.Public, null, [track], null);
+		var samples = (float[])decoder.GetMethod("Decode", flags).Invoke(receiver, [page]);
+		Check(samples.Length == 48000);
 	}
 
 	private static void Adapt()

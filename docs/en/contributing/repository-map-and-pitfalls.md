@@ -17,8 +17,8 @@ src/CasualtiesUnknownOnline.Protocol/          # wire DTOs and codecs only; no k
 src/CasualtiesUnknownOnline.Application/       # admission seam + kernel replication
 src/CasualtiesUnknownOnline.Runtime/           # DI, logging, BepInEx, Steam, session; never game assemblies
 src/CasualtiesUnknownOnline.GameAdapter/       # framework binding to game assemblies and HarmonyX
-src/CasualtiesUnknownOnline.Music/             # native MP3 selector and room playback
-src/CasualtiesUnknownOnline.Music.Core/        # room transfer, playback timing and retries without Unity
+src/CasualtiesUnknownOnline.Music/             # native MP3 selector and positional audio
+src/CasualtiesUnknownOnline.Music.Core/        # Opus streaming, buffering and host timing without Unity
 src/CasualtiesUnknownOnline.BulkTransfer.Core/ # file transfer without engine dependencies
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 entry point; thin lifecycle driver
 src/CasualtiesUnknownOnline.ModExample/        # the sample mod; references Abstractions only
@@ -51,8 +51,9 @@ otherwise, and its synthetic cases pin that an upward reference, a Runtime that 
 undeclared project and a consumer reaching down are all refused.
 
 Only the declared game-facing projects in a satellite mod may reference the game assemblies.
-For example, Music binds the MP3 item, menu and native player. Its transfer logic uses the mod
-packet API and a replaceable playback interface. Tests simulate network delay without loading Unity.
+Music binds the MP3 item and its Play button. Each device has a Unity source. Music.Core uses
+Concentus for Opus and resampling, sends pages over the mod packet API and schedules playback
+against the host clock. Its tests simulate jitter, disconnection and recovery without Unity.
 
 ## Where a new system belongs
 

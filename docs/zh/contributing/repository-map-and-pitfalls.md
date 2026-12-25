@@ -16,8 +16,8 @@ src/CasualtiesUnknownOnline.Protocol/          # 只有线路 DTO 与编解码;�
 src/CasualtiesUnknownOnline.Application/       # 准入接缝 + 内核复制
 src/CasualtiesUnknownOnline.Runtime/           # DI、日志、BepInEx、Steam、会话;绝不碰游戏程序集
 src/CasualtiesUnknownOnline.GameAdapter/       # 框架的游戏程序集与 HarmonyX 绑定
-src/CasualtiesUnknownOnline.Music/             # 原版 MP3 道具选曲和房间同步播放
-src/CasualtiesUnknownOnline.Music.Core/        # 独立于 Unity 的房间传输、起播时钟和重试
+src/CasualtiesUnknownOnline.Music/             # 原版 MP3 选曲和随道具移动的音源
+src/CasualtiesUnknownOnline.Music.Core/        # 独立于 Unity 的 Opus 传输、缓冲和主机时钟
 src/CasualtiesUnknownOnline.BulkTransfer.Core/ # 无引擎依赖的文件传输
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 入口;很薄的生命周期驱动
 src/CasualtiesUnknownOnline.ModExample/        # 示例模组;只引用 Abstractions
@@ -45,7 +45,8 @@ artifacts/                                     # 门禁与工具产物,不进 gi
 它的构造用例钉住了四种拒绝：向上引用、运行时（Runtime）绕过那一层、未登记的新工程、消费者向下伸手。
 
 卫星模组只有明确声明的游戏绑定工程能引用游戏程序集。比如 Music 负责接入原版 MP3 道具、选曲菜单和播放器。
-同步逻辑使用模组数据包接口和可替换的播放接口，测试可在不启动 Unity 的情况下模拟网络延迟。
+每台播放器使用独立的 Unity 音源。Music.Core 用 Concentus 完成 Opus 编解码和重采样，通过模组数据包接口分段传输，
+按主机时钟安排播放。测试可以在不启动 Unity 的情况下模拟抖动、断流和恢复。
 
 ## 一个新系统该待在哪里
 

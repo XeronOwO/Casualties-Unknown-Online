@@ -94,6 +94,9 @@ rules. They are binding, not preferences:
   `ModValue` data. On Mono, `ReadOnlyMemory<byte>` from `mscorlib` and `System.Memory` are distinct types.
 - After changing packages, run `./tools/mono-smoke/Run.ps1 -GameDir "<game-dir>"` after the build.
   It checks the deployment set on the game's Mono in an isolated process without launching the game.
+  The loose build also resamples, encodes and decodes silence with Concentus. The codec uses the
+  `System.Memory` assembly shipped by the plugin for its `Span` arguments. Mixing in Unity's
+  `mscorlib` spans here causes a missing-method error that desktop tests cannot reproduce.
 
 ## Deploy into your own game
 

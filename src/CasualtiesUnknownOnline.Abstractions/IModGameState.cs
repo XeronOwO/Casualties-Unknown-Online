@@ -27,6 +27,13 @@ public interface IModGameState
 	/// </summary>
 	bool TryGetPlayer(ulong steamId, out IModPlayerState player);
 
+	/// <summary>
+	/// Read the last replicated position of a local or remote player in the world.
+	/// Returns false without ReadGameState, presence or a player entity.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	bool TryGetPlayerPosition(ulong steamId, out float x, out float y);
+
 	/// <summary>Read the committed run baseline. Returns false before a baseline is available or without ReadGameState.</summary>
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	bool TryGetRun(out IModRunState run);

@@ -57,35 +57,43 @@ values ride the character data (the 1 Hz stream), and one-shot sounds ride their
   simulated clone the limb BLEED is the host's model, so the apply preserves it; everything else is the owner's".
 - **A carried body's pose is a pose rule, not a seating** (see `../mechanics/carry.md`): the ride presentation replaces the
   native idle-sit family on both the rider's and the carrier's side.
-- **Use the native MP3 item to share a personal track.** The normal Play icon stays local.
-  The room action sends only the selected custom file. `MusicMenu` leaves the native background music
-  command and resource songs alone. `Music.Core/MusicShareService.cs` gives the host the verified track, then
-  the host distributes it before choosing a start. A ready listener reports its own monotonic time
-  and estimates transit from the echoed value. A late listener catches up to the host’s actual
-  music position. A transient decoder file is removed after loading. The in-memory track expires
-  on replacement, stop, completion or session end. The native music manager owns volume and effects.
+- **Press Play to hear the MP3 player nearby.** The item opens its usual picker and spends a small
+  amount of battery (`Item.cs:6386–6397`). `MusicMenu` binds just that picker's Play action.
+  Each device has its own source. Gain is full within two world units and fades to zero at 18.
+  The sound follows the holder or the dropped item. Closing the picker without playing changes nothing.
+  Changing songs replaces only that device's stream.
+- `MusicShareService` starts the group at sample zero after a short buffer. A brief interruption uses
+  buffered audio. A listener who runs out waits locally and rejoins at the current passage. Someone
+  who approaches partway through or reconnects also hears the current passage. The ordinary background
+  track and the console's utility selector remain independent. Local music volume applies.
 - A presentation never decides anything: it shows the state the owner produces.
 
 ## Refusals
 
-None of its own: a presentation cannot refuse. A body whose state has not arrived shows the last state it had, and the
+The MP3 picker reports an unavailable device or unreadable track to the person using it only
+(`cuo.music.unavailable`, `cuo.music.unreadable`). A body whose state has not arrived shows the last state it had, and the
 ticket that finds a stale presentation names the value that never arrived.
 
 ## Who judges
 
 The body's owner produces the state; every other client draws it. A presentation claim of the owner's (a sound, an
-expression) travels like any other one-shot fact.
+expression) travels like any other one-shot fact. For music, the host checks the selecting member's
+custody and sets the shared clock. Each listener judges distance and buffering locally.
 
 ## What travels
 
 The face-driving and posture-driving values in the character data; one-shot sounds with their clip identity and their
-position.
+position. The MP3 mod sends a device id, a selection id, clock and buffer reports, and verified
+Opus pages for a personal song or a resource name for an installed song. The listener keeps no file.
 
 ## What the player sees and hears
 
 A teammate's face, posture and pose matching their state, and the sounds their body makes at the moment it makes them.
 
 ## Records
+
+[MP3 playback](../../backlog/done/player-music-sync-playback.md) records the owner's requirement
+“玩家就应该看到这个界面，选择自己的音乐，点击播放，其他人就能听到”.
 
 Accepted: `../../backlog/done/high-sleepiness-squint-not-visible-remotely.md`,
 `done/host-severe-sleepiness-posture-desync.md`, `done/host-fall-injury-mouth-expression-desync.md`,

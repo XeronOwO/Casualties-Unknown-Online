@@ -69,7 +69,7 @@ internal sealed class ModContext(
 	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog);
 	private readonly IModLiquidEffects _liquidEffects = new ModLiquidEffectsAdapter(manifest, contentStore, liquidEffectStore, frameworkLog);
 	private readonly IModItemActions _itemActions = new ModItemActionsAdapter(manifest, contentStore, itemEffectStore, frameworkLog);
-	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog);
+	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, entities, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog);
 	private readonly ModEntitySpawnAdapter _entitySpawn = new(manifest, sessionService, entitySpawner, frameworkLog);
 	private readonly ModItemSpawnAdapter _itemSpawn = new(manifest, sessionService, itemSpawner, frameworkLog);
 	private readonly ModTilePlacementAdapter _tilePlacement = new(manifest, sessionService, tilePlacer, frameworkLog);

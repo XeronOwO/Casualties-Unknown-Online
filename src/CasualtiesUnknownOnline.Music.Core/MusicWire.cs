@@ -4,64 +4,42 @@ using CasualtiesUnknownOnline.BulkTransfer.Core;
 
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>Only the selected format, length and content hash travel. The sender's path and file name stay private.</summary>
 internal static class MusicWire
 {
-	internal const string Upload = "music.request";
-	internal const string Download = "music.room";
-	internal const int MaximumBytes = 48 * 1024 * 1024;
-	internal const int ChunkSize = BulkTransferPolicy.MaximumChunkBytes;
-	internal const string Offer = "offer", Chunk = "chunk", Want = "want", Ready = "ready", Start = "start", Hold = "hold", Stop = "stop";
+	internal const string Upload = "music.request", Download = "music.room";
+	internal const string Offer = "offer", Chunk = "chunk", Status = "status", Sync = "sync", Stop = "stop";
 
-	internal static bool Supported(string format) => format is ".mp3" or ".wav" or ".ogg";
+	internal static ModValue Announce(ulong device, string id, MusicTrack track) =>
+		ModValue.Map(("device", ModValue.Integer(unchecked((long)device))), ("id", ModValue.Text(id)), ("kind", ModValue.Text(Offer)),
+			("samples", ModValue.Integer(track.Samples)), ("channels", ModValue.Integer(track.Channels)),
+			("skip", ModValue.Integer(track.Skip)), ("resource", ModValue.Text(track.Resource)));
 
-	internal static ModValue Announce(BulkFile file, string format) =>
-		ModValue.Map(("id", ModValue.Text(file.Id)), ("kind", ModValue.Text(Offer)), ("size", ModValue.Integer(file.Length)),
-			("format", ModValue.Text(format)), ("digest", ModValue.Text(file.Sha256)));
+	internal static ModValue Signal(string kind, string id, int want = -1, long stamp = 0, long start = -1, long echo = -1) =>
+		ModValue.Map(("id", ModValue.Text(id)), ("kind", ModValue.Text(kind)), ("want", ModValue.Integer(want)),
+			("stamp", ModValue.Integer(stamp)), ("start", ModValue.Integer(start)), ("echo", ModValue.Integer(echo)));
 
-	internal static ModValue Signal(string kind, string id, long value = 0, long echo = 0) =>
-		ModValue.Map(("id", ModValue.Text(id)), ("kind", ModValue.Text(kind)), ("value", ModValue.Integer(value)), ("echo", ModValue.Integer(echo)));
-
-	internal static ModValue Slice(BulkFile file, int index, byte[] contents)
-	{
-		var bytes = new byte[file.LengthOf(index)];
-		Buffer.BlockCopy(contents, file.OffsetOf(index), bytes, 0, bytes.Length);
-		return ModValue.Map(("id", ModValue.Text(file.Id)), ("kind", ModValue.Text(Chunk)), ("value", ModValue.Integer(index)), ("data", ModValue.Binary(bytes)));
-	}
+	internal static ModValue Slice(string id, int index, byte[] bytes) =>
+		ModValue.Map(("id", ModValue.Text(id)), ("kind", ModValue.Text(Chunk)), ("index", ModValue.Integer(index)),
+			("digest", ModValue.Text(BulkSender.Hash(bytes))), ("data", ModValue.Binary(bytes)));
 
 	internal static string Text(ModValue frame, string key) =>
 		frame.TryGetField(key, out var entry) && entry.TryGetText(out var text) ? text : string.Empty;
 
-	internal static long Number(ModValue frame, string key = "value") =>
+	internal static long Number(ModValue frame, string key) =>
 		frame.TryGetField(key, out var entry) && entry.TryGetInteger(out var number) ? number : long.MinValue;
 
-	internal static BulkFile? ReadOffer(ModValue frame)
+	internal static MusicTrack? ReadOffer(ModValue frame)
 	{
-		var size = Number(frame, "size");
-		var id = Text(frame, "id");
-		var hash = Text(frame, "digest");
-		if (!Guid.TryParseExact(id, "N", out _) || !Supported(Text(frame, "format"))
-			|| size is <= 0 or > MaximumBytes || hash.Length != 64)
+		var samples = Number(frame, "samples");
+		var channels = Number(frame, "channels");
+		var skip = Number(frame, "skip");
+		var resource = Text(frame, "resource");
+		if (!Guid.TryParseExact(Text(frame, "id"), "N", out _) || samples is <= 0 or > (MusicTrack.MaximumPages - 1) * MusicTrack.Rate
+			|| channels is < 1 or > 2 || skip is < 0 or > MusicTrack.Rate / 10 || resource.Length > 256
+			|| (resource.Length != 0 && (skip != 0 || resource.IndexOfAny(['/', '\\', '\0']) >= 0)))
 		{
 			return null;
 		}
-
-		foreach (var c in hash)
-		{
-			if (c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
-			{
-				return null;
-			}
-		}
-
-		return new BulkFile(id, (int)size, hash, ChunkSize);
-	}
-
-	internal static BulkChunk? ReadChunk(ModValue frame, BulkFile file)
-	{
-		var index = Number(frame);
-		return index >= 0 && index < file.ChunkCount && frame.TryGetField("data", out var data)
-			&& data.TryGetBinary(out var bytes) && bytes.Length == file.LengthOf((int)index)
-			? new BulkChunk((int)index, bytes.ToArray()) : null;
+		return new MusicTrack((int)samples, (int)channels, (int)skip, resource);
 	}
 }

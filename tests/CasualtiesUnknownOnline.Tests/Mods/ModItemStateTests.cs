@@ -3,6 +3,8 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -53,6 +55,35 @@ public class ModItemStateTests
 
 		Assert.False(gameState.CanRead, "ReadGameState is required: nothing is implicit.");
 		Assert.False(gameState.TryGetItem(item, out _));
+		Assert.False(gameState.TryGetPlayerPosition(HostId, out _, out _));
+	}
+
+	[Fact]
+	public void ListenerAndCarrierPositionsComeFromTheirRespectiveEntities()
+	{
+		using var w = ItemSimWorld.Create();
+		w.Host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		w.SetInWorld(w.G1, true);
+		var entities = w.Host.Services.GetRequiredService<IEntitySyncControl>();
+		entities.MaybeStartEntitySync();
+		entities.LocalPlayer.Position = new(3, 5);
+		entities.GetRemotePlayer(Guest1Id)!.Position = new(11, -7);
+		var state = GameState(w.Host);
+		Assert.True(state.TryGetPlayerPosition(HostId, out var x, out var y));
+		Assert.Equal((3f, 5f), (x, y));
+		Assert.True(state.TryGetPlayerPosition(Guest1Id, out x, out y));
+		Assert.Equal((11f, -7f), (x, y));
+	}
+
+	[Fact]
+	public void AnAbsentPlayerHasNoSoundPosition()
+	{
+		using var w = ItemSimWorld.Create();
+		var state = GameState(w.Host);
+		Assert.False(state.TryGetPlayerPosition(0, out _, out _));
+		Assert.False(state.TryGetPlayerPosition(7777, out _, out _));
+		w.SetInWorld(w.G1, false);
+		Assert.False(state.TryGetPlayerPosition(Guest1Id, out _, out _));
 	}
 
 	[Fact]

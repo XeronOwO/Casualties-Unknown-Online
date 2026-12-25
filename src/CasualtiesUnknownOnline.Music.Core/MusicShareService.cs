@@ -1,432 +1,250 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.BulkTransfer.Core;
 
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>
-/// A member uploads once to the host. The host verifies, serves the current track to each listener, and
-/// chooses a start only after decoding. Each listener estimates transit from its own echoed monotonic clock.
-/// No synchronized system clocks, streaming buffer or persistent library are required.
-/// </summary>
-internal sealed class MusicShareService(bool isHost, IMusicOutput output, Func<double> clock, Action<ulong, ModValue> send)
+/// <summary>One device, one selection. Only the host advances the shared timeline, even for guest audio.</summary>
+internal sealed class MusicShareService(bool hosting, ulong device, string id, IMusicOutput output,
+	MusicTrack track, bool local, ulong supplier, MusicBudget upload, Func<double> clock, Action<ulong, ModValue> send)
 {
-	private const double Stall = 20d;
-	private const double Lead = 1.5d;
+	private const double InitialBuffer = 2;
 	private readonly Dictionary<ulong, MusicDelivery> _listeners = [];
-	private readonly HashSet<ulong> _members = [];
-	private readonly Queue<string> _retired = [];
-	private BulkFile? _track;
-	private string _format = "";
-	private byte[]? _verified;
-	private BulkReceiver? _incoming;
-	private MusicDelivery? _upload;
-	private ulong _owner;
-	private bool _mine;
-	private double _progressAt;
-	private double _pollAt;
+	private readonly MusicDelivery _upstream = new(upload);
+	private readonly MusicBuffer _buffer = new(track);
+	private readonly double _created = clock();
+	private ulong _supplier = supplier;
 	private double _start = double.PositiveInfinity;
-	private bool _playing;
-	private int _prefix;
-	private int _lastRequest = -1;
-	private double _waitingSince;
-	private double _nextCorrection;
-	private long _observed = -1;
+	private double _readyAt = double.PositiveInfinity;
+	private double _reportAt;
+	private double _adjustAt;
+	private double _roundTrip = double.PositiveInfinity;
+	private double _clockDelta;
+	private double _recovery = InitialBuffer;
+	private double _lastStall = double.NegativeInfinity;
+	private int _reported = -1;
+	private long _lastEcho = -1;
+	private bool _scheduled;
 
-	internal bool Active => _track != null;
-	internal bool Mine => _mine;
-	internal bool Playing => _playing;
-	internal bool Hosting => isHost;
-	internal string? CurrentId => _track?.Id;
+	internal ulong Device => device;
+	internal string Id => id;
+	internal bool Local => local;
+	internal bool Finished { get; private set; }
+	internal bool Playing => _scheduled && clock() >= _start;
+	internal IMusicOutput Output => output;
+	internal int Cached => _buffer.Count;
+	internal int Pages => track.Pages;
+	internal int Stalls { get; private set; }
+	internal int CachedAtStart { get; private set; }
+	internal double FirstOffset { get; private set; } = -1;
 
-	internal int Percent
+	internal void Join(ulong peer, MusicBudget budget) => _listeners[peer] = new MusicDelivery(budget);
+
+	internal void Leave(ulong peer)
 	{
-		get
+		_listeners.Remove(peer);
+		if (hosting && !local && _supplier == peer)
 		{
-			if (_track == null)
-			{
-				return 0;
-			}
-
-			var count = _track.ChunkCount;
-			var progress = _incoming != null ? _prefix : _upload?.Prefix ?? count;
-			foreach (var listener in _listeners.Values)
-			{
-				if (listener.Waiting && !listener.Ready)
-				{
-					progress = Math.Min(progress, listener.Prefix);
-				}
-			}
-
-			return progress * 100 / count;
+			_supplier = 0;
+			Finished = _buffer.Count < track.Pages;
 		}
 	}
 
-	internal void Join(ulong member)
-	{
-		if (!isHost || member == 0 || !_members.Add(member) || _track == null || member == _owner)
-		{
-			return;
-		}
-
-		_listeners[member] = new MusicDelivery(clock()) { Waiting = false };
-	}
-
-	internal void Leave(ulong member)
-	{
-		_members.Remove(member);
-		_listeners.Remove(member);
-		if (_owner == member)
-		{
-			if (_verified == null)
-			{
-				Cancel(failed: true);
-			}
-			else
-			{
-				_owner = 0;
-			}
-		}
-	}
-
-	internal bool Share(string format, byte[] bytes)
-	{
-		if (!MusicWire.Supported(format) || bytes.Length is 0 or > MusicWire.MaximumBytes)
-		{
-			return false;
-		}
-
-		Cancel();
-		var file = new BulkFile(Guid.NewGuid().ToString("N"), bytes.Length, BulkSender.Hash(bytes), MusicWire.ChunkSize);
-		Begin(file, format, 0, mine: true);
-		Prepare(bytes);
-		if (!isHost)
-		{
-			_upload = new MusicDelivery(clock());
-		}
-		return true;
-	}
-
-	private void Begin(BulkFile file, string format, ulong owner, bool mine)
-	{
-		_track = file;
-		_format = format;
-		_owner = owner;
-		_mine = mine;
-		_progressAt = _waitingSince = clock();
-		if (!mine)
-		{
-			_incoming = new BulkReceiver(file);
-		}
-
-		if (isHost)
-		{
-			foreach (var id in _members)
-			{
-				_listeners[id] = new MusicDelivery(_progressAt);
-			}
-		}
-		output.Notice(mine ? "sending" : "receiving");
-	}
-
-	private void Prepare(byte[] bytes)
-	{
-		_incoming = null;
-		_verified = bytes;
-		_progressAt = _waitingSince = clock();
-		_pollAt = 0;
-		output.Prepare(_format, bytes);
-	}
+	private int Want(double position) =>
+		local || track.Installed ? -1 : _buffer.Need(track.PageAt(Math.Max(0, position)));
 
 	internal void Receive(ulong sender, ModValue frame)
 	{
-		if (isHost && !_members.Contains(sender))
+		if (Finished)
 		{
 			return;
 		}
-
-		var id = MusicWire.Text(frame, "id");
-		var kind = MusicWire.Text(frame, "kind");
-		if (kind == MusicWire.Offer && id != _track?.Id)
-		{
-			if (_retired.Contains(id) || MusicWire.ReadOffer(frame) is not { } file)
-			{
-				return;
-			}
-			if (isHost && _track != null && !_playing && _owner != sender)
-			{
-				send(sender, MusicWire.Signal(MusicWire.Stop, id));
-				return;
-			}
-
-			Cancel(notify: isHost);
-			Begin(file, MusicWire.Text(frame, "format"), sender, mine: false);
-		}
-
-		if (_track == null || _track.Id != id)
-		{
-			return;
-		}
-
 		var now = clock();
-		var value = MusicWire.Number(frame);
+		var kind = MusicWire.Text(frame, "kind");
 		if (kind == MusicWire.Stop)
 		{
-			if (!isHost || sender == _owner)
+			if (!hosting || (!local && sender == _supplier))
 			{
-				Cancel(notify: isHost);
-			}
-			else
-			{
-				_listeners.Remove(sender);
+				Finished = true;
 			}
 			return;
 		}
-
-		if (kind == MusicWire.Chunk && _incoming != null && (!isHost || sender == _owner)
-			&& MusicWire.ReadChunk(frame, _track) is { } chunk)
+		if (kind == MusicWire.Chunk && !local && (!hosting || sender == _supplier))
 		{
-			Accept(chunk, now);
-			return;
+			_buffer.Accept(frame);
 		}
-
-		if (kind == MusicWire.Want && value >= 0 && value < _track.ChunkCount && _verified != null)
+		else if (hosting && kind == MusicWire.Status && _listeners.TryGetValue(sender, out var listener)
+			&& listener.Report(frame, now, track.Pages, true) && listener.Budget.Take(now, false))
 		{
-			var peer = isHost ? _listeners.GetValueOrDefault(sender) : _upload;
-			peer?.Request((int)value, now);
-			return;
+			var want = sender == _supplier ? Want(now - _start) : -1;
+			send(sender, MusicWire.Signal(MusicWire.Sync, id, want, Millis(now),
+				double.IsPositiveInfinity(_start) ? -1 : Millis(_start), MusicWire.Number(frame, "stamp")));
 		}
-
-		if (isHost && kind == MusicWire.Ready && value >= 0 && _listeners.TryGetValue(sender, out var listener))
+		else if (!hosting && kind == MusicWire.Sync && _upstream.Report(frame, now, track.Pages, false))
 		{
-			listener.Ready = true;
-			if (double.IsPositiveInfinity(_start))
-			{
-				send(sender, MusicWire.Signal(MusicWire.Hold, id, sender == _owner && _verified == null ? 0 : 1));
-			}
-			else
-			{
-				var position = _playing ? output.Position : now - _start;
-				send(sender, MusicWire.Signal(MusicWire.Start, id, (long)(position * 1000), value));
-			}
-			return;
-		}
-
-		if (!isHost && kind == MusicWire.Hold)
-		{
-			_progressAt = now;
-			if (value == 1)
-			{
-				_upload = null;
-			}
-		}
-		else if (!isHost && kind == MusicWire.Start && _verified != null && output.Ready
-			&& value is >= -3000 and <= 86400000 && MusicWire.Number(frame, "echo") is var echoed && echoed >= 0)
-		{
-			var roundTrip = now - echoed / 1000d;
-			if (roundTrip is < 0d or > 10d || echoed <= _observed)
-			{
-				return;
-			}
-
-			_observed = echoed;
-			var position = value / 1000d + roundTrip / 2d;
-			if (double.IsPositiveInfinity(_start))
-			{
-				_start = now - position;
-				_upload = null;
-			}
-			else if (_playing && roundTrip <= 0.8 && position >= 0 && position < output.Duration)
-			{
-				_start = now - position;
-				Correct(position, now);
-			}
+			Synchronize(frame, now);
 		}
 	}
 
-	private void Correct(double position, double now)
+	private static long Millis(double value) => (long)(value * 1000);
+
+	private void Synchronize(ModValue frame, double now)
 	{
-		if (now >= _nextCorrection && Math.Abs(output.Position - position) > 0.18d && !output.Ended)
-		{
-			output.Seek(position);
-			_nextCorrection = now + 2d;
-		}
-	}
-
-	private void Accept(BulkChunk chunk, double now)
-	{
-		if (_incoming == null || _incoming.Take(chunk) != BulkChunkVerdict.Accepted)
+		var echo = MusicWire.Number(frame, "echo");
+		var stamp = MusicWire.Number(frame, "stamp");
+		var start = MusicWire.Number(frame, "start");
+		var rtt = now - echo / 1000d;
+		if (echo <= _lastEcho || rtt is < 0 or > 10 || stamp < 0)
 		{
 			return;
 		}
-
-		_progressAt = now;
-		_prefix = _incoming.ContiguousPrefix();
-		if (!_incoming.Complete)
+		_lastEcho = echo;
+		// Prefer the shortest path. A congested reliable queue must not shift an already running clock.
+		if (rtt <= _roundTrip + 0.005)
 		{
-			return;
+			_clockDelta = now - rtt / 2 - stamp / 1000d;
+			_roundTrip = rtt;
 		}
-
-		if (_incoming.TryAssemble() is not { } bytes)
+		if (start >= 0 && start - stamp is <= 3000 and >= -2400000)
 		{
-			Cancel(failed: true);
-			return;
+			_start = start / 1000d + _clockDelta;
 		}
-		Prepare(bytes);
 	}
 
 	internal void Tick()
 	{
-		if (_track is not { } file)
+		if (Finished)
 		{
 			return;
 		}
-
 		var now = clock();
-		if ((_incoming != null && now - _progressAt > Stall) ||
-			(_verified != null && (output.Failed || (!output.Ready && !_playing && now - _waitingSince > Stall))))
+		var elapsed = now - _start;
+		if (elapsed >= track.Duration || (double.IsPositiveInfinity(_start) && now - _created > 30))
 		{
-			Cancel(failed: true);
+			Finished = true;
 			return;
 		}
 
-		if (_incoming != null)
+		output.Tick(_buffer, Math.Max(0, elapsed));
+		if (output.Failed)
 		{
-			if (now >= _pollAt || _prefix - _lastRequest >= 4)
-			{
-				_lastRequest = _prefix;
-				_pollAt = now + 0.45d;
-				send(_owner, MusicWire.Signal(MusicWire.Want, file.Id, _prefix));
-			}
+			Finished = true;
 			return;
 		}
-
-		if (isHost)
+		var ready = output.BufferedUntil >= Math.Min(track.Duration, InitialBuffer);
+		if (hosting)
 		{
-			ServiceListeners(file, now);
-		}
-		else if (double.IsPositiveInfinity(_start))
-		{
-			_upload?.Tick(now, file, _format, _verified!, frame => send(0, frame));
-			if (now - (_upload?.ProgressAt ?? _progressAt) > Stall)
+			foreach (var pair in _listeners)
 			{
-				Cancel(failed: true);
-				return;
+				if (pair.Key != _supplier)
+				{
+					pair.Value.Tick(now, device, id, _buffer, elapsed, pair.Key, send);
+				}
 			}
-			if (output.Ready && now >= _pollAt)
+			if (double.IsPositiveInfinity(_start) && ready)
 			{
-				_pollAt = now + 0.35d;
-				send(0, MusicWire.Signal(MusicWire.Ready, file.Id, (long)(now * 1000)));
+				PlanStart(now);
 			}
 		}
-
-		if (!_playing && now >= _start)
+		else
 		{
-			var position = now - _start;
-			if (position >= output.Duration || !output.Play(position))
+			if (local)
 			{
-				Cancel(failed: position < output.Duration);
-				return;
+				_upstream.Tick(now, device, id, _buffer, elapsed, 0, send);
 			}
-			_playing = true;
-			_pollAt = _nextCorrection = now + 0.35d;
-			output.Notice("playing");
+			Report(now, ready, elapsed);
 		}
-
-		if (_playing && !isHost)
+		if (!double.IsPositiveInfinity(_start))
 		{
-			if (now >= _pollAt)
-			{
-				_pollAt = now + 2d;
-				send(0, MusicWire.Signal(MusicWire.Ready, file.Id, (long)(now * 1000)));
-			}
-			Correct(now - _start, now);
-		}
-
-		if (_playing && (output.Ended || now - _start >= output.Duration))
-		{
-			Cancel();
+			Follow(now, now - _start);
 		}
 	}
 
-	private void ServiceListeners(BulkFile file, double now)
+	private void PlanStart(double now)
 	{
-		var waiting = false;
-		foreach (var pair in _listeners.ToArray())
+		_readyAt = Math.Min(_readyAt, now);
+		var lead = _listeners.Count == 0 ? 0.08 : 0.55;
+		foreach (var listener in _listeners.Values)
 		{
-			var peer = pair.Value;
-			if (peer.Ready)
+			// A missing mod or a broken connection cannot delay the entire group indefinitely.
+			if (!listener.Ready && now - _readyAt < 3.5)
 			{
-				continue;
+				return;
 			}
-			if (now - Math.Max(_waitingSince, peer.ProgressAt) > Stall)
-			{
-				_listeners.Remove(pair.Key);
-				send(pair.Key, MusicWire.Signal(MusicWire.Stop, file.Id));
-				output.Notice("skipped");
-				continue;
-			}
-
-			waiting |= peer.Waiting;
-			if (pair.Key != _owner)
-			{
-				peer.Tick(now, file, _format, _verified!, frame => send(pair.Key, frame));
-			}
+			lead = Math.Max(lead, Math.Min(2.5, 0.35 + 1.6 * listener.RoundTrip));
 		}
-
-		if (!waiting && output.Ready && double.IsPositiveInfinity(_start))
-		{
-			_start = now + Lead;
-		}
+		_start = now + lead;
 	}
 
-	internal void Cancel(bool notify = true, bool failed = false)
+	private void Report(double now, bool ready, double elapsed)
 	{
-		if (_track == null)
+		var want = Want(elapsed);
+		if ((now < _reportAt && want - _reported < 2) || !upload.Take(now, false))
 		{
 			return;
 		}
+		_reported = want;
+		var syncing = double.IsPositiveInfinity(_start) || !_scheduled;
+		var supplying = local && _buffer.Count != track.Pages;
+		_reportAt = now + (syncing ? 0.15 : supplying ? 0.4 : 1.25);
+		send(0, MusicWire.Signal(MusicWire.Status, id, want, Millis(now), ready ? 1 : 0,
+			double.IsPositiveInfinity(_roundTrip) ? -1 : Millis(_roundTrip)));
+	}
 
-		var id = _track.Id;
-		_retired.Enqueue(id);
-		if (_retired.Count > 32)
+	private void Follow(double now, double elapsed)
+	{
+		var available = output.BufferedUntil;
+		if (_scheduled && elapsed >= available && available < track.Duration)
 		{
-			_retired.Dequeue();
+			output.Pause();
+			_scheduled = false;
+			_recovery = now - _lastStall < 15 ? Math.Min(5, _recovery + 1) : InitialBuffer;
+			_lastStall = now;
+			_reportAt = now;
+			Stalls++;
 		}
-		_track = null;
+		if (!_scheduled)
+		{
+			var delay = Math.Max(0.06, -elapsed);
+			var offset = Math.Max(0, elapsed + delay);
+			if (offset >= track.Duration || available < Math.Min(track.Duration, offset + _recovery))
+			{
+				return;
+			}
+			if (FirstOffset < 0)
+			{
+				FirstOffset = offset;
+				CachedAtStart = _buffer.Count;
+			}
+			output.Schedule(offset, delay);
+			_scheduled = true;
+			_adjustAt = now + delay + 0.4;
+		}
+		else if (now >= _adjustAt)
+		{
+			_adjustAt = now + 0.35;
+			output.Correct(elapsed);
+		}
+	}
+
+	internal void Close(bool notify)
+	{
 		if (notify)
 		{
 			var stop = MusicWire.Signal(MusicWire.Stop, id);
-			if (isHost)
+			if (hosting)
 			{
-				foreach (var member in _members)
+				foreach (var peer in _listeners.Keys)
 				{
-					send(member, stop);
+					send(peer, stop);
 				}
 			}
-			else
+			else if (local)
 			{
 				send(0, stop);
 			}
 		}
-
 		output.Clear();
-		if (failed)
-		{
-			output.Notice("failed");
-		}
 		_listeners.Clear();
-		_verified = null;
-		_upload = null;
-		_incoming = null;
-		_playing = _mine = false;
-		_start = double.PositiveInfinity;
-		_prefix = 0;
-		_lastRequest = -1;
-		_owner = 0;
-		_observed = -1;
-		_pollAt = 0;
 	}
 }

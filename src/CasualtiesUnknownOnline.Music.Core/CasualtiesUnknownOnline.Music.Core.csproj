@@ -13,8 +13,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Concentus" />
+    <!-- Concentus targets netstandard2.0. Unity's mscorlib Span is a different runtime type.
+         Use the exact System.Memory asset that the main plugin already ships for 2.0 libraries. -->
+    <PackageReference Include="System.Memory" GeneratePathProperty="true" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
+    <Reference Include="System.Memory" HintPath="$(PkgSystem_Memory)/lib/netstandard2.0/System.Memory.dll"
+               Aliases="CodecMemory" Private="false" />
     <ProjectReference Include="..\CasualtiesUnknownOnline.BulkTransfer.Core\CasualtiesUnknownOnline.BulkTransfer.Core.csproj" />
     <ProjectReference Include="..\CasualtiesUnknownOnline.Abstractions\CasualtiesUnknownOnline.Abstractions.csproj" />
   </ItemGroup>
+
+  <Target Name="UseUnityCodecMemory" AfterTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'System.Memory' and '%(Reference.Aliases)' != 'CodecMemory'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

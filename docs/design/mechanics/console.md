@@ -20,7 +20,7 @@ The native `bind`, `repeat`, `addcustomcommand` and `removecustomcommand` comman
 wrappers during a session. A configured native custom command is treated as a wrapper only when its name appears in the
 game's own custom-command settings. Each command string it expands returns through the intercepted native execution
 entry and is dispatched by CUO. A custom alias cannot shadow any registered CUO command. Fixed native utilities
-keep their native entry if a mod registers the same word for slash input. The game’s `music` utility stays local. The MP3 item owns room sharing. Built-in CUO commands always retain priority.
+keep their native entry if a mod registers the same word for slash input. The game’s `music` utility stays local. The MP3 item plays for people nearby. Built-in CUO commands always retain priority.
 
 The local console and presentation commands listed below also remain native because they only affect the local console,
 settings, clipboard, file browser, audio or view. `/clear` clears both output buffers while keeping native input history.

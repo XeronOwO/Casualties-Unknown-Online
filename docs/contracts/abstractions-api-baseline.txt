@@ -295,6 +295,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn.TrySpawn(stri
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.CanRead|property|-> bool { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetItem(ulong instanceId, out IModItemState item)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayer(ulong steamId, out IModPlayerState player)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayerPosition(ulong steamId, out float x, out float y)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetRun(out IModRunState run)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Condition|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Contents|property|-> IReadOnlyList<IModInventoryEntry> { get; }
@@ -367,6 +368,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun.MagCapacity|prope
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun.ShotsPerFire|property|-> int? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun.StructureDamage|property|-> float? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun.VerticalSpread|property|-> float? { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemIdentity.Id|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLight.AddLightItem|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLight.ColorA|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLight.ColorB|property|-> float { get; }
@@ -1318,6 +1320,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemContainer|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemFlags|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemIdentity|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLight|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpawn|interface|-

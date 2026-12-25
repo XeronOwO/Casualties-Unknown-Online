@@ -6,17 +6,17 @@
 # is edited and the other is updated; a gate reports the drift.
 # AGENTS.md files are instruction routing, not pages, and are not registered here.
 #
-docs/en/contributing/build-and-test.md | 19f0d378480abef489b8cbefe7be8c5c529a9131 | docs/zh/contributing/build-and-test.md | a9ebb6f4c9e6c76a6fd729f369009bfa50c7e6e3
+docs/en/contributing/build-and-test.md | b7bdd6389d97ea430ed1f8ca599d946a17cc9d40 | docs/zh/contributing/build-and-test.md | 7f83db70a9d80b07a7eba40ac230e02fcd6d5f1a
 docs/en/contributing/documentation-standard.md | c11ab2cd3637d45d9c75f1ec4dc087d1dfc896be | docs/zh/contributing/documentation-standard.md | abd48e4eca5172af4b8efdb9836366645c6cb625
 docs/en/contributing/gates-and-rules.md | 10fc83e706b0b1acd3deb41cd3cf860913f403e1 | docs/zh/contributing/gates-and-rules.md | 0f2690fa6ae5d98c69c9c03e476405725caea6ee
 docs/en/contributing/README.md | dc06bf8309c11371cc814110d9bca3646ede074a | docs/zh/contributing/README.md | f1cc7a67ec419158931de431a9afdd78f58910a7
-docs/en/contributing/repository-map-and-pitfalls.md | 616ccfdc42ea1aede16ecc13a147228a85657d3b | docs/zh/contributing/repository-map-and-pitfalls.md | db499ce080df3ec4b99167159726445644e9a474
+docs/en/contributing/repository-map-and-pitfalls.md | d924a4efd5feeb71dd82db36143d02905fa922a6 | docs/zh/contributing/repository-map-and-pitfalls.md | e87825cb8d39cd41a3912b1596868c74abfaefb1
 docs/en/contributing/review-and-delivery.md | 68ea9da9093fd39e48cf7998b5414b4a01501935 | docs/zh/contributing/review-and-delivery.md | 51d49b19e8efe869db9c10c3274f4afb318e89f6
 docs/en/how-to/add-a-ui-panel.md | 5492b8c2bde463c9843ca9387bc35a212f9d42e8 | docs/zh/how-to/add-a-ui-panel.md | be1613fc759a14dc760895a2c6336915afdb7b22
 docs/en/how-to/decide-which-side-judges-an-action.md | e0ab441854218be7b7686134b7cf5e3c549df16d | docs/zh/how-to/decide-which-side-judges-an-action.md | b04de63ffdc65068d9174a9c1f9ebcc39f3aa1f5
 docs/en/how-to/write-console-commands.md | eafcbb19fde30dbaab06decdad048596063e4ef5 | docs/zh/how-to/write-console-commands.md | 4729f8f2fcb4f18b94b3d0a15d7480735b630a86
 docs/en/how-to/declare-permissions-and-commands.md | a765acdee9217195bd0e3f70b55aedfad9df6264 | docs/zh/how-to/declare-permissions-and-commands.md | 63a73afa25979c29a428aa527c3f88f32de45099
-docs/en/how-to/read-game-state.md | b69d2945fe51d58e82850a99f65603672993b9df | docs/zh/how-to/read-game-state.md | d8753f9200b38df1e35f73ad8a249e6fdaed8f0d
+docs/en/how-to/read-game-state.md | 07e4a0ffd5beedfb68f2434f7fdfb0192077b09f | docs/zh/how-to/read-game-state.md | 4ff3a76b05c89662def094defe5cdd69f09e9bec
 docs/en/how-to/README.md | 1eb250bece57fbb5d54f396f388ef3ebc58ce575 | docs/zh/how-to/README.md | 73b8a9b434b4be61708da660518700c03bc9ab5c
 docs/en/how-to/register-content.md | d55a62c63346bd9814168fd1b35caa0d4392a329 | docs/zh/how-to/register-content.md | 11482cf3acab03d50d6248a78944b19b8f413c92
 docs/en/how-to/save-mod-data-across-sessions.md | 5d77dfc394935b406e1f04e0c4e63f0b5be92d53 | docs/zh/how-to/save-mod-data-across-sessions.md | cb153a4d23e17307c7b61be0adc7ddc49c265ad6
@@ -34,7 +34,7 @@ docs/en/internals/save-archive.md | 266d6a28d699d8100a8202a260ac770042f0f735 | d
 docs/en/internals/state-and-snapshots.md | 8afcd8cff1748a0053d449cc9694c48c58f8174f | docs/zh/internals/state-and-snapshots.md | 4db46ebcff4bfb3e166bfffe4f1f596e6ec54c15
 docs/en/README.md | b1e639e3617977e06ba8d16d2f4330714592d110 | docs/zh/README.md | d9beaa00a4ac195a30e55c21c6820dc4da260240
 docs/en/reference/configuration.md | 4b116120cd7931b335442838b6349cd68893b1fb | docs/zh/reference/configuration.md | bf4ede598a1dfe6b010747dee962bfd72c17bf67
-docs/en/reference/feature-matrices.md | 27b025c0931f39773b53dd5df0e4a2be8a367225 | docs/zh/reference/feature-matrices.md | 6fcf7634d212ac7a03ed3bd5587ec65eb404b509
+docs/en/reference/feature-matrices.md | 848c606f672cc9cf0fe29cbc91b5ff0855b9f8eb | docs/zh/reference/feature-matrices.md | 19a550fb8e49393f2fe406b19046f83ce648be76
 docs/en/reference/glossary.md | 372c102cacf0930bf08ff3e21261ff377fdc4d2a | docs/zh/reference/glossary.md | c5c3849a8a7faa4e5a0e800ff71e8843bcc07988
 docs/en/reference/logs.md | 6305e6b9ce756f4aebeba0646b1e8dbbc7f3cc7b | docs/zh/reference/logs.md | 094948a42b7ece3e0f77174c50183314b01fd349
 docs/en/reference/mod-api-capabilities.md | ded6cdd79a37c13c205af6c1d1151e6c3b863cf9 | docs/zh/reference/mod-api-capabilities.md | 08fab2d6ad9cb0c7aa6c2cc88590e0695591984e

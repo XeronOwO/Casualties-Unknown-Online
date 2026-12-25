@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Abstractions;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -13,7 +14,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// world generation (`GeneratedItemAuthority`), and a guest binds its copies
 /// with the host's item snapshot.
 /// </summary>
-public sealed class ItemInstanceId : MonoBehaviour
+public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 {
 	/// <summary>
 	/// Runtime id → component index. The previous item-domain lookup scanned

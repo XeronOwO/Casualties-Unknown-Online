@@ -1,16 +1,14 @@
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>Playback belongs to the native music manager. The room clock only observes readiness and lifetime.</summary>
+/// <summary>One physical device. Only the selecting side has the original clip.</summary>
 internal interface IMusicOutput
 {
-	void Prepare(string format, byte[] bytes);
-	bool Ready { get; }
+	void Tick(MusicBuffer buffer, double position);
 	bool Failed { get; }
-	double Duration { get; }
+	double BufferedUntil { get; }
 	double Position { get; }
-	void Seek(double position);
-	bool Play(double offset);
-	bool Ended { get; }
+	void Schedule(double offset, double delay);
+	void Correct(double position);
+	void Pause();
 	void Clear();
-	void Notice(string key);
 }

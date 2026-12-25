@@ -49,6 +49,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Nearby MP3 playback](done/player-music-sync-playback.md) — **Medium** — Ordinary Play starts nearby listeners together.
 - [Built-in content IDs](done/namespaced-content-identifiers.md) - **Medium** - Use `casualties_unknown` for items, blocks and the player selector.
 - [Motion and fluid cadence](done/direct-cadence.md) - **Medium** - Schedule each recipient independently and measure delivery under load.
 - [Passive notices over native panels](done/hud-notices-over-native-panels.md) - **Medium** - Keep game tasks readable.
@@ -256,7 +257,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Pain vocalizations and bark](done/sync-player-pain-vocalizations-and-bark.md) — **Medium** — rows 1-3 read: the peer plays gore2 361 times.
 - [Lockpick pain "reaches no peer"](done/lockpick-pain-reaches-no-peer.md) — **High** — not a defect; the reading was a deduped names diff.
 - [Bark reaches no peer](done/bark-vocalization-reaches-no-peer.md) — **High** — the relay resolved the clip by resource path; fixed and read back.
-- [MP3 player sharing](done/player-music-sync-playback.md) — **Medium** — Share a personal track from the game’s MP3 item.
 - [Nested container clone proxy leaks](done/nested-container-clone-proxy-leaks-as-world-item.md) — **Medium** — defensive branch; the shape cannot be produced.
 - [Topical limb action shape](done/topical-limb-action-shape.md) — **Medium** — the classifier decides by the limb action; unfitting containers refuse by name.
 - [Guest background ghost item sounds](done/guest-background-ghost-item-ground-sounds.md) — **Medium** — ghost impacts suppressed by role.

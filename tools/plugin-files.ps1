@@ -130,6 +130,7 @@ function Get-CuoManagedNames([hashtable]$PluginFiles) {
     'CasualtiesUnknownOnline.Acceptance.dll'
     'CasualtiesUnknownOnline.Acceptance.pdb'
     foreach ($mod in Get-CuoBundledMods) {
+        if ($mod.PSObject.Properties['Dependencies']) { $mod.Dependencies }
         foreach ($name in $mod.Assemblies) {
             $name
             [IO.Path]::ChangeExtension($name, '.pdb')
@@ -142,6 +143,11 @@ function Get-CuoInstallFiles([string]$Configuration, [object[]]$Mods, [switch]$A
     $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$Acceptance
     foreach ($mod in $Mods) {
         $directory = Get-CuoProjectOutput $mod.Project $Configuration
+        if ($mod.PSObject.Properties['Dependencies']) {
+            foreach ($name in $mod.Dependencies) {
+                $files.Add($name, (Get-CuoRequiredFile $directory $name))
+            }
+        }
         foreach ($name in $mod.Assemblies) {
             Add-CuoAssembly $files $directory $name -Symbols
         }

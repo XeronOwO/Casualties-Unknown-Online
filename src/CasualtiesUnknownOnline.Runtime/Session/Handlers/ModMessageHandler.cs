@@ -19,6 +19,10 @@ public sealed class ModMessageHandler(ILogger<ModMessageHandler> log) : PacketHa
 	protected override void Handle(ulong sender, ModMessageMsg msg, IModHandlerContext ctx)
 	{
 		ctx.Mods.FireModMessageReceived(sender, msg);
-		_log.LogInformation("[Mods] {Sender} → {ModId} ({Length} bytes).", sender, msg.ModId, msg.Payload?.Length ?? 0);
+		// Streaming mods send several frames each second. The traffic monitor already aggregates bytes.
+		if (_log.IsEnabled(LogLevel.Trace))
+		{
+			_log.LogTrace("[Mods] {Sender} → {ModId} ({Length} bytes).", sender, msg.ModId, msg.Payload?.Length ?? 0);
+		}
 	}
 }

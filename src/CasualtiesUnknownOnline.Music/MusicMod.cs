@@ -6,18 +6,18 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.Music;
 
 [CuoMod("cuo.music", "Music Share", "0.2.0", NetworkMode = NetworkMode.ClientOnly,
-	Permissions = ModPermission.SendNetworkMessage,
+	Permissions = ModPermission.SendNetworkMessage | ModPermission.ReadGameState,
 	NativeBinding = "Body.UseItem, Body.UseItemInHand, MP3Menu and MusicManager",
-	Description = "Play a personal track for the room from the game's MP3 player.")]
+	Description = "Play music from an MP3 player for nearby listeners.")]
 public sealed class MusicMod : ICuoMod
 {
 	private static bool _patched;
-	private readonly MusicDevice _device = new();
-	private MusicShareService? _room;
+	internal ulong LocalId { get; private set; }
+	private MusicRoom? _room;
 	private bool _available;
 	internal IModContext Context { get; private set; } = null!;
 
-	internal MusicShareService? Room
+	internal MusicRoom? Room
 	{
 		get
 		{
@@ -29,12 +29,18 @@ public sealed class MusicMod : ICuoMod
 			if (_room == null || _room.Hosting != session.IsHost)
 			{
 				EndSession();
-				_room = new MusicShareService(session.IsHost, _device, () => Time.realtimeSinceStartupAsDouble, Send);
+				LocalId = session.LocalSteamId;
+				_room = new MusicRoom(session.IsHost, () => Time.realtimeSinceStartupAsDouble, Send,
+					(device, track) => new MusicDevice(this, device, track), CanUse,
+					() => Context.GameState.TryGetPlayerPosition(LocalId, out _, out _));
 				if (session.IsHost)
 				{
 					foreach (var id in session.MemberSteamIds)
 					{
-						_room.Join(id);
+						if (id != LocalId)
+						{
+							_room.Join(id);
+						}
 					}
 				}
 			}
@@ -60,43 +66,27 @@ public sealed class MusicMod : ICuoMod
 			new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(MusicMod).Assembly);
 			_patched = true;
 		}
-		context.Logger.LogInformation("[Music] MP3 item bound. Room sharing available: {Available}.", _available);
+		context.Logger.LogInformation("[Music] MP3 item bound. Streaming available: {Available}.", _available);
 	}
+
+	private bool CanUse(ulong sender, ulong id) =>
+		Context.GameState.TryGetItem(id, out var item) && item.ItemId == "mp3player" && item.OwnerSteamId == sender
+		&& item.Location is ModItemLocation.Carried or ModItemLocation.Contained;
 
 	private static void RegisterText(IModLocalisation language)
 	{
 		language.RegisterCatalog("zh", """
-			{
-			  "cuo.music.share": "与房间共享播放",
-			  "cuo.music.pick": "选择个人曲目后可共享",
-			  "cuo.music.loading": "正在加载曲目…",
-			  "cuo.music.progress": "同步中 {0}% · 取消",
-			  "cuo.music.stop": "停止共享播放",
-			  "cuo.music.leave": "停止收听",
-			  "cuo.music.sending": "MP3 正在同步给房间，准备好后将一起播放。",
-			  "cuo.music.receiving": "正在接收房间的 MP3 曲目。",
-			  "cuo.music.playing": "MP3 正在与房间同步播放。",
-			  "cuo.music.skipped": "有成员未能及时接收，其他人继续播放。",
-			  "cuo.music.failed": "MP3 同步中断，可重新选曲。",
-			  "cuo.music.unreadable": "无法读取曲目。请检查文件是否仍在，大小需在 48 MiB 以内。"
-			}
-			""");
+            {
+              "cuo.music.unavailable": "这台 MP3 播放器暂时无法播放，请稍后再试。",
+              "cuo.music.unreadable": "无法读取这首曲目，请选择其他曲目。"
+            }
+            """);
 		language.RegisterCatalog("en", """
-			{
-			  "cuo.music.share": "Play for everyone",
-			  "cuo.music.pick": "Select a custom track to share",
-			  "cuo.music.loading": "Loading tracks…",
-			  "cuo.music.progress": "Syncing {0}% · Cancel",
-			  "cuo.music.stop": "Stop sharing",
-			  "cuo.music.leave": "Stop listening",
-			  "cuo.music.sending": "Sharing your MP3 selection. Playback starts when the room is ready.",
-			  "cuo.music.receiving": "Receiving a track from the room’s MP3 player.",
-			  "cuo.music.playing": "Playing the MP3 selection together.",
-			  "cuo.music.skipped": "One listener timed out. Playback continues for everyone else.",
-			  "cuo.music.failed": "MP3 sync interrupted. Choose a track to retry.",
-			  "cuo.music.unreadable": "Check that the track still exists and is no larger than 48 MiB."
-			}
-			""");
+            {
+              "cuo.music.unavailable": "This MP3 player is unavailable. Try again shortly.",
+              "cuo.music.unreadable": "Could not read this track. Choose another song."
+            }
+            """);
 	}
 
 	private void Join(ulong id)
@@ -123,9 +113,9 @@ public sealed class MusicMod : ICuoMod
 
 	private void EndSession()
 	{
-		_room?.Cancel(notify: false);
+		_room?.Clear();
 		_room = null;
-		MusicGate.Reset();
+		MusicMenu.Reset();
 	}
 
 	public void Initialize()
@@ -138,7 +128,6 @@ public sealed class MusicMod : ICuoMod
 
 	public void Update()
 	{
-		MusicMenu.Refresh();
 		if (_room == null)
 		{
 			return;
@@ -148,8 +137,7 @@ public sealed class MusicMod : ICuoMod
 			EndSession();
 			return;
 		}
-		MusicGate.Tick(_room, _device);
-		_device.Tick();
+
 		_room.Tick();
 	}
 

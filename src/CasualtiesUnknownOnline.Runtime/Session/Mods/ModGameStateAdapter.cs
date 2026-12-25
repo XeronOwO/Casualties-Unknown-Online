@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 internal sealed class ModGameStateAdapter(
 	ModManifest manifest,
 	SessionService session,
+	IEntitySyncControl entities,
 	RemoteVitalsService vitals,
 	RemoteInventoryService inventories,
 	IKernelItemFacts itemFacts,
@@ -37,6 +39,31 @@ internal sealed class ModGameStateAdapter(
 		}
 
 		run = new ModRunState(row.RunId, row.LayerIndex, row.BiomeDepth, row.IsTutorial, row.EndlessLoops);
+		return true;
+	}
+
+	public bool TryGetPlayerPosition(ulong steamId, out float x, out float y)
+	{
+		x = y = 0;
+		if (!ModPermissionGate.Try(log, manifest, ModPermission.ReadGameState) || steamId == 0)
+		{
+			return false;
+		}
+
+		var local = steamId == session.LocalSteamId;
+		if (!(local ? session.LocalInWorld : session.IsRemoteInWorld(steamId)))
+		{
+			return false;
+		}
+
+		var player = local ? entities.LocalPlayer : entities.GetRemotePlayer(steamId);
+		if (player == null)
+		{
+			return false;
+		}
+
+		x = player.Position.X;
+		y = player.Position.Y;
 		return true;
 	}
 

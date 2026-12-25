@@ -23,6 +23,9 @@ foreach ($name in @('MonoBleedingEdge\EmbedRuntime\mono-2.0-bdwgc.dll',
 }
 
 $files = Get-CuoPluginFiles -Configuration $Configuration
+if (-not $Packed) {
+    $files = Get-CuoInstallFiles $Configuration @(Get-CuoBundledMods | Where-Object Project -eq 'Music')
+}
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path -Parent $dotnet
 $sdk = & $dotnet --version
@@ -71,7 +74,7 @@ if ($Packed) {
     Copy-Item -LiteralPath $files['steam_api64.dll'] -Destination $dir
     $staged = 'CasualtiesUnknownOnline.dll', 'steam_api64.dll'
 } else {
-    foreach ($file in $files.Values) { Copy-Item -LiteralPath $file -Destination $dir }
+    foreach ($file in $files.Keys) { Copy-Item -LiteralPath $files[$file] -Destination (Join-Path $dir $file) }
     $staged = @($files.Keys)
 }
 $hash = (Get-FileHash -LiteralPath (Join-Path $dir 'CasualtiesUnknownOnline.dll') -Algorithm SHA256).Hash

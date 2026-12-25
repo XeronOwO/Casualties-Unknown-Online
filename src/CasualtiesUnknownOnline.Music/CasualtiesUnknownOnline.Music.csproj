@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>CasualtiesUnknownOnline.Music</AssemblyName>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <Product>Music Share</Product>
     <Version>0.2.0</Version>
     <BepInExPluginGuid>CasualtiesUnknownOnline.Music</BepInExPluginGuid>
@@ -15,6 +16,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Concentus" GeneratePathProperty="true" />
+    <None Include="$(PkgConcentus)/LICENSE" Link="Concentus.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="BepInEx.Core" />
     <PackageReference Include="BepInEx.PluginInfoProps" />
   </ItemGroup>

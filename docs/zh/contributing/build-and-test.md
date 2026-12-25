@@ -76,7 +76,9 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 - 已有模组请引用新版 Abstractions，改用 `netstandard2.1` 重新编译，尤其是传递二进制 `ModValue` 的模组。
   Mono 会把 `mscorlib` 和 `System.Memory` 提供的 `ReadOnlyMemory<byte>` 视为不同类型。
 - 更新依赖并构建后，运行 `./tools/mono-smoke/Run.ps1 -GameDir "<游戏目录>"`。它会在独立进程中使用游戏自带的
-  Mono 检查待部署文件，不会启动游戏。
+  Mono 检查待部署文件，不会启动游戏。散装部署还会通过 Concentus 对静音样本重采样并编解码。
+  传给该库的 `Span` 由插件随包提供的 `System.Memory` 程序集定义。这里若混用 Unity 的 `mscorlib` 类型，
+  桌面测试即使通过，游戏中仍会报找不到方法。
 
 ## 部署进自己的游戏
 

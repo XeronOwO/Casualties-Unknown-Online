@@ -82,17 +82,21 @@ feature is the table below.
 their own (the crystalshard set, the autozoom goggles zoom assist, the scuba gear wetness drain, the
 blindfold, the roselight intensity). Nothing has to travel for them.
 
-## Playing your own music for the room
+## Play music for people nearby
 
 Put a personal `.mp3`, `.ogg` or `.wav` file in `CasualtiesUnknown_Data/custommusic` before opening the selector.
-Use a charged MP3 player and select a track. The triangle plays it locally. **Play for everyone** shares only
-that custom file with the session. The built-in songs remain local. Hosts and guests can both share.
-The bundled Music Share mod must be active on the participating clients. The file limit is 48 MiB.
+Use a charged MP3 player, choose a song and press the Play triangle. The menu closes and you can keep moving.
+People nearby hear the opening with you. The sound fades as you walk away. Return and you hear the current
+passage. Set the player down and it keeps playing where it lands. Pick it up and the sound moves with it.
 
-You can close the selector while the host prepares the room. Reopen it to check progress, cancel,
-change tracks or stop listening. The host waits for listeners to receive and decode the file, then sets
-a common start. A listener with no transfer progress for 20 seconds can miss the track.
-A returning player catches up to the current position. The game’s own music volume still applies.
+Hosts and guests can both choose songs. Enable the bundled Music Share mod on the host and participating clients.
+Pressing Play streams audio from that selection to session members. Names, paths and unselected files stay
+local. Installed songs use a resource key. Each listener's music volume applies. Audio keeps buffering ahead
+as you play. If a network outage outlasts a listener's buffer, that listener hears silence until playback
+can resume at the host's current position.
+
+A session supports up to eight active MP3 players. Personal tracks can be mono or stereo, from 8 to 192 kHz,
+and up to 39 minutes 59 seconds long. These limits bound memory use while audio buffers ahead.
 
 ## Crafting: operations, not per-entry writes
 

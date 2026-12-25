@@ -32,7 +32,8 @@ Later command requests reused numbers 10 and 11. The original reports concern bo
 | 22 | [Story and ascent](../../backlog/done/direct-journey.md) — `RunEndingPlayback` and `StoryPlayback` limit movement locks to the relevant readers and resolve reader order, departures, spectators and return to play. |
 
 ## Other work in the batch
-- [MP3 item sharing](../../backlog/done/player-music-sync-playback.md) passed the new `mp3-player` case on December 25. Two local clients used the native selector with a silent MP3. Playback differed by 10 ms after host selection, 3 ms after guest selection and 119 ms after rejoining.
+- [Nearby MP3 playback](../../backlog/done/player-music-sync-playback.md) passed `mp3-player` using the original Play button.
+  With a silent MP3, both clients started at offset zero. Their positions differed by 11–29 ms across three starts and 18 ms on rejoin.
 - [Built-in IDs](../../backlog/done/namespaced-content-identifiers.md) now use `casualties_unknown` for items, blocks and the player selector.
   Both `world-commands` and `console-completion` passed on the December 25 build.
 - [Custody](../../backlog/done/direct-custody.md) covers disappearing trees
@@ -51,12 +52,10 @@ Later command requests reused numbers 10 and 11. The original reports concern bo
   [recipe availability](../../backlog/done/crafting-availability-frames.md)
   and [notices](../../backlog/done/hud-notices-over-native-panels.md) cover
   layout, changing materials and keeping native tasks readable.
-- [Mod API](../../backlog/done/mod-api-foundation.md) defines host-owned
-  world and per-item data. Mods send live updates separately. The
-  [paired author guides](../../backlog/done/bilingual-mod-author-documentation.md)
-  cover creation, building, validation, the sample shell and packaging.
-  The API export contained 166 public types. The English and Chinese trees
-  each have 47 pages and 66 example blocks after the log export update.
+- [Mod API](../../backlog/done/mod-api-foundation.md) covers host-owned world and per-item data, with separate live updates.
+  MP3 playback added experimental item identity and player position access.
+  The [paired author guides](../../backlog/done/bilingual-mod-author-documentation.md) cover creation, building, tests, sample shell and packaging.
+  Each language has 47 pages and 66 example blocks.
 
 ## Verification boundaries
 

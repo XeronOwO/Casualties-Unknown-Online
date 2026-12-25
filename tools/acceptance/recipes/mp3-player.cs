@@ -1,7 +1,7 @@
 // recipe: mp3-player
-// args: mode=s
+// args: mode=s song=s
 // serves: mp3-player
-// returns: ok, item, before, charge, menu, title, sharing, stop, progress, playing, time, length, audio, layout, active, id, samples, rendered, frame, volume
+// returns: ok, item, before, charge, menu, title, buttons, play, playing, time, length, audio, layout, id, samples, frame, volume, gain, count, cached, pages, initial, offset, first, stalls, buffered
 // The owned test world gets a silent MPEG fixture. It never enumerates the user's personal library.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -57,49 +57,89 @@
 		var loader = typeof(MP3Menu).GetMethod("LoadAllMusic", any);
 		menu.StartCoroutine((System.Collections.IEnumerator)loader.Invoke(menu, new object[] { root }));
 	}
-	UnityEngine.UI.Button share = null;
-	UnityEngine.UI.Button stop = null;
-	var layout = "";
-	var rendered = false;
-	var title = "";
-	if (menu != null)
-	{
-		foreach (var button in menu.GetComponentsInChildren<UnityEngine.UI.Button>(true))
-		{
-			var label = button.GetComponentInChildren<TMPro.TMP_Text>(true);
-			var rt = (RectTransform)button.transform;
-			layout += " " + button.name + ":" + rt.anchoredPosition + "/" + rt.rect.size + "/" + (label == null ? "-" : label.text);
-			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++) layout += ":" + button.onClick.GetPersistentMethodName(i);
-			if (button.name == "CUO MP3 Share")
-			{
-				share = button;
-				rendered = label != null && label.textInfo.characterCount > 0 && !label.isTextOverflowing;
-			}
-			if (button.name == "CUO MP3 Stop" && button.gameObject.activeInHierarchy) stop = button;
-		}
-		if (menu.dropdown.options.Count > 0 && menu.dropdown.options[0].text == leaf)
-		{
-			menu.dropdown.value = 0;
-			menu.dropdown.RefreshShownValue();
-			title = menu.dropdown.options[0].text;
-		}
-		if (mode == "share" && share != null && share.interactable && title == leaf) share.onClick.Invoke();
-		if (mode == "stop" && stop != null) stop.onClick.Invoke();
-		if (mode == "close") menu.Exit();
-	}
-	var gate = System.Type.GetType("CasualtiesUnknownOnline.Music.MusicGate, CasualtiesUnknownOnline.Music", true);
+	UnityEngine.UI.Button play = null;
+    var layout = "";
+    var buttons = 0;
+    var title = "";
+    if (menu != null)
+    {
+        foreach (var button in menu.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+        {
+            if (!button.gameObject.activeInHierarchy) continue;
+            buttons++;
+            var rt = (RectTransform)button.transform;
+            layout += " " + button.name + ":" + rt.anchoredPosition + "/" + rt.rect.size;
+            for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+            {
+                var method = button.onClick.GetPersistentMethodName(i);
+                layout += ":" + method;
+                if (button.onClick.GetPersistentTarget(i) == menu && method == "Play") play = button;
+            }
+        }
+        if (menu.dropdown.options.Count > 0 && menu.dropdown.options[0].text == leaf)
+        {
+            menu.dropdown.value = 0;
+            menu.dropdown.RefreshShownValue();
+            title = menu.dropdown.options[0].text;
+        }
+        if (mode == "play" && play != null && play.interactable && title == leaf) play.onClick.Invoke();
+        if (mode == "close") menu.Exit();
+    }
+    var gate = System.Type.GetType("CasualtiesUnknownOnline.Music.MusicGate, CasualtiesUnknownOnline.Music", true);
 	var mod = gate.GetProperty("Mod", any).GetValue(null, null);
 	if (mod == null) return "{\"ok\":false,\"error\":\"MP3-mod-not-bound\"}";
 	var room = mod.GetType().GetProperty("Room", any).GetValue(mod, null);
 	if (room == null) return "{\"ok\":false,\"error\":\"missing-room\"}";
-	var state = room.GetType();
-	var active = (bool)state.GetProperty("Active", any).GetValue(room, null);
-	var playing = (bool)state.GetProperty("Playing", any).GetValue(room, null);
-	var id = (string)state.GetProperty("CurrentId", any).GetValue(room, null);
-	var progress = (int)state.GetProperty("Percent", any).GetValue(room, null);
-	var source = MusicManager.main.GetComponent<AudioSource>();
-	var audio = source.clip != null && source.isPlaying;
-	return System.Text.Json.JsonSerializer.Serialize(new { ok=true, item=player != null, before, charge=player == null ? 0f : player.condition,
-		menu=menu != null, title, rendered, frame=Time.frameCount, volume=source.volume, sharing=share != null && share.interactable, stop=stop != null, progress, playing, active, id=id ?? "", layout,
-		time=audio ? source.time : 0f, length=audio ? source.clip.length : 0f, samples=audio ? source.timeSamples : 0, audio });
+	var devices = (System.Collections.IDictionary)room.GetType().GetProperty("Devices", any).GetValue(room, null);
+    var query = {{s:song}};
+    var identity = "";
+    var playing = false;
+    var cached = 0;
+    var pages = 0;
+    var initial = 0;
+    var first = -1;
+    var stalls = 0;
+    var offset = -1d;
+    var position = 0d;
+    var length = 0d;
+    var buffered = 0d;
+    var gain = 0f;
+    AudioSource source = null;
+    foreach (System.Collections.DictionaryEntry pair in devices)
+    {
+        var track = pair.Value;
+        var type = track.GetType();
+        var key = (string)type.GetProperty("Id", any).GetValue(track, null);
+        if (mode == "play" && !(bool)type.GetProperty("Local", any).GetValue(track, null)) continue;
+        if (query.Length > 0 && key != query) continue;
+        identity = key;
+        playing = (bool)type.GetProperty("Playing", any).GetValue(track, null);
+        cached = (int)type.GetProperty("Cached", any).GetValue(track, null);
+        pages = (int)type.GetProperty("Pages", any).GetValue(track, null);
+        initial = (int)type.GetProperty("CachedAtStart", any).GetValue(track, null);
+        offset = (double)type.GetProperty("FirstOffset", any).GetValue(track, null);
+        stalls = (int)type.GetProperty("Stalls", any).GetValue(track, null);
+        var output = type.GetProperty("Output", any).GetValue(track, null);
+        var binding = output.GetType();
+        source = (AudioSource)binding.GetProperty("Source", any).GetValue(output, null);
+        first = (int)binding.GetProperty("FirstWrite", any).GetValue(output, null);
+        position = (double)binding.GetProperty("Position", any).GetValue(output, null);
+        length = (double)binding.GetProperty("Duration", any).GetValue(output, null);
+        gain = (float)binding.GetProperty("Gain", any).GetValue(output, null);
+        buffered = (double)binding.GetProperty("BufferedUntil", any).GetValue(output, null);
+    }
+    if ((mode == "far" || mode == "near") && source != null)
+    {
+        var at = source.transform.position + Vector3.right * (mode == "far" ? 22f : 0.5f);
+        body.rb.simulated = false;
+        body.transform.position = at;
+        body.rb.position = at;
+        body.rb.velocity = Vector2.zero;
+        if (mode == "near") body.rb.simulated = true;
+    }
+    var audio = source != null && source.clip != null && source.isPlaying;
+    return System.Text.Json.JsonSerializer.Serialize(new { ok=true, item=player != null, before, charge=player == null ? 0f : player.condition,
+        menu=menu != null, title, buttons, play=play != null && play.interactable, frame=Time.frameCount, volume=audio ? source.volume : 0f,
+        gain, count=devices.Count, cached, pages, initial, offset, first, stalls, buffered, playing, id=identity, layout,
+        time=position, length=length, samples=audio ? source.timeSamples : 0, audio });
 }))()

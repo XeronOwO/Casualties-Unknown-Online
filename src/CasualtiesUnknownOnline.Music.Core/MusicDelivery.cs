@@ -1,71 +1,87 @@
 using System;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.BulkTransfer.Core;
 
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>One destination's contiguous prefix. Repeated requests for a gap reopen the window, including a lost last chunk.</summary>
-internal sealed class MusicDelivery(double now)
+/// <summary>Receiver-driven sliding window. Advancing the request skips a stale gap after an outage.</summary>
+internal sealed class MusicDelivery(MusicBudget budget)
 {
+	private int _want = -1;
 	private int _next;
-	private double _sendAt;
 	private double _retryAt;
+	private double _sendAt;
 	private double _advertiseAt;
-	private bool _requested;
-
-	internal int Prefix { get; private set; }
-	internal double ProgressAt { get; private set; } = now;
-	internal bool Ready { get; set; }
-	internal bool Waiting { get; set; } = true;
-
-	internal void Request(int prefix, double time)
+	private long _stamp = -1;
+	private double _lastReport;
+	internal bool Ready { get; private set; }
+	internal double RoundTrip { get; private set; }
+	internal double LastSent { get; private set; }
+	internal int Sent(double now)
 	{
-		if (prefix < Prefix || Ready)
-		{
-			return;
-		}
+		LastSent = now;
+		_sendAt = now + Math.Max(0.1, RoundTrip / 3);
+		return _next++;
+	}
+	internal bool Connected => _stamp >= 0;
+	internal MusicBudget Budget => budget;
 
-		if (prefix > Prefix)
+	internal bool Report(ModValue frame, double now, int count, bool host)
+	{
+		var stamp = MusicWire.Number(frame, "stamp");
+		var want = MusicWire.Number(frame, "want");
+		if (stamp <= _stamp || want < -1 || want > count)
 		{
-			ProgressAt = time;
-			Prefix = prefix;
+			return false;
 		}
-
-		if (!_requested || time >= _retryAt)
+		_stamp = stamp;
+		_lastReport = now;
+		if (host)
 		{
-			_next = prefix;
-			_retryAt = time + 1.1d;
+			Ready = MusicWire.Number(frame, "start") == 1;
+			var latency = MusicWire.Number(frame, "echo");
+			if (latency is > 0 and < 5000)
+			{
+				RoundTrip = latency / 1000d;
+			}
 		}
-		else
+		if (want != _want)
 		{
-			_next = Math.Max(_next, prefix);
+			_want = (int)want;
+			_next = Math.Max(_next, _want);
+			_retryAt = now + Math.Max(0.6, RoundTrip * 2);
 		}
-
-		_requested = true;
+		return true;
 	}
 
-	internal void Tick(double time, BulkFile file, string format, byte[] bytes, Action<ModValue> send)
+	internal void Tick(double now, ulong device, string id, MusicBuffer buffer, double position, ulong peer, Action<ulong, ModValue> send)
 	{
-		if (Ready)
+		if (Connected && now - _lastReport > 3)
+		{
+			// Re-advertise the clock instead of retransmitting the same stale window while nobody is listening.
+			_stamp = -1;
+			_want = -1;
+			_next = 0;
+			Ready = false;
+		}
+		if (!Connected && now >= _advertiseAt && budget.Take(now, false))
+		{
+			_advertiseAt = now + 0.45d;
+			send(peer, MusicWire.Announce(device, id, buffer.Track));
+		}
+		if (_want < 0 || _want == buffer.Track.Pages || now < _sendAt)
 		{
 			return;
 		}
-
-		if (!_requested)
+		if (now >= _retryAt)
 		{
-			if (time >= _advertiseAt)
-			{
-				_advertiseAt = time + 1d;
-				send(MusicWire.Announce(file, format));
-			}
-
+			_next = _want;
+			_retryAt = now + Math.Max(0.6, RoundTrip * 2);
+		}
+		// Bound each outstanding burst. Long round trips and lost acknowledgments slow the sender.
+		if (_next >= _want + 4 || buffer[_next] is not { } page)
+		{
 			return;
 		}
-
-		if (time >= _sendAt && _next < file.ChunkCount && _next < Prefix + BulkTransferPolicy.DefaultWindow)
-		{
-			_sendAt = time + 0.07d;
-			send(MusicWire.Slice(file, _next++, bytes));
-		}
+		budget.Queue(this, id, page, _next - (int)Math.Max(0, position));
 	}
 }

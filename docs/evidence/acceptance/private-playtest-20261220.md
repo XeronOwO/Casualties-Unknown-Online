@@ -55,7 +55,7 @@ ticket. The original reports 10 and 11 concern bodies and carrying.
   [paired author guides](../../backlog/done/bilingual-mod-author-documentation.md)
   cover creation, building, validation, the sample shell and packaging.
   The API export contained 166 public types. The English and Chinese trees
-  each contained 47 pages and 65 code examples during the final author check.
+  each have 47 pages and 66 example blocks after the log export update.
 
 ## Verification boundaries
 
@@ -64,7 +64,9 @@ ticket](../../backlog/review/direct-cadence.md) explains which remote data
 is still needed. Captures support the roles, languages and resolutions
 named in each record. The checks used in-process input and background
 capture. They do not certify operating-system focus or input devices.
-This record covers development builds and does not announce a release.
+This record covers development builds. The cleanup kept the deciding
+frames, reports and client logs and recycled the staged game copies,
+superseded test runs and disposable build output.
 
 ## Findings from the full run
 

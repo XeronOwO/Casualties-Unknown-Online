@@ -35,7 +35,7 @@ Make the full human reading path for someone building a Mod against CUO availabl
 
 ## Starter and public reference check · 2026-12-25
 
-The 47 English and 47 Chinese paths match. The 65 paired example blocks
+The 47 English and 47 Chinese paths match. The 66 paired example blocks
 have the same count on each page. Executable snippets differ in translated
 labels, comments and path placeholders. The starter compiled with and
 without its BepInEx shell on revision `4b0f47626`. Both offline checks
@@ -49,3 +49,9 @@ which references the shell needs, and how development deployment and
 verification affect an installation. The API and policy pages use the
 same distinction between public services, loader dependencies and a
 declared binding to game code.
+
+The [log export example](../../en/reference/logs.md#share-network-measurements)
+in `bb03c88b0` brought the count from 65 to 66 on both sides. Each page
+pair has matching block counts and language tags. The PowerShell export
+command is identical in both guides. The tool test covered plain and
+compressed logs, time selection, peer numbering and existing files.

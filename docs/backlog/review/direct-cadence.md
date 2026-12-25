@@ -69,6 +69,7 @@ Paired sandbox measurements and remaining limits are recorded in
 [`docs/evidence/direct-cadence-2026-12-20.md`](../../evidence/direct-cadence-2026-12-20.md).
 The historical 20 Hz checks and the current 16-window comparison appear together
 there. The newer run includes the larger burst and full encoded sizes.
+
 ## Implemented policy, 2026-12-25
 
 Each sender reads its own live state ceiling. Keep one clock per peer and
@@ -91,6 +92,24 @@ grid packets and 657,699 encoded bytes were accounted for. The large patch
 at 20 Hz used 144,439 received bytes vs 12,456 for the small one. Unit and
 simulation cases cover persistence, independent sender changes, clock wrap,
 stalls, directional pressure, per-recipient state and recovery.
+
+## Remote follow-up
+
+Use the same build on the original IP route. Keep the default ceiling
+for the first comparison. With both players in the world, compare standing
+still, walking across the same view, then moving near small and large
+fluid changes. Record which player saw the hitch, the shared action and
+whether the camera, remote movement or liquid paused. Record smooth
+stretches as well. Exclude connection and world loading from play samples.
+
+Each side can [export its local measurements](../../en/reference/logs.md#share-network-measurements).
+Align the two views by task and retain several complete reporting windows
+per condition. Compare outgoing and incoming totals separately. Keep
+player state, liquid regions and limb events separate. Look for failed
+sends and changes in round-trip measurements. Missing ranks, one-way delay
+and individual frame intervals remain unknown in a summary. A matched
+video or frame-time trace can distinguish display stalls from a change
+in arrival timing. Keep the original logs private.
 
 ## Review dependency
 

@@ -36,7 +36,7 @@ docs/en/README.md | b1e639e3617977e06ba8d16d2f4330714592d110 | docs/zh/README.md
 docs/en/reference/configuration.md | 8ce4f0e9a02f8c609e6a95c8c51aff82c687bfc2 | docs/zh/reference/configuration.md | 9b277c1bd1bf5a5e023d7f0bb1c5eb48ec58d44e
 docs/en/reference/feature-matrices.md | 3f544bd4a8c66ba9eac0310bed5817454e82a15e | docs/zh/reference/feature-matrices.md | 510989d84e24be72e44b570909c8cbb567fbfcad
 docs/en/reference/glossary.md | 372c102cacf0930bf08ff3e21261ff377fdc4d2a | docs/zh/reference/glossary.md | c5c3849a8a7faa4e5a0e800ff71e8843bcc07988
-docs/en/reference/logs.md | dd8b7017bcd6b0fb1ea75c11f923883e55892651 | docs/zh/reference/logs.md | 94abcc71eae1bad37d9fddd3bf5cdd1dfc0fdee9
+docs/en/reference/logs.md | 6305e6b9ce756f4aebeba0646b1e8dbbc7f3cc7b | docs/zh/reference/logs.md | 094948a42b7ece3e0f77174c50183314b01fd349
 docs/en/reference/mod-api-capabilities.md | ded6cdd79a37c13c205af6c1d1151e6c3b863cf9 | docs/zh/reference/mod-api-capabilities.md | 08fab2d6ad9cb0c7aa6c2cc88590e0695591984e
 docs/en/reference/mod-api-network.md | 7e23027c9c2843cbe72ad786347abdc9a77bf862 | docs/zh/reference/mod-api-network.md | 95dd5b7d1a3097328d4f46581bd0cfdcbfbbe26a
 docs/en/reference/mod-api-services.md | 4506ee52b6d133f8c467024778c333f9b0da52b0 | docs/zh/reference/mod-api-services.md | e463de167db00ee7a23af6ca12a273c3ab93e345

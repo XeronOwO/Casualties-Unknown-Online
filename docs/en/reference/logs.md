@@ -70,6 +70,38 @@ Pacing questions are answered by the opt-in `[Diagnostics]` instrumentation, whi
 `LatencyInstrumentation` collects per-domain update-pump timing, `LatencyLogIntervalSeconds` sets how
 often the aggregate line is written and `SlowFrameThresholdMs` decides what counts as a slow frame.
 
+## Share network measurements
+
+From a checkout with PowerShell 7, run this on each computer after the session.
+Use the log from that computer and replace the two paths. For the host use
+`-Role Host` and a different output name.
+
+```powershell
+./tools/export-cadence.ps1 -Path ./latest.log -Role Guest -OutputPath ./guest.json
+```
+
+A rotated `.log.gz` works directly. Choose a new output file each time.
+To select part of a session, use `-From` and `-Until` with local log times
+such as `2026-12-20T15:30:00`. Selection includes the start and excludes
+the end. A traffic line describes the preceding window, normally about
+ten seconds. Filtering uses the line's timestamp and keeps the whole window.
+
+The tool reads the log locally. The JSON uses relative times and numbers
+peers within each file. It omits names, addresses, chat and original lines.
+Review the output before sharing it. Include the build, each player's role,
+what they were doing and when they noticed the delay. Match the same action
+across views. The first sample on each computer can occur at a different time.
+
+- `windows` contains attempted sends, failures, receives and peer totals.
+  `messages` covers fluid regions and limb events. `payloads` covers player
+  state and the sender's fluid breakdown. These views overlap. Each list
+  draws from the ten largest entries in its own log section. A missing entry
+  has unknown volume. Size percentiles are in bytes.
+- `health` records round trips, jitter and lost probes. It cannot assign a
+  delay to one direction. Optional `pump` entries measure CUO update work.
+  The summary cannot recover the spacing of individual packets or displayed
+  frames.
+
 ## What to search for
 
 | Symptom | Channel | Search |

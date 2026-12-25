@@ -148,3 +148,26 @@ The fixture exercises local IP delivery. The friend's route, Steam transport,
 native simulation cost in isolation and perceived smoothness on the affected
 connection were unavailable. Record remote movement and fluid observations
 alongside peer timing and traffic before resolving that remaining question.
+
+## Reading a remote session
+
+The [log export](../en/reference/logs.md#share-network-measurements) reads
+the existing CUO log without enabling a new recording mode. The matching
+[Chinese instructions](../zh/reference/logs.md#分享网络测量结果) describe the
+same fields. In `stride` on build `eb6678331`, the logs yielded seven host windows
+and six guest windows. Their first reports and collection boundaries differ.
+The difference in counts does not measure lost packets.
+
+Both affected clients ran `17facf967`. Of 347 traffic windows per side,
+333 guest windows listed incoming player state, with a median of 143
+messages per listed window. At the guest's largest inbound volume of
+1,147,658 bytes, limb events accounted for 943,203 bytes and fluid regions
+for 7,112 bytes. That window describes the traffic mix of the original
+build. It cannot establish the cause of a perceived delay or the behavior
+of the revised scheduler on that connection.
+
+The receiver logs fluid regions together. The sender can also distinguish
+full regions from changes. A payload can appear in both lists. Never add
+the rankings together or infer zero volume when a family drops out of a
+ranking. The optional timing line measures the CUO update pump. Individual
+delivery and rendering intervals require separate measurements.

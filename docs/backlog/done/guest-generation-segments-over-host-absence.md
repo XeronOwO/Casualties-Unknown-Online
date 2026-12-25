@@ -80,8 +80,7 @@ the host's and the extra 22 are waited frames.
 - **Green.** The focused class 4/4; normative gates 315/315; whole
   solution 4613 + 315, 0 failures, built; `dotnet build` 0 warnings / 0 errors; `dotnet format` exit 0.
 - **Independent adversarial review** (fresh context, frozen tree): no blocker; the mechanism was not
-  falsified. Its one open item is this ticket's own acceptance run (rows 1–5); the report is
-  `20261002-p/p-review-report.md` in the local artifact area.
+  falsified. The five acceptance rows were still open at the time of review.
 
 ## Known coverage gaps (declared, not silently carried)
 

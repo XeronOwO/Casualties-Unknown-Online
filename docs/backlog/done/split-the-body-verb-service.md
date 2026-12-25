@@ -130,7 +130,7 @@ stays in the service, so it is re-read rather than edited.
 
 ## Acceptance rows
 
-Judged on the deployed artifact in batch `20261105-a`; the record is
+The following checks ran on the installed build on November 5.
 
 | # | Action | Expectation | Verdict | Reading |
 |---|---|---|---|---|

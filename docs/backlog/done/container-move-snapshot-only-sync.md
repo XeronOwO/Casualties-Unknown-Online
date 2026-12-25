@@ -21,8 +21,7 @@
   repository's own history introduced is fixed or ticketed.
 - Related: `done/remote-inventory-native-parity-rework` (the path that produced the warnings),
   `done/carried-inventory-registration-re-report.md`, `docs/architecture/remote-inventory-native-parity.md`
-  (rejected on row A1g); [recorded checks](#verification-by-build) (accepted except the then-blocked row); [recorded checks](#verification-by-build)
-  (rejected) and [recorded checks](#verification-by-build) stand as history
+- The [run history](#verification-by-build) includes the A1g rejection and the row that was initially blocked.
 
 ## Read by batch `20261006-d` (2026-10-06)
 
@@ -295,7 +294,7 @@ prefix, and the expansion's own native pair (`source.UnloadItem(child, null)` th
 `container-fill` load (no preceding unload) reports `events=[ContainerContent]` and warns nowhere. The fix
 is for the expansion's child load to announce the TARGET container's fact — the same
 `SyncContainerItemsCommand` the other container kinds commit.
- . Two observations sit
+Two observations sit
 beside the row rather than in it: a fixture created while the owner's remote view was already open warns
 `a new carried item the fact table never saw — a pickup without an event sync` after
 `[CarriedSync] … not in …'s snapshot and slot unknown` (the host's own creations, staged before any view

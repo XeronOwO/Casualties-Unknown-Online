@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Portable verification](in-progress/portable-verification-evidence.md) — **High** — consolidate evidence and retire disposable output.
 ### Review
 ### Todo
 ### Future
@@ -48,6 +47,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Portable verification](done/portable-verification-evidence.md) — **High** — Keep checks on tickets and protect retained evidence.
 - [World colour filters](done/world-colour-filters.md) — **Medium** — Local, luminance-preserving scene colours.
 - [Nearby MP3 playback](done/player-music-sync-playback.md) — **Medium** — Ordinary Play starts nearby listeners together.
 - [Built-in content IDs](done/namespaced-content-identifiers.md) - **Medium** - Use `casualties_unknown` for items, blocks and the player selector.

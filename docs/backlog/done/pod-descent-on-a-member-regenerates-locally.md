@@ -167,7 +167,7 @@ report carries the trigger's own verdict, and the host's acceptance is the world
 generating, the session alive) that it CAN establish.
 
 With the ruling in, the ticket has no open code: the routing, the refusal answer, the two-layer step, the rider's
-own arrival effects and the three failure rows are all resolved, and the readings are
+own arrival effects and the three failure cases are covered by the [verification results](#verification-by-build).
 
 ## Verification by build
 

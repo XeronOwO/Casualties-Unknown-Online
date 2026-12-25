@@ -8,7 +8,7 @@ docs/architecture/save-archive-format.md 722
 docs/backlog/README.md 574
 docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 581
 docs/backlog/done/1.0-acceptance-suite.md 547
-docs/backlog/done/container-move-snapshot-only-sync.md 413
+docs/backlog/done/container-move-snapshot-only-sync.md 412
 docs/backlog/done/cross-player-eat-skips-native-steps.md 538
 docs/backlog/done/cross-player-item-use-random-determinism.md 437
 docs/backlog/done/dead-player-spectating.md 787
@@ -19,7 +19,7 @@ docs/backlog/done/health-simulation-and-host-authority.md 794
 docs/backlog/done/mod-cross-player-solid-food-semantics.md 560
 docs/backlog/done/online-ui-art-and-controls-overhaul.md 674
 docs/backlog/done/online-ui-layout-and-input-detail-pass.md 633
-docs/backlog/done/remote-inventory-native-parity-rework.md 549
+docs/backlog/done/remote-inventory-native-parity-rework.md 536
 docs/evidence/selfchecks/mod-api/mod-api-typed-seams-review.md 455
 docs/evidence/selfchecks/mod-api/mod-value-model-review.md 467
 docs/evidence/selfchecks/mod-api/mod-value-model-stage-b-review.md 412

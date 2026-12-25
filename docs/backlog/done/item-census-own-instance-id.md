@@ -71,7 +71,7 @@ The paths that call `ItemIdAllocator.EnsureId` (`src/CasualtiesUnknownOnline.Gam
 `PickupSync`, `ContainerItemSync`, `ItemSlotSync`, `CraftingSync`, `ItemWorldSync`,
 `CarriedInventoryReporter`, `ItemUseSync` and `HeaterCookSync`. Item creation is not among them, and an id is
 also attached directly where a row comes IN on the wire or from a save (`ItemStateCodec`,
-`WearableRestorer`, `LimbItemTransform`). The evidence is
+`WearableRestorer`, `LimbItemTransform`). See the [verification results](#verification-by-build).
 
 ## Non-goals
 

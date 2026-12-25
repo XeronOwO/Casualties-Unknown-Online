@@ -219,12 +219,10 @@ which must NOT be dragged in by a prefix match).
   span outside it.
 - 10 interactive controls, every one a Button with `interactable` true; no Toggle, InputField or
   Slider on this page.
-- The labels' text was read from the dump and is visible in the frame crop
- : the title, the six tab labels, the two section headings, the
+- The labels in the rendered page matched the UI dump, including the title, six tabs, two section headings,
   session lines (including the build line `0.1.0+7513371`), the in-session notice and the three buttons.
 - No image with a colour alpha of 0.
-- The taste half (colours, typography, tone) stays a product decision; the reading and the one
-  observation (the build label renders the short identity) are in
+- The build label showed the short identifier. Colour, typography and tone remained product decisions.
 
 ## Verification by build
 

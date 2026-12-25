@@ -3,7 +3,7 @@
 - Status: Done (batch `20261025-d`, 2026-10-20: the member crafted the `slingbag` from four carried
   destroyable materials and again with the wear slot occupied; every viewer applied the report's four
   `[CarriedSync] removed …` lines, the host apply line and the third peer's relay line sit in the same
-  window, and **zero** `[CharSync] divergence` appears in any of the three 6 s windows. Rows 1–2 pass;
+  window, and **zero** `[CharSync] divergence` appears in any of the three 6 s windows. Rows 1–2 pass.
 
 - Priority: Medium
 - Category: Crafting / clone fact table (carried-fact event coverage and report ordering)

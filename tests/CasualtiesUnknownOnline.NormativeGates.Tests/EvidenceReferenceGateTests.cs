@@ -18,6 +18,7 @@ public sealed class EvidenceReferenceGateTests
 		+ @"|(?<![\w.-])(?!(?:latest|Player|LogOutput|CUO)\.log\b)(?!(?:Debug|WorldFingerprintLog|domains)\.(?-i:Log)\b)[\w.-]+\.log\b(?!\s*\()"
 		+ @"|\.agent-local[/\\]reviews[/\\]|(?:%TEMP%|%TMP%|\$env:TEMP)[/\\]cuo-[^`\s]+\.(?:txt|md|json)\b"
 		+ @"|(?<![\w.-])(?:cuo-(?:red|green|focus|review|format|gates|s\d)|(?:r\d+|ev|probe|capture|dump)-)[\w.-]*\.(?:txt|json|md)\b"
+		+ @"|(?<![\w.-])20\d{6}-[\w-]+[/\\][\w.-]+\.(?:md|txt|json|csv|cs|ps1)\b"
 		+ @"|^\s*[-*]\s*Artifacts(?:\s*\([^)]*\))?\s*:",
 		RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
@@ -110,6 +111,7 @@ public sealed class EvidenceReferenceGateTests
 		Assert.False(IsRecord("docs/acceptance/workflow.md"));
 		Assert.Equal("acceptance/a.md", Report.Match("docs/evidence/acceptance/a.md#case").Groups["path"].Value);
 		Assert.DoesNotMatch(Report, "docs/acceptance/workflow.md");
+		Assert.Matches(LocalOutput, "20261002-p/p-review-report.md");
 	}
 
 	private static bool IsRecord(string path) =>

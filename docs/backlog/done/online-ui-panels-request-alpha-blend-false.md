@@ -57,7 +57,7 @@ mechanism instead of the question they used to raise.
   requires the blended frame draw and the blended console overlay,
   `EveryThemedSurface_DrawsThroughTheBlendedFrame` is the five-surface census, and two mutation
   controls assert the pins reject an unblended frame draw and an unblended overlay; red 4 failed /
-  15 passed / 19 on the pre-change `src/`, green 19/19 after it
+  15 passed / 19 on the pre-change `src/`, green 19/19 after the fix.
 
 - Precedent: `docs/evidence/selfchecks/ui/cuo-launcher-idle-fade-selfcheck.md` (the explicit-colour
   overload, the `GUI.color` finding, the blended launcher frame)

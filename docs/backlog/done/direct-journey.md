@@ -100,8 +100,7 @@ intermediate GUI layer 9, then found supported landings at GUI layer 10.
 Report 18's tested local mixed-character arrival and clearance criterion now
 passes for this fresh-world seed. The native command method was invoked by the
 acceptance driver, not typed in an active console window. Different seeds and
-remote-network play remain unverified. See the
-[the recorded checks](#verification-by-build).
+remote-network play remain unverified.
 
 **18, fixed-seed arrival and positionless Continue (2026-12-23)** On
 `2e5745d30`, a clean paired `layer-arrival` run failed at depth 9. Both bodies
@@ -115,8 +114,7 @@ The corrected floor clearance was replayed twice on
 baseline on both clients. Dune and Milky selected the same supported entrance
 at `(4, 476)`, stood at their respective heights with `ground=true` and
 `blocked=false`, and reported the same terrain fingerprint. Both focused runs
-passed with zero case errors. See the
-[the recorded checks](#verification-by-build).
+passed with zero case errors.
 
 The positionless Continue path was then replayed from an isolated copy of the
 same layer-end archive with both character positions set to null. Both clients
@@ -124,8 +122,7 @@ emitted a fresh `LayerArrival` at depth 9, settled at the shared supported
 entrance, reported `ground=true` and `blocked=false`, and produced the same
 terrain fingerprint. The restored fixture used the native Experiment body on
 both endpoints. The Dune/Milky mixed-collider behavior remains covered by the
-fresh-transition runs above. See the
-[the recorded checks](#verification-by-build).
+fresh-transition runs above.
 
 **19, paired layer-12 dialogue check (2026-12-22)** The host and guest each
 identified the native scientist Talker and their own subject Talker while both
@@ -135,8 +132,7 @@ researcher text beside the researcher and the subject line over the player.
 The host and member logs also show player-bubble reports or broadcasts and
 replay on the peer clone. This covers one local IP-direct pair. The enclosing
 `last-layer-gate` case later failed in the cargo-surgery pointer fixture, so
-that failure does not extend the report-19 verdict. See the
-[the recorded checks](#verification-by-build).
+that failure does not extend the report-19 verdict.
 
 Report 19 passes for the tested local pair. Remote-network play, Steam sessions
 and other story states remain unverified. The earlier runs did not include the
@@ -150,8 +146,7 @@ passed in 63.4 seconds and the repeat in 59.9 seconds. Each client reported no
 case errors. After the guest began escape, the host observed its escape state.
 Cargo moved through stage 2 and was released at the extraction threshold; both
 hoses attached and guest surgery unlocked its door. The host's surgery door
-stayed closed and its timer stayed off. See the
-[the recorded checks](#verification-by-build).
+stayed closed and its timer stayed off.
 
 These two runs strengthened the paired escape and surgery evidence. They did
 not include the researcher-hit, health, light, music, focus and jump checks for
@@ -318,6 +313,17 @@ spectator rejoin retain their own ticket.
 
 ## Verification by build
 
-- **2026-12-22, build `049f74755`**. Run `last-layer-gate` and compare the scientist and player talkers. Their identities were distinct on both clients. Active native text was non-empty in both views and the player bubble replayed on the remote clone.
-- **2026-12-22, builds `049f74755`, `c2eae59c6`**. On the paired `last-layer-gate` runs the member started the escape and the host observed it. Cargo reached stage 2 and detached. During the guest operation all four clamps opened and both hoses attached. The detailed steps and remaining limits are recorded with reports 19 and 20.
-- **2026-12-22, builds `97462fb4c`, `049f74755`, `2e5745d30`, `cd571a092`, `df60b6395`**. Run the native skip command from depth 2 through depth 9. Both clients reached layer 10 with a live world, matching generation and matching landing coordinates. The initial position check and the clean mixed-character clearance checks were distinct. The results below depend on the seed.
+- **2026-12-22, `049f74755` and `c2eae59c6`.** In `last-layer-gate` the scientist and player had distinct
+  identities and active native dialogue on both clients. The guest started the escape. The host observed
+  the capsule at stage 2 and its detachment. Four clamps opened and two hoses attached during guest surgery.
+  The timings and isolated door states are recorded under reports 19 and 20 above.
+- **2026-12-22, fresh layer arrivals.** Using the native skip command from depth 2 through depth 9,
+  `97462fb4c` and `049f74755` passed the initial and mixed-character checks. On a new seed `2e5745d30`
+  failed after 184.3 s. The standing colliders overlapped even though both clients reported ground.
+- **2026-12-23, replay of the blocked entrance.** On `cd571a092` both clients reproduced the overlap.
+  On `df60b6395`, fresh `layer-arrival` replays passed in 113.4 s and 126.7 s. The host/guest warning counts
+  were 1,026/1,032 and 1,027/1,032. Both clients settled at (4, 476) and the 1024 × 1024 terrain fingerprints
+  ended in `DB680AD464431277`. For `layer-arrival-positionless-continue` set each saved character's position
+  to null in an isolated copy of the layer-end cut. This separate replay passed in 29.5 s with 259/257
+  warnings. None of the three case windows contained errors. The positionless case used the Experiment
+  body on both clients, so the mixed-collider result relies on the two fresh transitions.

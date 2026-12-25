@@ -64,7 +64,7 @@ a refusal creates nothing on the receiving side. The ticket records this instead
 
 ### Acceptance (a two-client run on the deployed artifact, real gestures)
 
-Batch `20261022-h` read these rows on `0.1.0+fb782e5c`; the record is
+The October 22 session checked the following cases on `0.1.0+fb782e5c`.
 
 1. A give into a container that refuses the item (weight/tag): the item never leaves the giver, one line names
    the container's reason, and neither side has a row for it. — **PASS** (the `toolbox` refused by the receiver's
@@ -123,7 +123,7 @@ does not, and neither have the machine rows been run. What landed:
 - **Row 6: judged by the user's ruling.** Rows 1-5 passed on the machine (batch `20261022-h`). For row 6 the
   user ruled (2026-10-23) that the behaviour test plus the wired return chain is its reading, after two staging
   attempts established that no hand can produce the 60 ms window (batches `20261022-i`/`-j`; one pointer and one
-  foreground window for two clients). A third option — a second pointer device — the user ruled out. The [recorded checks](#verification-by-build), with the two attempts in
+  foreground window for two clients). A second pointer device was ruled out.
 - **The wiring the review found missing is fixed** in `e3cdc117`: the exact/returned flags ride the kernel
   command, event and codec; `GameAdapter` injects the resolver into the receiving apply; the committed placement
   is recorded before the commit publishes; the answer deadline runs per frame; the resolver mirrors the

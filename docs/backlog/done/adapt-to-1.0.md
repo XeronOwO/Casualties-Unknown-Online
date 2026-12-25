@@ -51,7 +51,7 @@ IP-direct transport with two local instances. - Host: the release install, launc
 - Guest: a byte copy of the install in a sibling folder (its own driver port and display name), launched directly; its
   driver answered `steamInit: true`; transport `IpDirect`, joined the host's address, role `Guest`.
 - Both read `inWorld: true, gateWaiting: false` — one world, two players, on 1.0.
- . The same batch closed the two runtime
+The same batch closed the two runtime
 differences (`SetBlock`'s overload pinned; the camera no longer reads the removed `following` field). What this does not
 read: the Steam lobby path (needs a second owning account) and a real network hop (both instances are loopback).
 

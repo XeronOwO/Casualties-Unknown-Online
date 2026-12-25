@@ -10,8 +10,7 @@
   decision about shipping that hook rather than an agent task. Ticket closed on that residual, stated rather than claimed.
 - Priority: High
 - Category: Networking / Steam transport
-- Source: observed live by acceptance batch `20261001-q` (Run E, agent-run, 2026-10-01); not
-  user-reported,
+- Source: observed in the October 1 acceptance session during run E.
 - Related: `docs/backlog/done/save-run-clock-not-sent.md`,
   `docs/backlog/done/save-mid-run-consistent-cut.md`,
   `docs/architecture/` (transport), decision records for the session/transport split

@@ -355,7 +355,7 @@ protocol version this section does not mention and the case count it does were b
   the item domain is open any more.
 - Dual-client acceptance (agent-run batch, `docs/acceptance/`): **accepted 2026-10-05 in batch
   `20261005-b`** — a guest's pickup/drop/destroy action converges after a swallow without a reconnect, and
-  the row-2 shape (a drop swallowed as the host's periodic checkpoint lands) converges too. The [recorded checks](#verification-by-build); the surviving limits are the
+  the row-2 shape (a drop swallowed as the host's periodic checkpoint lands) converges too. The remaining limits are the
   layer-change exposure declared above, the session-boundary loss, and row 4's freeze-under-the-watchdog
   staging.
 

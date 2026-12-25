@@ -24,7 +24,7 @@
   `done/layer-change-member-dropout.md`, `src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemyRosterAdoption.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/Character/EnemyRosterBinder.cs`,
   `docs/backlog/done/remote-inventory-native-parity-rework.md`,
-  `docs/evidence/sync-coverage-matrix.md` row N1,
+  `docs/evidence/sync-coverage-matrix.md` row N1.
 
 ## Why the old scheme was rejected
 

@@ -129,5 +129,5 @@ remain the user's release-cycle actions.
 
 ## Verification by build
 
-- **2026-10-01, build `a91ca24a0`**. Repeat with `item-provide`. Cases — 5 passed. The guest and the alternate client each logged exactly one `[CharacterSound] replayed Consume eatCrunch for owner <host> at (0.0,499.6)` at 09:48:00.75; probes (slot 0) and (`usable=true`). One `replayed Consume eatCrunch for owner <guest>` at 09:48:17.51; the alternate client the same; probes. The alternate client's log carried exactly one replay for the host's meal and one for the guest's — no double audio.
-  - Passed — The meal-end burp joins the same family. The `waterbottle` use replayed `Consume drink` once on each peer; probes, the classification's negative rows are the run's own suite (300 gates + 4,538 tests, exit 0 —).
+- **2026-10-01, build `a91ca24a0`**. Repeat with `item-provide`. Cases — 5 passed. The guest and the alternate client each logged exactly one `[CharacterSound] replayed Consume eatCrunch for owner <host> at (0.0,499.6)` at 09:48:00.75. The item was in slot 0 with `usable=true`. One `replayed Consume eatCrunch for owner <guest>` at 09:48:17.51; the alternate client the same. The alternate client's log carried exactly one replay for the host's meal and one for the guest's — no double audio.
+  - Passed — The meal-end burp joins the same family. The `waterbottle` use replayed `Consume drink` once on each peer. The classification's negative rows are the run's own suite (300 gates + 4,538 tests, exit 0).

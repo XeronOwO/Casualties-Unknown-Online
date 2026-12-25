@@ -144,4 +144,4 @@ fewer; the same run's owner-local control (`Body.PickUpItem` in process) is clea
 
 - **2026-10-25, build `23a3cdb01`**. Cases — 4 passed.
   - Passed — The same release onto an EMPTY ring slot: the child ends in that slot and the bag reads one child fewer on every client.
-  - Passed — Zero `[CharSync] divergence` for the bag and the child on every client over each gesture's window. The owner-local control the ticket asked for: the owner moves the same kind of child out of the bag into a slot locally, and the viewers read the same clean change. Zero divergence on both viewers (`ev-a1-*`).
+  - Passed — Zero `[CharSync] divergence` for the bag and the child on every client over each gesture's window. The owner-local control the ticket asked for: the owner moves the same kind of child out of the bag into a slot locally, and the viewers read the same clean change. Zero divergence on both viewers.

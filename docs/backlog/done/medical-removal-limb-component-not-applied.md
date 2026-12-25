@@ -1,6 +1,6 @@
 # A removed limb component is never taken off the target's own body
 
-- Status: Done — fixed 2026-10-11 (`7c5646bd`), accepted by batch `20261011-c`: rows 1-6 pass
+- Status: Done — fixed 2026-10-11 (`7c5646bd`), accepted by batch `20261011-c`: rows 1-6 pass.
 
   **Found 2026-10-11 by the acceptance run of batch `20261011-b`**, as `done/medical-state-names-no-kind.md`'s
   row 4 (the Stage-3 family regression that ticket was checking). The run drove a real splint removal on a

@@ -182,7 +182,7 @@ On the same artifact, a fresh client: the canvas read 19 children with no `Mindw
 `MindwipeScript`; the probe then staged the fixture (the component plus a `Mindwipe_fixture` child under
 `PlayerCamera.main.mainCanvas`), which read 20 children and the component present; `/heal @s` answered
 `full heal applied (hollow cleared)` and the read afterwards was 19 children, zero `Mindwipe` children and the
-component gone. **Both owed rows are now read**, so the ticket is closed; the record is
+component gone. The two remaining checks passed.
 
 ## Verification by build
 

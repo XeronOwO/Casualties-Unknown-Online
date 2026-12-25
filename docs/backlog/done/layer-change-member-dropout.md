@@ -191,7 +191,7 @@ Status of each item after the 2026-10-06 cycle:
 ## Verification by build
 
 - **2026-10-07, build `2675221cc`**. Repeat with `container-read`. Cases — 2 failed, 1 passed.
-  - Failed — The staging re-drives with the members staying in the world. Attempt 1 (`p1-*`): and both read `inWorld: false` at +5 s (00:14:12). Attempt 2 (`p2-*`): `inWorld: false` and answering `"error": "no-local-body"` at +4.2 s.
+  - Failed — The staging re-drives with the members staying in the world. Attempt 1: and both read `inWorld: false` at +5 s (00:14:12). Attempt 2: `inWorld: false` and answering `"error": "no-local-body"` at +4.2 s.
   - Failed — The client's log growth read as a size is bounded. Attempt 2: `[ItemPhysics] settle` **0** lines in both clients. `[LayerMod] baseline divergence`: 0 (attempt 1), 1 + 1 (attempt 2), 3 + 2 (attempt 3) — the 5-second keyframe cadence this cycle corrected. Zero `[ERR][Unity:Exception]` in all three attempts and all three clients.
 - **2026-10-07, build `870caeadd`**. Repeat with `container-read`, `game-console`, `net-receive-blackout`. Cases — 3 passed.
   - Passed — A consecutive layer change with BOTH members' inbound parked leaves both members in the world with a local body.

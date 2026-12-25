@@ -74,6 +74,20 @@ public class BacklogIntegrityGateTests
 	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
 	[Fact]
+	public void TicketsAndIndexContainNoChineseTextOrFullWidthPunctuation()
+	{
+		var tickets = TicketTexts().ToList();
+		Assert.True(tickets.Count >= IndexRowFloor);
+		var violations = tickets
+			.Select(ticket => (Path: "docs/backlog/" + ticket.File, ticket.Text))
+			.Append((Path: IndexPath, Text: RepositoryPaths.ReadText(IndexPath)))
+			.Where(page => LocalizationCatalogueGateTests.ChineseText.IsMatch(page.Text))
+			.Select(page => page.Path)
+			.ToList();
+		Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+	}
+
+	[Fact]
 	public void EveryTicketIsIndexedExactlyOnceUnderItsOwnSectionAndEveryLinkResolves()
 	{
 		var failures = IndexFailures(RepositoryPaths.ReadText(IndexPath), TicketFilePaths());

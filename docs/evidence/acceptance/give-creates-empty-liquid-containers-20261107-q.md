@@ -7,8 +7,8 @@
 ## Row 1 — a given cream reads condition 1 and the wound view accepts it
 
 ```
-18:53:16 host console `/give @p paincream` → the cream lands in slot 0 as #1340350777283
-18:53:16.598 [ItemCreate] prepared paincream (id 1340350777283) from a fresh instance of its prefab.
+18:53:16 host console `/give @p paincream` → the cream lands in slot 0 as #host-item-312
+18:53:16.598 [ItemCreate] prepared paincream (id host-item-312) from a fresh instance of its prefab.
 host use-eligibility type=paincream predicate=medical → found=true, condition=1, isEligible=true
 ```
 
@@ -19,8 +19,8 @@ asked the world-drag classifier (`IsUseItem`), which a limb-use item never answe
 ## Row 2 — the host and guest copies agree
 
 ```
-18:53:16.612 guest [StandingItem] materialized paincream (id 1340350777283) for 76561198281246659, data parent 0, condition 1.00.
-18:55:37.512 host [MedicalView] measured 10.00 ml from paincream's own native limb action for 76561198863287957 limb 5 (id 1340350777283).
+18:53:16.612 guest [StandingItem] materialized paincream (id host-item-312) for host, data parent 0, condition 1.00.
+18:55:37.512 host [MedicalView] measured 10.00 ml from paincream's own native limb action for guest limb 5 (id host-item-312).
 18:55:37 patient limb 5 disinfectionTime 0 → 299.445
 ```
 

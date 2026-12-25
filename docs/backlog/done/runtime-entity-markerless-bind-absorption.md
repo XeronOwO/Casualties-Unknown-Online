@@ -241,11 +241,11 @@ The fixture the row was waiting for exists and was never tried: the console's ow
     /summon shadecrawler player -> "spawned shadecrawler at (87.2, 267.5)"
     host, after:   count=45  runtimeSpawns=1
                    row prefab=shadecrawler at (85.8,267.4) epoch=639291234316467584 counter=44 generation=0
-    host census:   marked=1  seq=23913414 id=shadecrawler cell=(87,267) creator=76561198281246659 animal=True
+    host census:   marked=1  seq=23913414 id=shadecrawler cell=(87,267) creator=host animal=True
 
 The guest side then reads the same creation:
 
-    guest census (immediately): marked=1, seq=23913414, cell=(87,267), creator=76561198281246659
+    guest census (immediately): marked=1, seq=23913414, cell=(87,267), creator=host
     guest enemy table (immediately): count=45, runtimeSpawns=0
     guest enemy table (after ~12 s, the roster cadence): count=45, runtimeSpawns=1,
                    prefab=shadecrawler at (85.7,267.4) counter=44

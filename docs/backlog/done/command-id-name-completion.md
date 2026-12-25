@@ -41,7 +41,7 @@ localized/common display name, and every accepted suggestion is the canonical
 |---|---|---|
 | `fen` | `cu:fentanyl` | bare path prefix of a built-in item |
 | `cu:fen` | `cu:fentanyl` | canonical id prefix |
-| `芬太` | `cu:fentanyl` | display-name prefix (`芬太尼` is the game-localised name) |
+| First two characters of the Chinese name for fentanyl | `cu:fentanyl` | Localized display-name prefix |
 | `FEN` | `cu:fentanyl` | matching is case-insensitive; output is canonical lowercase |
 | `mymod:sw` | `mymod:sword` | namespaced mod content |
 | `sword` | `mymod:sword` | mod content display name / bare id |
@@ -64,7 +64,7 @@ Rules:
 | # | Scenario | Expected |
 |---|---|---|
 | 1 | `/cresource cu:` | suggestion `cu:player` present with a non-empty description |
-| 2 | Catalog with a vanilla item `cu:fentanyl` / `芬太尼` | `Suggest("fen")`, `Suggest("cu:fen")`, `Suggest("芬太")`, `Suggest("FEN")` all return exactly `cu:fentanyl` |
+| 2 | Catalog containing `cu:fentanyl` and its Simplified Chinese label | `Suggest` returns only `cu:fentanyl` for each of `fen`, `cu:fen`, `FEN` and the first two characters of the label |
 | 3 | Catalog with a mod item `mymod:sword` / `Wooden Sword` | `Suggest("my")`, `Suggest("sword")`, `Suggest("mymod:sw")` return `mymod:sword` |
 | 4 | Input alias never leaks | no suggestion text equals the raw display name or the bare path when a canonical id exists |
 | 5 | Selector vocabulary | `@a[type=` suggests `@a[type=player` and `@a[type=cu:player`; resolver accepts `cu:player` |

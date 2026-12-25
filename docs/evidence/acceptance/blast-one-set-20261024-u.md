@@ -18,7 +18,7 @@ batch's kill produced standalone item spawns and no carrier event.
 | side | evidence |
 |---|---|
 | member | `[TrapDropPending] kind=TurretSelfDestructed pos=(-373.0,-90.7) held for drop collection` → `[TrapDropFlush] … drops=4` — its own roll of the turret's four-row table |
-| host | `[TrapEvent] kind=TurretSelfDestructed pos=(-373.0,-90.7) origin=HostApply from <member>`, then four `[TrapDropPresentation] … enriched with initial drop state` lines for `scrapmetal` (13787924117, 18082891413, 22377858709) and `circuitboard` (26672826005) — the member's OWN ids materialised, not a re-roll |
+| host | `[TrapEvent] kind=TurretSelfDestructed pos=(-373.0,-90.7) origin=HostApply from <member>`, then four `[TrapDropPresentation] … enriched with initial drop state` lines for `scrapmetal` (guest-item-3, guest-item-4, guest-item-5) and `circuitboard` (guest-item-6) — the member's OWN ids materialised, not a re-roll |
 | host, absence | no `[ItemSpawned]` line for that death: the host rolled nothing |
 | both worlds, after | **290 world items each, and exactly the same four ids present on both** (`item-world-read`, radius 2000) |
 

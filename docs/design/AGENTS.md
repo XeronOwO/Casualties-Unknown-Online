@@ -9,7 +9,7 @@ only the rule; a misfiled page is moved, never copied.
 
 No page is written from recollection. Every claim is one of three kinds and carries its source on the page:
 
-- **a record** — the ticket and decision that fix the behaviour, linked by path and **quoted**;
+- **a record** — a description of the behaviour grounded in the linked ticket or decision. Omit private conversations and identifying details;
 - **a fact of the game** — quoted from the decompiled tree by file and line;
 - **an observation** — what a run read, with where and when.
 

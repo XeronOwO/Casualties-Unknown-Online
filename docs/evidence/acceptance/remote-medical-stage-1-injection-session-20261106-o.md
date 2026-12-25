@@ -4,8 +4,8 @@ Row 20 of `docs/backlog/done/remote-medical-stage-1-injection-session.md`: "Mixe
 handshake rejection after protocol-version bump; no old/new compatibility shim is provided."
 
 - Artifact: `0.1.0+e0727f8f` (acceptance build, `tools/verify-deploy.ps1` exit 0).
-- Clients: host `ws://127.0.0.1:18590` (76561198281246659) and guest `ws://127.0.0.1:18591`
-  (76561198863287957) in one world, lobby `109775243644362155`, both `inWorld=true`, `gateWaiting=false`.
+- Clients: host `ws://127.0.0.1:18590` (host) and guest `ws://127.0.0.1:18591`
+  (guest) in one world, lobby `109775243644362155`, both `inWorld=true`, `gateWaiting=false`.
 
 ## Instrument
 
@@ -17,14 +17,14 @@ announce a retired number — `c2eaa962^` declared `public const int Current = 4
 - Declaration on the guest: `-Action declare -Declare version-mismatch` → `"type":"AcceptanceVersionMismatch",
   "assembly":"eval-41"`, `sent:true`.
 - Recipe: `-Action recipe -Recipe version-mismatch -RecipeArg @('protocol=45')` →
-  `"result":"sent:45:true:host=76561198281246659"` (the send primitive accepted the frame).
+  `"result":"sent:45:true:host=host"` (the send primitive accepted the frame).
 
 ## Reading
 
 Host log, 2026-11-06 22:55:20.486:
 
 ```
-[WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Peer 76561198863287957 speaks protocol 45; we speak 1. Rejecting.
+[WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Peer guest speaks protocol 45; we speak 1. Rejecting.
 ```
 
 The handler returns before touching any state: no ack, no world join, no shim path (the only protocol branch in

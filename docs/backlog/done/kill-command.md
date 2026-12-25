@@ -7,9 +7,9 @@
 - Priority: High (the trader-recruit acceptance row needs a dead teammate, and every future row that
   needs a body dead needs the same verb)
 - Category: Console / cheat verb / body state
-- Source: User direction, 2026-11-02 — quoted in translation: "then implement the kill command" and "why on earth is kill a local command",
-  after the recruit row (`trade-domain-dual-side-runtime` row 8) turned out to need a dead member
-  and the mod had no verb that produces one.
+- Scope (2026-11-02): Implement a multiplayer `kill` command that can target another player.
+  The recruitment case (`trade-domain-dual-side-runtime` row 8) required a dead member,
+  which a local-only command could not provide.
 
 ## Design
 Read from `docs/design/mechanics/console.md` (the console verb family and its cheat gate) and `docs/design/cross-cutting/permissions-and-commands.md` (who may run a cheat verb): a new verb joins that family rather than inventing a second control plane.

@@ -27,11 +27,11 @@ replication hops and both pickups.
 
 | Step | Artifact | Reading |
 |---|---|---|
-| host creates it in the hand slot | `f4-host-create-placebo.json`, `f5-host-body-after-create.json` | `mode create`, `slot 0`, `instanceId 983868491715`, `onBody true`; the body census then reads `example.placebo` at `origin slot0` |
+| host creates it in the hand slot | `f4-host-create-placebo.json`, `f5-host-body-after-create.json` | `mode create`, `slot 0`, `instanceId host-item-229`, `onBody true`; the body census then reads `example.placebo` at `origin slot0` |
 | host holds it (frames of `HasTag` asks) | `f6-host-hastag-held.json` | the definition answers `arrayPresent true, arrayLength 1, tags "", probeTag "", hasCarried true, hasAbsent false` |
 | host drops it | `f7-host-drop-placebo.json` | `dropped true`, `onBody false` |
-| the peer materializes the replicated item | `i2-guest-materialize-lines.txt` | `[ItemSpawn] materializing example.placebo (id 983868491715)` — the host's own instance id, twice (22:36:56.108 and 22:37:04.983) |
-| guest takes it into its hand slot | `g1-guest-pickup-placebo.json`, `g2-guest-body-after-pickup.json` | same `instanceId 983868491715`, `slot 0`, `onBody true`; the census reads it at `origin slot0` |
+| the peer materializes the replicated item | `i2-guest-materialize-lines.txt` | `[ItemSpawn] materializing example.placebo (id host-item-229)` — the host's own instance id, twice (22:36:56.108 and 22:37:04.983) |
+| guest takes it into its hand slot | `g1-guest-pickup-placebo.json`, `g2-guest-body-after-pickup.json` | same `instanceId host-item-229`, `slot 0`, `onBody true`; the census reads it at `origin slot0` |
 | guest holds it, then drops it | `g3-guest-hastag.json`, `g4-guest-drop-placebo.json` | the same definition answers identically on the guest; `dropped true` |
 | host takes it back | `g5-host-pickup-placebo.json`, `i3-host-materialize-lines.txt` | the same `instanceId` again, `slot 0` on the host, after the host's own `materializing example.placebo` line at 22:37:29.673 |
 

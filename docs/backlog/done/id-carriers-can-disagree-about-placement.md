@@ -30,13 +30,13 @@ code already has it: `Body.PickUpItem`/`DropItem` report the ITEM fact at once a
 immediate character re-report (`OnInventoryChanged` is wired to SwapSlots/SwitchHands/WearWearable and
 the craft/combine funnels — a comment in `CraftingPatches` says so, and the 1 Hz pump is the only
 carrier of a PICKUP/DROP's slot change). The host parked its incoming `CharacterData` family for the
-attempt (`net-drop-message`), the member created and carried a `bandage` (id 26672826005), and the host
+attempt (`net-drop-message`), the member created and carried a `bandage` (id guest-item-6), and the host
 took `/save`:
 
-- `items.json` carries `identity.instanceId = 26672826005`, `location.kind = 2` (`Carried`, owner = the
+- `items.json` carries `identity.instanceId = guest-item-6`, `location.kind = 2` (`Carried`, owner = the
   member) and `data.slotIndex = -1` (the pickup command carries no item data, so the row keeps the
   world item's slot);
-- `characters/steam-<member>.json` carries NO row for 26672826005.
+- `characters/steam-<member>.json` carries NO row for guest-item-6.
 
 The archived pair is the ticket's claim: one id, two carriers, different places. Artifacts:
 `20261022-b/p1-red-pickup-items.json`, `p1-red-pickup-character.json`, `probe.log`,

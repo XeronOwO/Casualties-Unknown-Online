@@ -2,10 +2,10 @@
 
 - Status: Done — rows 1, 2 and 4 judged 2026-10-26; row 3's launcher half is read (the elevated-start branch prints its line and fails cleanly when elevation is refused), and the post-reboot UAC itself is the machine action the user owns, not product work.
 
-  Rebuilt and judged 2026-10-26 except the reboot path — opened 2026-10-26 from the batch that hit it: the host and the Steam1 guest came up and answered on their ports, the Steam2 alt box did not, and `launch-clients.ps1` exited non-zero, so the launcher read as "no session" when two usable clients were running.
+  Rebuilt and judged 2026-10-26 except the reboot path — opened 2026-10-26 from the batch that hit it: the host and the primary guest came up and answered on their ports, the alternate sandbox did not, and `launch-clients.ps1` exited non-zero, so the launcher read as "no session" when two usable clients were running.
 - Priority: Low — the workaround is one command per client, and the run itself is unaffected once the clients are up.
 - Category: Acceptance tooling / launcher
-- Source: user report (2026-10-26, translated): "the script has a problem: Steam2's Steam starts slowly, the game started and exited several times, and then it just gave up".
+- Finding (2026-10-26): When Steam started slowly in the second sandbox, the launcher repeatedly started and closed the game before giving up.
 
 ## Design
 
@@ -18,7 +18,7 @@ The launcher's contract is in its own header (`tools/acceptance/launch-clients.p
 Two rules, both about what the caller needs:
 
 1. **The alt box is optional.** A run that asks for two clients (the default for most acceptance work) must not fail because a third box is slow: the launcher starts the boxes it was asked for, and "alt missing" is a warning plus a distinct exit code (or a switch that says "two clients only"), not the same failure as "the host never answered".
-2. **A client that keeps starting and exiting is named as such.** The game refuses to run twice and a box whose Steam is not ready exits immediately; the launcher should count those restarts and report "the alt box's Steam2 was not usable after N s" instead of surfacing only the final aggregate exit.
+2. **A client that keeps starting and exiting is named as such.** The game refuses to run twice and a box whose Steam is not ready exits immediately; the launcher should count those restarts and identify the affected guest and elapsed time in the failure message.
 
 Rows below are judged from the launcher's own log lines plus one run of each shape (two clients, three clients, alt box down).
 
@@ -51,12 +51,12 @@ be a two-client tool), and the real faults are in the launcher's own logic:
    no fixed grace left in the path (the only remaining `SteamGraceSeconds` use is the "steam did not settle" report).
 5. **A box whose game died before answering gets ONE restart**, decided in the wait loop (`Restart-BoxGame`), instead of the old fixed-look retries.
 6. **`SbieSvc` is checked before any box starts.** After a machine restart the service is stopped; an unelevated `Start.exe` cannot start it, so the
-   sandbox initialisation failed and the processes inside it errored (user's report: "no UAC prompt, the sandbox errored, the processes inside spat
-   errors"). `Ensure-SandboxService` starts it once with `-Verb RunAs` (the one UAC prompt), waits for `Running`, and never elevates again.
+   sandbox initialization failed without an elevation prompt and processes inside the sandbox reported errors.
+   `Ensure-SandboxService` starts the service once with `-Verb RunAs`, waits for `Running` and never elevates again.
 
 ## Judged (2026-10-26, `.acceptance/batch-launcher-fix2`)
 
-With the host and the Steam1 guest already up and the Steam2 alt down:
+With the host and the primary guest already up and the alternate guest down:
 
 ```
 19:04:39 host already running (reused)

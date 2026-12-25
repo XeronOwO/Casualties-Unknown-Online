@@ -4,7 +4,7 @@
 - Acceptance (20261001-j): rows 1, 3, 4 and 5 pass; row 2 is a residual (hover needs a real pointer) — record `docs/evidence/acceptance/cuo-launcher-button-obscures-the-view-20261001.md`
 - Priority: Medium
 - Category: Online UI / presentation
-- Source: User acceptance finding (2026-09-21): the `CUO 联机` button in the top-right corner blocks the game view; the user asks for a design fix, for example becoming semi-transparent after a period without use.
+- Finding (2026-09-21): The CUO launcher in the top-right corner obscures the game. Fading it after a period of inactivity was one suggested remedy.
 - Related: `done/remove-the-online-ui-console-page.md` (the other Online UI window change from the same acceptance pass), `done/player-list-polish.md`, `done/online-ui-layout-and-input-detail-pass.md` (the 2026-09-27 acceptance pass found the 0.35 floor still covered the medical panel's readout in the same corner, and dropped it to 0.12 there)
 
 ## Evidence

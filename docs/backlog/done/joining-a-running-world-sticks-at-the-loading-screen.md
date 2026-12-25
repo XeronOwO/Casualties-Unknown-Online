@@ -1,16 +1,16 @@
 # A member joining a world that is already running sticks at the loading screen
 
 - Status: Done — the late joiner's loading screen lifts on `0.1.0+3005409c`: the host logged `Start gate pass —
-  76561198863287957 enters directly (game already running).` at 16:13:48.920 and the member's own client logged
+  guest enters directly (game already running).` at 16:13:48.920 and the member's own client logged
   `[Gate] the loading text is handed back to the game` at 16:13:50.341, with no host `leave-world`/`start-run`.
 - Priority: High
 
 ## What happened
 
-Measured 2026-11-07, batch `20261107-a`, artifact `0.1.0+48744847` (three clients: host, Steam1, Steam2).
+Measured 2026-11-07, batch `20261107-a`, artifact `0.1.0+48744847` (three clients: host, the guest and alternate guest).
 
 - `00:23:57` the host started the run; the two sandbox clients joined that already-running world at about `00:24:00`.
-- Steam1 log `00:24:05.819`: `Re-reported the scene state to the host (1/12) — still missing the start-gate release
+- Guest A log `00:24:05.819`: `Re-reported the scene state to the host (1/12) — still missing the start-gate release
   (WorldReady).`
 - Host log `00:24:06.234`: `No confirmed members waiting — releasing the start gate immediately.` The host believed
   nobody was waiting, so it sent no release to the late joiner.

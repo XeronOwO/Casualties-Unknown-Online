@@ -85,7 +85,7 @@ the CUO-side half the mod registers through.
 **Where the mod lives (owner ruling, 2026-09-21).** A new pair of projects **in this repository** —
 `src/CasualtiesUnknownOnline.PinyinSearch/` and its game-free half
 `src/CasualtiesUnknownOnline.PinyinSearch.Core/` — added to `CasualtiesUnknownOnline.slnx`. The
-owner's call was "in the CUO directory for now, its own project once it grows"; the naming therefore
+initial plan was to keep the mod in CUO until it grew large enough for its own repository. Its name
 keeps this repository's prefix, and extracting the mod later is a folder move plus a rename, not a
 rewrite.
 

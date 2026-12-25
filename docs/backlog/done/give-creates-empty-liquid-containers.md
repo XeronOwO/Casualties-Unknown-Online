@@ -79,10 +79,10 @@ there fixes both console verbs at once; no caller needs its own copy of the rule
 ## The reading on the fixed build (batch 20261107-q)
 
 ```
-18:53:16.598 [ItemCreate] prepared paincream (id 1340350777283) from a fresh instance of its prefab.
+18:53:16.598 [ItemCreate] prepared paincream (id host-item-312) from a fresh instance of its prefab.
 host use-eligibility type=paincream predicate=medical → condition=1, isEligible=true
-18:53:16.612 guest [StandingItem] materialized paincream (id 1340350777283) … condition 1.00
-18:55:37.512 host [MedicalView] measured 10.00 ml from paincream's own native limb action … (id 1340350777283)
+18:53:16.612 guest [StandingItem] materialized paincream (id host-item-312) … condition 1.00
+18:55:37.512 host [MedicalView] measured 10.00 ml from paincream's own native limb action … (id host-item-312)
 18:55:37 patient limb 5 disinfectionTime 0 → 299.445
 ```
 

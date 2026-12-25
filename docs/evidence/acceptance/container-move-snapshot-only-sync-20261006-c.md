@@ -26,38 +26,38 @@
 ## Row A1g: what the run read
 
 **Direction 1 — the host owns, the guest operates** (`[RemoteIntent] MoveContainerChildren captured for item
-1117012477891 of <host> (container 1121307445187 …)`, 12:15:33.632). The owner's own client ran the
+host-item-260 of <host> (container host-item-261 …)`, 12:15:33.632). The owner's own client ran the
 native pair and reported it as ONE container move:
 
 ```text
-12:15:33.659 [ItemTrace] op=5 begin item=1125602412483 origin=OnItemUnloadedFromContainer event=Unload
-12:15:33.661 [ContainerUnload] dogfood (id 1125602412483) left its container into the world from the
+12:15:33.659 [ItemTrace] op=5 begin item=host-item-262 origin=OnItemUnloadedFromContainer event=Unload
+12:15:33.661 [ContainerUnload] dogfood (id host-item-262) left its container into the world from the
            CarriedInventory side — the drop report waits one frame (a container load in this bracket re-homes it
            and reports the target's fact).
-12:15:33.662 [ItemTrace] op=5 item=1125602412483 origin=OnItemLoadedIntoContainer result=Cancelled
+12:15:33.662 [ItemTrace] op=5 item=host-item-262 origin=OnItemLoadedIntoContainer result=Cancelled
            events=[LoadedIntoContainer]
-12:15:33.664 [ItemTrace] op=6 item=1125602412483 origin=OnItemLoadedIntoContainer result=Committed
+12:15:33.664 [ItemTrace] op=6 item=host-item-262 origin=OnItemLoadedIntoContainer result=Committed
            events=[ContainerContent]
-12:15:33.664 [ContainerLoad] dogfood (id 1125602412483) moved inside body container trashbag — root content
-           event up to trashbag (id 1121307445187).
-12:15:33.664 [RemoteIntent] container expansion of item trashbag into container 1121307445187: 1 of 1 direct
+12:15:33.664 [ContainerLoad] dogfood (id host-item-262) moved inside body container trashbag — root content
+           event up to trashbag (id host-item-261).
+12:15:33.664 [RemoteIntent] container expansion of item trashbag into container host-item-261: 1 of 1 direct
            child item(s) entered the container; 0 did not (the native guard, or a native load refusal).
 ```
 
 The departure is registered and then CONSUMED by the load that completes the pair (op 5 ends `Cancelled`), and the
 one report the move produces is the TARGET bag's carried-root contents fact (op 6, `ContainerContent`, root =
-`1121307445187`, the target) — where batch `20261006-b` read a pickup of the child instead. Both viewers applied
-exactly that fact (`[CarriedSync] applied trashbag (id 1121307445187) to …'s snapshot — re-rendering the clone.`,
+`host-item-261`, the target) — where batch `20261006-b` read a pickup of the child instead. Both viewers applied
+exactly that fact (`[CarriedSync] applied trashbag (id host-item-261) to …'s snapshot — re-rendering the clone.`,
 guest 12:15:33.674, third peer 12:15:33.688) and neither materialized a world copy: the `[ItemDrop] … not present —
 requesting materialization` and `[CarriedSync] removed …` pair of the rejected batch is absent. The owner's own tree
 confirms the native effect: the dogfood sat in the bag in slot 0 before (`f5-host-tree.json`) and in the bag in slot 1
 after (`k6-host-tree-after.json`).
 
 **Direction 2 — the guest owns, the host operates** (`[RemoteIntent] MoveContainerChildren captured for item
-9492956821 of <guest> (container 13787924117 …)`, 12:16:49.270). The owner's client reads the same way
+guest-item-2 of <guest> (container guest-item-3 …)`, 12:16:49.270). The owner's client reads the same way
 (`op=17 … OnItemUnloadedFromContainer` → `[ContainerUnload] … from the CarriedInventory side` → `op=17 … Cancelled
 events=[LoadedIntoContainer]` → `op=18 … Committed events=[ContainerContent]` → `[ContainerLoad] … root content
-event up to trashbag (id 13787924117)`), the guest's tree shows the child in the target bag (`k12`), and the peers
+event up to trashbag (id guest-item-3)`), the guest's tree shows the child in the target bag (`k12`), and the peers
 applied the target root's fact. This is the direction whose peers USED to materialize the child as a world item and
 drop it out of the owner's clone.
 
@@ -70,16 +70,16 @@ each covering the gesture plus a quiet window longer than one 1 Hz character sna
 The local release was driven four times with batch `20261006-b`'s own fixture (a bag holding one dogfood in slot 0,
 an empty bag in slot 1, the `expanddesc` key held and read back, the Online UI window closed). The target button
 was resolved by the game itself (`castSlot: 1`) and the key read `heldAtEnd: true` immediately before each release.
-Every attempt read the same way, and the last clean fixture (`p4-tree-before.json`: bag `1117012477891` slot 0 with
-1 child, bag `1142782281667` slot 1 empty) is the one below:
+Every attempt read the same way, and the last clean fixture (`p4-tree-before.json`: bag `host-item-260` slot 0 with
+1 child, bag `host-item-266` slot 1 empty) is the one below:
 
 ```text
-12:20:47.933 [ItemTrace] op=31 begin item=1147077248963 origin=OnItemUnloadedFromContainer event=Unload
-12:20:47.933 [ContainerUnload] dogfood (id 1147077248963) left its container into the world from the
+12:20:47.933 [ItemTrace] op=31 begin item=host-item-267 origin=OnItemUnloadedFromContainer event=Unload
+12:20:47.933 [ContainerUnload] dogfood (id host-item-267) left its container into the world from the
            CarriedInventory side — …
-12:20:49.717 [ItemDropped] dogfood (id 1147077248963) at (3.0,460.6), vel (0.0,0.0) — container contents 0.
-12:20:49.717 [ItemTrace] op=31 item=1147077248963 origin=FlushPendingDrop result=Committed(1) events=[Drop, Flush]
-12:20:49.728 [ItemTrace] op=32 item=1147077248963 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+12:20:49.717 [ItemDropped] dogfood (id host-item-267) at (3.0,460.6), vel (0.0,0.0) — container contents 0.
+12:20:49.717 [ItemTrace] op=31 item=host-item-267 origin=FlushPendingDrop result=Committed(1) events=[Drop, Flush]
+12:20:49.728 [ItemTrace] op=32 item=host-item-267 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
 ```
 
 - The expansion's FIRST half ran (`Container.UnloadItem` fired and the departure was registered).
@@ -89,7 +89,7 @@ Every attempt read the same way, and the last clean fixture (`p4-tree-before.jso
 - The departure therefore settled 1.2–1.8 s later as a REAL drop (the item was not a standalone world item during
   that window, so the frame-end settle kept refusing it), the game destroyed the item 11 ms after the report, and
   both peers — whose clone still showed the child in the source bag — warned once each
-  (`nested container contents changed without an event sync` for bag `1117012477891`) and materialized the child as
+  (`nested container contents changed without an event sync` for bag `host-item-260`) and materialized the child as
   a world item from the drop report. A body drop measured in the same session stayed fast (`op=23 begin … 12:19:48.624`
   → `[ItemDropped]` 12:19:48.640), so the deferral is not a general pump stall.
 - No exception, no alert line and no error line appears in either client's window; the native refusal is silent
@@ -130,7 +130,7 @@ None: every row above was judged from this run's own machine evidence, and no ro
 The row A1g′ finding above — "the native refusal is silent and unexplained, `Container.LoadItem`'s guards
 refuse" — is corrected: the four attempts never cast at the owner's own bag. The list this batch took with
 the host's ring focused on the guest's backpack (`g6-host-list.json`) resolves their `cast=4` to the guest's
-bag display proxy (`itemId: 13787924117, proxy: true, itemOwner: <guest>`), and nothing closes
+bag display proxy (`itemId: guest-item-3, proxy: true, itemOwner: <guest>`), and nothing closes
 that focus before them. Batch `20261006-d` drove that shape by intent: the load LANDS in the display proxy,
 both container hooks skip display proxies (so no load report can exist), and the clone render rebuild puts
 the child back into the world ~1.4 s later — which is the drop this record read as a refusal. A `trashbag`

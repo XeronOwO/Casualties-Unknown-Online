@@ -68,7 +68,8 @@ point under the POINTER (`Camera.main.ScreenToWorldPoint(Input.mousePosition)`),
   locally, by name, before anything is applied or sent … a closed permission costs no round trip, and the operator reads the
   reason where they typed the verb", and it decides in a fixed order: no active session ("the host's own permission IS the
   online switch, and a member's grant is a grant for a session"), then the host's own standing, then the member's grant.
-- Member cheat verbs are a rule: off by default, granted per member, and announced to that member. The grant mechanism is `/op` and `/deop`: the accepted record lists "`/op`, `/deop`, the announced roster, the host's cheat SWITCH and the two-sided check on `/data`'s write verbs", and the user's ruling behind it is that granting and revoking are allowed only from the host to the other clients ("授权与剥夺只允许本机对其它客机执行").
+- Member cheats are off by default. Only the host may grant or revoke them using `/op` and `/deop`.
+  Notify each affected member and distribute the updated roster. The host's switch governs all grants.
 - A write verb is checked on BOTH sides: the member's roster says whether it may run it, and the host checks the same rule
   when the request arrives.
 - **A mod's command is shape-checked by the framework and semantically checked by the host's copy of the mod.**

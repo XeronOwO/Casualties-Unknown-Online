@@ -13,7 +13,7 @@ was projecting every non-one-shot trap-state fact into `TrapSnapshotProjected`.
 `Triggered` fact and every periodic checkpoint replayed the old turret shot /
 geyser eruption as if it were a fresh live event.
 
-For the turret this showed as the reported "走火": after a completed reload, the
+The turret fired an extra shot after reloading. The
 checkpoint resend re-ran `ApplyTurretFired` (warning sound + delayed shot
 visuals) even though the native turret had already re-armed. Both events are
 repeatable cooldown-driven presentation and the entity re-arms natively; there is

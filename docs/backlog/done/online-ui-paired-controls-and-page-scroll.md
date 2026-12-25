@@ -14,47 +14,42 @@
   the four points of that rejection, and the reuse direction that settles the slider's two, are below.
 - Priority: Medium-High
 - Category: Online UI / layout, presentation and input
-- Source: The user, 2026-10-14, in their own words: (1) "is there a scrollbar? the Admin page has a part that
-  goes past what is shown, and I don't see one on the right"; (2) of the piggyback-weight row: "the slider's
-  middle has no thin line, so you cannot see where its ends are, and the value area beside it should be
-  editable, with the two bound together so they stay in sync — that would make the UI more perfect"; (3) of the
-  paired control in general: "this kind of paired control could be made into a template: the name on the first
-  line, the slider and the value on the second; squeezing it onto one line is not pretty, and when the names
-  differ in length it looks ragged".
+- Findings (2026-10-14): Players cannot see how to reach the rest of the Admin page.
+  Give overflowing pages a visible scrollbar. Show the full track of the piggyback weight slider
+  and keep its editable numeric value in sync in both directions. Reuse a two-line layout for
+  these controls, with the setting name above the slider and value, so label length never
+  changes where the slider starts.
 - Related: `done/online-ui-layout-and-input-detail-pass.md` (the pass this follows: the row's geometry, the
   one compact control height and the row's own prefab art are its work), `done/online-ui-art-and-controls-overhaul.md`
   (the surface these controls are built on), `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261015-a.md`
   (the frames that show the two shapes the asks are about)
 
-## The user's rejection (2026-10-15, on the frame batch `.acceptance/20261015-d/` captured)
+## Layout issues still visible on 2026-10-15
 
-The user read the frame the run captured (`f6-admin.png`, the Admin page of a hosted lobby; `f5-admin-dump.json`
-is the reading beside it) and rejected the look. Four points, in their own words, each with the reading it comes
-from:
+The hosted lobby's Admin page (`f6-admin.png` and `f5-admin-dump.json` in
+`.acceptance/20261015-d/`) exposed four issues.
 
-1. **"The content should keep clear of the scrollbar — that is what normal front-end design does."** Reading:
+1. **Content overlaps the scrollbar.** In the captured layout,
    the value box ends at `486.00` while the page's bar spans `482.00..490.00`, so 4 units of the box sit under
    the bar. The page's rows have to stop before the bar's room.
-2. **"The slider's alignment is wrong: its left end should reach the left boundary."** Reading: the slider spans
+2. **The slider should start at the left margin.** Its measured range is
    `-227.99..344.00`, i.e. it starts at the page's control COLUMN — where the toggle rows' checkboxes start
    (`Toggle 32.79` at `-227.99..-195.20`) — and not at the page's left margin (`-486.00`, where every row's label
    starts). The paired row's own label keeps that column for the row's control, which is what puts the slider
    there.
-3. **"The background box is too big and looks wrong; the yellow rectangle in front and the background's full
-   rectangle do not overlap exactly."** Reading: `Slider/Background` — the game's own decoration, and NOT the
-   object the slider reads by (the component's own `targetGraphic` carries `whitesquare` while this node carries
-   `uiBlockNano`) — is `571.99x28.00` at the prefab's anchors (`0.00,0.25..1.00,0.75`), while the fill
+3. **The oversized background and the yellow fill do not line up.** `Slider/Background` is the game's own decoration. The
+   slider uses a separate target graphic (`whitesquare` on `targetGraphic`, while this node carries
+   `uiBlockNano`). The background measures `571.99x28.00` at the prefab's anchors (`0.00,0.25..1.00,0.75`), while the fill
    `Slider/Fill` is `551.99x36.00` at `0.00,0.00..1.00,1.00`: two rectangles of different sizes and insets where
    the player is meant to see one track with the filled fraction over it.
-4. **"The name '背负重量系数' still has a margin problem — it is not solved."** Reading: the name is a
+4. **The carry weight multiplier label still lacks a margin.** The label is a
    `CUO Online UI Label` whose box is the page's own width (`span=-492.00..492.00`) with nothing inside it, so
    its text starts at the page's edge, while every row's label starts `6.00` units inside it (`-486.00`). It is
    the one line of the page whose text does not keep the page's own room.
 
-The user's summary: *"there are too many detail problems — fix them properly."*
+## Reuse the game's slider (2026-10-15)
 
-**The user's question that fixes the DIRECTION** (2026-10-15, after the four points): *"the game already ships a
-slider control — why not reuse it?"* The answer, and it settles how points 2–3 are to be fixed:
+Fix the alignment and track inside the existing prefab. Inspect the other details on the same page.
 
 - The slider IS the game's own control and prefab: `OnlineUiControlFactory.PrefabPathOf` maps the kind to
   `Special/GameSettingFloat`, the same row the game's own `SettingsMenu` builds and takes
@@ -178,9 +173,8 @@ the fill's is), the panels' half of the shape (no drawer reaches it), and a pair
   the outermost 10 units of the page band (8 wide, inset 2) and is drawn as a sibling ABOVE the viewport, so
   a value box 6 units inside the page's right edge sits under it: a click on those 4 units is the scrollbar's
   jump, not the field. The criterion above asks for exactly 6, so the overlap is a consequence of it.
-  **Decided by the user the same evening**: the content is to keep clear of the bar, "as normal front-end
-  design does" — and the reading of the fix above is that it now does, at the cost of the page's rows being
-  the band less the bar's room.
+  Reserve the scrollbar's width when laying out content. The measurements above confirm that
+  controls now stay clear of it.
 - **A paired row's own minimum width is `282 + 2 × columnWidth`**: the row's label and the value field's own
   label both keep the page's column. A page whose name column exceeded 351 units would push the value past
   the page's right edge; the Admin page's is ~250, so this is unreachable today and is written down rather
@@ -196,7 +190,7 @@ the fill's is), the panels' half of the shape (no drawer reaches it), and a pair
 | 1 | A page taller than the window shows no scroll affordance | `OnlineUiWindowView.Create` builds `Scroll` → `Viewport` → `Content` and sets `scrollRect.vertical = true`, but nothing in CUO builds a scrollbar: the wheel scrolls, the position is invisible, and the ticket of the layout pass even records it — `ContentWidth` is "the viewport's width (the scroll has no scrollbar of its own)" |
 | 2a | The slider's track and handle are invisible | `OnlineUiRowGeometry.LayOutInterior` calls `HidePrefabBoxArt` on every child of a control, which for `Special/GameSettingFloat` is the row's own `Background`, `Fill Area` and `Handle` — the game draws the track, the filled part and the handle there, so the control is left as CUO's single box (`ApplyBoxStyle`) with nothing inside it. The hiding is right for a field's box or a dropdown's frame; for a slider it removes the control's own reading |
 | 2b | The value beside the slider is a label, not an input | the slider element's third child is a `TextMeshProUGUI` (`OnlineUiControlView`'s `valueText`), written from the model's `Value` string; the page builder's `Slider(...)` takes `valueText` and one `changed` delegate, so there is no id, no field and no second direction |
-| 3 | A paired control costs one line | `OnlineUiRowModel.Of(elements)` puts a row's label and its control on one line and the Runtime's `OnlineUiRowLayout` wraps by width alone; nothing expresses "this control belongs UNDER its name", so a slider row reads as `背负重量系数 [slider] 0.80` with the control right-aligned against a label of any length |
+| 3 | A paired control takes one line | `OnlineUiRowModel.Of(elements)` places the name and control side by side. `OnlineUiRowLayout` wraps only when the row is too wide. Even a long carry weight multiplier label shares the line with the slider and value (0.80). |
 
 ## What done looks like
 

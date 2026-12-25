@@ -3,7 +3,7 @@
 - Status: Done
 - Priority: High
 - Category: Network / sync coverage / audit
-- Source: User request (2026-09-07) — "扫描所有涉及同步的游戏特性，是否都做了事件级同步与定时兜底同步？例如我印象中世界中的方块没做定时兜底同步，做一下整个项目的系统性排查"
+- Scope (2026-09-07): Audit all synchronized state for both event delivery and periodic recovery. Use changes to world blocks as a concrete example.
 - Related: `done/world-determinism-world-fingerprint.md`, `done/global-adaptive-report-rate-flow-control.md`, `done/network-traffic-baseline.md`
 - Acceptance record: `docs/evidence/acceptance/sync-event-and-periodic-fallback-coverage-audit-20260927.md`
 

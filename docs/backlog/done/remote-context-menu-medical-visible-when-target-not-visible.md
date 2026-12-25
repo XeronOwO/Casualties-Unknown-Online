@@ -1,9 +1,9 @@
 # Remote context menu Medical visible when target is not visible
 
 - Status: Done — closed 2026-10-25: batch `20261025-f` read both criteria in both directions from the production menu's own
-  `Open` plus the clients' frames (record `docs/evidence/acceptance/remote-context-menu-sight-gate-20261025-f.md`). Target
-  visible: Medical is offered together with 打开背包/骑背/背起/推 (host side) and Open backpack/Piggyback/Carry on back/Push
-  (guest side). Target 120 m away: the menu is TITLE-ONLY in both directions, so Medical is never left alone. Deployed
+  `Open` result and both clients' frames (`docs/evidence/acceptance/remote-context-menu-sight-gate-20261025-f.md`).
+  In either direction, a visible target offered Medical, Open backpack, Piggyback, Carry on back and Push.
+  At 120 m only the title remained. Medical never appeared on its own. Deployed
   `0.1.0+7605a140`. The clipped title is the separate layout decision on the dead-suffix ticket, not this one's.
 - Priority: Medium
 - Category: Remote player context menu / interaction visibility
@@ -60,9 +60,9 @@ The production menu is now openable from a probe (`tools/acceptance/recipes/open
 `Open(steamId, candidates, guiPosition)`), and a frame reads what the player would see
 (`tools/acceptance/recipes/capture-frame.cs`).
 
-- **Visible target: PASS.** With the guest in sight at the spawn, the menu opened for its steam id and the host's frame shows
-  the title `Kagoya（小…` (clipped — the separate clipping decision) with **医疗 / 打开背包 / 骑背 / 背起 / 推**: Medical is
-  offered TOGETHER with every other remote action, which is the criterion's second row. Deployed build `0.1.0+7605a140`.
+- **Visible target passed.** The host opened the menu for the guest at spawn. The title was clipped,
+  but the host could choose Medical, Open backpack, Piggyback, Carry on back and Push together.
+  This satisfies the second criterion on `0.1.0+7605a140`.
 - **Invisible target: NOT READ.** Making the target invisible needs a working way to move a member out of sight on demand; this
   batch's `move-drive` calls answered `ok=` empty (its argument contract was not satisfied), so the "not visible ⇒ no Medical"
   row has no reading yet. The missing capability is named rather than guessed at: a driven move (or a forced body position) that

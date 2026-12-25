@@ -79,7 +79,7 @@ Every sibling is aligned in the same round:
 ## 5. Plan approval
 
 The user instructed this session to pick one backlog item autonomously and
-complete it ("由你来自主挑选一个并完成"). That instruction is the plan
+complete it. That instruction is the plan
 approval for this cycle; no further interactive approval is required.
 
 ## 6. Verification results (2026-08-16)

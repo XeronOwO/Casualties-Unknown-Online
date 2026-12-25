@@ -22,9 +22,8 @@
   found), `docs/backlog/review/mod-cross-player-native-semantics.md` (the cross-player limb-tool chain,
   which reads exactly the pair this surface installs), `docs/en/reference/mod-api.md`,
   `docs/en/reference/modification-policy.md`
-- Source: the 2026-09-25 mod-ceiling inventory (Part 3.A) and the user's 2026-10-08 ruling that the
-  platform should hand out every capability the abstraction layer can carry — in their own words: "既然做了
-  抽象层，开放了抽象接口，为什么不把可能用到的功能都做成接口 api 下放呢？"
+- Scope: The 2026-09-25 inventory (part 3.A) and the 2026-10-08 decision cover every
+  item action that the abstraction layer can expose to mod authors.
 
 ## Why this ticket exists
 

@@ -74,7 +74,7 @@ The host's own log from the stuck session, in order:
 
 - `Start gate armed — waiting for 2 member(s)` … `Start gate released — everyone is in the world`: the GATE WORKS. It armed for two members and released.
   The host's `(0 s)` line was the generic host arm of `SessionWaitPolicy.Decide` (`if (IsHost) return MembersLoading`), not a blocked gate.
-- `Peer 76561198863287957 is retrying its handshake — the previous ack was not delivered` — five times, and the same for `76561199526807662`. That warning
+- `Peer guest is retrying its handshake — the previous ack was not delivered` — five times, and the same for `third-client`. That warning
   fires in `HandshakeHandler`'s else branch, i.e. the host has the member but `Handshaken` is still false because the third leg never arrived.
 
 So the real defect is narrower than the ticket's title: **the handshake does not complete after a re-join**, and both peers sit in `HostLoading` because the ack's
@@ -109,7 +109,7 @@ The batch restarted one client (`launch-clients.ps1 -Only guest`) while the host
 
 | side | `inWorld` | gate text |
 |---|---|---|
-| host | true | "waiting for Kaguya to load… (0 s) the team departs together" |
+| host | true | Waiting for the alternate guest to load (0 s). The whole team will depart together. |
 | member | false | "waiting for the host to load… the host has not entered the world" |
 
 So the host waits for a member that never loads, and the member waits for a host that is already in its world: the two sentences are each other's deadlock, and neither side acts. The member's log holds NO `World join received` line, so the one-shot invite the host sends at the handshake (`HandshakeHandler`'s `LocalSceneState == InWorld` branch) either never left or was dropped on arrival — which is the loss this project already documents ("the lazy-P2P swallow", `ReentryCoordinator`'s remarks).
@@ -122,7 +122,7 @@ So the host waits for a member that never loads, and the member waits for a host
 
 The join entrance landed (`ReentryWindow.TryArmOnJoin`, armed from the member's session activation and from the host-world report, asking without a host state the member cannot see). On the same reproduction — a client restarted while the host kept its world, then joined to the lobby — the host log now shows the member's asks arriving and being answered:
 
-- first `[Reentry] 76561198863287957 is out of the world and asks to be taken back in` → the host answered `this host has no live world (entering or regenerating)`;
+- first `[Reentry] guest is out of the world and asks to be taken back in` → the host answered `this host has no live world (entering or regenerating)`;
 - then, every cadence, the same ask → `asked to be taken back in but this host has no committed run baseline — refused: an entry now would hold the member's generation on params that …`. 
 
 So the silence is gone: a member that joins now re-asks and the host answers with a NAMED reason each time. The next link is the reason itself — the host is in a world (its own `scene-read` answers `world=true, generating=false, worldExists=true` with the body at (0,488.62)) but `WorldService.HasCommittedRunBaseline` reads false, and that property is `_messages.Generations.Current`, i.e. `_authority.QueryRun() is { } run`. A host that is playing with no committed run in its kernel is either a start path that never commits the run for a solo host, or a commit that was dropped — and until it is committed the re-entry policy refuses every ask by design.

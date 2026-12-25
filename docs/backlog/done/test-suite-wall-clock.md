@@ -5,7 +5,7 @@
   the measurement is §10 of `docs/evidence/test-parallelization.md`.
 - Priority: Medium
 - Category: Engineering / test feedback loop
-- Source: the user, 2026-10-18: the full `dotnet test` run took **4 m 05 s** ("整整跑了 4 分钟？落个优化票"). The same
+- Finding (2026-10-18): A full `dotnet test` run took **4 m 05 s**. The same
   tree's three runs in that session measured **1 m 31 s**, **1 m 37 s** and **4 m 05 s** for the behavioural suite
   (orchestration logs `.acceptance/test-full-1.log`, `-2.log`, `-3.log`, 5 790 / 5 790 / 5 798 cases), so the spread
   itself is a finding: a 2.5× wall-clock difference between runs of one tree has no recorded cause.

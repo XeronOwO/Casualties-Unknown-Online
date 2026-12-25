@@ -6,13 +6,12 @@
   too: `done/spectator-superseded-host-rules.md` removed the three retired host rules end to end.
 - Priority: Medium
 - Category: Player interaction / presentation / KrokMP parity
-- Source: the user's 2026-10-13 backlog request, in their own words: "操控的角色死亡后，能观战他人，参考
-  KrokMP 的功能" — after the character you control dies, you should be able to spectate the others, with
-  KrokMP's feature as the reference. **Refined by the user on 2026-10-24** (verbatim, Chinese): "观战应当把所有的
-  与玩家状态游玩相关的内容，例如屏幕特效、声音特效、生命体征危机时的心跳、正常游玩的快捷键等待这些所有的都屏蔽掉，
-  纯观察。还有你的命令设计我觉得应当参考 Minecraft，用 /gamemode survivor|spectator 这样，然后附身是复用对指定
-  玩家的右键菜单，里面加个观战的按钮（无距离、可达性校验，仅观察者模式校验），最好能够继承观战玩家的所有内容，例如
-  能只读查看背包、查看医疗面板，底部有对应玩家的状态图标、玩家的屏幕特效音效等等，就像自己在玩一样，亲身经历"。
+- Scope (2026-10-13): Let a player watch teammates after death, using KrokMP as a reference.
+  The 2026-10-24 revision defines a spectator mode with a Minecraft-style
+  `/gamemode survivor|spectator` command. Suppress the spectator's own gameplay shortcuts,
+  effects and sounds, including the critical heartbeat. Let spectators select a player from
+  the existing context menu at any distance. Show that player's status icons, effects and
+  sounds, with read-only access to their backpack and medical panel.
 
 ## The 2026-10-24 pivot (user's design, binding)
 
@@ -43,8 +42,8 @@ The entry is a MODE, not a death-screen action, and watching is not merely a cam
 
 1. **The body while spectating**: does the spectator's own character stay in the world (invisible/ghost, like a
    Minecraft spectator) or does it leave the simulation (as a dead player's body does today)?
-2. **Ownership of the view**: when possessing, does the watcher see the target's HUD INSTEAD of their own (a full
-   mirror, as "就像自己在玩一样" suggests) or in addition to it? And is the target told they are being watched?
+2. **View ownership**. Does the watched player's HUD replace the spectator's or appear alongside it?
+   Does the watched player receive a notice?
 3. **The three host switches** (`SpectatorFreeFly`, `SpectateWhileUnconscious`, `SpectateWhileWaitingToJoin`):
    keep them as the session's rules over the new mode, or drop them because `/gamemode` makes the mode a choice
    rather than a death state?
@@ -56,7 +55,7 @@ The entry is a MODE, not a death-screen action, and watching is not merely a cam
    spectating is therefore possible and must not be hidden by the mode.
 2. **Possession replaces the watcher's UI**: only the watched player's interface is shown — their backpack
    (read-only), their medical panel, their state icons, their screen effects and their sounds. The watcher's own
-   HUD is hidden, exactly as "就像自己在玩一样" asks. **The watched player is told** ("the recommended notice").
+   HUD is hidden. **Notify the watched player** when viewing begins.
 3. **`/gamemode` is a CHEAT command, gated only by the cheat permission** — no host rules over it. Spectator mode
    has exactly one other entrance: **the death screen's "back to main menu" button is replaced by a "spectator
    mode" button**, so a dead player may watch instead of leaving; and **when that player is revived they return to
@@ -93,7 +92,7 @@ crosses players or mirrors a native action.
   is the first code question (`ConsoleCommandAttribute`'s permission today is `Anyone`/`HostOnly`; the cheat
   family is gated in the service by `IMemberCommandRules`, so the verb must be declared the way the cheat family
   is, and the refusal must name its ground).
-- The death screen's receipt: **the exploration receipt (结算单) carries its own text button that returns to the
+- The death screen's exploration receipt **has a text button that returns to the
   main menu, and THAT button becomes the spectator-mode entry** (the user's correction of 2026-10-24; the pause
   menu's give-up button is NOT it). The receipt is `PlayerCamera.EndSequence(0)` — it activates `endScreen`, fills
   `deathStats` children 0–13, and its own Button only rips the receipt off; the menu-return button is a separate
@@ -228,7 +227,7 @@ is downstream of `Publish` and upstream of the drawing: the drain that consumes 
 `DrainSessionNotices`/`Notify`) instead of changing dependencies again.
 
 **Round 87: the drain DOES hand the right line to the overlay, and the frame still shows `RTT`.** The drain now logs
-each notice it consumes: `[OnlineUi] status line: 萧稔 is watching you` at 13:26:20.483 on the target's client,
+each notice it consumes (names redacted throughout): `[OnlineUi] status line: [spectator] is watching you` at 13:26:20.483 on the target's client,
 immediately after the service's publish — so the slot, the drain and the text are all correct. A capture written at
 13:26:33.991 (13.5 s after that, inside the 1.5 s delay + 15 s hold) shows the top-left HUD with `RTT` and **no**
 line. The remaining explanation is that the object the drain calls `Notify` on is not the overlay that draws the
@@ -272,13 +271,13 @@ the card's action row already exists.
 
 **The strip is landed and read on three clients (2026-10-24, deployed `0.1.0+e9a2109a`).** The reading drove the
 member card's own control ids from inside the host's process: after `/gamemode spectator` and watching the guest,
-`member.watch.next.<guest>` moved the camera to the alt (`[Spectator] following 76561199526807662`), `member.watch.prev.<alt>`
+`member.watch.next.<guest>` moved the camera to the alt (`[Spectator] following third-client`), `member.watch.prev.<alt>`
 moved it back to the guest, `member.freefly.<guest>` answered `free-fly on by this client's own request`, and
 `member.watch.stop.<guest>` ended with `stopped following`. Every click answered `offered=True, applied=True`.
 **Both leftovers are read (2026-10-24, same deployed build, second run):** the watched guest was killed with the
 local death-hold probe (`held: 3`, blood volume and brain health 0), and after eight seconds the host's card
 stepped **next** to the alt and then **prev** straight back onto the dead guest —
-`[Spectator] following 76561198863287957` at 13:47:05 — which is only possible because the cycle's `TryWatch`
+`[Spectator] following guest` at 13:47:05 — which is only possible because the cycle's `TryWatch`
 accepts a corpse (it skips every member the camera refuses, so a refusal would have left the camera on the alt).
 The free-movement toggle was then clicked twice: `free-fly on by this client's own request` at 13:47:08 and
 `free-fly off by this client's own request` at 13:47:09, so both halves of the labelled toggle are read. The dead
@@ -288,7 +287,7 @@ the host's follow line rather than the corpse's own state.
 **Inheritance reading, one session, three points (2026-10-24, deployed `0.1.0+e9a2109a`):**
 - **The watched member's medical panel opens from the card** — the frame shows the game's own limb diagram filled
   with that member's limbs, wound badges and name, i.e. the existing remote-medical presentation already gives the
-  spectator the "read the medical panel" half of the user's `亲眼经历` requirement with no new code.
+  spectator read-only access to the watched player's medical panel without new code.
 - **The watched member's backpack click is applied but not yet seen**: `member.open_backpack.<id>` answers
   `offered=True, applied=True` and the log shows the inventory cache and clone render, but the captured frame still
   shows the medical panel on top, so the backpack view is unproven visually. The driver cannot close a native panel
@@ -303,7 +302,7 @@ the host's follow line rather than the corpse's own state.
 
 **The HUD build never sees the notice (2026-10-24, `0.1.0+8cdbebd0`), and that points at a second overlay host.**
 The HUD now logs every message it actually hands to the label. On the watched member's client the drain logged
-`[OnlineUi] status line: 萧稔 is watching you` at 14:01:19.412 and **no `[OnlineUi] status shown (…)` line followed**,
+`[OnlineUi] status line: [spectator] is watching you` at 14:01:19.412 and **no `[OnlineUi] status shown (…)` line followed**,
 while the RTT label kept updating (so `BuildNetworkHud` ran every frame and never carried a status). Every other
 fact is already proven, and the only shape consistent with all of them is **two overlay hosts sharing one notice
 slot**: whichever host's drain runs first consumes the publish — the probe's own publish was consumed by the host
@@ -323,9 +322,9 @@ message exists), so one launch compares the two sides of the same object at the 
 `Plugin.Logger` lines go to BepInEx's `LogOutput.log`, while the runtime's `ILogger` lines (the drain's
 `[OnlineUi] status line: …`) go to the CUO `latest.log` — the local rule's "three log channels" in action, and reading
 only `latest.log` made a working path look broken for six rounds. On the watched member's client, `LogOutput.log`
-holds the whole chain in order: the drain's `[OnlineUi] status line: 萧稔 is watching you`, then
+holds the whole chain in order: the drain's `[OnlineUi] status line: [spectator] is watching you`, then
 `[OnlineUi] notify overlay=-1406356980 t=28.2 len=18`, then
-`[OnlineUi] status shown overlay=-1406356980 t=29.8 len=18: 萧稔 is watching you` — the same overlay instance on
+`[OnlineUi] status shown overlay=-1406356980 t=29.8 len=18: [spectator] is watching you` — the same overlay instance on
 both sides, 1.6 s apart, with the exact text. The HUD hands the line to its label, so the earlier empty frames were
 captures taken before the arrival (the transport takes several seconds) or after the 15 s hold, read against the
 wrong log. The two diagnostic lines stay (one per notice at Information).
@@ -349,21 +348,21 @@ entries side by side (one capture each, medical panel closed first) to show the 
 1. **The plugin logs through the runtime pipeline now** — `[OnlineUi] notify overlay=…` and
    `[OnlineUi] status shown overlay=…` appear in the CUO `latest.log` beside the runtime's lines, so the split that
    hid the notice is gone.
-2. **The watched player is told the watch STARTED** — `[OnlineUi] status line: 萧稔 is watching you` at 14:22:53.535,
-   then `status shown overlay=-16226128 t=69.0 len=18: 萧稔 is watching you` at 14:22:55.047.
-3. **…and that it STOPPED** — `status line: 萧稔 stopped watching you` at 14:23:09.289, then
-   `status shown … t=84.7 len=23: 萧稔 stopped watching you` at 14:23:10.807, from the new bilingual key.
+2. **The watched player is told the watch STARTED** — `[OnlineUi] status line: [spectator] is watching you` at 14:22:53.535,
+   then `status shown overlay=-16226128 t=69.0 len=18: [spectator] is watching you` at 14:22:55.047.
+3. **…and that it STOPPED** — `status line: [spectator] stopped watching you` at 14:23:09.289, then
+   `status shown … t=84.7 len=23: [spectator] stopped watching you` at 14:23:10.807, from the new bilingual key.
 4. **Both read-only panels of the watched member open from the card**, captured separately: the backpack shows that
    member's radial inventory with filled item slots and its `8.5/9.92kg` weight bar; the medical entry shows the same
    body frame with wound badges and the limb bars. The two share the game's body diagram but are different focuses,
-   which is exactly the `眼见为实` half of the inheritance requirement for the read-only surfaces.
+   confirming that both read-only views follow the watched player.
 
 **The watched player's vitals strip is landed and read (2026-10-24, deployed `0.1.0+b0dcab01`).** The world overlay
 carries one more model value — `SpectatorStrip` — and the view draws it as a bottom-centre label only while it is
 non-empty; the plugin builds it from the watched member's remote-vitals projection (brain, stamina, hunger are what
 that client reports; blood and oxygen stay the owner's own derived readings and are deliberately not invented), with a
 plain `Spectating <name>` fallback before the first snapshot. The reading, one launch: in spectator mode watching the
-guest the host's frame shows `Kagura（小号）—— 脑 100 · 体力 100 · 饥饿 95` along the bottom, and after
+guest, the host saw brain health 100, stamina 100 and hunger 95 along the bottom. After
 `/gamemode survivor` the same frame has no strip at all (the console's `Normal play.` is the only bottom line left).
 That is the first surface of the HUD-inheritance requirement; the state icons and the watched player's own screen
 effects/sounds are still open.
@@ -372,7 +371,7 @@ effects/sounds are still open.
 watched body is dead or unconscious, composed through a localized wrapper around the same vitals line and read from
 the same reported liveness — nothing derived is invented. The reading: after the watched guest was killed with the
 local death-hold probe, the host's strip reads
-`Kagura（小号）—— 脑 0 · 体力 100 · 饥饿 100 —— 已死亡`, i.e. the marker follows the reported death in the same
+brain health 0, stamina 100, hunger 100 and a death marker. The marker updates in the same
 snapshot the values come from. A graphical icon row in place of these words, and the watched player's own screen
 effects and sounds, remain open.
 
@@ -509,14 +508,14 @@ through, which is how the character-sound channel carries the observed players' 
 counts what it lets through (`WorldSoundsHeard`) and the mirror line prints the count (`worldSounds=`), so a later
 reading can prove the world is audible instead of trusting it. Landed in `0.1.0+4b163bbd`.
 
-**The user's target restated (2026-10-24): "looks like I am playing, only the operator is someone else".** That turns
+**Spectator experience (2026-10-24).** Watching a teammate should look like playing from that person's viewpoint while they retain control. That turns
 the strip and the mirrored effects into scaffolding around the real goal, which is the game's OWN HUD presenting the
 watched player. The first step landed in `0.1.0+01f19ee3`: `MoodleManager` takes its body once in `Start` into a
 private field and every condition icon reads it, so a prefix on its `Update` points that field at the followed clone
 while a watch is active (`MoodleManagerSpectatorBodyPatch`, reflected once and cached; the manager's own writes land on
 the clone). The reading, one session with before/after frames: watching a healthy member shows the watcher's icon row
 unchanged, and the moment the watched member's brain health is held at 20 the HUD's bottom-left row gains that
-member's condition icon while the strip reads `脑 20 · 体力 100 · 饥饿 90` — the native status icons are now the
+member's condition icon while the strip reports brain health 20, stamina 100 and hunger 90. The native status icons are now the
 watched player's, not the watcher's.
 
 

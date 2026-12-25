@@ -1,4 +1,4 @@
-# Auto turret trap fires unexpectedly after reload ("走火")
+# Automatic turret fires an extra shot after reloading
 
 - Status: Done — closed 2026-10-25. The ticket's own verification lists four red-green regression tests, and this cycle re-ran
   all four on the current tree — `GuestCheckpointRestore_SkipsTransientRepeatableTrapStates`,
@@ -13,7 +13,7 @@
 
 ## Goal
 
-Eliminate turret "走火" (stray/phantom firing) so a turret only fires when it should, according to the trigger-side authoritative event, and never fires an extra shot after a reload.
+Fire only when the client responsible for the trigger reports a shot. Reloading must never trigger an extra shot.
 
 ## Root cause
 

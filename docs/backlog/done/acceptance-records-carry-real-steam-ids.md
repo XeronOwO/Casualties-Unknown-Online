@@ -40,10 +40,8 @@ shapes (a loopback endpoint carrying a port; a private-network address) instead 
 | Files carrying at least one | **37** — 32 under `docs/evidence/` (records and self-checks), 5 under `docs/backlog/` (tickets) |
 | First commit that introduced one | `97173282`, **2026-09-27** (the session batches' first records) |
 
-Deliberately NOT in scope: the synthetic ids the code and its tests use as data
-(`76561198000000000`, `76561198000001001` and friends under `src/` and `tests/`). They identify nobody, they
-are fixtures, and a scan that flags them would make the code unreadable. The line is "is this account real",
-not "does this string look like a SteamID".
+Source and test fixtures use synthetic Steam IDs. Those values identify nobody and are
+outside this cleanup. Public examples of real sessions use role labels.
 
 ## Why it matters
 

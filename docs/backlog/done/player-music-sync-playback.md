@@ -3,21 +3,19 @@
 - Status: Done
 - Priority: Medium
 - Category: Feature / audio / item use
-- Source: October 7 player music request and the owner's December 25 corrections below.
+- Scope: October 7 request, revised December 25.
 
-## Owner's requirements
+## Playback and synchronization
 
-“音乐那张票直接打回重做，做的跟我预期的完全不符。我要的就是 mp3 播放器能播放自己的音乐，且别人也能收听到，考虑到联机网络波动性，你需要设计合理的音乐同步方式，例如预同步留存还是实时播放实时同步等。我从未提出过 `music` 命令形式的播放”
+A player chooses a local track on the in-game MP3 player and presses Play once.
+Everyone within earshot hears the music automatically. No command, sharing toggle,
+invitation or listener action is required. Playback belongs to the device.
 
-“为什么要加共享按钮？音乐就应该共享啊，你想想，你在公共场所放音乐，那是不是周边人理应都能听到？而不是你要把音乐一个个分享给他们，再一起听。依旧是代码思维，说过无数遍的问题了，死活改不了”
-
-“玩家就应该看到这个界面，选择自己的音乐，点击播放，其他人就能听到”
-
-“至于底层的实现，那是可以灵活调整的，例如实时传输、预同步、连接上后就自动同步等都可以。”
-
-“能不能像音乐播放器那样做个实时传输缓冲的方案？网络足够的情况下，就是跟房主同步的，并且能自动往后缓冲，只有在网速很差的时候才会卡缓冲，缓冲完成后照样和房主同步”
-
-“就按照这个方案来做，活用网络搜索等功能，学习参考业界成熟的方案（有轮子直接用轮子）”
+The initial design allowed several ways to transfer audio. The agreed approach streams
+ahead into a rolling buffer. On a healthy connection nearby players hear the opening together
+and stay on the host's timeline. A slow connection can run out of audio. Once enough data
+arrives, that listener resumes at the group's current position. Review established streaming
+techniques and reuse suitable libraries for this work.
 
 ## What players experience
 
@@ -93,7 +91,7 @@ Only the active selection's compressed data can grow beyond this short decoded w
 - [x] Check both scheduled offsets, the first receiver buffer write and progress before the whole song arrives.
 - [x] Verify buffer growth, jitter, short gaps, starvation, recovery, late arrival and rejoin with a simulated clock.
 - [x] Exercise distance, movement, independent sources, replacement, cleanup and hands-off listening.
-- [x] Review against the owner's words, update both guides and record the actual build and results.
+- [x] Review playback against the full requirements, update both guides and record the actual build and results.
 
 ## Reopened December 25
 

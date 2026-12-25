@@ -16,8 +16,8 @@ perspective. Specific rejection points:
   translucent, compact overlay anchored at the bottom of the screen.
 - The input line has layout/alignment problems: the `>` prompt and the input box
   are misaligned.
-- The header/help text ("回车: 发送; Tab: 补全; 1/1: 历史; ESC: 关闭") should be
-  removed. Users who use commands do not need these instructions.
+- Remove the redundant header listing shortcuts for sending a command, completing input,
+  browsing history and closing the console. Keep the shortcuts available.
 - Pressing `/` did not pop up the command suggestion list / autocomplete in the
   way Minecraft does. The user expects Minecraft-style command suggestions and
   completion (the command tree exists, but the visible interactive experience is

@@ -1,6 +1,6 @@
 # A disconnected member leaves his arrow on the HUD
 
-- Status: Done — opened 2026-10-28 from the user's report: "why does the arrow marker of a teammate still show after the guest disconnected?".
+- Status: Done — opened 2026-10-28 after a teammate's directional marker remained visible following disconnection.
 - Priority: Medium — a wrong marker is a lie about who is in the session, and it sits on top of the world the player is playing in.
 - Category: Online UI / remote render clones / member lifecycle
 - Source: user report (2026-10-28), observed after both peers dropped out of the world in the acceptance session.
@@ -48,7 +48,7 @@ this marker belongs to) before opening this ticket.
 Fresh three-client session on `b43734d7` (the session fix): the guest first left the world (`leave-world`), then quit for good (`quit`). Read at each step on
 the HOST:
 
-- roster after the quit: both peers still listed (`76561198863287957`, `76561199526807662`) — the host keeps a row for a peer that is gone;
+- roster after the quit: both peers still listed (`guest`, `third-client`) — the host keeps a row for a peer that is gone;
 - scene scan around the host (`clone-components`): no `Body` clone for the peer — only the pancake clone and particle/liquid effects, so the peer's render clone was
   torn down;
 - frames before and after the quit (`arrow-a` / `arrow-c`): pixel-identical in the HUD, and NEITHER shows an arrow or marker for the peer.
@@ -65,11 +65,11 @@ The batch needed a peer whose arrow was actually on screen, and the two bodies s
 12-unit nudges). A new acceptance recipe `teleport` puts the local body at a given world point for exactly this: the guest went to x=400 and its marker left the screen.
 
 **Before** (`arrow-edge` frame, read as an image): the host's screen shows the guest's OFF-SCREEN arrow at the right edge — the label carries the guest's name and
-its distance (read off the frame, quoted in translation: "Kaguya (alt) 128 m") with the arrow mark beside it — while the roster read answers that member
+its distance (128 m for the alternate guest) with the arrow beside it. The roster lists that member
 inWorld: true. So the arrow really is drawn, by the overlay, from the same member row the roster answers.
 
-**After** (`arrow-gone` frame, same screen, one host action between): the host kicked that member (the console line read off the frame, translated: "kicked member
-76561198863287957"); the roster read then answers **no members at all**, and the
+**After** (`arrow-gone` frame, same screen). The console confirmed that the host kicked the member.
+The roster then showed **no members at all**, and the
 arrow and its label are **gone from the frame** — no marker at the right edge, no residue anywhere on the screen.
 
 **Row 1 PASS**: a peer that leaves takes its arrow with it, read from the frame before/after and the roster in the same batch. **Row 3** passes for the marker half (the arrow was off-screen when thepeer left and no marker remained); its second half — no clone left active in the scene — has no clone census in this batch and is a named residual. **Row 2**

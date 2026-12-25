@@ -94,7 +94,7 @@ it so a Chinese reader is never left facing a wall of English.
    and the stated limit that a green gate proves the pair was confirmed consistent at those
    contents, not that the translation is accurate or well-worded (that stays a review duty,
    matching `docs/evidence/normative-gates.md` on language quality being a soft rule).
-3. `docs/i18n/terminology.md` — the only source of renderings: `English | 中文 | First use |
+3. `docs/i18n/terminology.md` — the only source of renderings: `English | Chinese | First use |
    Never render as | Notes`. The `Never render as` column is where the wording rules become
    concrete, and it is also the single place to look up "what does this word mean".
 4. `docs/AGENTS.md` — the soft-rule seat, kept deliberately small (see the constraint below).
@@ -139,7 +139,7 @@ it so a Chinese reader is never left facing a wall of English.
    - every in-scope topic has all three files;
    - each side's current git blob hash equals the recorded one (`git hash-object`), so editing
      one side without re-recording the pair fails;
-   - both switchers present (`English | [中文](foo.zh.md)` and the reciprocal);
+   - each switcher links to the counterpart in the other language, as in `[Chinese](foo.zh.md)`,
    - structural mirror in order: heading depth and order, list kinds and item counts, table row
      and column counts, verbatim code blocks, and link targets;
    - the inverse check: a `.zh.md` or `.i18n.yaml` outside the human guide layer is an error;
@@ -279,8 +279,8 @@ returned 0 blocker / 4 major / 8 minor / 3 nit. All were fixed in this commit:
 - **major — an escaped pipe inside a table cell was counted as a column separator**, which would have
   reported a column mismatch where the rendered table has none. Cell splitting now honours an escaped
   pipe and inline code spans.
-- **major — the Chinese pages broke `Never render as`**: 客户端 for guest, 视图 for projection, 副本
-  for backup, 裁决 for arbitration. Every instance was corrected against `terminology.md`; the table
+- **Major terminology issue.** The Chinese pages used prohibited translations for guest,
+  projection, backup and arbitration. Each occurrence was corrected against `terminology.md`. The table
   gained `save`, `view`, `client` and `online panel` entries so the remaining uses (client-side
   prediction) have a legal rendering, and the panel name is now consistent across pages.
 - **minor** — stale numbers in this ticket and the fact sheet, a Chinese-side addition the English side

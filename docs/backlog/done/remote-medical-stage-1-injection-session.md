@@ -14,9 +14,9 @@
   artifact exists on this machine to launch. Record:
   `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261024-a.md`.
 - Acceptance (20261107-w): row 20 PASSES with a REAL old build — commit `3005409c` exported and built in a scratch
-  tree, launched in the Steam2 box against the deployed `0.1.0+544bd87f…`. The host refused it on the first absent
+  tree, launched in the alternate sandbox against the deployed `0.1.0+544bd87f…`. The host refused it on the first absent
   identity dimension (`refused: GameBuild (7.0.1 vs );` once per retry from 23:33:10) and it never entered the world,
-  while the host and Steam1 did; the CUO-build dimension itself read `refused: CuoBuild (0.1.0+544bd87f… vs
+  while the host and Guest A did; the CUO-build dimension itself read `refused: CuoBuild (0.1.0+544bd87f… vs
   0.0.0-crafted)` with the same line rendered on the guest's own status line in Chinese. Record:
   `docs/evidence/acceptance/remote-medical-mixed-version-20261107-w.md`.
 - Priority: High
@@ -188,10 +188,10 @@ announce a retired number — `c2eaa962^` declared `public const int Current = 4
 Instead of building that old tree, `tools/acceptance/driver/eval-declarations/version-mismatch.cs` assembles the exact
 `HandshakeMsg` an old client sends (`Protocol = 45`, empty `SceneStateMsg`) and hands it to the live session's own
 `PacketSender`, addressed to the host. Declared on the guest as `eval-41`; the recipe answered
-`sent:45:true:host=76561198281246659`. The host log then read:
+`sent:45:true:host=host`. The host log then read:
 
 ```
-[2026-11-06 22:55:20.486] [WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Peer 76561198863287957 speaks protocol 45; we speak 1. Rejecting.
+[2026-11-06 22:55:20.486] [WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Peer guest speaks protocol 45; we speak 1. Rejecting.
 ```
 
 The handler returns before touching any state: no ack, no world join, no shim (the only protocol branch is the equality

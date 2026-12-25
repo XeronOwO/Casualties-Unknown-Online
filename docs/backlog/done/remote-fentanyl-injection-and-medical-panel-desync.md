@@ -26,7 +26,7 @@ resolved by the display-projection follow-up (see that ticket plus
 This parent ticket remains in review for the final unified acceptance pass.
 
 1. Guest injects fentanyl into the host; the guest sees the host's mood/happiness update only at 1 Hz, not the rapid post-fentanyl rise.
-2. Host breathing stops; the guest sees the host's medical panel bottom icon show "通气不足" instead of the correct host state (other icons sync).
+2. When the host stops breathing, the guest sees Insufficient ventilation on the host's medical panel. The icon should indicate apnea. The other icons update correctly.
 3. The guest sees the host's medical panel ECG that is still the guest's own, not the host's; after the host's heart stops, the ECG still beats normally.
 
 ## Problem

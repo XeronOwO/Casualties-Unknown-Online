@@ -1,7 +1,7 @@
 # Item custody: the adapter projects the kernel's rows instead of keeping five copies
 
-- Status: Done — opened 2026-10-25 by the user's decision: "directly do the big change, root it out, overturn whatever needs overturning —
-  keeping it is only a hidden danger". **Where it stands on 2026-10-28:** stages 1-3 are done and judged (the projection runs in shadow mode
+- Status: Done — opened 2026-10-25 to remove competing sources of item ownership, including
+  any existing paths that must be replaced. **As of 2026-10-28** stages 1–3 were verified (the projection runs in shadow mode
   on real sessions with `rows=N objects=N mismatches=0`; the readers are switched; the writes were already command-first), stage 4's three candidates are
   answered by reading (the transfer cache is a derived view, the clone fact table is payload plus a pre-judgement fallback, the suppressions are report
   filters), and of the five acceptance rows 1-4 pass while **row 5 (the eat flow's peel custody) FAILS**: the opened fruit lands `World` at (0,0) and is
@@ -148,7 +148,7 @@ stores still hold their own copy of "where is it" even though nothing needs that
       an id with no row is not owned), 3/3 in `.acceptance/l574-test.log`.
 - [x] Dead custody query deleted — evidence: `ItemArbitration.IsTransferredToAnyGuest` had **zero** production or test consumers; it and its
       `_transferred.Values.Any(...)` scan are gone.
-- [x] **JUDGED 2026-10-26** (`.acceptance/batch-craftrow2`): a real craft from a guest reaching `ApplyGuestReport` — the fixture came from the recipe table itself: `craft-drive mode=materials index=<n>` named recipe 7 (`glowplantfruit` → `biochem`, ONE specific ingredient), the guest forged that fruit, `mode=list` then answered `craftable: 1`, and `mode=make index=7` crafted it. Both ends logged the chain: guest `[ItemTrace] op=45 origin=CraftReport`, `[PickUpResult] craftingbottle → slot 5`, `[Crafting] Craft committed: 1 entries, 1 products`; host `[CarriedSync] added craftingbottle (id 30967793301)`, `[Crafting] Craft of 76561198863287957: 1 entries, 1 products applied`, `Craft report (Craft) from 76561198863287957` — i.e. the repointed reader (`OwnsCarriedItem`) answered on the real path. Custody stayed clean across it: host `275/275/0`, guest `269/269/0`', could not be driven in the batch
+- [x] **JUDGED 2026-10-26** (`.acceptance/batch-craftrow2`): a real craft from a guest reaching `ApplyGuestReport` — the fixture came from the recipe table itself: `craft-drive mode=materials index=<n>` named recipe 7 (`glowplantfruit` → `biochem`, ONE specific ingredient), the guest forged that fruit, `mode=list` then answered `craftable: 1`, and `mode=make index=7` crafted it. Both ends logged the chain: guest `[ItemTrace] op=45 origin=CraftReport`, `[PickUpResult] craftingbottle → slot 5`, `[Crafting] Craft committed: 1 entries, 1 products`; host `[CarriedSync] added craftingbottle (id guest-item-7)`, `[Crafting] Craft of guest: 1 entries, 1 products applied`, `Craft report (Craft) from guest` — i.e. the repointed reader (`OwnsCarriedItem`) answered on the real path. Custody stayed clean across it: host `275/275/0`, guest `269/269/0`', could not be driven in the batch
       `.acceptance/batch-craft`: a fresh world reports `craftable: 0` with an empty material list (`craft-drive mode=list index=0`), so no craft
       is possible without a fixture that supplies materials. What the batch DID read: both clients at `[ItemCustody] rows=282 objects=282
       mismatches=0` (host 19:59:38.646, guest 19:59:41.167) with the changed line deployed — the projection was unaffected. The craft row is
@@ -196,8 +196,8 @@ Three clients in one world, `.acceptance/latest` logs read after the stream sett
 | client | rows | objects | mismatches |
 |---|---|---|---|
 | host | 268 | 268 | 0 |
-| guest (Steam1) | 269 | 269 | 0 |
-| alt (Steam2) | 270 | 270 | 0 |
+| guest | 269 | 269 | 0 |
+| alternate guest | 270 | 270 | 0 |
 
 **One artefact worth recording**, because it looks like a failure and is not: the FIRST custody line each guest printed, about a second after world
 entry, was `rows=268 objects=1 mismatches=267`. The projection enumerates this client's own objects, and at that instant the guests had materialized one
@@ -227,14 +227,14 @@ is gone (`IsTransferredToAnyGuest`). The rule is now pinned by two tests in `Ite
 ### Stage 5, row 1 attempt — the give landed, and the projection then reported a disagreement (2026-10-26)
 
 The give half of row 1 was driven in process (`give-probe mode=give target=<alt> slot=1`), and it LANDED: the host logged
-`Item 18082891413 destroyed while owned by 76561198863287957 — removed from the transfer table`, `Item 18082891413 adopted into 76561199526807662's
-transfer table`, `[Take] 76561199526807662 takes funguschunk (id 18082891413)`, `[Placement] item 18082891413 is where this host wrote it`.
+`Item guest-item-4 destroyed while owned by guest — removed from the transfer table`, `Item guest-item-4 adopted into third-client's
+transfer table`, `[Take] third-client takes funguschunk (id guest-item-4)`, `[Placement] item guest-item-4 is where this host wrote it`.
 
 Then the projection started reporting, for the first time in these batches:
 
 ```
-19:57:57.300 [WRN] [ItemCustody] rows=279 objects=278 mismatches=1 — the first ones: 1151372216259:KindDisagree…
-19:57:57.408 [WRN] [ItemCustody] rows=279 objects=280 mismatches=2 — the first ones: 39557727893:KindDisagree…
+19:57:57.300 [WRN] [ItemCustody] rows=279 objects=278 mismatches=1 — the first ones: host-item-268:KindDisagree…
+19:57:57.408 [WRN] [ItemCustody] rows=279 objects=280 mismatches=2 — the first ones: guest-item-9:KindDisagree…
 ```
 
 **KindDisagree is the projection doing its job** (a local object kinds as display while its row says this client simulates it, or the reverse), and it
@@ -251,11 +251,11 @@ The user's live session produced the projection's longest reading so far:
 
 ```
 rows=287 objects=271 mismatches=6
-1151372216259:KindDisagrees:World
-5197989525:RowWithoutObject:Carried
-5861509230:RowWithoutObject:Carried
-9492956821:RowWithoutObject:Carried
-13787924117:RowWithoutObject:Carried
+host-item-268:KindDisagrees:World
+guest-item-1:RowWithoutObject:Carried
+third-client-item-1:RowWithoutObject:Carried
+guest-item-2:RowWithoutObject:Carried
+guest-item-3:RowWithoutObject:Carried
 ```
 
 Two different things, and only one of them was a rule gap:
@@ -264,7 +264,7 @@ Two different things, and only one of them was a rule gap:
    live) while their display objects are destroyed on leave. The projection was asking for objects it should not want, and would have
    done so forever. Fixed: `ItemCustodyComparison.Compare` now takes the roster and skips rows owned by someone not present
    (`IsOwnedBySomeonePresent`), with two tests; the design page states the rule and audit ledger row 188 records it.
-2. **`1151372216259:KindDisagrees:World` is a real defect and stays open**: a WORLD row expects a real object on every client, and an
+2. **`host-item-268:KindDisagrees:World` is a real defect and stays open**: a WORLD row expects a real object on every client, and an
    object carrying a display marker stands for it. That is `docs/backlog/done/a-world-item-is-rendered-by-a-display-object.md`.
 
 The `give` chain itself was clean in the same session (the item adopted, taken and placed by the host's own log lines quoted above), so
@@ -294,11 +294,11 @@ The `KindDisagrees:World` defect stays open as its own ticket; this batch simply
 
 A cross-player peel of a closed stone fruit, released on the teammate's body with the ring closed (`mode: DisplayedBackpack`). The owner's log, in order:
 
-`[ItemUse] … offers stonefruitclosed (id 1430545090499) …` → `[DragUse] used … on …` → `… ate stonefruitclosed …` → `condition set to 1.00` →
-`… replaced stonefruitclosed …` → `… ate stonefruitclosed …` → `condition set to 0.00` → `[ItemSpawn] materializing stonefruitopen (id 23041378414) at (0.0,0.0)`.
+`[ItemUse] … offers stonefruitclosed (id host-item-333) …` → `[DragUse] used … on …` → `… ate stonefruitclosed …` → `condition set to 1.00` →
+`… replaced stonefruitclosed …` → `… ate stonefruitclosed …` → `condition set to 0.00` → `[ItemSpawn] materializing stonefruitopen (id third-client-item-5) at (0.0,0.0)`.
 The owner's slots afterwards hold no fruit at all, so the row 5 defect is exactly as recorded: the replacement became a NEW world item at the origin instead of staying the owner's row.
 
-The eater's own log names where it escaped: `[ItemSpawned] local stonefruitopen (id 23041378414) reported at (0.0,0.0), fresh False` — the report ran AFTER
+The eater's own log names where it escaped: `[ItemSpawned] local stonefruitopen (id third-client-item-5) reported at (0.0,0.0), fresh False` — the report ran AFTER
 `NativeSolidFoodEat.Apply` had returned and its frame window had closed, so all three hooks (`ItemIdAllocator`, `ItemWorldSync`, `PickupSync`) saw an ordinary new
 item. The vanilla peel is synchronous (`Item.cs:2606-2621`: `DropItem(item)` then `PickUpItem(Instantiate(stonefruitopen, item.transform.position, …))`), so the
 object IS created inside the window — which leaves ONE candidate for the late report: a hook that runs after the delegate returns, on a frame the window no longer covers.
@@ -311,11 +311,11 @@ its `CallContext` scope is the one the eat entered).
 
 Same gesture as the failing run: a closed stone fruit dragged onto the teammate's body and released on its centre (mode: DisplayedBackpack). The owner's log this time:
 
-`offers stonefruitclosed (id 1284516202435) …` → `[DragUse] used … on …` → `… ate stonefruitclosed …` → `condition set to 1.00` → `… ate …` — and NO
+`offers stonefruitclosed (id host-item-299) …` → `[DragUse] used … on …` → `… ate stonefruitclosed …` → `condition set to 1.00` → `… ate …` — and NO
 `materializing … at (0.0,0.0)` anywhere in the session (the phantom count for the run is 0, where every previous run logged one). The owner's row for that id is
 `Terminal`: the whole fruit was eaten, which is the correct end state for a feed — the peel's opened fruit is consumed by the same eat.
 
-The eater's log names the fix: `the eat of stonefruitclosed (id 1284516202435) replaced the item with stonefruitopen (condition …)'', where the failing runs said
+The eater's log names the fix: `the eat of stonefruitclosed (id host-item-299) replaced the item with stonefruitopen (condition …)'', where the failing runs said
 `replaced the item with stonefruitclosed (condition 0.00)'' — the item it had just dropped. Two causes, both now closed:
 
 1. **The arranged hand item kept its world position at the origin.** Re-parenting alone left it 497 units from the eater, so the game's own peel dropped it there, instantiated the
@@ -345,8 +345,8 @@ judged. The feature side is unchanged: the hand arrangement is exercised by ever
 The eater's six slots were filled first (`item-provide` then answers `no-free-slot`), then a closed stone fruit was dragged from the giver's slot 0 onto the
 teammate's body with `drag-from-slot` + `drag-release` (the release ran as `mode: DisplayedBackpack`). The owner's log:
 
-`offers stonefruitclosed (id 1464904828867) …` → `[DragUse] used … on …` → `… ate …` → `… replaced …` → `… ate …` →
-`local item stonefruitclosed (id 1464904828867) became stonefruitopen in place at the same slot.` The phantom count for the run is **0** (`materializing stonefruitopen` appears
+`offers stonefruitclosed (id host-item-341) …` → `[DragUse] used … on …` → `… ate …` → `… replaced …` → `… ate …` →
+`local item stonefruitclosed (id host-item-341) became stonefruitopen in place at the same slot.` The phantom count for the run is **0** (`materializing stonefruitopen` appears
 nowhere), the row ends `Terminal` because the eater ate the opened fruit, and the eater's body is still full — the vanilla peel dropped and re-took its own slot 2, which is
 the game's own action, not a loss.
 

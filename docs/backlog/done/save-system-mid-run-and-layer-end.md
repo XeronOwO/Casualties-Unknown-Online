@@ -3,7 +3,9 @@
 - Status: Done (2026-11-08) — every acceptance criterion below is carried by a child's reading or an archive test (the matrix at the end of this file); the children closed between 2026-10-24 and 2026-11-08, and the two dual-client passes (the layer-end cut and the mid-run cut) were driven on the deployed artifact with a member in the world.
 - Priority: High
 - Category: Persistence / save system
-- Source: User request (2026-09-07), translated: "add a save system, including a layer-end save and a mid-run save. Since the game's own save format cannot express a mid-run save, design a new format — base it on a common format (JSON) with file compression, and prefer a directory-level archive over a single compressed file. The mid-run nature must be the focus, so content is not generated twice or under-generated."
+- Scope (2026-09-07): Save both mid-run and at layer boundaries. The native format cannot
+  represent a mid-run save. Design a compressed, JSON-based archive, preferably a directory
+  with individual compressed files. Restoring mid-run must neither duplicate nor skip content.
 - Related: `docs/architecture/save-archive-format.md` (normative format contract), stage tickets in the "Stages" table below, `done/systemic-save-backup-management.md` (backup/restore layer on this format), `done/world-determinism-world-fingerprint.md`, `done/application-layer-first-slice.md` (stage 3 — the relocation absorbed it)
 
 ## Functional intent

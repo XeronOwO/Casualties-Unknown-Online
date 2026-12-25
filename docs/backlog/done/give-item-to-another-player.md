@@ -8,8 +8,8 @@
 
 ## What the player asked for
 
-"is there a way to actively put my own item into another player's backpack, e.g. drop it on the ground, open their backpack
-and drag it in?" — asked 2026-10-06, right after the occupied-slot swap fix landed, and promoted the same day.
+Allow a player to put an item into a teammate's backpack, including by dragging an item from
+the ground into the open backpack. This followed the occupied-slot swap fix on 2026-10-06.
 
 ## The gesture (the user's ruling, 2026-10-22, re-based 2026-10-23)
 

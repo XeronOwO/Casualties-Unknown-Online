@@ -1,6 +1,6 @@
 # The critical heartbeat is cut off before the clip ends
 
-- Status: Done — **closed at the user's instruction ("just consider it done"), not by a fix.** The record below keeps what was
+- Status: Done — **closed by request without a fix.** The record below keeps what was
   established and what was not, so a future cycle starts from the evidence rather than re-deriving it. Established on a
   REVIVED live body (the earlier readings were taken on a corpse — `alive=false, brainHealth=0` — which is why they proved
   nothing: a dead body has no beat machine): with the body alive and critical by low oxygen (35), every read shows **two or
@@ -10,8 +10,7 @@
   to, and therefore whether any of it is CUO's. Opened 2026-10-25 by the user's own listening report.
 - Priority: Medium-High — it is the sound a player hears while their body is dying.
 - Category: Audio / local body presentation
-- Source: the user, playing the host: the CRITICAL heartbeat ("状况危急的心跳声", the sound that plays while the
-  body is in a critical state) does not finish before it is cut off — the truncation is obvious and unpleasant.
+- Symptom: On the host, the heartbeat that plays while the character is in critical condition cuts off audibly before the sound finishes.
   Reported mid-session; this ticket is the record of the report and the investigation it needs.
 
 ## The first reading (2026-10-25, session live): the critical LOOP is not restarted
@@ -243,8 +242,8 @@ this is a user-visible choice, not an implementation detail:
 
 ## Corrected again by the user (2026-10-25): six seconds per beat is absurd, so the sound is the PER-BEAT clip
 
-The user's objection is decisive: "it cannot be once per six seconds — what heart rate is six seconds a beat?" The 6.000 s
-clip is the panel's alert LOOP, but a heartbeat cannot be six seconds apart, so the sound being described is the per-beat
+The six-second clip is the medical panel's looping alarm. Its cadence cannot account for
+the sound of each heartbeat. The relevant clips belong to the per-beat
 `heartthump*` family (`heartthump-heavy` is **0.769 s**), played by `Body` once per beat when `heartProg` passes its
 threshold. The "asset seam" conclusion above is therefore about the wrong clip and does not answer the report.
 

@@ -20,7 +20,7 @@ issues; they are recorded in
 **not accepted** until the display-fidelity issues are resolved:
 
 - Fentanyl mood/happiness updates only at 1 Hz, not in real time.
-- Host breathing stop shows "通气不足" on the guest's remote panel view.
+- When the host stops breathing, the guest sees Insufficient ventilation in place of the host's apnea indicator.
 - Remote medical panel ECG still shows the viewer's own heart, not the host's;
   it keeps beating after the host's heart stops.
 

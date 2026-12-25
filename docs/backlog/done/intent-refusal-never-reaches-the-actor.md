@@ -95,7 +95,7 @@ The take core now answers, so the drivable case ran on the deployed artifact: th
 container id the receiver does not carry. The host refused as designed, and **the giver's own client printed the
 answer**:
 
-`[Warning] [InventoryIntentRefusedHandler] [RemoteIntent] the host refused 16 on item 5197989525: <receiver> carries
+`[Warning] [InventoryIntentRefusedHandler] [RemoteIntent] the host refused 16 on item guest-item-1: <receiver> carries
 no item 424242 …`
 
 **The first reading of this run reported the opposite**, and the mistake is worth keeping because it is a reading

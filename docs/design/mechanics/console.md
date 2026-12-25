@@ -186,7 +186,7 @@ A command's answer is a line in the console, in the reading player's language. A
 families of answer exist, and both are localized by the client that reads them: the answer the host decided (it travels
 as a key plus its values) and the answer the console itself decided (the line never left the client).
 
-“命令回显要用人能看懂的语言，不要用数字、SteamID 这种看不懂的东西”。 `ConsolePlayerName` resolves player
+Player-facing replies show names in place of Steam IDs. `ConsolePlayerName` resolves player
 fields on the reading client from the local persona or the session roster. History keeps the name at delivery,
 even after a rename or departure. Missing names use a localized role or unknown-player label. Peer IDs remain
 valid for routing, exact target selection and diagnostics. Amounts, slots and item identifiers are not player fields.

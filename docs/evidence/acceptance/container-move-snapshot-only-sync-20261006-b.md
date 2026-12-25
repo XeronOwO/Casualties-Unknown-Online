@@ -38,38 +38,38 @@ The kind reached the owner and the owner's own native loop ran — that half is 
 half no batch had ever seen:
 
 - **Direction 1** (the host owns; the guest operates the host's ring): guest
-  `[RemoteIntent] MoveContainerChildren captured for item 1220091692995 of <host> (container
-  1224386660291, slot -1, body 0, limb -1, target item 0, trader none).` 11:05:39.559 → host
+  `[RemoteIntent] MoveContainerChildren captured for item host-item-284 of <host> (container
+  host-item-285, slot -1, body 0, limb -1, target item 0, trader none).` 11:05:39.559 → host
   `op=18 …` the unload half, then
-  `[RemoteIntent] container expansion of item trashbag into container 1224386660291: 1 of 1 direct child
+  `[RemoteIntent] container expansion of item trashbag into container host-item-285: 1 of 1 direct child
   item(s) entered the container; 0 did not (the native guard, or a native load refusal).` and
-  `[RemoteIntent] replayed native MoveContainerChildren on item 1220091692995` 11:05:39.597. The owner's
+  `[RemoteIntent] replayed native MoveContainerChildren on item host-item-284` 11:05:39.597. The owner's
   own tree confirms the native effect: before the gesture the dogfood sat inside the bag in slot 0
   (`f5-host-tree.json`), after it inside the bag in slot 1 (`k6-host-tree-after.json`), and neither bag
   changed slots.
 - **The carrier is what fails.** The same second, on the owner, the child's two container calls report
-  `[ItemTrace] op=5 item=1228681627587 origin=OnItemUnloadedFromContainer result=Committed(1)
-  events=[Unload]` and `[ContainerLoad] dogfood (id 1228681627587) left the world into a body container —
-  pickup report.` / `op=6 item=1228681627587 origin=OnItemLoadedIntoContainer result=Committed(1)
+  `[ItemTrace] op=5 item=host-item-286 origin=OnItemUnloadedFromContainer result=Committed(1)
+  events=[Unload]` and `[ContainerLoad] dogfood (id host-item-286) left the world into a body container —
+  pickup report.` / `op=6 item=host-item-286 origin=OnItemLoadedIntoContainer result=Committed(1)
   events=[Pickup]`. The load into the TARGET container is therefore announced as a **pickup of the
   child**, and the target container's full fact — the one the peers' clone fact table needs — is never
   sent; 20 ms later both viewers say so: `[CharSync] divergence for <host>'s trashbag (id
-  1224386660291): nested container contents changed without an event sync (the 1 Hz snapshot carried
+  host-item-285): nested container contents changed without an event sync (the 1 Hz snapshot carried
   it).` (guest and alt, 11:05:39.617).
 - **Direction 2** (the guest owns; the host operates) reads the same way and costs the peers the item:
-  host `MoveContainerChildren captured for item 9492956821 of <guest> (container 13787924117 …)`
+  host `MoveContainerChildren captured for item guest-item-2 of <guest> (container guest-item-3 …)`
   11:06:57.898 → guest (owner) `op=25 … OnItemUnloadedFromContainer result=Committed(1) events=[Unload]`,
-  `[ContainerLoad] dogfood (id 18082891413) left the world into a body container — pickup report.`,
+  `[ContainerLoad] dogfood (id guest-item-4) left the world into a body container — pickup report.`,
   `op=26 … OnItemLoadedIntoContainer result=Committed(1) events=[Pickup]` and the expansion line 11:06:57.910
-  → the peers materialize the child as a WORLD item (`[ItemDrop] dogfood (id 18082891413) not present —
+  → the peers materialize the child as a WORLD item (`[ItemDrop] dogfood (id guest-item-4) not present —
   requesting materialization at (0.8,483.6)`, `[ItemSpawn] … at (0.8,483.6)`) and remove it from the
-  owner's clone (`[CarriedSync] removed 18082891413 from <guest>'s snapshot contents`), warn
+  owner's clone (`[CarriedSync] removed guest-item-4 from <guest>'s snapshot contents`), warn
   twice each (host and alt, 11:06:57.933/.046 and 11:06:57.960/.058), and the owner's own tree read no
   longer lists the dogfood at all (`k12`, `k13`): the child ends up nowhere it belongs on every viewer.
 - **The local control closes the attribution.** With the same fixture the host drove its OWN release
   (ring opened with the committed key recipe, no operator and no intent) at 11:09:07: `op=19 …
   OnItemUnloadedFromContainer result=Committed(1) events=[Unload]`, `[ContainerLoad] dogfood (id
-  1228681627587) left the world into a body container — pickup report.`, `op=20 …
+  host-item-286) left the world into a body container — pickup report.`, `op=20 …
   OnItemLoadedIntoContainer result=Committed(1) events=[Pickup]`, the child moved into slot 1's bag, and
   both peers warned (`nested container contents changed without an event sync`, 11:09:07.181/.187). So
   the failure is not the remote-intent path: **the container-load hook classifies a child that the
@@ -80,7 +80,7 @@ half no batch had ever seen:
   target root's contents. The contrast sits in the same log: the fixture's `container-fill` (one load
   with no preceding unload) reports `origin=OnItemLoadedIntoContainer result=Committed
   events=[ContainerContent]` and `[ContainerLoad] dogfood … moved inside body container trashbag — root
-  content event up to trashbag (id 1220091692995)`, and it warns nowhere.
+  content event up to trashbag (id host-item-284)`, and it warns nowhere.
 
 Fix direction (for the ticket, not this run): the expansion's child load must announce the TARGET
 container's fact — the same `SyncContainerItemsCommand` the other container kinds commit — instead of a

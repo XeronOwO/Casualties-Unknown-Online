@@ -282,8 +282,8 @@ record use path + quote, no line numbers.
 classes); the protocol page hashes match `git hash-object`; P3 = 26 anchors and the evidence file's count
 = entries (1121); the debt counts; the lessons budget 65,438 ≤ 65,536; `scene-read.cs` is a real recipe;
 batch `20261021-i`'s positions and the descent timings. The final tree, after this review's fixes, runs
-755/755 gates and 6190/6190 behaviour tests. The review's own quote: “`PlaceBody` … x 恒为 0，
-取‘顶部第一个从空气进入地面的高度’。所以‘同一点’是原生规则”.
+755/755 gates and 6190/6190 behaviour tests. Native `PlaceBody` always starts at x = 0
+and scans down to the first transition from air to solid ground. This explains the shared spawn point.
 
 ## Non-goals
 

@@ -23,7 +23,7 @@ tightened until the class fits its 600-line ceiling (commit `eb05ec44`).
 
 | Step | Evidence |
 |---|---|
-| the declared item is created and carries the mapped fields | `/give @s example.dressing` → `Gave example.dressing (#4615948227)`, and the probe reads the built `ItemInfo`: `wearable=true;desiredLimb=UpTorso;slot=outertorso` |
+| the declared item is created and carries the mapped fields | `/give @s example.dressing` → `Gave example.dressing (#host-item-1)`, and the probe reads the built `ItemInfo`: `wearable=true;desiredLimb=UpTorso;slot=outertorso` |
 | the game's own wear path accepts it on a live body | the probe calls `PlayerCamera.main.body.WearWearable(item)` → `threw=false`, and the body's own query answers `GetWearable("example.dressing") != null` (`worn=true`) |
 | the five statistics ride the same slice | `ItemWearableDeclarationTests.Item_DeclaringAPlacement_MapsEveryFieldTheGameReadsToPlaceAndWearIt` (in the run's behaviour suite, 6,395 passing) — the machine read above confirms the placement, the test pins the statistics |
 | the incomplete declaration and the guard's refusal path | judged by their unit cases (`Item_DeclaringAWearableWithoutAPlacement…`, the negative-number refusal and the four guard readers' port-contract tests); they need no live body, and this run did not re-stage them |

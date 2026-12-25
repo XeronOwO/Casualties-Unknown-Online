@@ -60,7 +60,7 @@ The following checks used game `26666273` and an isolated offline client. Each w
 1280 by 720 before exit. In `coop-parity-20261215-i` on `0.1.0+cf5185b64386cf8f86a385d598c2fc4cc5d2da2e`,
 the Pinyin window opened near the top at y=30 while the input row occupied y=674 to 706.
 `coop-parity-20261215-j` on `0.1.0+8b2b969279492f4336c4bef24e9f493328d5144c` verified the candidate
-at the bottom edge of the row (y=529.5 at 960 by 540). Space committed `你` once. Clicks on either
+at the bottom edge of the row (y=529.5 at 960 by 540). Space committed exactly one Chinese character. Clicks on either
 side moved the caret to 0 and 1 and the candidate anchor from x=33 to 45. The game stayed on its
 opening screen. On frame 118030 IMGUI closed the empty line and Update reopened it with the same key.
 

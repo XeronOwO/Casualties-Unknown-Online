@@ -1,11 +1,9 @@
 # The root README as a language pair, and English first in the documentation entry
 
-- Status: Done — **raised and landed 2026-10-11 by the user**, in their own words: "根目录的 README.md 也做
-  成中英双语的两份文档，可以通过超链接切换语言。docs/README.md 改成先英语后中文，考虑到对国外友人更友好点，
-  因此英语优先。根目录 README.md 中，我使用过的模型新增 DeepSeek V4.1 Flash，这个是目前的主要开发使用的模型
-  了". The user offered it either as this ticket or as a side task of the cycle running when they asked; it was
-  filed while that cycle finished, then worked as its own documentation cycle with its own commit, so the code
-  cycle kept its own. What landed is below.
+- Status: Done — implemented on 2026-10-11. Provide separate English and Chinese README files
+  at the repository root, with a link to switch languages on each. Lead with English in
+  `docs/README.md`. The project description at that point identified DeepSeek V4.1 Flash
+  as the primary model.
   **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/readme-language-pair-20261012-c.md`): every row passes — the paired pages, the registry decision and the link set hold.
 - Priority: Low-Medium
 - Category: Documentation / project metadata
@@ -48,7 +46,7 @@ That decision outlives the edit, so it is recorded with it.
 
 - **The root README is a pair**: `README.md` (English, what a visitor and GitHub's default land on) and
   `README.zh.md` (Chinese, written for Chinese readers rather than sentence by sentence), each opening with
-  the switch line `**English** | [中文](README.zh.md)` / `**中文** | [English](README.md)`.
+  a language switch. Use `[Chinese](README.zh.md)` on the English page and `[English](README.md)` on the Chinese page, displaying each destination in its own language.
 - **`docs/README.md` is English first**: its title, its prose and its two sections now lead with English,
   because the page's job is to route a stranger who does not read Chinese.
 - **The model list names the current model**: both READMEs carry "*All project code has been written

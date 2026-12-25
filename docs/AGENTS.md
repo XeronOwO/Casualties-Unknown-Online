@@ -1,15 +1,15 @@
 # docs/ — document-system rules
 
-Binding rules for every page under `docs/`. Read [`../AGENTS.md`](../AGENTS.md) first. Full statements, the field-by-field page
-shape and examples: [`en/contributing/documentation-standard.md`](en/contributing/documentation-standard.md).
+Read [the root rules](../AGENTS.md) first. See the [documentation standard](en/contributing/documentation-standard.md)
+for page structure and examples.
 
 ## 1. Where a page lives
 
 - Human documentation is paired, path for path: `zh/` and `en/`, same directories, names and page set. Inside a block: `start/`
   (read in order), `how-to/` (one task per page), `internals/` (why it works this way), `reference/` (lookup), `contributing/`
   (build, gates, review).
-- `standard/` holds document-system registries (terminology, alignment, census); `contracts/` holds baselines code and gates
-  read. `backlog/`, `evidence/`, `decisions/` are process records: never translated, outside the human navigation.
+- `standard/` holds terminology, alignment and census data. `contracts/` holds code and test baselines.
+  `backlog/`, `evidence/` and `decisions/` are unpaired process records outside reader navigation. Write tickets in English.
 - `architecture/`, `development/`, `acceptance/` are specs and agent-facing pages, English only. An agent-only area indexes
   itself with `AGENTS.md` and keeps machine facts in the gitignored `AGENTS.local.md` beside it.
 - Every instruction file stays under its 5,120-byte ceiling (`AgentInstructionBudgetGateTests`): it routes, it never carries

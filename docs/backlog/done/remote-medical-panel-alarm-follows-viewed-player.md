@@ -3,7 +3,7 @@
 - Status: Done — accepted in batch `20261023-c` (rows 1-6 pass); record `docs/evidence/acceptance/remote-medical-panel-alarm-follows-viewed-player-20261023-c.md`
 - Priority: High
 - Category: Remote medical / WoundView display / heartbeat alarm
-- Source: User report (2026-10-19, during acceptance batch `20261023-b`): hearing the medical panel's critical "滴滴滴" alarm on the host whose own panel was not open, while the sandbox clients were muted.
+- Finding (2026-10-19, batch `20261023-b`): The host heard the critical monitor alarm with their own medical panel closed. The other clients were muted.
 - User ruling (2026-10-19): the alarm must follow the VIEWED player, not the viewer.
 
 ## Problem
@@ -30,7 +30,7 @@ Live sequence in batch `20261023-b` (the user heard it):
 |---|---|
 | 21:53:31 | host opens its own remote medical panel on the alt |
 | 21:53:47 | the clamp row's oversized update commits 42.06 ml of fentanyl into the host; its blood oxygen collapses (`isCriticallyDying` true) |
-| 21:53:47–21:54:24 | the host plays `heartthump-heavy-monitor` — "滴滴滴" — while the panel displays the healthy alt |
+| 21:53:47–21:54:24 | The host hears the critical monitor alarm (`heartthump-heavy-monitor`) while the panel shows a healthy teammate. |
 | 21:54:24 | host `/heal @s` restores it; the alarm stops |
 | 21:59 | all remote panels closed; silence confirmed |
 

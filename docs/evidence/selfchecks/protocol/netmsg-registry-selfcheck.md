@@ -70,7 +70,7 @@ The whole direction family was aligned in one pass:
 ## 6. Plan approval
 
 The user instructed this session to pick a backlog item autonomously and
-complete it ("由你来自主挑选一个并完成"), so this cycle's plan is approved
+complete it, so this cycle's plan is approved
 without a separate interactive approval step.
 
 ## 7. Structure review

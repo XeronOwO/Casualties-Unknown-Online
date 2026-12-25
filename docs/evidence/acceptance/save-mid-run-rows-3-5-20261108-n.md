@@ -94,7 +94,7 @@ read the answer plus the host log:
 1. `cut-during-drop type=dogfood` — the game's own release path (`PlayerCamera.HandleReleaseDragging`) drops a
    carried item and the cut is requested in the SAME frame: `{"ok":true,"item":"dogfood","dropped":true,
    "asked":true,"refusal":null}`; the host log carries the drop trace
-   (`[ItemTrace] op=67 begin item=1434840057795 origin=OnItemDropped event=Drop`) and the cut commits
+   (`[ItemTrace] op=67 begin item=host-item-334 origin=OnItemDropped event=Drop`) and the cut commits
    (`Cut Command committed … revision 2252`) — no waiting line.
 2. `trap-stage x=0 y=493 dx=2 crate=foodbox` → `mineX 0, mineY 493.5`, `trap-trigger` → the mine explodes
    natively 0.8 s later; `cut-request` ~900 ms after the press → `asked:true, refusal:null`; the log carries

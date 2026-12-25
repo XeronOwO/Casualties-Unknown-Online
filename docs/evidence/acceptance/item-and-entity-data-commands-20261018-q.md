@@ -19,10 +19,10 @@
 
 | # | Row (the ticket's own) | Class | Verdict | Evidence |
 |---|---|---|---|---|
-| 1 | The host runs `/data get` and its starting supplies and worn items are listed with instance ids | machine | **pass** | `g0-host-body.json`: `Items recorded for <host> (1): #1190026921923 emergencylight [slot 3] {Condition:1f,…}` — the state that used to be empty for a host who had not used anything yet |
+| 1 | The host runs `/data get` and its starting supplies and worn items are listed with instance ids | machine | **pass** | `g0-host-body.json`: `Items recorded for <host> (1): #host-item-277 emergencylight [slot 3] {Condition:1f,…}` — the state that used to be empty for a host who had not used anything yet |
 | 2 | The host writes one of them WITHOUT having used, moved or dropped that item; both peers read it back | machine | **pass** | the untouched supply is the emergencylight, and the write is its captured component field rather than its condition (the same seam, the same read-back): `d10-component-modify.json` `Components.CustomItemBehaviour.state 0 -> 3`; `m2-host-local-tree.json` shows the item still in slot 3; `d10-guest-component.json` reads `3` |
 | 3 | The member reads the host's row | machine | **pass** | `d10-guest-component.json` — the member's replay names the host as the owner through the answer's path and returns the host's value |
-| 4 | The member's own supplies still register the way they did (a regression row) | machine | **pass** | `g0-guest-body.json`: `Items recorded for <member> (1): #5197989525 emergencylight [slot 3] …` |
+| 4 | The member's own supplies still register the way they did (a regression row) | machine | **pass** | `g0-guest-body.json`: `Items recorded for <member> (1): #guest-item-1 emergencylight [slot 3] …` |
 
 Row 5 of that section (the next-level transition) and the cursor section's rows 1-5 were not re-run in this
 batch: row 5's plain-layer substitution was read in `20261017-q`, and the cursor rows still wait on the

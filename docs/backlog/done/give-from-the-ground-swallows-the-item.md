@@ -1,7 +1,7 @@
 # Giving an item that is lying on the ground swallows it
 
-- Status: Done — the ground path is exercised end to end on the deployed build (2026-10-26 below); opened 2026-10-25 from the user's reading on the deployed build: "dragging a ground item has a reaction, but the item was
-  swallowed".
+- Status: Done — opened 2026-10-25 after a ground item disappeared despite visible drag feedback.
+  The deployed build exercised the entire transfer on 2026-10-26 (below).
 - Priority: High — the gesture exists natively and loses the item.
 - Category: Cross-player transfer / world-item entry
 
@@ -27,7 +27,7 @@ That is the fix for the measured swallow: the old path sent the give while the r
 about an item nobody's row owned.
 
 **Not yet exercised end to end.** The in-process `give-probe` picks its item from the BODY's children, so it cannot hand the dispatcher a world item;
-the probe run after this change exercised the CARRIED path again (`[RemoteIntent] GiveToBody captured for item 5197989525`), not the new one. The
+the probe run after this change exercised the CARRIED path again (`[RemoteIntent] GiveToBody captured for item guest-item-1`), not the new one. The
 ground path needs a real drag of a ground item onto the teammate, which is the user's next test — logged lines to look for:
 `carrying the ground item … into this body`, then `the carried row for … arrived — sending the give it was waiting for`.
 
@@ -52,11 +52,11 @@ So the intermediate pickup rung is reverted and the gesture is refused by name a
 from the world to the aimed destination. The host log that decided it:
 
 ```
-21:36:00.975 carrying the ground item 9492956821 into this body for the give
-21:36:00.975 picked the ground item 9492956821 up for the give; the intent waits …
-21:36:00.992 the carried row for 9492956821 arrived — sending the give it was waiting for
-21:36:00.992 GiveToBody captured for item 9492956821 of 76561198246659 (slot 1, body 76561198863287957)
-21:36:00.992 [WRN] refused GiveToBody: 76561198246659 has no item instance 9492956821.
+21:36:00.975 carrying the ground item guest-item-2 into this body for the give
+21:36:00.975 picked the ground item guest-item-2 up for the give; the intent waits …
+21:36:00.992 the carried row for guest-item-2 arrived — sending the give it was waiting for
+21:36:00.992 GiveToBody captured for item guest-item-2 of host (slot 1, body guest)
+21:36:00.992 [WRN] refused GiveToBody: host has no item instance guest-item-2.
 ```
 
 Two independent reasons it could never have been right: the item reached a slot nobody aimed at (the ruling), and the give was then refused because
@@ -121,7 +121,7 @@ by the item existing exactly once, in the receiver's inventory, with the giver's
 
 | Row | The check | State |
 |---|---|---|
-| 1 | A ground item dragged onto a teammate ends in that teammate's inventory (the item exists exactly once, in the receiver's custody) | **PASS 2026-10-27** (deployed): `give-probe mode=give-world` handed a world plastic chunk to the guest, whose own body census then listed `slot0=plasticchunk#1421955155907` and whose row reads `Carried`, owner = the guest — one instance, in the receiver's custody |
+| 1 | A ground item dragged onto a teammate ends in that teammate's inventory (the item exists exactly once, in the receiver's custody) | **PASS 2026-10-27** (deployed): `give-probe mode=give-world` handed a world plastic chunk to the guest, whose own body census then listed `slot0=plasticchunk#host-item-331` and whose row reads `Carried`, owner = the guest — one instance, in the receiver's custody |
 | 2 | A ground item released anywhere else keeps the native behaviour (it lands where the game puts it) | **PASS by reading 2026-10-27**: the family asks the gesture's mode first, and a release in the world with no displayed backpack takes the branch whose own comment is "World: no displayed backpack, so nothing of this family applies; the native release keeps the drop", then returns — nothing of this family runs, so the native drop is the behaviour (no live row needed for a no-op guarantee) |
 | 3 | A body with no free slot keeps both items (user ruling 2026-10-27: the aimed slot's occupant drops into the world, the native slot-release rule) | **PASS 2026-10-27** (deployed): the guest's six slots were all full and the aimed slot 0 held a lantern; the give landed the chunk in slot 0 and the lantern's row became `World` — both items exist, neither is lost. The earlier "refuse by name" wording was the design's guess and the user replaced it with the native rule |
 | 4 | A ground item whose definition is hand-only follows the native hand rule | **RESIDUAL**: no hand-only definition (`wearable && !wearableCanBeHeld`) is reachable in the paradise preset without forging one, and the rule is the item's own data; recorded as unjudged rather than passed |
@@ -137,14 +137,14 @@ The gesture could not be driven before because `give-probe` picks its item from 
 the same release seam (`ReportLocalReleaseOntoProxy`) a real WORLD object — the drag's own entry, without the cursor. On the guest:
 
 ```
-21:12:01.696 [RemoteIntent] GiveToBody captured for item 43852695189 of 76561198863287957 (container 0, slot 1, body 76561198281246659)
-21:12:01.737 ([host]) PickUpToSlot resolved item 43852695189 from the WORLD (the giver's hand-over); the local body picks it up
-21:12:01.744 ([host]) [ItemTrace] op=18 item=43852695189 origin=OnItemPickedUp result=Committed(2) events=[Pickup]
-21:12:01.745 ([host]) replayed native PickUpToSlot on item 43852695189 — a drop report is pending and announces it on the next
-21:12:01.745 ([host]) ground hand-over: sent PickUpToSlot for item 43852695189 to 76561198863287957
+21:12:01.696 [RemoteIntent] GiveToBody captured for item guest-item-10 of guest (container 0, slot 1, body host)
+21:12:01.737 ([host]) PickUpToSlot resolved item guest-item-10 from the WORLD (the giver's hand-over); the local body picks it up
+21:12:01.744 ([host]) [ItemTrace] op=18 item=guest-item-10 origin=OnItemPickedUp result=Committed(2) events=[Pickup]
+21:12:01.745 ([host]) replayed native PickUpToSlot on item guest-item-10 — a drop report is pending and announces it on the next
+21:12:01.745 ([host]) ground hand-over: sent PickUpToSlot for item guest-item-10 to guest
 ```
 
-and the outcome on the receiver, read back by id: the host's body census lists `instanceId: 43852695189` in **slot 1**, the slot the release named. So the
+and the outcome on the receiver, read back by id: the host's body census lists `instanceId: guest-item-10` in **slot 1**, the slot the release named. So the
 item went from the ground into the aimed slot of the receiver by the receiver's own native pickup — no intermediate slot in the giver, nothing
 destroyed by hand — and the custody projection stayed at `mismatches=0`.
 
@@ -159,10 +159,10 @@ accepts the destination the release names — the refusal row needs a receiver t
 which the recipe's own "usable slot" search does not produce. Owed.
 
 **A second ground object was refused by name**, and the shape is worth recording: a dogfood the guest had DROPPED (`item-provide mode=drop`) was
-refused twice with `refused GiveToBody: … has no item instance 14451443822` — the carried-item branch — while a lantern that was created straight into
+refused twice with `refused GiveToBody: … has no item instance third-client-item-3` — the carried-item branch — while a lantern that was created straight into
 the world went through. That is correct behaviour for an object whose kernel row is not `World`, but it means the probe had picked a WORLD OBJECT whose
 row does not say world: either the drop report had not committed yet (it was retried four seconds later, same answer) or that object is another instance
 of the ghost family (`done/a-world-item-is-rendered-by-a-display-object.md`). **Root cause of that refusal, found the same hour**: the probe had picked a DISPLAY object — a standing materialization of a member's carried row — because
 its filters covered `RemoteCloneRender`, containers and bodies but not `StandingItems.Is`. With that marker also excluded (reached by name, like every
-other adapter type in this recipe) the same dropped dogfood went through: `PickUpToSlot resolved item 13787924117 from the WORLD … ground hand-over
+other adapter type in this recipe) the same dropped dogfood went through: `PickUpToSlot resolved item guest-item-3 from the WORLD … ground hand-over
 sent`. So the refusal was the probe's pick, not the product's rule, and no row-kind read is needed.

@@ -2,8 +2,7 @@
 
 - Attempted row: row 6 only. Artifact: the same deployment as batch `20261022-h` (`0.1.0+fb782e5c…`); no `src/`
   change since that commit, so the deployment still names it.
-- Run: host = giver (physical machine), guest = receiver (first sandbox), one world. The user authorised the
-  pointer/keyboard takeover for these batches (2026-10-22: "接下来的鼠标键盘你随时可以接管").
+- Run: Host as giver, guest as receiver, one world. The 2026-10-22 approval covered direct input during this batch.
 - Scope: `20261022-i-scope.md`.
 
 ## What was attempted

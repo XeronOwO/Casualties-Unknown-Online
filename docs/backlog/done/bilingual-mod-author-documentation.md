@@ -3,7 +3,7 @@
 - Status: Done
 - Priority: High
 - Category: Documentation / Mod author onboarding
-- Source: Owner request (2026-12-18): "范围是 Mod 开发人员基于 CUO 开发时可能要阅读并理解的文档，都完整做成中英双语。"
+- Scope (2026-12-18): Provide complete English and Chinese versions of every guide and reference a mod author needs to build on CUO.
 - Related: `../../AGENTS.md`, `../../en/README.md`, `../../zh/README.md`, `mod-author-experience-expansion-goal.md`
 
 ## Scope

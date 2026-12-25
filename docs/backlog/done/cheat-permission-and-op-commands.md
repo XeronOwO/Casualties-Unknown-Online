@@ -1,13 +1,12 @@
 # Cheat permission, `/op` and `/deop`: who may run the cheat verbs
 
-- Status: Done — **filed 2026-10-18** from the user's ruling on the `/give` verb's authority question (stage C of
-  `docs/backlog/done/item-and-entity-data-commands.md`), and **widened the same day** by the user's combined
-  direction (below), which supersedes the "`/give` host-only first" step. The first ruling in the user's own
-  words: "`/op` `/deop` 这种命令能给他人授权或剥夺作弊权限(拓展:将某人加入作弊权限白名单,需要同时考虑 Steam ID 与
-  IP 直连场景,对于 IP 直连场景可能需要额外评估玩家名伪造问题),主机的作弊权限通过联机开关控制,授权与剥夺只允许主
-  机对其余客机执行". **Both halves landed**: the permission mechanism — `/op`, `/deop`, the announced roster, the
-  host's cheat SWITCH and the two-sided check on `/data`'s write verbs (see *The permission mechanism landed*) —
-  and `/give`, the same cycle's second half (`done/give-item-to-a-player-command.md`). **Accepted 2026-10-24**:
+- Status: Done — filed 2026-10-18 following the authority review in stage C of
+  `docs/backlog/done/item-and-entity-data-commands.md`. Only the host can grant or revoke
+  cheat privileges with `/op` and `/deop`. The design needed to consider a Steam ID
+  allowlist and the risk of impersonation when IP-direct players share a display name.
+  The host switch, announced operator roster, checks on both sides for `/data` writes
+  and `/give` (see `done/give-item-to-a-player-command.md`) shipped together.
+  **Accepted 2026-10-24** across two batches,
   rows 1-5 in batch `20261017-q`, row 6 (the IP-direct session) in batch `20261024-a` on the current artifact
   (`docs/evidence/acceptance/cheat-permission-and-op-commands-20261024-a.md`). The UI and the persistence
   layers are the NEXT ticket (the user's direction, recorded below).
@@ -22,15 +21,13 @@
   (the admission seam and what a console verb may assume), `docs/decisions/active.md` decision 265 (a member's
   report is bounded by data; a permission list is a host ruling, not a client-enforced boundary), decision 241
   (pre-release wire changes do not bump the protocol number)
-- Source: the user's rulings of 2026-10-18 (quoted here and in *The combined ruling*), plus the same day's
-  follow-ups recorded under *The switch* and *Recorded for the next ticket*.
+- Source: The 2026-10-18 decisions in *The combined ruling*, *The switch* and
+  *Recorded for the next ticket*.
 
 ## The combined ruling (2026-10-18 — supersedes "`/give` host-only first")
 
-The user's later direction the same day: "要不一起做了吧,既然要做基础的权限管理系统了,那顺带把主机与客机的 `/give`
-都支持了吧,包括其它的作弊命令一起都要做前后端校验,前端指游戏实例,后端指主机的仲裁机制". So the first answer's
-"`/give` ships HOST-ONLY first" step is **SUPERSEDED**: `/give` ships for the HOST and for GUESTS together with this
-permission, and every cheat verb carries a TWO-SIDED check:
+The revised scope on 2026-10-18 superseded the proposal to release `/give` for the host first.
+Ship it for hosts and guests together. Enforce permissions for every cheat command in both places.
 
 - **Front end = the game instance (the acting client).** It refuses a cheat verb locally, by name, when the host's
   announced rulings close it: the cheat SWITCH off, or its own entry missing from the announced roster. A closed
@@ -49,8 +46,7 @@ permission, and every cheat verb carries a TWO-SIDED check:
 
 ## The switch (2026-10-18, later the same day): a guest needs the switch AND a grant
 
-The user's clarification: "假如先给了别人作弊权限或预先加过作弊白名单,依然受到主机的作弊开关影响,也就是对客机来说,需要
-主机打开作弊开关并且有作弊授权,才能使用命令." So the host has ONE cheat switch for the whole family
+Even a pre-approved member needs the host to enable cheats. One host switch governs all cheat commands
 (`HostRulesOptions.AllowMemberCheatVerbs`, announced with the host rules), and a member needs that switch OPEN and
 its own entry on the roster. The pre-existing `AllowMemberItemDataWrite` flag was the switch for `/data`'s write
 verbs only; it was RENAMED and WIDENED into this family switch rather than stacked under it, because the user's

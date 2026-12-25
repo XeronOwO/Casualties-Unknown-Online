@@ -76,7 +76,7 @@ Deliberately not:
 - **No policy knob, and no refusal.** The verdict is the user's ruling (2026-10-10): a difference is recorded
   and the member is admitted. The comparison covers addresses and never a computed value, so it cannot be
   complete, and an incomplete comparison that gated entry would lock players out over a benign local
-  difference — the reasoning the ruling gives verbatim ("做宽松了没效果，做严格了稍微出点瑕疵就玩不了"). A
+  difference. This is why the decision allows the join. A
   `HostRules` knob would only be needed by a verdict that blocks, which is exactly what was refused.
 - **No per-entry wire list and no entry counts.** The handshake carries one digest per mod: a full list would
   be up to `ModContentPolicy.MaxDefinitionsPerMod` (1024) entries per mod on every handshake retransmit, and an

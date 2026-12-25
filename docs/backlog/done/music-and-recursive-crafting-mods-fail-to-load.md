@@ -1,7 +1,7 @@
 # The music and recursive-crafting mods fail to load against the current Abstractions
 
-- Status: Done — fixed 2026-10-25 and judged 2026-10-26 (all three rows), closed by the review sweep 2026-11-01 — opened 2026-10-25 from the client logs of both peers, after the user corrected the first report ("the pinyin mod is fine; the other
-  two blew up — fix them together").
+- Status: Done — logs from both clients isolated the failure to Music and Recursive Crafting.
+  Both were fixed on 2026-10-25. All three cases passed on 2026-10-26, with closure on 2026-11-01.
 - Priority: High — two shipped satellite mods are dead on every client, and the reason is a stale deployed binary, not their source.
 - Category: Satellite mods / deployment
 - Source: user report (2026-10-25) plus the evidence below.
@@ -39,9 +39,8 @@ parameter list, so the CLR refuses to bind the constructor.
 
 ## Withdrawn part
 
-The earlier instruction in this ticket's first form — merge the pinyin search's two projects into one that hard-depends on CUO — is **withdrawn by the
-user** in the same message that corrected the diagnosis ("the pinyin mod is fine"). Nothing of it is implemented, and the pinyin mod keeps its
-`PinyinSearch` + `PinyinSearch.Core` split.
+Pinyin search loaded correctly. The earlier proposal to merge its two projects and introduce
+a hard dependency on CUO was withdrawn. `PinyinSearch` and `PinyinSearch.Core` remain separate.
 
 ## Acceptance rows
 
@@ -64,6 +63,6 @@ Both clients, one fresh session started after a machine restart: `cuo.music load
 
 ## One thing this batch found about the launcher (not this ticket)
 
-`tools/acceptance/launch-clients.ps1` started the host and the Steam1 guest, then failed because the Steam2 alt box could not come up in time, and its
+`tools/acceptance/launch-clients.ps1` started the host and the primary guest, then failed because the alternate guest box could not come up in time, and its
 non-zero exit made the whole launch look failed even though two usable clients were listening. Recorded here because it is how this batch started; the
 launcher has its own ticket (`docs/backlog/done/launcher-fails-when-the-alt-box-cannot-start.md`).

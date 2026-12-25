@@ -32,7 +32,7 @@ batch `20261022-f` records read the same behaviour as the intended entry.
 
 - Inside the player's own UI — own ring, own wound/medical panel, container panel, crafting panel, trade menu — a
   LOCAL-item drag means the LOCAL body only: no detection range is read, no other backpack opens, no cross-player
-  give/use exists. (translated: "dragging inside your own backpack can only mean yourself"). (The TAKE direction — a proxy dragged from a displayed
+  give/use exists. (The TAKE direction — a proxy dragged from a displayed
   backpack, view closed, released into the own ring — is its own shipped path and is unchanged; see Limits.)
 - Closing the own backpack during the drag enters the world. The game's own toggle is used; one press means one
   thing (closing the displayed backpack and opening the own one is two presses, never one combined action).

@@ -4,8 +4,8 @@
   release-cycle acceptance a two- or three-client session has to judge.
 - Priority: Medium
 - Category: Console / cheat verbs / player selectors
-- Source: user report (2026-10-25). The measured reply on the host: `/heal @a` answered `Reset 76561198863287957: … Reset
-  76561199526807662: …` — the two MEMBERS only — and the host's own body was untouched.
+- Source: user report (2026-10-25). The measured reply on the host: `/heal @a` answered `Reset guest: … Reset
+  third-client: …` — the two MEMBERS only — and the host's own body was untouched.
 
 ## Goal
 
@@ -73,8 +73,8 @@ The resolver now carries Minecraft's meanings, and the suite is migrated to them
 
 | Row | The check |
 |---|---|
-| 1 | On a three-client session, `/heal @a` typed by the host resets all three bodies, read from each client's own body state | **PASS 2026-10-28** (deployed build, three clients in a `paradise` world): the host's `/heal @a` reply names all three ids — its own first (`76561198281246659`), then the two members — and every client's own `body-read` changed: `energy` 82.8/82.8/81.8 → 99.8/99.7/99.6 and `badSleepAmount` -110.9/-110.8/-111.7 → -3.3/-4.2/-5.0, so the host's own body was reset too (the reported bug was that it was not) |
-| 2 | `/heal @s` on a member resets only that member; `/heal @p` resets the nearest player to the executor | **PASS 2026-10-28** (same session, the guest opped first): the guest's `/heal @s` and `/heal @p` each ordered `Reset 76561198863287957` — the guest's OWN id — and its console then reads that id fully reset, so `@s` is the executor and `@p` is the executor at distance zero, which is the template's meaning |
+| 1 | On a three-client session, `/heal @a` typed by the host resets all three bodies, read from each client's own body state | **PASS 2026-10-28** (deployed build, three clients in a `paradise` world): the host's `/heal @a` reply names all three ids — its own first (`host`), then the two members — and every client's own `body-read` changed: `energy` 82.8/82.8/81.8 → 99.8/99.7/99.6 and `badSleepAmount` -110.9/-110.8/-111.7 → -3.3/-4.2/-5.0, so the host's own body was reset too (the reported bug was that it was not) |
+| 2 | `/heal @s` on a member resets only that member; `/heal @p` resets the nearest player to the executor | **PASS 2026-10-28** (same session, the guest opped first): the guest's `/heal @s` and `/heal @p` each ordered `Reset guest` — the guest's OWN id — and its console then reads that id fully reset, so `@s` is the executor and `@p` is the executor at distance zero, which is the template's meaning |
 | 3 | The reply names every player it reset, including the executor, and the line reads in the operator's language (the localization ticket) | **PASS 2026-11-01** (the two halves, two batches): the naming half passed 2026-10-28 (all three ids appear, executor included); the language half now reads the Chinese sentence on the `Language = zh` host — `/heal @a` answered, read off the console in translation, "reset <id>: the command was sent to that player's own client, which applies the full reset and re-reports the state", the id the only Latin — which is the key-carrying shape the 2026-10-28 failure named as missing |
 | 4 | A solo host with no session can use `@a` on a cheat verb (the degenerate case the current shape makes impossible) | **PASS 2026-11-01 by the code and its test**: `CommandPlayerTargets.Resolve` builds its list with the LOCAL row first, unconditionally (`new(session.LocalSteamId, true, …)` before any remote), so a sessionless host is a one-row target set; `CommandSelectorResolverTests.AHostAlone_IsStillSelectableByEveryBaseSelectorThatMeansEveryone` pins `@a` (and the other everyone-shaped selectors) answering that row |
 

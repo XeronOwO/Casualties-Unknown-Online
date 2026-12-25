@@ -17,17 +17,17 @@ receiver answers.
 The swap fix closed the occupied-slot loss, and the retest still lost the item — the guest's own log named the second cause directly:
 
 ```
-18:02:01.242 [ItemTrace] op=9 begin item=1091242674115 origin=OnItemDropped event=Drop
-18:02:01.244 [ItemTrace] op=9 item=1091242674115 origin=OnItemPickedUp result=Cancelled events=[RePick]
-18:02:01.269 [SlotMoved] emergencylight (id 1091242674115) → slot 5 (Drag) reported
-18:02:01.328 Kernel command rejected by host for item 1091242674115: ItemUpdateState refused (InvalidTransition…)
+18:02:01.242 [ItemTrace] op=9 begin item=host-item-254 origin=OnItemDropped event=Drop
+18:02:01.244 [ItemTrace] op=9 item=host-item-254 origin=OnItemPickedUp result=Cancelled events=[RePick]
+18:02:01.269 [SlotMoved] emergencylight (id host-item-254) → slot 5 (Drag) reported
+18:02:01.328 Kernel command rejected by host for item host-item-254: ItemUpdateState refused (InvalidTransition…)
 ```
 
 and the host's own log shows what made the item terminal four minutes earlier, at the GIVE:
 
 ```
-18:02:00.149 [ItemTrace] op=37 item=1091242674115 origin=OnItemDestroyed result=Committed events=[Destroy…]
-18:02:00.182 [StandingItem] materialized emergencylight (id 1091242674115) for <guest>
+18:02:00.149 [ItemTrace] op=37 item=host-item-254 origin=OnItemDestroyed result=Committed events=[Destroy…]
+18:02:00.182 [StandingItem] materialized emergencylight (id host-item-254) for <guest>
 ```
 
 `PlayerInventoryPlacement.TryDestroyById` removes the giver's copy of a transferred item with `Object.Destroy` and **leaves its instance id
@@ -103,22 +103,22 @@ removes the applier's hand-rolled trio, but it cannot by itself explain or fix t
 ## What the log shows (host, 2026-10-25, build `1fa171f0`)
 
 ```
-16:25:07.534 [RemoteIntent] GiveToBody captured for item 1250156464067 of 76561198281246659 (container 0, slot …)
-16:25:07.535 [Placement] asked 76561198863287957 where item scrapmetal … lands
-16:25:07.570 [ItemArbitration] Item 1250156464067 adopted into 76561198863287957's transfer table
-16:25:07.570 [Take] 76561198863287957 takes scrapmetal (id 1250156464067)
-16:25:07.583 [ItemTrace] op=23 item=1250156464067 origin=OnItemDestroyed result=Committed
-16:25:07.616 [StandingItem] materialized scrapmetal (id 1250156464067) for 76561198863287957
-16:25:07.616 [Placement] item 1250156464067 is where this host wrote it
+16:25:07.534 [RemoteIntent] GiveToBody captured for item host-item-291 of host (container 0, slot …)
+16:25:07.535 [Placement] asked guest where item scrapmetal … lands
+16:25:07.570 [ItemArbitration] Item host-item-291 adopted into guest's transfer table
+16:25:07.570 [Take] guest takes scrapmetal (id host-item-291)
+16:25:07.583 [ItemTrace] op=23 item=host-item-291 origin=OnItemDestroyed result=Committed
+16:25:07.616 [StandingItem] materialized scrapmetal (id host-item-291) for guest
+16:25:07.616 [Placement] item host-item-291 is where this host wrote it
 …
-16:25:29.026 [RemoteIntent] PickUpToSlot captured for item 1250156464067 of 76561198863287957
-16:25:29.943 [StandingItem] retired scrapmetal (id 1250156464067, owner 76561198863287957…)
+16:25:29.026 [RemoteIntent] PickUpToSlot captured for item host-item-291 of guest
+16:25:29.943 [StandingItem] retired scrapmetal (id host-item-291, owner guest…)
 ```
 
 So the chain is:
 
 1. The give was captured as `GiveToBody` and the item was transferred to the guest — but the placement did not put it in the guest's
-   backpack: it was **materialised as a STANDING item in the world** ("materialized … for 76561198863287957", "is where this host wrote
+   backpack: it was **materialised as a STANDING item in the world** ("materialized … for guest", "is where this host wrote
    it"). The give had already degraded to its last rung before the player did anything else, and nobody was told: the member's answer
    says "gave", not "dropped".
 2. The item then sat in the world as a standing item owned by that player. Moving it around inside the displayed backpack produced a
@@ -200,7 +200,7 @@ silent with a marker — and the same suppression is what a standing proxy needs
 
 A give driven through the release seam (give-probe mode=give target=<guest> slot=2): the host's log reads `[RemoteIntent] GiveToBody captured …` →
 `[Placement] asked <guest> where item lantern …` → `[Placement] item … is where this host wrote it (slot 2): the placement stands`, the guest's own log reads
-`[PlayerInteraction] placed lantern (id 1452019926979) in local slot 2`, the kernel row is `kind: Carried, owner: <guest>, slot: 2`, and the world holds no lantern at
+`[PlayerInteraction] placed lantern (id host-item-338) in local slot 2`, the kernel row is `kind: Carried, owner: <guest>, slot: 2`, and the world holds no lantern at
 the origin. **Row 1 PASS** — the item reaches the backpack and exists once.
 
 The REFUSAL half of row 2 was also observed: with the alt's six slots full the same give answered `[RemoteIntent] refused GiveToBody: waterbottle does not fit
@@ -209,7 +209,8 @@ the target had no window open; it stays a named residual.
 
 Rows 3 and 4 (rearranging inside a DISPLAYED backpack, three moves, every id in one place) could not be driven in this session, and the reason is the
 acceptance channel rather than the feature: the three bodies stand at the same world position, the displayed backpack is opened by RANGE (CrossPlayerDragUse.AutoOpenFor), and
-separating one leaves its body under the HUD, where the hover raycast finds no body at all (ing-buttons answers empty, drag-state still dragging). The code those rows test
+separating one leaves its body under the HUD, where the hover raycast finds no body at all (
+ing-buttons answers empty, drag-state still dragging). The code those rows test
 is pinned by tests instead — `StandingItemGateTests.TheWorldTransition_RetiresTheStandingObjectAtEverySite` and
 `.TheWorldMaterialization_RetiresAStandingIncarnationBeforeItsIdempotencyCheck`, plus the swap fix's own rows — and a batch that can separate the players on screen would judge
 them live.
@@ -219,12 +220,12 @@ The channel that blocked this row was the MOUSE: the displayed backpack opens by
 other half of the same path — the native INVENTORY INTENTS the drag capture produces — through a new acceptance recipe `remote-intent` (IPlayerInteractionControl.SendRemoteInventoryIntent),
 which is exactly the call the capture makes; the capture itself is pinned by RemoteDragIntentCaptureTests. What the row is about is what the OWNER does with those intents.
 
-Setup: the host carried six local items (bandage 1417660188611 in slot 0, trashbag slot 1, waterbottle 1421955155907 slot 2, lantern slot 3, dogfood slot 4, waterbottle
-1413365221315 slot 5). The GUEST then sent three intents against the host's inventory — `SwapSlots` (bandage, slot 3), `PickUpToSlot` (dogfood, slot 0), `SwapSlots` (waterbottle, slot 5). The
-host's log shows each one accepted and replayed natively (`[RemoteIntent] <guest> → <host> SwapSlots (item 1417660188611 …)` followed by `replayed native SwapSlots`).
+Setup: the host carried six local items (bandage host-item-330 in slot 0, trashbag slot 1, waterbottle host-item-331 slot 2, lantern slot 3, dogfood slot 4, waterbottle
+host-item-329 slot 5). The GUEST then sent three intents against the host's inventory — `SwapSlots` (bandage, slot 3), `PickUpToSlot` (dogfood, slot 0), `SwapSlots` (waterbottle, slot 5). The
+host's log shows each one accepted and replayed natively (`[RemoteIntent] <guest> → <host> SwapSlots (item host-item-330 …)` followed by `replayed native SwapSlots`).
 
-Read back afterwards, the host's own rows hold **six items, each exactly once**: dogfood slot 0, trashbag slot 1, waterbottle 1413365221315 slot 2, bandage slot 3, lantern slot 4,
-waterbottle 1421955155907 slot 5 — every id still present, every id in one slot, nothing retired and nothing duplicated. The GUEST's display of the same inventory lists the same six
+Read back afterwards, the host's own rows hold **six items, each exactly once**: dogfood slot 0, trashbag slot 1, waterbottle host-item-329 slot 2, bandage slot 3, lantern slot 4,
+waterbottle host-item-331 slot 5 — every id still present, every id in one slot, nothing retired and nothing duplicated. The GUEST's display of the same inventory lists the same six
 instance ids under the host's ownership. **Row 3 PASS** for the owner half and the both-clients half.
 
 **Limit of this row:** the drag CAPTURE half (a real mouse pressing the displayed slots) is not what this batch exercised; it is pinned by the capture tests and would need the channel
@@ -233,26 +234,27 @@ live variant is a named residual rather than a weaker check.
 ## Row 4 judged live: a world-carried id is refused by name, and the item stays (2026-10-31)
 
 Same session, same recipe. The host spawned one world item through the game's own Utils.Create (item-drop type=bandage height=1), and item-world-read found exactly one world
-item at that point: instance id **421227775939**. The GUEST then sent a PickUpToSlot intent naming that id with the host as owner.
+item at that point: instance id **host-item-98**. The GUEST then sent a PickUpToSlot intent naming that id with the host as owner.
 
-- The host refused it BY NAME: `[RemoteIntent] refused PickUpToSlot: <host> has no item instance 421227775939.` — a world-carried item is not in anybody's carried inventory, so
+- The host refused it BY NAME: `[RemoteIntent] refused PickUpToSlot: <host> has no item instance host-item-98.` — a world-carried item is not in anybody's carried inventory, so
   an intent that names it is answered rather than guessed at.
 - Read back after the refusal, the world still holds **exactly one item, the same id** — the item stayed where it was. Nothing was retired and nothing was duplicated, which is the row's claim:
   either it lands where the intent says, or it stays; never both gone.
 
-**Row 4 PASS.** With rows 1, 3 and 4 judged on real sessions and row 2 judged except the target's own on-screen line (a named residual from the give batch), the ticket moves to eview/.
+**Row 4 passed.** Live sessions confirmed rows 1, 3 and 4. Only the recipient's on-screen message
+in row 2 was still outstanding at that point, so the ticket moved to `review/`.
 ## Reproduced on 2026-11-02: `/give` says slot 0, the slot is empty and the item is in the world
 
 Found while building a fixture (a tool in a real slot), and it is this ticket''s exact shape, on the current deployed build.
 
     alt: /give machete
-         console answer : "Gave machete (#1529329338307) to <alt> in slot 0."
+         console answer : "Gave machete (#host-item-356) to <alt> in slot 0."
          its own log    : [PickUpResult] machete -> slot (slot 0) at (1.7,496.3).
-                          [PlayerInteraction] placed machete (id 1529329338307) in local slot 0.
+                          [PlayerInteraction] placed machete (id host-item-356) in local slot 0.
     body slots read    : handSlot=0; s0=-; s1=-; s2=-; s3=lantern; s4=dogfood; s5=waterbottle
                          (ok=false, "no body slot holds machete")
-    world items read   : instance id 1529329338307 IS a world item at the body''s position
-                         (same for the previous give, 1520739403715)
+    world items read   : instance id host-item-356 IS a world item at the body''s position
+                         (same for the previous give, host-item-354)
 
 So all three of the answer, the pickup log and the placement log say "slot 0", the slot is verifiably empty, and the very same instance id exists as a world object at the body. That is the degradation this ticket was opened for — a give that ends up as a ground drop — and it is happening with three free slots (s0-s2) beside a body that is standing still.
 
@@ -261,19 +263,19 @@ Two readings are owed and named here so the next pass starts from them rather th
 
 The immediate re-read rules out "placed and later dropped":
 
-    /give machete   -> "Gave machete (#1533624305603) to <alt> in slot 0."
+    /give machete   -> "Gave machete (#host-item-357) to <alt> in slot 0."
     immediately     -> handSlot=0; s0=-; s1=-; s2=-
     400 ms later    -> identical
 
-Two facts worth carrying forward. The instance id in this answer (**1533624305603**) is the SAME id the previous attempt answered with, so the give is answering with an id that already existed rather than allocating a new one — or the answer is being replayed. And the slot is empty on the first frame the read can see, which means the placement either never happened on this client at all (the item stayed on the host''s copy of this body) or it was undone inside the same frame.
+Two facts worth carrying forward. The instance id in this answer (**host-item-357**) is the SAME id the previous attempt answered with, so the give is answering with an id that already existed rather than allocating a new one — or the answer is being replayed. And the slot is empty on the first frame the read can see, which means the placement either never happened on this client at all (the item stayed on the host''s copy of this body) or it was undone inside the same frame.
 
 That points the next read at the third-client path specifically: the alt''s body slot is the host''s copy, so a give to a member who did not request it has to arrive through inventory sync rather than through this client''s own placement — and the log line `placed machete ... in local slot 0` is emitted with a `local` word on a body whose slot this client does not own.
 ### The trace on the receiving client: the given item becomes a tracked WORLD item (2026-11-02, 23:55)
 
 The receiving client''s own log for the same instance id shows the item living as a world object after the give:
 
-    [ItemPhysics] settle 1529329338307 recovered at d=0.57 — 19 divergence line(s) suppressed
-    [ItemPhysics] settle 1529329338307 d=0.67 (repeat 0, 53 subject(s) held back)
+    [ItemPhysics] settle host-item-356 recovered at d=0.57 — 19 divergence line(s) suppressed
+    [ItemPhysics] settle host-item-356 d=0.67 (repeat 0, 53 subject(s) held back)
 
 `ItemPositionFollow` only tracks world items, so the machete the give placed "in local slot 0" is being settled in the world, at the body, for the next frames — and the body''s slot reads empty. The give''s own success line (`[PlayerInteraction] placed machete (id …) in local slot 0`) and the world tracking of the same id cannot both be right.
 
@@ -285,15 +287,15 @@ The reproduction above was not a placement bug at all — both members were DEAD
 What changed (deployed, gates green, full suite 6596):
 
 - the give checks the target **before** it creates the item, so a refused give leaves no created object behind; the check reads the same character snapshot the delivery uses (`IsTargetDead` on the delivery service, asked from the give''s control plane);
-- the refusal is a catalogue line, in both languages: `give.answer.refused_target_dead` — English `"{0} is dead, so a given item would be dropped on the ground beside the body - revive them first."`, Chinese `"{0} 已经死亡，给出的物品只会掉在他脚边——请先救活他。"` — so the operator reads the reason on their own screen instead of "the host''s log names the reason";
+- `give.answer.refused_target_dead` tells the operator in either language to revive the recipient first. Otherwise the item would fall beside the body.
 - `CommandConsoleItemGiveTests.Host_GivesToADeadTarget_RefusesAndSaysWhy` pins the refusal AND that nothing was created.
 
 Read on the running game with a three-client session:
 
     dead guest:   /give @p[distance=1..] machete
-                  -> 76561198863287957 已经死亡，给出的物品只会掉在他脚边——请先救活他。
+                  -> Refused. The recipient must be revived first.
     revive, then: /give @p[distance=0.1..] machete
-                  -> 已给予 76561198863287957 machete（#1499264567235），放在第 0 格。
+                  -> The guest received the machete in slot 0.
 
 So the verb now tells the truth in both directions, and the "give degrades to a ground drop" claim in this ticket has a measured explanation instead of an open mystery.
 ## Row 2's receiver half: the receiving player is told on their own screen (2026-11-02, 20:20)
@@ -303,7 +305,7 @@ Row 2 asks that BOTH players are told. The giver's half was already read; the re
 It now shows the game's own alert (`PlayerCamera.DoAlert`) with a bilingual catalogue sentence, `interaction.alert.transfer_refused`:
 
     en: "You cannot take that {0} - it stayed with the player who handed it over."
-    zh: "你接不下这个 {0}——物品留在了递给你的人那里。"
+    zh: The localized alert also says that the item stayed with the giver.
 
 Where it fires: the receive-side refusal of a transfer whose destination the RECEIVING client answered (`ExactDestination`) — the drag-give gesture's path. `/give` does not reach it, because there the HOST picks the destination from the target's snapshot, and a host-side refusal is the answer the operator already reads. So the sentence is deployed and wired to the one path that can refuse on the receiver, and the drag-give gesture is the fixture that would read it on screen; that gesture's channel is `cross-player-drag-use-feedback`'s own open item.
 

@@ -19,7 +19,7 @@ that disagrees or is absent (`src/CasualtiesUnknownOnline.Runtime/Session/Handsh
 The launcher joined Steam2 to the lobby (`alt joined`), and the host logged, once per retry from 23:33:10:
 
 ```
-[2026-11-07 23:33:10.929] [WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Handshake from 76561199526807662 refused: GameBuild (7.0.1 vs ); .
+[2026-11-07 23:33:10.929] [WRN] [CasualtiesUnknownOnline.Runtime.Session.Handlers.HandshakeHandler] Handshake from third-client refused: GameBuild (7.0.1 vs ); .
 ```
 
 The old client never entered the world: the launcher's own check printed `all in world: False` after four minutes,
@@ -29,10 +29,10 @@ against an empty member value), because the old handshake carries no identity bl
 ## Reading 2 — the CUO-build dimension itself
 
 The new guest sent a crafted handshake whose framework build differs (`identity-mismatch dimension=cuo
-value=0.0.0-crafted` → `sent:cuo:0.0.0-crafted:true:host=76561198281246659`). The host refused it at 23:33:57.900:
+value=0.0.0-crafted` → `sent:cuo:0.0.0-crafted:true:host=host`). The host refused it at 23:33:57.900:
 
 ```
-[WRN] [HandshakeHandler] Handshake from 76561198863287957 refused: CuoBuild (0.1.0+544bd87fdea8450fdc75aaa026936b391b08d6e4 vs 0.0.0-crafted); .
+[WRN] [HandshakeHandler] Handshake from guest refused: CuoBuild (0.1.0+544bd87fdea8450fdc75aaa026936b391b08d6e4 vs 0.0.0-crafted); .
 ```
 
 The guest rendered the same refusal on its own status line at 23:33:57.928, in its own language:

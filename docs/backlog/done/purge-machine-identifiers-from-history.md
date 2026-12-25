@@ -21,10 +21,9 @@
   `tests/CasualtiesUnknownOnline.NormativeGates.Tests/RepositoryGateTests.cs`
   (`NoAbsolutePaths_NoTrackedMachinePaths` — the gate this ticket explicitly does NOT extend)
 
-## What the user decided (2026-10-12, and the reasoning, because it constrains the fix)
+## Scope of the October 12, 2026 cleanup
 
-- **Rewrite the history and force-push.** The alternative — accepting that the owner's own ids are published —
-  was offered and refused.
+- The approval to rewrite shared history applied to that cleanup only.
 - **Do NOT make the scan a gate.** Offered as an option and refused, with the reason stated: this class of
   scan both misses (a real value inside a quoted log line, a value whose shape is not on the list) and
   false-positives (the synthetic fixtures `src/` and `tests/` use as data, which identify nobody and whose
@@ -56,7 +55,7 @@ also closes that report's "`git fsck` was not run" gap. Reproduce it with
 | A commit message carrying a machine path, off `master` | history | `15bf9e41`, held up by two local backup branches |
 | Dirty blobs | database | **572**, of which **4 are unreachable from every ref** (dangling objects earlier rewrites left); the reflog expiry plus `git gc` is what removes those four, and deleting the two backup refs that hold the off-`master` message commit is what removes that one — the backup branch this cycle KEEPS, by the user's instruction, deliberately keeps the rest |
 | A user-profile path, or a build-log path under a user profile | database | two dangling blobs pasted from a build log; nothing on the tip, and no such path is reachable from any ref |
-| Credentials, private keys, `.env` files, emails in contents, the machine's Windows profile name | all three positions | **none** — the profile name `23980` appears in no blob, commit or message. The author's own handle is the one identity that stays: it is the git author name, it is on the `LICENSE` line, and the 2026-10-12 ruling leaves the author identity out of scope |
+| Credentials, private keys, `.env` files, email addresses in content and the local profile name | all three positions | No matches at the time of the scan. Decision 261 retains standard Git attribution and the copyright notice. |
 | The class count the discovery pass sweeps | database | twenty classes, so a value the replacement table does not list still surfaces for judgement |
 
 Judged and deliberately NOT swept, each with its reason: the synthetic Steam ids under `src/` and
@@ -65,9 +64,7 @@ log volume (`1.3 GB`, and the selfchecks' megabyte censuses) because it is the m
 rests on rather than a fact about the machine; `2 GiB`, a decoder boundary the tests exercise; the loopback
 address on its own; `Sandboxie` / `SbieSvc` / `/box:<box>`, a public third-party tool and its own
 placeholder; the path-traversal fixtures the save-archive tests use as hostile payloads; and git's commit
-metadata — the author name and
-address every commit records — by the user's ruling of 2026-10-12 ("git 提交信息不算敏感信息，这个不管"),
-recorded as decision 261.
+metadata. Decision 261 (2026-10-12) excludes the author name and address Git records on each commit.
 
 Two further corrections to the report's picture: the remote carries **only** `master` (verified with
 `git ls-remote`, 2026-10-12) — the two backup branches it found under `refs/remotes/origin/` were already

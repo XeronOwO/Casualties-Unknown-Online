@@ -23,7 +23,7 @@
 - The run's own readings: `c5-guest-item-census.json` answered `count: 0` for a fresh body (which is a true
   answer — a new body in this game starts empty), and after `item-provide mode=create type=bandage` put one
   in slot 0 the census's row for it still read no id, while `d12-guest-item-find.json`, seven seconds later, returned
-  `instanceId: "5197989525"` for the same item in the same session — `d11`, the create itself, answers `0`, which is the timing this ticket's 2026-10-17 section records. `d16`/`d18`/`d32` (the run's
+  `instanceId: "guest-item-1"` for the same item in the same session — `d11`, the create itself, answers `0`, which is the timing this ticket's 2026-10-17 section records. `d16`/`d18`/`d32` (the run's
   local-condition reads) consequently answered `unread`, so the "nothing was applied" half of that ticket's
   row 2 had to be read from the next write's own before-value instead.
 - The recipe's header advertises a `returns:` field no mode emits: `ids[]`. `mode=body` emits `items[]`, and
@@ -52,8 +52,8 @@ remote marker (a field) for a display proxy — every entry carries `idSource`, 
 line no longer advertises `ids[]`, `localSteamId` or `combineablePairs`, which no mode emits.
 
 Two clients in one session, read 65 s after the world-entry read: the member answers
-`id='bandage' origin='slot0' instanceId='9492956821' idSource='local'` for the item it had just created, and
-the host answers `id='bandage' origin='proxy' instanceId='9492956821' idSource='proxy'` for that same item —
+`id='bandage' origin='slot0' instanceId='guest-item-2' idSource='local'` for the item it had just created, and
+the host answers `id='bandage' origin='proxy' instanceId='guest-item-2' idSource='proxy'` for that same item —
 one id, two carriers, each row naming its own. All three `idSource` values occur in that run.
 
 **What this row is really about is TIMING, and the first form of the run read too early.** Eleven seconds

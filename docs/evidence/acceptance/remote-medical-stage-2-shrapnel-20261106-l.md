@@ -1,18 +1,18 @@
 # Remote medical Stage 2 — shrapnel, batch `20261106-l`
 
 > Superseded for row 4 (2026-11-06): the bystander screen this record read was an invention of mine, not a requirement.
-> The user rejected it ("不该看到") and the copy is removed; row 4 is re-read as non-interference (the bystander opens
+> The duplicate screen was removed. Row 4 now checks that the bystander can keep playing (the bystander opens
 > nothing and stays consistent). Everything else in this record — the two-operator fixture, the evaluator lesson, the
 > restarts — stands.
 
 Artifact `0.1.0+f9bee6a1f2fea72ab8b4278ed4b873f18cb00710` (acceptance build, verified against this tree).
-Three clients in one world: host `76561198281246659` on `18590`, guest (patient) `76561198863287957` on `18591`,
-bystander `76561199526807662` on `18592`.
+Three clients in one world: host `host` on `18590`, guest (patient) `guest` on `18591`,
+bystander `third-client` on `18592`.
 
 ## Row 4, first half: a bystander sees the observer screen
 
 Batch `20261106-l`, after the `TryStartObserver` fix: the bystander opened the wound view on the patient
-(`remote-wound-special mode=open target=76561198863287957 limb=5` → `opened:true, viewOpen:true`), the host started the
+(`remote-wound-special mode=open target=guest limb=5` → `opened:true, viewOpen:true`), the host started the
 shrapnel session, and the bystander's `minigame-live` read
 
 ```
@@ -25,7 +25,7 @@ where the same read on `0.1.0+c93f074b` returned `hasMain:false` for a bystander
 ## Row 4, second half: the observer's own rows follow the authority
 
 The host started session 6 (`21:35:14.342 session 6 created … (3 pieces)`; log line
-`[Shrapnel] operator 76561198281246659 joined session 6.`). The bystander's own screen, read through the client's
+`[Shrapnel] operator host joined session 6.`). The bystander's own screen, read through the client's
 `objects` list, showed three live rows and the two hidden rows the native constructor parks at 8000 + index:
 
 ```
@@ -33,7 +33,7 @@ before: 0:-316.9, 1:-316.9, 2:-316.9, 3:8003.0, 4:8004.0
 ```
 
 The host then removed piece 0 (`shrapnel-break6 count=1`; host log `21:35:18.562 session 6 piece 0 removed by
-76561198281246659.`), and the same read on the bystander showed
+host.`), and the same read on the bystander showed
 
 ```
 after:  0:8000.0, 1:-316.9, 2:-316.9, 3:8003.0, 4:8004.0

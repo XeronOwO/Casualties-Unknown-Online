@@ -33,16 +33,12 @@
   `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261001.md`
 - Priority: High
 - Category: Online UI / layout, presentation and input
-- Source: User acceptance pass (2026-09-27), on the overhaul ticket's own delivery. The findings in the
-  user's words, one per row: the body of a page needs room from the top tab row; the button sizes need work;
-  the dropdown "clips through" (`下拉框穿模`); an open dropdown's options appear behind the UI, are covered
-  and cannot be clicked; the whole interface could be a little larger — the frame, not the text, because a
-  page holds a lot of information and is too small for it; in the English UI `Preferences` is longer than its
-  tab button; the colour page is misaligned in several places and the palette the user expected is not there;
-  most of the text boxes in the interface cannot be clicked at all, which the user suspected was a UI
-  layering problem and asked to be investigated first; the hex field does not show the hex of the colour the
-  player has just picked, which it should, live; and the game's own windows have a white border, which the
-  Online UI's window does not.
+- Findings (2026-09-27): Investigate unresponsive text fields first, including possible overlap.
+  Give page content room below the tabs and adjust button sizes. Dropdown options are clipped
+  or hidden behind the window and cannot be selected. Enlarge the frame while keeping the text
+  size. Fit the English Preferences label inside its tab. Align the colour controls, restore the
+  missing palette and update the hex field live when a player chooses a colour. Give the window
+  the same white border as native windows.
 - Related: `done/online-ui-art-and-controls-overhaul.md` (the migration this pass reviews),
   `done/cuo-launcher-button-obscures-the-view.md` (the idle fade this pass found still too opaque),
   `done/online-ui-panels-request-alpha-blend-false.md`, `done/remove-the-online-ui-console-page.md`
@@ -91,9 +87,8 @@ The findings, each with the code fact behind it:
 
 ## Decision (2026-09-27, technical calls recorded rather than asked)
 
-- **The frame grows, the text does not.** The user's answer was explicit: "the whole interface frame can be a
-  little larger, but the text and the controls inside it need not grow — the problem is that there is a lot
-  of information and a small page". The window is therefore 1000×700 (`OnlineUiWindowLayout.Width/Height`,
+- **Give dense pages more room.** Increase the window size while keeping the text and
+  controls at their existing scale. The window is therefore 1000×700 (`OnlineUiWindowLayout.Width/Height`,
   the first cut's 780×540 plus room), the control height stays at the tab strip's own 30, and the fonts are
   still the game's own.
 - **The ENGINE sizes, CUO declares only floors.** Language decides how wide a control must be, and the
@@ -261,11 +256,11 @@ The user ran the deployed window the same day and found two things this pass had
   `TabHeight`) on both clients, with the tab buttons stretched to it. `DeclareBandHeight` now zeroes the
   band's flexible height too, so only the page's own band (set beside it) takes the leftover room;
   `OnlineUiLayoutDetailPinTests.TheTabStripKeepsItsOwnHeight` pins it with its mutation.
-- **The window title read the game's Chinese name reversed** (`伤亡未知`); the official name is `未知伤亡`.
+- **The Chinese window title reversed the two halves of the official game name.**
   The catalogue's `window.title` carries it now and `LocalizationServiceTests` pins the string.
 - **The compact height was one size too tight for the game's Chinese font.** At `TabHeight = 30` the tab
   captions rendered 27.9 units tall (the live probe's own reading), leaving about a unit of room at each
-  edge; the user's second look called it out ("the Chinese text touches the bottom"). `TabHeight` and
+  edge. The Chinese label touched the bottom of its tab. `TabHeight` and
   `ControlHeight` are 36 now — the same single compact height for the strip and every page control, with
   room for the font's own line box.
 
@@ -300,9 +295,8 @@ mechanism and reworked the two decisions that carried it (commit `968edee8`).
 - **The row's own label and control are still laid out by the row's group**, because that group is the
   one place where measuring is safe: its children are the row's label and a control whose width CUO has
   already written down. The label stays flexible and the control keeps the declared width.
-- **One control shows ONE box** (the user's calls of the same day: "the grey box looks strange, can it go
-  — and unify the style"). The game's own rows bring their own boxes — a dropdown's white frame, and an
-  integer row's grey fill UNDER it spanning the whole row, which is what the user saw as a grey border
+- **Use one frame per control.** Native dropdown rows have a white frame and integer rows
+  draw a grey fill across the full width. The extra background made the field look like it had a grey border
   with a margin nobody chose. Those are hidden now, and the control paints a dark fill with a hairline
   inside its edge, so a field reads as the same family as a button on every page.
 - **The hairline is four one-pixel lines, not the game's sprite.** The first attempt drew the edge with
@@ -371,8 +365,8 @@ per line. The cycle that fixed it read the live geometry first (batch `20261015-
   lives.
 - **The row's own prefab art is hidden too, found while the fix ran.** The game draws a grey frame around every
   row of its own full-width settings screen, and the element root kept it: on a page it read as a box around
-  every row, one per setting, which the user called out on 2026-10-14 ("the light grey box in the background is
-  still there") after the width fix was on screen. A row of a page is a CONTAINER CUO arranges, not a control, so
+  every row, one per setting. The light grey background remained visible after the width fix
+  on 2026-10-14. CUO uses each row for layout only, so
   `OnlineUiRowGeometry.LayOutControlRow` hides the row's own drawing — the same treatment a control's children
   already had — and the page's fill shows through; the rect and the raycast stay (a click inside the window still
   lands on CUO's surface), while the control's own box and every element that IS a control keep the game's art.
@@ -517,7 +511,7 @@ Live reading after the fix (Preferences, the language dropdown, a `150 × 36` fi
   it to `30001` (a read taken in the same eval as `Show()` sees `30000`; the frame captured after that frame
   sees `30001`), while its alpha is still fading in;
 - choosing `English` through the item's own `Toggle` — the listener TMP wires to `OnSelectItem` — applied at
-  once: `value 1 → 0`, and the next frame's UI was English; selecting `简体中文` went back (`w-after-select.png`,
+  once. The value changed from 1 to 0 and the next frame was English. Selecting Simplified Chinese restored the original language (`w-after-select.png`,
   `w-final-zh.png`);
 - the log-level dropdown (7 options) opens the same way under its own field (field `y 86.0..122.0`, list
   `y −107.4..86.0`), content `150.0 × 1010.1` with all seven items and the same mask and scroll;

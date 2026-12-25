@@ -165,9 +165,9 @@ ticket does not claim to close it.
   member, an added member and a moved enum value by key; the derivation case reads `[ProtoMember]` and skips a
   class without `[ProtoContract]`, a member without the attribute, and an enum's implicit ordinal (`First = 4`,
   `Second = 5`).
-- The red run before the implementation: `失败: 5，通过: 0` — every case failed on its own
+- Before implementation all five tests failed and none passed. Each raised its own
   `NotImplementedException`, the expected shape for a gate that does not exist yet.
-- Full gates `失败: 0，通过: 822`; full suite `失败: 0，通过: 6598` (net48); `dotnet format` exit 0.
+- All 822 gates and all 6,598 functional tests (net48) passed. `dotnet format` exited with code 0.
 - The comparison is inert today: `ProtocolVersion.Current` is declared as `UnreleasedBaseline`, so the recorded
   surface is a release-day record rather than a live guard. The switch arms the day that initializer becomes a
   literal (decision 241).

@@ -5,10 +5,9 @@
   empty line's Enter closes the window (`emptyEnterClosed=true`).
 - Priority: Medium (an input habit the window claims to copy, broken in two places)
 - Category: UI / console input
-- Source: the user, 2026-11-08: "the console has more to polish; first, when the input box is empty,
-  pressing Enter does not close it — in Minecraft that closes it normally and triggers nothing; second, after using the
-  up arrow to jump to the previous history command, it triggers autocomplete, so pressing up again acts on the
-  autocomplete instead of continuing through the history."
+- Findings (2026-11-08): Follow Minecraft's keyboard behaviour. Enter on an empty line should
+  close the console without executing anything. Repeated Up presses should traverse history.
+  Recalling a command must not redirect the next press to the completion list.
 - Related: `done/the-command-console-is-a-contract.md` (the console's behaviour contract), `docs/design/surfaces/command-overlay.md`
 
 ## Design
@@ -22,8 +21,8 @@ explicitly on screen) is the standard the fix is judged against.
 The code intends Minecraft's rule. `src/CasualtiesUnknownOnline.Plugin/CommandConsoleOverlay.cs:196-206` sends Enter
 (and keypad Enter) to `_session.SubmitOrClose()` and consumes the key when it answers true;
 `src/CasualtiesUnknownOnline.Runtime/Session/Commands/ConsoleInputSession.cs:365-380` closes when
-`_editor.Input.Trim().Length == 0` and returns true, and its doc quotes the earlier user report ("the console is empty,
-so why does Enter not close it?"). The player still sees the window stay open, so either the console's IMGUI text field
+`_editor.Input.Trim().Length == 0` and returns true. The player still sees the window stay open,
+so either the console's IMGUI text field
 consumes the Enter before the key handler runs, or `Close()` runs and the overlay is re-opened by its focus logic in the
 same frame. The chain to read: the overlay's key dispatch (`ProcessKey` and the TextField's `onKeyDown` order), the
 field's focus handling, `ConsoleInputSession.Close()` and the host's open/focus state.

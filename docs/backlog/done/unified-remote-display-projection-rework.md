@@ -119,7 +119,7 @@ The final unified acceptance pass is read as a machine comparison instead of a l
 2. **What the game itself runs for the same action** — the local player's `Body` is simulated and rendered by the game itself: `Body.Update` drives the pose/animator from the body's own velocity, leg speed, crouching and sleeping state, and the local camera reads that live body (`PlayerCamera.body`).
 3. **How the remote case reaches the same display** — the member's own `WirePlayerStreamState` (position, look, velocity, flags, nap variant, `WirePlayerStreamState.cs` members 2/9/10/14) is applied by `RemoteBodyDriver` onto the clone `Body`, whose animator then renders the same native clips; the visible effect is the clone's position and pose matching the member's own body.
 
-The fixture: host and Steam1 in one world; Steam1's `body-read` (position, leg speed, crouching, sleeping, animator clip) against the host's `carry-read` clone entry (position, leg speed, ragdoll-pose flag), then Steam1 forced to lie down and the clone re-read. The row passes when the clone's position matches the member's within the stream's tolerance and its pose fields follow the same state.
+The fixture: host and Guest A in one world; Guest A's `body-read` (position, leg speed, crouching, sleeping, animator clip) against the host's `carry-read` clone entry (position, leg speed, ragdoll-pose flag), then Guest A forced to lie down and the clone re-read. The row passes when the clone's position matches the member's within the stream's tolerance and its pose fields follow the same state.
 
 ## Non-goals
 

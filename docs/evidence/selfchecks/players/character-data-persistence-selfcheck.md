@@ -15,7 +15,7 @@ disk persistence (currently in-memory, lost on host exit)").
 
 ## 0. Mandate
 
-User 2026-08-16: "由你来自主挑选一个并完成" — autonomous item selection and
+The 2026-08-16 decision covered autonomous ticket selection and
 execution. This cycle is the selected backlog item. Development-period rule
 (user 2026-08-16): no manual acceptance; verification is L0 simulation + static
 evidence, marked `no manual acceptance`.

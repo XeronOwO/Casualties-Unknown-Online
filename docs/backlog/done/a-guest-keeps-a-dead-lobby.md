@@ -3,11 +3,11 @@
 - Status: Done — the guest now leaves the dead lobby and joins the next one without a manual Leave (batch `20261108-o`: the guest's log line "Host left the lobby — leaving it and ending the session (save kept) after 3 consecutive checks named it absent.", its state `lobby "0", role "None", active false`; the fresh host's lobby accepted the join and the guest entered its world, `inWorld true, gateWaiting false`). Readings: docs/evidence/acceptance/a-guest-keeps-a-dead-lobby-20261108-o.md
 - Priority: High (a player sitting in a dead room sees "connected" and never gets a way out except the Leave control)
 - Category: Session / lobby lifecycle
-- Source: the batch `20261108-n` fixture; the user's report (translated: "this connected-but-not-in-world has happened before; it may be a bug").
+- Finding: The `20261108-n` fixture reproduced a recurring state in which a guest remained connected without entering the world.
 
 ## The reading
 
-Host quit while Steam1 was in its world. Steam1's log:
+Host quit while Guest A was in its world. Guest A's log:
 
 ```
 [SessionService] The lobby does not name the host this check (2/3) — the session waits for the next one.
@@ -15,8 +15,8 @@ Host quit while Steam1 was in its world. Steam1's log:
 [SessionService] Session ended (role Guest kept).
 ```
 
-Steam1's state afterwards, unchanged for at least a minute: `lobby 109775243845132429`, `role Guest`,
-`active false`, `inWorld false`, and the loading line (translated: "waiting for the host to load… the host has not entered the world yet")..
+Guest A's state afterwards, unchanged for at least a minute: `lobby 109775243845132429`, `role Guest`,
+`active false`, `inWorld false` and a loading message saying the host had yet to enter the world.
 A `join-lobby` to the host's NEXT lobby was refused with `already-in-lobby`; only clicking the overlay's
 Leave control freed it (then the join worked and the member entered the world in 12 s).
 

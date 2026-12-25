@@ -1,7 +1,7 @@
 # ItemApplication cook-replay split — self-check
 
-Owner cycle: backlog architecture & quality debt — "Large logical class debt
-flattening" (顺带完成 alongside the `PlayerInteractionService` split). Decision:
+This review covered large classes alongside the `PlayerInteractionService` split.
+The agreed change was to
 extract the heater-cook replay apply side from the `ItemApplication` partial
 into a real top-level `ItemCookReplayApplier`, so the 630-line logical class
 drops below the 600-line gate. No behavior, DI, wire or protocol change.

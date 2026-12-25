@@ -23,7 +23,7 @@ label boxes the overlay itself placed.
 
 | # | Row (the ticket's item 4) | Class | Verdict | Evidence |
 |---|---|---|---|---|
-| O1a | Right edge: a long name plus a three-digit distance stays inside the screen | visual | **pass** | member at `(105.000, 499.616)`, distance `105.000`; the camera projected it to screen `(2288.000, 521.856)`, off the right edge; the live label `Kaguya（小号）  105 米` measured `257.400` wide and its box `left 1610.600 / right 1868.000` — its right edge sits exactly on the guarded margin (`1920 - 52`), and its left edge is inside; the arrow `>` was drawn at `(1868.000, 451.970)` (`s3-host-markers-right.json`, `s3-host-labels-right.json`, frame `o1-right.png`) |
+| O1a | Right edge: a long name plus a three-digit distance stays inside the screen | visual | **pass** | member at `(105.000, 499.616)`, distance `105.000`; the camera projected it to screen `(2288.000, 521.856)`, off the right edge; the live label `[player name]  105 m` measured `257.400` wide and its box `left 1610.600 / right 1868.000` — its right edge sits exactly on the guarded margin (`1920 - 52`), and its left edge is inside; the arrow `>` was drawn at `(1868.000, 451.970)` (`s3-host-markers-right.json`, `s3-host-labels-right.json`, frame `o1-right.png`) |
 | O1b | Left edge: the same label stays inside | visual | **pass** | member at `(-105.000, 499.616)`, distance `105.000`, projected to `(-1072.000, 521.857)`; the label box `left 52.000 / right 309.400` — pinned exactly on the left guarded margin; the arrow `<` at `(52.000, 455.166)` (`s3-host-markers-left.json`, `s3-host-labels-left.json`, frame `o1-left.png`) |
 | O1c | Top edge: the label is not clipped and does not cover its arrow | visual | **pass** | member at `(0.000, 604.616)`, distance `105.001`, projected to `(608.000, 2201.856)`; the arrow `▲` at `(955.529, 52.000)` (its own box spills above the margin line by design) and the label box `top 72.000 / bottom 92.000`, below the arrow and inside the guarded rect (`s3-host-markers-top.json`, `s3-host-labels-top.json`, frame `o1-top.png`) |
 | O1d | Bottom edge: the label goes above the arrow rather than past the border | visual | **pass** | member at `(0.000, 394.616)`, distance `105.000`, projected to `(608.000, -1158.144)`; the arrow `▼` at `(954.700, 1028.000)` and the label box `top 988.000 / bottom 1008.000` — above the arrow and inside the guarded rect, exactly the asymmetry the ticket's own Limits named (`s3-host-markers-bottom.json`, `s3-host-labels-bottom.json`, frame `o1-bottom.png`) |
@@ -48,7 +48,7 @@ None. The frames are the host's own window; every verdict above is a layout fact
 
 ## Limits
 
-- **The name is the longest persona this session could show** (`Kaguya（小号）`, 9 characters). A Steam persona
+- **The name is the longest persona this session could show** (`[player name]`, 9 characters). A Steam persona
   is account state and this run did not change one, so a longer name could not be staged; the label was still
   wider than the side edges' room, which is the condition the ticket's defect needs.
 - **The label-wider-than-the-whole-canvas branch (`Pinned`) was not reached** — that would need a label wider

@@ -171,7 +171,7 @@ departed member's carried rows — that is where their inventory lives — and t
 leave. So a `RowWithoutObject` for an owner who is not in the roster is not a disagreement, and the comparison takes the roster
 (`Compare(..., presentOwners)`, `IsOwnedBySomeonePresent`) and skips those rows. The first reading that needed it was the host's
 own log on 2026-10-26 20:18, which reported three of a departed guest's carried ids every second
-(`5197989525:RowWithoutObject:Carried`, `9492956821:RowWithoutObject:Carried`, `13787924117:RowWithoutObject:Carried`); a
+(`guest-item-1:RowWithoutObject:Carried`, `guest-item-2:RowWithoutObject:Carried`, `guest-item-3:RowWithoutObject:Carried`); a
 `KindDisagrees` on a `World` row is a different defect and is not excused by this rule.
 
 **A CONTAINED row is judged by the chain it hangs from, not by its own owner.** An item inside a container that lies in the WORLD is a real

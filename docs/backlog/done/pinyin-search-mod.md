@@ -34,14 +34,14 @@ Planned features:
    - The crafting search box should match recipe names by full pinyin,
      initials, single-character pinyin, and mixed Chinese/pinyin input.
    - Examples from the source project:
-     - `xianweisheng` / `xws` / `sheng` / `纤wei` / `xian维` → 纤维绳.
+     - Fibre rope matches full pinyin (`xianweisheng`), initials (`xws`), a syllable (`sheng`), the first Chinese character followed by `wei`, or `xian` followed by the second character.
 
 2. **Command completion pinyin search**
    - Build on the command completion work in
      [Command completion for the ID system](../done/command-id-name-completion.md).
    - Support matching by **id / name / pinyin**.
    - The matching chain is: pinyin input (`fent`/`ftn`) → Chinese display
-     name (`芬太尼`) → canonical id (`cu:fentanyl`).
+     name for fentanyl → canonical ID (`cu:fentanyl`).
    - Pinyin is matched against the Chinese/localized name, not against the id
      string itself.
    - This part requires **extra interface extraction** before implementation:

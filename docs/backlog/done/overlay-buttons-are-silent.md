@@ -9,7 +9,7 @@
   — named as a fixture limit, not a sound defect. Readings: `docs/evidence/acceptance/overlay-buttons-are-silent-20261110.md`.
 - Priority: Medium
 - Category: UI / audio
-- Source: the user, 2026-11-08 (translated: "CUO's UI sounds — many buttons have none, add them")
+- Finding (2026-11-08): Many CUO buttons are silent. Provide consistent audio feedback across the interface.
 - Related: `done/plugin-host-shell.md` (the window's layout), `docs/design/surfaces/online-window.md` (the surface's own page)
 
 ## Design

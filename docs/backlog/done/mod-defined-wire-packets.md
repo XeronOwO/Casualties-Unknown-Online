@@ -28,8 +28,8 @@ A mod ships a behaviour of its own (a machine, a vehicle, a minigame) and needs 
 2. **A handling chain of its own** — the mod decides who may send the message, who applies it, and in
    which order its handlers run relative to CUO's own, instead of a single global callback.
 
-The user's words put the goal beyond "mods may piggyback on one generic blob": the mechanism must leave room
-for open-ended custom behaviour, not only for the shapes CUO anticipated.
+Mods must be able to define new packet types and behaviours beyond those built into CUO.
+A single generic payload would leave the type contract up to each sender and receiver.
 
 ## The attribute inventory (2026-10-07, before any design)
 

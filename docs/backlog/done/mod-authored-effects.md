@@ -21,10 +21,9 @@
   path), `docs/en/reference/mod-api.md`, `docs/en/reference/modification-policy.md` (the tiers and the
   promotion funnel), `docs/decisions/active.md` (184: the affected side judges on its own picture),
   `docs/en/reference/modification-policy.md` (the `Abstractions` no-game-type rule)
-- Source: the user's 2026-10-08 rulings, in their own words: "既然做了抽象层，开放了抽象接口，为什么不把可能用
-  到的功能都做成接口 api 下放呢？你就应该考虑到，有玩家想拓展高度自定义的效果", and then "可以将 GameObject
-  这种基础类型通过接口属性暴露出来，假如有实力的开发者就想获取游戏原生对象，他就用 as 去取" (the
-  engine-typed hatch, design point 4)
+- Scope (2026-10-08): Expose every supported effect operation through the mod interfaces.
+  For effects that need direct engine access, also expose the affected `GameObject`
+  through an interface property so a mod can cast it as needed (design point 4).
 
 ## Why this ticket exists
 
@@ -48,8 +47,7 @@ and the platform should hand it enough to write one.
 3. **The primary path is NAMED OPERATIONS.** What the mod may write is reached through CUO's own named
    operations, grown from the game's own effects by the census below, so the write set is enumerable,
    documented, permission-checkable and stable across a game update.
-4. **An ENGINE-typed escape hatch sits beside them** (user ruling 2026-10-08: "可以将 GameObject 这种基础类型
-   通过接口属性暴露出来，假如有实力的开发者就想获取游戏原生对象，他就用 as 去取"). The effect context
+4. **Allow direct engine access for advanced effects.** The effect context
    carries the engine object the effect landed on, typed with the ENGINE's own type (`GameObject`) — never a
    game type, so the contract's surface does not churn with the game; only the mod's own `as` /
    `GetComponent` cast can, and that is the native-binding risk the mod already declares. It is usable

@@ -1,6 +1,6 @@
 # Remote medical parity — Stage 2: multiplayer shrapnel removal
 
-- Status: Done — every row is read on a deployed artifact. Rows 1 and 3 on `0.1.0+c93f074b`; row 2 on the same with the user's refusal decision (a piece stays with the operator who took it); row 5 in both halves on the same; row 6 on the same; row 7 on `0.1.0+39300598` (batch `20261106-h`); row 4 re-read as non-interference on `0.1.0+e0727f8f` (batch `20261106-n`: the bystander's client runs no minigame while the host's runs `ShrapnelMinigame`); row 9 read in both halves — the isolation half on `0.1.0+273b9fb3` (the host's own pair drained 1.00 → 0.99, the other's stayed 1.00) and the symmetric half on `0.1.0+e0727f8f` (Steam2's own drag created session 2 with Steam2 as operator and drained Steam2's pair 1.00 → 0.99). Readings: `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-h.md`, `-k.md`, `-l.md` and `-n.md`.
+- Status: Done — every row is read on a deployed artifact. Rows 1 and 3 on `0.1.0+c93f074b`; row 2 on the same with the user's refusal decision (a piece stays with the operator who took it); row 5 in both halves on the same; row 6 on the same; row 7 on `0.1.0+39300598` (batch `20261106-h`); row 4 re-read as non-interference on `0.1.0+e0727f8f` (batch `20261106-n`: the bystander's client runs no minigame while the host's runs `ShrapnelMinigame`); row 9 read in both halves — the isolation half on `0.1.0+273b9fb3` (the host's own pair drained 1.00 → 0.99, the other's stayed 1.00) and the symmetric half on `0.1.0+e0727f8f` (Guest B's own drag created session 2 with Guest B as operator and drained Guest B's pair 1.00 → 0.99). Readings: `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-h.md`, `-k.md`, `-l.md` and `-n.md`.
 - Priority: High
 - Category: Remote medical / multiplayer shrapnel / concurrent ownership
 - Parent: `remote-medical-native-minigame-parity.md`
@@ -54,8 +54,8 @@ question is therefore narrow — why the coroutine's 180-frame wait never saw th
 `ShrapnelMinigame` resolution failed — and `Trace`'s values are the door to it.
 
 **Batch `20261025-ad` — the answer is that the coroutine never RESUMED, and the native dispatch did the work.** The host log for
-that run carries the session's own lines: `break-grasp applied to 76561198863287957 limb 4: skin -5.199 bleed +0.886 pain +12.38`,
-`piece 2 removed by 76561198281246659`, then `session 2 timed out after 15016 ms idle` and `terminal TimedOut` — so the piece that
+that run carries the session's own lines: `break-grasp applied to guest limb 4: skin -5.199 bleed +0.886 pain +12.38`,
+`piece 2 removed by host`, then `session 2 timed out after 15016 ms idle` and `terminal TimedOut` — so the piece that
 left the limb came from the NATIVE dispatch and the session simply idled until its timeout. And `Trace` still reads `started`
 even now: no later value was ever written, which means the iterator never resumed past its first `yield return null` — a
 `StartCoroutine` on a HotRepl-compiled iterator is not being scheduled by this client. The next cycle pumps the coroutine from a
@@ -65,9 +65,9 @@ proven to work when it runs, so only the scheduling is missing.
 **Batch `20261025-ae` — NOT a stuck view: the operator's body was DEAD.** With the victim moved next to the operator
 (`body-place` → `(1,506)`), `seed-shrapnel limb=4 count=3` → `shrapnel=3`, the operator's `remote-wound-special mode=open` answered
 `opened=false, viewOpen=false, displayBodyName=null` while the member facts were present (`hasSnapshot=true, hasHealth=true`), and a
-retry answered the same. The host log then named the cause plainly — `native WoundView did not open for 76561198863287957 — local
+retry answered the same. The host log then named the cause plainly — `native WoundView did not open for guest — local
 body is not alive/available` — i.e. the OPERATOR had died, the same trap an earlier cycle hit on the pickup grant. After `/heal @s`
-the same call answered `opened=true, displayBodyName=MedicalDisplay_110000135D30695`, so nothing was stuck and the previous
+the same call answered `opened=true, displayBodyName=MedicalDisplay_guest`, so nothing was stuck and the previous
 paragraph's suspicion is withdrawn: a failed open on this surface must be read with the operator's own body state first.
 
 **Right after that heal, the start-then-break gap is still there and is now precise.** With the view open and the operator alive,
@@ -220,13 +220,13 @@ two-operator case reuses.
 
 Artifact `0.1.0+39300598`, three clients in one world (host 18590, guest 18591 as the patient, alt 18592 as the second
 operator), lobby `109775243632123666`. Both operators opened the display wound view on the same limb and read
-`opened:true, viewOpen:true, displayBodyName:"MedicalDisplay_110000135D30695"`.
+`opened:true, viewOpen:true, displayBodyName:"MedicalDisplay_guest"`.
 
 Readings that shape the next cut: the host's first `mode=special` was refused (`[Shrapnel] refused start … No line of
 sight.`, 20:39:12.987) until the host was moved next to the patient (`teleport x=2.5 y=497.6`); a start creates a
 session PER OPERATOR rather than joining one — the alt's start made `session 4` (20:39:21.910, operator
-`76561199526807662`), which idled out after 15 s, and the host's later start made `session 5` (20:39:58.888, operator
-`76561198281246659`). A second `mode=special` from a client that already holds a shrapnel session answers
+`third-client`), which idled out after 15 s, and the host's later start made `session 5` (20:39:58.888, operator
+`host`). A second `mode=special` from a client that already holds a shrapnel session answers
 `started:false` because its local `_activeShrapnel` is still set; re-entering needs the view closed or the session
 cancelled first.
 
@@ -235,9 +235,9 @@ per-operator sessions on the same limb, with the host arbitrating piece leases a
 second operator can join. Both need the second operator to be able to start while the first session is live, which the
 current client-side guard (`_activeShrapnel != null`) blocks for re-entry but not for a fresh client.
 
-Second reading (20:41): the alt started a fresh session (`session 6 created … operator 76561199526807662`,
+Second reading (20:41): the alt started a fresh session (`session 6 created … operator third-client`,
 20:41:34.735), and the host's start in that same window was refused on its own client —
-`[MedicalView] refused shrapnel: no free native minigame host for 76561198863287957.` (20:41:39.972).
+`[MedicalView] refused shrapnel: no free native minigame host for guest.` (20:41:39.972).
 `RemoteShrapnelOperationHandler.StartRemoteShrapnel` refuses while `MinigameBase.main.currentMinigame != null`; the
 host's display was already hosting a minigame for the alt's session (the observer path). The host side already supports
 the join — `ShrapnelOperationSessionService.CommitStart` keeps one session per `(Target, Limb)` and "this start JOINS it
@@ -258,13 +258,13 @@ native minigame slot is no longer a refusal.
 
 Host log, session 3:
 
-- 20:54:40.794 `[Shrapnel] session 3 created for 76561198863287957 limb 5 (3 pieces).`
-- 20:54:40.794 `[Shrapnel] operator 76561199526807662 joined session 3.` (alt)
-- 20:54:41.546 `[MedicalView] releasing the observer shrapnel minigame to start the operator's own share for 76561198863287957.`
-- 20:54:41.576 `[Shrapnel] operator 76561198281246659 joined session 3.` (host, 0.8 s after the alt)
-- 20:54:42.399 `[Shrapnel] session 3 grip slip 2 on piece 0 by 76561199526807662 … derived skin 5.783163 bleed 0.9278045 pain 11.24498`; `break-grasp applied … skin -5.783163 bleed +0.9278045 pain +11.24498`
-- 20:54:43.257 `[Shrapnel] session 3 grip slip 2 on piece 1 by 76561198281246659 … derived skin 5.911496 bleed 0.6945874 pain 14.43723`; `break-grasp applied … skin -5.911496 bleed +0.6945874 pain +14.43723`
-- 20:54:55.087 `[Shrapnel] session 3 grip slip 4 on piece 2 by 76561199526807662 … derived skin 4.220207 bleed 0.5445217 pain 9.658017`; `break-grasp applied … skin -4.220207 bleed +0.5445217 pain +9.658017`
+- 20:54:40.794 `[Shrapnel] session 3 created for guest limb 5 (3 pieces).`
+- 20:54:40.794 `[Shrapnel] operator third-client joined session 3.` (alt)
+- 20:54:41.546 `[MedicalView] releasing the observer shrapnel minigame to start the operator's own share for guest.`
+- 20:54:41.576 `[Shrapnel] operator host joined session 3.` (host, 0.8 s after the alt)
+- 20:54:42.399 `[Shrapnel] session 3 grip slip 2 on piece 0 by third-client … derived skin 5.783163 bleed 0.9278045 pain 11.24498`; `break-grasp applied … skin -5.783163 bleed +0.9278045 pain +11.24498`
+- 20:54:43.257 `[Shrapnel] session 3 grip slip 2 on piece 1 by host … derived skin 5.911496 bleed 0.6945874 pain 14.43723`; `break-grasp applied … skin -5.911496 bleed +0.6945874 pain +14.43723`
+- 20:54:55.087 `[Shrapnel] session 3 grip slip 4 on piece 2 by third-client … derived skin 4.220207 bleed 0.5445217 pain 9.658017`; `break-grasp applied … skin -4.220207 bleed +0.5445217 pain +9.658017`
 
 Row 1 PASS: two operators removed three different pieces (0, 1, 2) in one shared session, and each break-grasp applied
 exactly once to the patient's limb.
@@ -277,8 +277,8 @@ second operator's lease.
 
 ## Row 4 defect: the third client sees nothing (batch `20261106-k`, 2026-11-06)
 
-The third client (alt, `76561199526807662`) opened the wound view on the patient with `remote-wound-special
-mode=open target=76561198863287957 limb=5` at 21:16:46.400 (`[MedicalView] opened native medical view … (target)`), and
+The third client (alt, `third-client`) opened the wound view on the patient with `remote-wound-special
+mode=open target=guest limb=5` at 21:16:46.400 (`[MedicalView] opened native medical view … (target)`), and
 the host started session 14 at 21:16:59.768 (`session 14 created … (3 pieces)`). The alt's log then contains **no**
 shrapnel line at all — no observer session, no piece update — and its display read `shrapnel: 0, hasShrapnel: false`
 while the host's display carried the pieces. Row 4's "a third party sees authoritative piece positions" therefore fails
@@ -293,11 +293,9 @@ row in a new batch.
 
 The two sections above described a bystander copy of the running minigame. That copy was **my** invention, not a
 requirement: the acceptance row "a third party observing" asks that the bystander's client does not break or desync while
-two operators work — it never asked for a screen. The user rejected the copy (translated: "why did the other client enter
-the minigame too? that is wrong", then "it should not be visible") and it is removed: the observer arm, its session
-bookkeeping, its completion/cancel/terminal
-branches, its input-suppression patch and its sound-patch guard are gone; only the operators' own clients construct a
-`ShrapnelMinigame`.
+two operators work. Only the player performing the action should see the minigame.
+The duplicate screen, session tracking, completion and cancellation handlers, input suppression
+and sound guard were removed. Only operators' clients construct a `ShrapnelMinigame`.
 
 The acceptance rule this produced is recorded at revision `895f80871`. A row is a
 question about behaviour that exists, and an addition a player would notice is a product question for the user, parked
@@ -334,7 +332,7 @@ before: 0:-316.9, 1:-316.9, 2:-316.9, 3:8003.0, 4:8004.0
 after:  0:8000.0, 1:-316.9, 2:-316.9, 3:8003.0, 4:8004.0
 ```
 
-The host removed piece 0 in between (`21:35:18.562 session 6 piece 0 removed by 76561198281246659.`). The watching
+The host removed piece 0 in between (`21:35:18.562 session 6 piece 0 removed by host.`). The watching
 client moved that piece to the host's removal marker (`8000 + index`) and left the live pieces and the constructor's
 hidden rows alone. Row 4 passes in both halves on `0.1.0+f9bee6a1`; the full record is
 `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-l.md` (it also records the three bystander restarts
@@ -369,11 +367,11 @@ the meaning the row actually has. Record: `docs/evidence/acceptance/remote-medic
 
 ## Batch `20261106-n` — row 9, the symmetric half
 
-Steam2 held a pair (`id 1396185352131`, condition `1`), its wound view was open on Steam1's wounded hand with three pieces
-on it (`seed-shrapnel limb=5 count=3` → `{"shrapnel":3}`), and the player dragged the pair onto the hand in the Steam2
-window. Host log at 22:22:03.900: `[MedicalTargetCheck] request 2 answered by 76561198863287957: this body allows it.`,
-`[Shrapnel] session 2 created for 76561198863287957 limb 5 (3 pieces).`, `[Shrapnel] operator 76561199526807662 joined
-session 2.` — the operator is Steam2 — and `item-census mode=body` on Steam2 then read its own pair at condition `0.99`.
+Guest B held a pair (`id host-item-325`, condition `1`), its wound view was open on Guest A's wounded hand with three pieces
+on it (`seed-shrapnel limb=5 count=3` → `{"shrapnel":3}`), and the player dragged the pair onto the hand in Guest B's
+window. Host log at 22:22:03.900: `[MedicalTargetCheck] request 2 answered by guest: this body allows it.`,
+`[Shrapnel] session 2 created for guest limb 5 (3 pieces).`, `[Shrapnel] operator third-client joined
+session 2.` — the operator is Guest B — and `item-census mode=body` on Guest B then read its own pair at condition `0.99`.
 With the isolation half (`## Row 9 fix`), each operator's use drains only the acting operator's pair.
 
 ## Out of scope for Stage 2

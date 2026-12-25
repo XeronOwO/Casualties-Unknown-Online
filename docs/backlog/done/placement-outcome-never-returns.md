@@ -76,7 +76,7 @@ Batch `20261022-h` read these rows on `0.1.0+fb782e5c`; the record is
    substituted slot, and the receiver's tree agrees. — **PASS** (the receiver answered `slot 2`; the host's
    snapshot names `bandage@2`; the receiver's own client logged `in local slot 2`).
 4. An accepted give into a container: the host's row names the container and its child, and the receiver's
-   tree agrees. — **PASS** (answer `inside container 9492956821`; the host's row nests it; the receiver logged
+   tree agrees. — **PASS** (answer `inside container guest-item-2`; the host's row nests it; the receiver logged
    `into container plasticbag`).
 5. The same refusal shape under the access policy's deny arm: refused on the actor's side, no row written. —
    **PASS** (`[BackpackView] refused open ... deny`, the view never opened, no question or transfer followed).
@@ -177,9 +177,9 @@ substitute another slot.
 The receiver's own line is written and correct:
 
 ```text
-[PlayerInteraction] bandage (id 9492956821) not placed into container 1245861496771 (the target is not a
+[PlayerInteraction] bandage (id guest-item-2) not placed into container host-item-290 (the target is not a
 container) — falling back to a slot.
-[PlayerInteraction] placed bandage (id 9492956821) in local slot 4.
+[PlayerInteraction] placed bandage (id guest-item-2) in local slot 4.
 ```
 
 The host's ledger still reads `bandage [carried]` with no slot — "carried, nowhere" — and re-reading it a

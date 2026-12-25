@@ -8,7 +8,7 @@
 
 ## Goal
 
-Remove the legacy "View items" (`member.view_items`, `查看物品`) remote-inventory
+Remove the legacy View items (`member.view_items`) remote-inventory
 detail path and its supporting inline inventory expansion state, leaving the
 native remote backpack and the existing interaction menu/quick panel as the only
 remote-inventory surfaces.
@@ -53,7 +53,7 @@ Selfcheck: `docs/evidence/selfchecks/players/remove-legacy-view-items-remote-inv
 
 ## Acceptance criteria
 
-- The right-click menu no longer shows `查看物品` / "View items"; "Open backpack"
+- The right-click menu no longer offers View items in either language. Open backpack
   and all interaction actions remain.
 - The custom inline inventory expansion is removed from the Players page and
   quick panel as well, leaving the native remote-backpack and quick-panel

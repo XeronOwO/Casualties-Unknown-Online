@@ -1,7 +1,7 @@
 # No opaque payloads in the mod API: a typed data model instead of a byte envelope
 
-- Status: Done 2026-10-24 — **raised 2026-10-08 by the user**: "什么运走存下来，我觉得就不应该存在字节形式的啊 /
-  完全不应该存在！！！". It is the second half of the ruling that produced
+- Status: Done 2026-10-24 — the 2026-10-08 review required typed mod contracts even when
+  data crosses the network or enters a save. This extends the decision in
   `mod-content-typed-registration.md`, and it covers the surfaces where the payload really does cross a
   boundary — the half the first ticket deliberately left alone. Both stages landed 2026-10-09; the
   mod-visible contract now carries no `byte[]` outside the model's own binary leaf, verified against the
@@ -14,7 +14,7 @@
   `docs/backlog/done/mod-defined-wire-packets.md` (the packet surface),
   `docs/backlog/done/mod-payload-null-collection-tolerance.md` (the rule that exists because of the payload
   step), `docs/en/reference/mod-api.md`
-- Source: the user's 2026-10-08 ruling, quoted above.
+- Scope decision (2026-10-08): Keep network and save payloads typed at the mod boundary.
 
 ## The principle
 

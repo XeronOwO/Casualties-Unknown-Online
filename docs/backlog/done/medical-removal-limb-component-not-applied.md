@@ -32,7 +32,7 @@ directory):
 
 ```
 [MedicalOps3] started SplintRemoval operation 4: <host> -> <guest>, item - (id 0), limb 2.
-[MedicalOps] awarded removed splint (id 9223372037175756739) to <host> in slot 0.
+[MedicalOps] awarded removed splint (id host-item-2147483648) to <host> in slot 0.
 [MedicalOps3] operation 4 terminal Completed: progress 0.000.
 ```
 
@@ -50,7 +50,7 @@ The authority's stored copy of the same limb, read after the next report, read t
 **The authoritative removal was undone by the target's own report, and the item was still awarded.** The
 run then drove the same removal a second time: the target's body check accepted it again (`request 5
 answered by <guest>: this body allows it.`) and the operator was awarded a second splint
-(`awarded removed splint (id 9223372041470724035) to <host> in slot 1.`).
+(`awarded removed splint (id host-item-2147483649) to <host> in slot 1.`).
 
 ## Root cause
 

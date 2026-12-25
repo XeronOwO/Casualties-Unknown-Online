@@ -4,7 +4,7 @@ Session: lobby `109775243854859418`, host + Steam1 + Steam2 in world 14:07:07 on
 
 ## What was staged
 
-- The host granted Steam1 the cheat verbs (`/op 76561198863287957`) and Steam1 gave itself a bandage (`/give @p bandage` →
+- The host granted Steam1 the cheat verbs (`/op guest`) and Steam1 gave itself a bandage (`/give @p bandage` →
   `0:bandage|1:trashbag|3:lantern|4:dogfood|5:waterbottle`).
 - Steam1 killed itself (`/kill @p`); its body read `alive false, brainHealth 0`; its slots then read
   `3:lantern|4:dogfood|5:waterbottle` (the bandage and the trashbag left the body on death).

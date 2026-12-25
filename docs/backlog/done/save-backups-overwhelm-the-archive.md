@@ -17,12 +17,12 @@
   restore control, and the save points step in from the run's left edge (frame + crop:
   `docs/evidence/acceptance/save-backups-delete-and-indent-20261109.md`). The in-window editor for the ceiling landed
   (2026-11-09: the row "Every world keeps:" is a number field that writes the BepInEx config entry and reads it back;
-  batch `20261109-b`), and the user waived the list's frame as a product decision ("the indent is enough; the game is out;
-  the frame does not matter — consider it passed", 2026-11-09, translated).
+  batch `20261109-b`). The indentation was accepted on 2026-11-09 and the separate frame
+  check was waived.
 - Priority: High
 - Category: Persistence / UX
-- Source: the user, 2026-11-08 (translated: "the save system — too many backups, badly organized, unpleasant to use;
-  design the UI properly")
+- Finding (2026-11-08): Backups crowd out the archive list. Make saves easy to find even when
+  a world has many backups, and review how players browse and manage them.
 - Related: `done/save-format-and-world-repository.md` (the world repository), `done/save-interval-autosave-and-backup-recovery.md`
   (the autosave and backup cadence), `done/save-mid-run-consistent-cut.md` (the cut kinds), `done/save-system-mid-run-and-layer-end.md`
   (the umbrella)

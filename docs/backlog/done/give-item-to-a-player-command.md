@@ -380,12 +380,12 @@ capacity decides what fits — over capacity refused by name. `/give` and `/data
 The first two sketches of this were rejected, and the reason each was wrong is the part to remember:
 
 1. "Carry the capacity on the item fact" put a DEFINITION constant into instance state — a second source of
-   truth on every wire item. Rejected on sight ("什么傻逼设计").
+   truth on every wire item.
 2. "Ask the adapter for the capacity, judge in the Runtime" moved the number to the right owner but left the
    RULE in the wrong layer: it would still be the Runtime enforcing a game rule, while the adapter's
    `RestoreLiquids` rebuilds the stack verbatim (`water.stack = [..]`, deliberately — the game's own SAVE
    restores a container's stacks the same way), so a game rule enforced on one side and ignored on the other
-   is worse than not enforcing it. ("你是一点不懂设计啊?")
+   leaves the two paths inconsistent.
 
 The layer-correct shape, which is what this ticket now proposes: **the Runtime carries the INTENT and owns
 only shape/word errors (a negative amount, a malformed token); whether the item can hold liquids at all, and
@@ -409,9 +409,8 @@ re-derived once that ruling is in.
 
 ## The destination ladder (the user's ruling, 2026-10-17)
 
-The user's direction, in its own words: "give 命令的设计,应当是优先玩家身上的空位,其次是身上有足够重量余量的
-容器,然后是身上穿的容器里装备,最后是掉落在用户所在坐标". It supersedes this ticket's "the destination is a
-body slot only" design AND the give gesture ticket's ownership of the container destination:
+The 2026-10-17 decision extended `/give` beyond body slots. The command and the handover
+gesture now follow the same destination order.
 
 1. a free slot on the player's own body;
 2. a container the body carries that has enough remaining weight capacity;

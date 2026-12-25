@@ -4,8 +4,8 @@
 - Priority: Medium
 - Category: Run settings
 
-Add individual challenges to the native run settings. The owner's rule (2026-12-17):
-“难 -> 简单 留开关，正常更新内容不管”.
+Give players individual challenge switches in the native run settings for changes that
+make the game easier. Keep ordinary content updates independent of those switches.
 
 ## Design
 
@@ -112,7 +112,7 @@ Manual edits remain in effect until the next explicit preset selection. Keep the
 
 Desolate checks all seven. The native `normal` preset (shown as **Tough** in English), Relaxed,
 Paradise, Unchipped and Endless check none.
-The owner's criterion (2026-12-17): “我同意你的荒凉全开。不过有个疑问，未植入芯片和无尽时，它的主要参数更偏向哪个预设难度？如果更偏向荒凉，应当也打开”.
+Choose the defaults for Unchipped and Endless by comparing their main settings with the other presets. Enable all challenges if they most closely match Desolate.
 In build 27388784 both special presets retain 49 of Normal's 52 values. Unchipped sets its mode,
 300 minutes and no supplies (the timed radiation check also excludes Unchipped). Endless sets its
 mode, a 0.95 loot multiplier and a 0.06 trap increment on transition. Both start at 1/1 loot/traps,

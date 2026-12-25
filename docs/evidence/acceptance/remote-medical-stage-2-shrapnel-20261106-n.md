@@ -2,8 +2,8 @@
 
 Artifact `0.1.0+e0727f8f61d8c88c5b59e15b51bb7adca0a56c73` (acceptance build, verified against this tree).
 
-Three clients in one world: host `76561198281246659` on `18590`, guest (patient) `76561198863287957` on `18591`,
-bystander `76561199526807662` on `18592`; lobby `109775243644362155`.
+Three clients in one world: host `host` on `18590`, guest (patient) `guest` on `18591`,
+bystander `third-client` on `18592`; lobby `109775243644362155`.
 
 ## Row 4, re-read: the bystander opens nothing
 
@@ -12,11 +12,11 @@ The row asks that a third client, with the patient's wound view open, is not dis
 removed in `e0727f8f`. This batch reads the corrected meaning.
 
 1. The bystander opened the wound view on the guest:
-   `remote-wound-special mode=open target=76561198863287957 limb=5` → `opened:true, viewOpen:true,
-   displayBodyName:"MedicalDisplay_110000135D30695"`.
+   `remote-wound-special mode=open target=guest limb=5` → `opened:true, viewOpen:true,
+   displayBodyName:"MedicalDisplay_guest"`.
 2. The guest's hand carried three pieces: `seed-shrapnel limb=5 count=3` → `{"shrapnel":3,"hasShrapnel":true}`.
 3. The host started the session from its own view:
-   `remote-wound-special mode=special target=76561198863287957 limb=5` → `started:true, shrapnel:3`.
+   `remote-wound-special mode=special target=guest limb=5` → `started:true, shrapnel:3`.
 4. `minigame-live` on both clients, same moment:
 
 ```
@@ -38,11 +38,11 @@ Unread: the symmetric half — the second operator's own drag draining its own p
 
 ## Row 9, the symmetric half (batch `20261106-n`)
 
-Steam2's own drag closed the gap. Steam2 held a pair (`id 1396185352131`, condition `1`), its wound view was open on
+Steam2's own drag closed the gap. Steam2 held a pair (`id host-item-325`, condition `1`), its wound view was open on
 Steam1's wounded hand with three pieces on it (`seed-shrapnel limb=5 count=3` → `{"shrapnel":3}`), and the player dragged
 the pair onto the hand in the Steam2 window. Host log at 22:22:03.900: `[MedicalTargetCheck] request 2 answered by
-76561198863287957: this body allows it.`, `[Shrapnel] session 2 created for 76561198863287957 limb 5 (3 pieces).`,
-`[Shrapnel] operator 76561199526807662 joined session 2.` — the operator is Steam2, and `item-census mode=body` on
+guest: this body allows it.`, `[Shrapnel] session 2 created for guest limb 5 (3 pieces).`,
+`[Shrapnel] operator third-client joined session 2.` — the operator is Steam2, and `item-census mode=body` on
 Steam2 then read its own pair at condition `0.99`.
 
 Together with the isolation half above (host's drag drained only the host's pair, Steam2's stayed `1.00`), each operator's

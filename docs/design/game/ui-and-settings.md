@@ -19,8 +19,8 @@ A run's settings are a dictionary of named values, seeded from a preset:
 
 ### Extra challenges in CUO (1.1.0)
 
-The [difficulty decision](../../backlog/done/retail-difficulty-options.md) follows the owner's rule:
-“难 -> 简单 留开关，正常更新内容不管”. A checked box adds the named challenge; an unchecked one uses
+The [difficulty decision](../../backlog/done/retail-difficulty-options.md) makes changes that ease
+gameplay individually reversible. Checking a box adds the named challenge. Leaving it unchecked uses
 retail behavior. Only Desolate checks all seven. Unchipped and Endless each override three of the
 52 stock settings in Tough (`normal`, `RunSettings.cs:222-395` in build 27388784). Applying a preset
 starts with `normal` before applying overrides (`PreRunScript.cs:259-280`). A manual edit selects Custom;

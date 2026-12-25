@@ -10,7 +10,7 @@
   clients reached `inWorld=true`; the guest joined the host's lobby and the host started the run. The CUO Online UI
   window was closed on the host before the gesture.
 - Setup substitutions (declared): the guest's body was placed with the `body-place` recipe (`x=3`, the host's own
-  spawn y) and the giver's item was created with `item-provide mode=create` (`bandage`, id `1112717510595`, its own
+  spawn y) and the giver's item was created with `item-provide mode=create` (`bandage`, id `host-item-259`, its own
   answer: slot 0). Everything below was driven with the real pointer and keyboard (`.acceptance/20261022-f/`,
   local, never committed), not with a call seam.
 

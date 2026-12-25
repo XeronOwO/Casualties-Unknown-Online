@@ -155,8 +155,8 @@ right. The adjusted build leaves 78 pixels at 1280 width and shows the same
 one-based layer number as the game. Leave the native layer name and modifiers
 on the game's introduction so the compact readout keeps both coordinates on
 screen. With the input line open the guest saw `3 487 5 488` with the pointer
-row at (5.250, 488.750) and cell [5 488]. After submission the result read
-“CUO Acceptance Guest 使用 /fillbg 更改了 6 格。” The host saw the local
+row at (5.250, 488.750) and cell [5 488]. The localized result named the guest as
+the issuer of `/fillbg` and reported six affected cells. The host saw the local
 copy confirmation on the same readout. The right edge, depth marker, native
 controls and central play area remained clear.
 

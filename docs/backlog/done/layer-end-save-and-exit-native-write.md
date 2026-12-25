@@ -58,8 +58,8 @@ original grep-based evidence could not see, and it is native: `SaveSystem.SaveGa
 
 - **Only the host may press "Continue" or "Save and exit"; on a member both buttons are hidden** — a control the
   player may not use does not belong on their screen.
-- **The save must be CUO's**: "游戏原生存档对我们 cuo 没有意义" — the native save is meaningless to CUO, so the
-  host's own "Save and exit" must take the CUO cut rather than write `save.sv`.
+- **Save the multiplayer run.** The host's Save and exit action must capture the CUO archive.
+  CUO cannot resume a multiplayer run from the native `save.sv` file.
 
 **Landed for the first half** (deployed `0.1.0+32acadd7`): `LayerPanelChoicePolicy` (pure: a guest in an active
 session hides them) and `LayerAdvanceCoordinator.UpdatePanelChoices`, which finds the two buttons by what they

@@ -3,7 +3,7 @@
 - Status: Done — verified in the game at two window sizes.
 - Priority: High
 - Category: Online UI / usability
-- Source: Owner request (2026-12-18): "整个 UI 的细节问题很多，你要好好检查一遍，顺便在设计上、交互上做些优化，使得更符合人类思维，而非代码思维。"
+- Scope (2026-12-18): Review the entire Online UI from the player's perspective. Follow real tasks through each screen, including small details that affect layout, interaction and feedback.
 - Related: `online-ui-layout-and-input-detail-pass.md`, `online-ui-art-and-controls-overhaul.md`, `../../evidence/selfchecks/ui/online-ui-polish-selfcheck.md`
 
 ## Design
@@ -139,8 +139,8 @@ neither logged errors.
 
 In `.acceptance/ui-delivery-20261224-2059z/ports/frames`, matched host and
 guest frames 054 show the role once, the owner and the direct actions without
-a Steam alert. Frame 055 shows the roster. Frame 057 reads “Listening port:
-27847” on the English host and “主机端口：27847” on the Chinese guest. Frames
+a Steam alert. Frame 055 shows the roster. In frame 057 the host sees Listening port in English
+and the guest sees Host port in Chinese. Both show 27847. Frames
 058, 059, 061 and 063 show editable versus read-only rules, world ownership,
 local preferences and the sample Mod layout. The active tab stays distinct
 and all tab captions fit. Frame 064 returns Home and 066 shows play resumed.

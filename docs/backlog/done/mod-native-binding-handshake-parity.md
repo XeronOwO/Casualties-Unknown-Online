@@ -1,7 +1,10 @@
 # Native-binding parity in the session handshake
 
 - Status: Done
-  **Batch `20261012-c` (offline) judged the three rows above: all pass** (`docs/evidence/acceptance/mod-native-binding-handshake-parity-20261012-c.md`). **The Online UI's native-binding-parity row passed in batch `20261024-a`** on `0.1.0+2dfe2071…`: the host's Admin page rendered the row (`原生绑定一致性`, value `警告`) in a real two-client world, and the page's control list named `admin.rule_native_binding_parity` (`docs/evidence/acceptance/mod-native-binding-handshake-parity-20261024-a.md`).
+  Batch `20261012-c` passed all three offline checks (`docs/evidence/acceptance/mod-native-binding-handshake-parity-20261012-c.md`).
+  In a two-client world on `0.1.0+2dfe2071…`, the host's Admin page showed the localized Native binding parity
+  setting at Warn. Batch `20261024-a` also confirmed the control ID `admin.rule_native_binding_parity`
+  (`docs/evidence/acceptance/mod-native-binding-handshake-parity-20261024-a.md`).
 - Priority: Medium
 - Category: Protocol / Mod API
 - Depends on: [Native-binding mods declare it instead of hiding](../done/mod-native-binding-declaration.md)
@@ -87,7 +90,7 @@ clean.
 ## Accepted (2026-10-24)
 
 The UI row passed in batch `20261024-a` on `0.1.0+2dfe2071…`: in a real two-client world the host's
-Online UI Admin page rendered the `原生绑定一致性` row with its value in force (`警告` = warn), and the
+Online UI Admin page showed Native binding parity in Chinese with Warn selected, and the
 page's offered controls named `admin.rule_native_binding_parity`; the frame is
 `parity-ui-admin.png` and the record is
 `docs/evidence/acceptance/mod-native-binding-handshake-parity-20261024-a.md`. The other three rows were

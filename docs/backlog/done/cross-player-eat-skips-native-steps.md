@@ -16,10 +16,10 @@ sound and the presentation. CUO routes the gesture; it must not apply a consume 
 The host's chain for the pancake was
 
 ```
-[ItemUse] 76561198281246659 offers pancake (id 1151372216259)
-[DragUse] used pancake on 76561198863287957 (instance 1151372216259)
-[ItemUse] 76561198863287957 ate pancake (id 1151372216259)
-[ItemUse] local item 1151372216259 condition set to 0.71 by cross-player use.
+[ItemUse] host offers pancake (id host-item-268)
+[DragUse] used pancake on guest (instance host-item-268)
+[ItemUse] guest ate pancake (id host-item-268)
+[ItemUse] local item host-item-268 condition set to 0.71 by cross-player use.
 ```
 
 so the host reports the target as having "eaten" the item and adjusts the item's condition — and the user observed the whole pancake
@@ -56,9 +56,9 @@ where a give lands today, and that decides whether the carried-item shape is rea
 
 ## The three lines the design must start from (written BEFORE any code, per the rule)
 
-**(1) The player's action and expectation.** I drag an item onto a teammate and let go; that teammate consumes it on the spot, with
-the same effects as when I consume it locally (peel, bite, sound, animation, condition, the picture). The item is MINE to hand over;
-the player-facing rule is "I use it on them", not "I first give it to them and then they use it".
+**(1) Player experience.** Dragging food onto a teammate lets them eat it straight from the giver's hand.
+Peeling, bites, sounds, animations, condition changes and the item's appearance should match local use.
+The teammate does not need a free slot or a second action.
 
 **(2) What the game itself runs for the same local action.** `Body.cs` invokes an item's `useAction` at two places, both on an item
 that a BODY SLOT holds (`this.GetItem(num).Stats.useAction(...)` and the item handed to `Body.UseItem`). The food delegates depend on
@@ -66,9 +66,8 @@ that: a closed stone fruit calls `Body.SlotOf(item)`, `DropItem`, then instantia
 game's own model, **consume/use means the item is in the consumer's body slot** — a container's contents are not a body slot.
 
 **(3) How the remote case reaches that same chain — SUPERSEDED by the user's ruling below.** This paragraph used to ask the
-release to transfer the item into the consumer's slot first. The user rejected that outright on 2026-10-25 and it is kept here
-only as the record of what was rejected and why: *"I explicitly rejected give-first then eat — what if the other player's
-backpack has no free slot? That is absolutely wrong, there is no room for negotiation. The other player has to eat it out of my hand"*.
+release to transfer the item into the consumer's slot first. That proposal was rejected on
+2026-10-25 because it would prevent feeding a teammate with a full backpack.
 So the shape is: **the item stays in the giver's hand and the target consumes it out of that
 hand** — an extension of the native action rather than a deviation from it, because the game's own `useAction` still runs and
 still produces its effects; only the body whose hand holds the item differs from the single-player case. The remaining defect is
@@ -101,12 +100,9 @@ land on the eater (run sheet step 6).
   object, yet `NativeSolidFoodEat.Apply` resolves it through `StandingMaterializer` — the path for OTHER players' items — and hands
   that stand-in to `Body.UseItem`. The fix is therefore to resolve the item from the eater's OWN carried items first
   (`body.GetItem(slot)`/`SlotOf`), and only fall back to a standing object when the body really does not carry it.
-- [x] **4. The user's ruling (2026-10-25) — the shape, settled.** **"The other player eats it out of my hand"**: the item
-  never leaves the giver. The transfer-first shape (A) is REJECTED outright and without qualification — the user's reason is concrete
- : *"what if the other player's backpack has no free slot? That is absolutely wrong, there is no room for negotiation"* — a
-  target with a full inventory must still be feedable, so a
-  shape that needs a free slot is wrong by construction. The hand case is **an EXTENSION of the native action, not a deviation
-  from it** (the user's correction): the game's own `useAction` still runs and still produces its effects; only the body whose
+- [x] **4. Feed directly from the giver's hand (2026-10-25).** The item stays with the giver.
+  A full backpack must never prevent the recipient from eating. The game's own `useAction`
+  still runs and produces its effects. Only the body whose
   hand holds the item differs from the single-player case, which is what a co-op feed is.
 - [x] **5. Resolution order implemented and gated.** `NativeSolidFoodEat.Apply` now resolves the EATER's own carried item FIRST
   (`CarriedItemLocator.TryFind`, the recursive carried-tree walk), and only when the eater does not carry it does it fall back to
@@ -123,10 +119,8 @@ land on the eater (run sheet step 6).
   pickup, and the delegate's `DropItem` is never reported as this body dropping the giver's item. This is what makes
   `Body.SlotOf` answer the real slot (instead of its own `return 0` fallback) and `Body.GetItem` read the arranged child, so the
   peel's replacement lands in the slot the closed fruit occupied rather than by luck.
-- [x] **7. The replacement's ownership — RESOLVED and IMPLEMENTED the way the user described it.** The ruling: *"keep the
-  original position; the player just sees the item become the peeled one, no other visible behaviour — that is how the original
-  works as I remember it"* — keep the original position, the player sees the item
-  become the peeled one, no other visible behaviour. Verified against the decompiled delegate (`Item.cs:2606-2620`: the
+- [x] **7. Keep the replacement in the original slot.** The player sees the fruit turn into its peeled
+  form without a visible transfer. Verified against the native delegate (`Item.cs:2606-2620`, where the
   opened fruit is instantiated at the closed one's position and rotation and put back into the SAME slot index), so the
   ruling and the game agree. Implemented as three links: the eating client watches the object the delegate leaves in the
   arranged hand slot and DESTROYS it there (it must never enter the eater's inventory), reporting its definition and
@@ -143,7 +137,7 @@ land on the eater (run sheet step 6).
   **Judged 2026-11-06 (session `20261106-g`, deployed `0.1.0+39300598`, with space in the eater's inventory).** The user
   dragged a closed fruit onto the teammate and confirmed the result: the fruit in the owner's own backpack became the
   peeled one, nothing dropped to the ground, and the teammate's backpack showed no flash. The host log: `[PickUpResult]
-  stonefruitopen → slot (slot 0) at (4.0,493.3)`, `[ItemUse] local item stonefruitclosed (id 1245861496771) became
+  stonefruitopen → slot (slot 0) at (4.0,493.3)`, `[ItemUse] local item stonefruitclosed (id host-item-290) became
   stonefruitopen in place at the same slot`, and `[ItemTraffic] … Spawn=0; Drop=0; Destroy=0` with no `[ItemCustody] …
   TerminalRowWithObject`. The FULL-inventory variant and a captured frame at the eating moment are still unread and stay in
   Limits.
@@ -265,25 +259,25 @@ land on the eater (run sheet step 6).
   **The release now resolves a TARGET — the displayed backpack, not the body (2026-10-28 22:40).** With the whole order above driven in one go (provide a
   fruit → ring open read-then-press → stage the pointer on its slot → `drag-start` answers `dragItem: stonefruitclosed(Clone)` → ring closed → the drag
   survives → stage the pointer at the feet pixel `screen-point2 x=0 y=468.4` = `(640,362)`, `ui-raycast-at` there `isUiHit: false` → `drag-release`), the
-  answer changed shape: `mode: DisplayedBackpack, focusedSteamId: 76561199526807662, hadItem: stonefruitclosed(Clone), after: none`. So the decision reached a
+  answer changed shape: `mode: DisplayedBackpack, focusedSteamId: third-client, hadItem: stonefruitclosed(Clone), after: none`. So the decision reached a
   PEER, and it read the peer's displayed backpack rather than their body — the CUO remote-inventory panel was open on this client. The next run closes that
   panel first (the release must hit the body), and the reads to judge are the same four rows this ticket already lists.
 
   **Closing the panel through the gesture verb was not enough (2026-10-28 22:47): the release still reads `DisplayedBackpack`.** `remote-gesture mode=close`
   answers `ok`, then the same order (provide a pancake → ring open → stage on its slot → `drag-start` answers `pancake(Clone)` → ring closed → stage the feet
-  pixel → `drag-release`) still answers `mode: DisplayedBackpack, focusedSteamId: 76561199526807662, after: none`. So either the panel re-opens between the
+  pixel → `drag-release`) still answers `mode: DisplayedBackpack, focusedSteamId: third-client, after: none`. So either the panel re-opens between the
   close and the release (CUO's remote-inventory display is driven by hover/selection, not only by an explicit open), or the release point itself is inside
   that panel's rect. The next read is the release recipe's own panel fields (`backpackOpen`, and who it names) printed TOGETHER with the mode, plus
   `container-panel`'s `opened` at that instant — the mode's cause is in those two, not in the item or the drag.
 
-  **CORRECTION (2026-10-28 22:35): the feed WORKS — the mode name was misread, and the log proves the chain.** The paragraph below concluded "the release
-  becomes a put-into-backpack"; that was wrong, and the user's question ("the circle in the middle IS the use area, isn't it?") is what caught it.
+  **Correction (2026-10-28 22:35).** Feeding worked. The log shows that a release at the centre
+  activates the item's use action. The earlier diagnosis mistook the mode name for a backpack transfer.
   `PlayerCameraDragUsePatch`'s own doc says a release on the DISPLAYED backpack's CENTRE is the USE/WEAR of the displayed player (user ruling 2026-10-23) —
   `DisplayedBackpack` is the MODE that contains both a slot give and a centre use, not a synonym for "put it in". The host's log from the same gesture reads:
 
-  - `[ItemUse] 76561198281246659 offers stonefruitclosed (id …) to 76561199526807662` → `[DragUse] used stonefruitclosed on 76561199526807662` →
-    `[ItemUse] 76561199526807662 ate stonefruitclosed …` → `[ItemUse] … replaced stonefruitclosed …` (the peel) → `… ate` again with `condition set to 0.00`;
-  - the pancake: `offers pancake … to 76561199526807662` → `[DragUse] used pancake on …` → `… ate pancake …` → `condition set to 0.75`.
+  - `[ItemUse] host offers stonefruitclosed (id …) to third-client` → `[DragUse] used stonefruitclosed on third-client` →
+    `[ItemUse] third-client ate stonefruitclosed …` → `[ItemUse] … replaced stonefruitclosed …` (the peel) → `… ate` again with `condition set to 0.00`;
+  - the pancake: `offers pancake … to third-client` → `[DragUse] used pancake on …` → `… ate pancake …` → `condition set to 0.75`.
 
   So the cross-player feed runs the game's own offer → delegate → report chain, peels a stone fruit and consumes a pancake with a condition. What the earlier
   paragraph got right is only the mechanics (`RemoteBackpackView` is opened by the gesture, and `GiveGestureModePolicy` then reads `DisplayedBackpack`); what it
@@ -311,8 +305,8 @@ land on the eater (run sheet step 6).
   `offers …`/`[DragUse] used … on …` lines in front of it are the cross-player envelope, not a second implementation. Row 4 (the remaining condition agrees
   between the operator's and the target's tables) still needs one read per end of the fed instance.
 
-  **Row 4 is half-judged: the custody row agrees exactly on both ends, the condition field is not readable yet (2026-10-28 23:00).** `item-row id=1344645744579`
-  answers, on the host and on the target's client, the SAME four facts: `kind: Carried, owner: 76561198281246659, slot: 2, revision: 4` — two clients, one
+  **Row 4 is half-judged: the custody row agrees exactly on both ends, the condition field is not readable yet (2026-10-28 23:00).** `item-row id=host-item-313`
+  answers, on the host and on the target's client, the SAME four facts: `kind: Carried, owner: host, slot: 2, revision: 4` — two clients, one
   row, no disagreement. The condition itself (0.75, from the host's log line) is not exposed by any current read: `item-row` returns the location only, and
   `carry-read` returns bodies, not carried items. So the row needs a small acceptance read that prints the carried item's `ItemData.Condition` per end; until
   it exists the row is a named residual rather than a pass, and no weaker check stands in for it.
@@ -365,8 +359,8 @@ Driven with `use-request` (the request `IPlayerInteractionControl.SendUseRequest
 build — the eater ran the game's own eat out of the giver's hand:
 
 ```
-21:22:42.351 (eater) [ItemUsed] pancake (id 1331760842691) is a standing item object — the eat's outcome reported to the host for its owner
-21:22:42.351 (eater) [ItemUse] ran the game's own eat of pancake (id 1331760842691) on the local body out of the giver's hand (arranged int…)
+21:22:42.351 (eater) [ItemUsed] pancake (id host-item-310) is a standing item object — the eat's outcome reported to the host for its owner
+21:22:42.351 (eater) [ItemUse] ran the game's own eat of pancake (id host-item-310) on the local body out of the giver's hand (arranged int…)
 ```
 
 and the numbers are the game's: the pancake's condition on its OWNER's copy fell to **0.7474** — the native pancake delegate's one bite is
@@ -394,7 +388,7 @@ Read on the live client: `use-request target=<guest> item=<closed stone fruit>` 
 family this gesture carries". The game's own data says the opposite — `usable = true` and a `useAction` (`Item.cs:2600-2621`) — so the refusal
 was `GameSolidFoodFacts`' feeding requirement: the delegate never calls `Body.Eat`/`Body.Drink`, and the verdict was keyed on that alone.
 
-User ruling the same evening: "run the item's own action for any usable item". Implemented as the minimal true shape: the replacement is read
+The same decision applies to every usable item. Run its native action. The replacement is read
 FIRST, a replacing-but-not-feeding action answers `SolidFoodVerdict.Replaces`, `SolidFoodAdmission.IsFeedable` carries it, and the existing
 execution runs the affected side's `Body.UseItem` and reports the definition it became (so the owner's item becomes it in place — the same
 arrangement `EatsAndReplaces` already used). An action that neither feeds nor replaces stays `NotSolidFood`.
@@ -407,10 +401,10 @@ Pinned by `SolidFoodAdmissionTests.AUseActionThatReplacesTheItemWithoutFeeding_I
 The peel now runs end to end — the closed stone fruit is consumed and a `stonefruitopen` exists:
 
 ```
-22:26:52.170 [ItemUse] 76561198281246659 offers stonefruitclosed (id 1280221235139) to 76561198863287957 — …
-22:26:52.277 [ItemUse] local item 1280221235139 condition set to 0.00 by cross-player use.
-22:26:52.291 [ItemTrace] op=7 item=1280221235139 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
-22:26:52.325 [ItemSpawn] materializing stonefruitopen (id 22377858709) at (0.0,0.0), vel (0.0,0.0), container 0.
+22:26:52.170 [ItemUse] host offers stonefruitclosed (id host-item-298) to guest — …
+22:26:52.277 [ItemUse] local item host-item-298 condition set to 0.00 by cross-player use.
+22:26:52.291 [ItemTrace] op=7 item=host-item-298 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+22:26:52.325 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0), vel (0.0,0.0), container 0.
 ```
 
 Two defects follow it, both read from the clients' own rows and censuses:
@@ -419,8 +413,8 @@ Two defects follow it, both read from the clients' own rows and censuses:
    `World`/owner 0 at the origin — while the design (`items/food.md`) says the player sees "the item in my hand became a peeled one", and the
    delegate itself does `PickUpItem(Instantiate("stonefruitopen"), …)` on the affected side. So the creation's report loses its PLACEMENT: what
    travels is only the definition, and the owner materializes it as a loose world object at 0,0.
-2. **The new item TOOK AN ID THAT WAS IN USE THIS SESSION.** `22377858709` was the guest's own waterbottle in slot 0 minutes earlier (census at
-   22:12: `slot0=waterbottle#22377858709`), and after the peel that slot is empty while the id now names the `stonefruitopen` row (`World`,
+2. **The new item TOOK AN ID THAT WAS IN USE THIS SESSION.** `guest-item-5` was the guest's own waterbottle in slot 0 minutes earlier (census at
+   22:12: `slot0=waterbottle#guest-item-5`), and after the peel that slot is empty while the id now names the `stonefruitopen` row (`World`,
    revision 1). That is an id collision in the creation-registration path — the replacement must be registered under a freshly allocated
    authoritative id, never one this session already used.
 
@@ -429,19 +423,18 @@ stays FAILING until the placement and the fresh id are fixed.
 
 ## Findings refined: one of the two is NOT a defect, the other has a precise cause (2026-10-26, same evening)
 
-**Correction on the "id collision".** Decoding the ids (`ItemInstanceIds`: `(counter << 32) | low-32-of-account`) shows the fruit''s id is
-`counter 5` in the GUEST''s own id space (`903022229` = the low 32 bits of its account), and the highest restored item of that space is `counter 4`.
-So the fruit''s id was FRESHLY allocated — the id `22377858709` had been used by the same guest in the PREVIOUS process (a session that ended at the
-restart), and reusing a counter across processes is harmless because rows are per session. The waterbottle was not lost by the collision: it simply was
-not in the restored character file (the save predates it). No defect here.
+**Why the IDs did not collide.** `ItemInstanceIds` combines a counter with the low 32 bits
+of the issuing account. The guest's fruit used counter 5 and the highest restored guest item
+used counter 4. Counter 5 had appeared only in an earlier process. Rows are scoped to a session,
+so the new fruit ID was available. The water bottle was missing because the save predated it.
 
 **The placement defect has a precise cause.** The owner-side row handling is ALREADY right: `PlayerItemActionOutcomeService` clones the original row,
 sets `newItem.ItemId = msg.ReplacementItemId` and keeps the identity — "the item in my hand became the peeled one". What actually happened instead:
 
 ```
-22:26:52.277 [ItemUse] local item 1280221235139 condition set to 0.00 by cross-player use.
-22:26:52.291 [ItemTrace] op=7 item=1280221235139 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
-22:26:52.325 [ItemSpawn] materializing stonefruitopen (id 22377858709) at (0.0,0.0) …
+22:26:52.277 [ItemUse] local item host-item-298 condition set to 0.00 by cross-player use.
+22:26:52.291 [ItemTrace] op=7 item=host-item-298 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+22:26:52.325 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0) …
 ```
 
 The EATER''s client instantiated the replacement (the delegate''s own `Instantiate`), and that instantiation went through the CREATION-REGISTRATION path
@@ -458,8 +451,8 @@ The replacement-creation scope (`CallContext.Origin.ItemReplacementCreation`) is
 phantom spawn on the host — because the report does not come from the instantiate hook:
 
 ```
-22:34:35.627 [ItemTrace] op=7 item=1275926267843 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
-22:34:35.674 [ItemSpawn] materializing stonefruitopen (id 22377858709) at (0.0,0.0), vel (0.0,0.0), container 0.
+22:34:35.627 [ItemTrace] op=7 item=host-item-297 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+22:34:35.674 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0), vel (0.0,0.0), container 0.
 host after: slot0 is EMPTY (the closed fruit's row went Terminal; no open fruit anywhere in the body)
 ```
 
@@ -481,9 +474,9 @@ The deployed build has both hooks guarded and the observation published, yet the
 no `created inside the eat''s replacement window` line, and the same phantom spawn and empty slot on the host. What the logs do show:
 
 ```
-host  22:41:36.062 [ItemSpawn] materializing stonefruitopen (id 22377858709) at (0.0,0.0) …
-host  22:41:36.081 [ItemTrace] op=8 item=22377858709 origin=OnItemInstantiated result=Skipped events=[AlreadySynced]
-guest 22:41:36.076 [ItemSpawn] stonefruitopen (id 22377858709) already present locally — skipping duplicate materialization
+host  22:41:36.062 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0) …
+host  22:41:36.081 [ItemTrace] op=8 item=guest-item-5 origin=OnItemInstantiated result=Skipped events=[AlreadySynced]
+guest 22:41:36.076 [ItemSpawn] stonefruitopen (id guest-item-5) already present locally — skipping duplicate materialization
 guest 22:41:37.892 [ItemTraffic] total 1; Spawn=1; … top: stonefruitopen×1
 ```
 
@@ -497,10 +490,10 @@ That is the next cycle''s first read; the guard and the observation stay (they a
 ## THE CAUSE, finally: two outcome reports for one grant, and the grant is consumed by the first (2026-10-26 22:58, deployed `992eaeeb`)
 
 ```
-22:58:56.233 [ItemUse] <host> offers stonefruitclosed (id 1318875940803) to <guest> — the eat runs on the eater's own client
-22:58:56.327 [ItemUse] <guest> ate stonefruitclosed (id 1318875940803) of <host>; con…            ← the FIRST outcome settled the grant
-22:58:56.329 [ItemUse] local item 1318875940803 condition set to 0.00 by cross-player use.        ← the owner's copy takes the OLD definition
-22:58:56.331 [ItemUse] refused the affected-side outcome from <guest> for item 1318875940803:
+22:58:56.233 [ItemUse] <host> offers stonefruitclosed (id host-item-307) to <guest> — the eat runs on the eater's own client
+22:58:56.327 [ItemUse] <guest> ate stonefruitclosed (id host-item-307) of <host>; con…            ← the FIRST outcome settled the grant
+22:58:56.329 [ItemUse] local item host-item-307 condition set to 0.00 by cross-player use.        ← the owner's copy takes the OLD definition
+22:58:56.331 [ItemUse] refused the affected-side outcome from <guest> for item host-item-307:
                        no admitted cross-player use of that item is in flight.                   ← the REPLACEMENT outcome, refused
 ```
 
@@ -516,12 +509,12 @@ Anything else is two facts competing for one grant.
 ## After the admitted-definition fix: the row becomes the replacement, and a SECOND writer zeroes it (2026-10-27 21:30, deployed `3b3c9a81`)
 
 ```
-21:30:02.223 [ItemUse] local item 1400480319427 condition set to 1.00 by cross-player use.      ← the replacement's own condition
-21:30:02.225 [ItemUse] <guest> replaced stonefruitclosed (id 1400480319427) … in place           ← the row becomes stonefruitopen
-21:30:02.225 [ItemUse] <guest> ate stonefruitclosed (id 1400480319427) …                          ← the plain state report, applied
-21:30:02.226 [ItemUse] local item 1400480319427 condition set to 0.00 by cross-player use.      ← a THIRD write, one millisecond later
-21:30:02.252 [ItemTrace] op=7 item=1400480319427 origin=OnItemDestroyed …                        ← and the game destroys it
-21:30:02.291 [ItemSpawn] materializing stonefruitopen (id 22377858709) at (0.0,0.0) …            ← the phantom, still
+21:30:02.223 [ItemUse] local item host-item-326 condition set to 1.00 by cross-player use.      ← the replacement's own condition
+21:30:02.225 [ItemUse] <guest> replaced stonefruitclosed (id host-item-326) … in place           ← the row becomes stonefruitopen
+21:30:02.225 [ItemUse] <guest> ate stonefruitclosed (id host-item-326) …                          ← the plain state report, applied
+21:30:02.226 [ItemUse] local item host-item-326 condition set to 0.00 by cross-player use.      ← a THIRD write, one millisecond later
+21:30:02.252 [ItemTrace] op=7 item=host-item-326 origin=OnItemDestroyed …                        ← and the game destroys it
+21:30:02.291 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0) …            ← the phantom, still
 ```
 
 The replacement now lands and the row takes its condition — the two-report problem is fixed. What remains is that the OWNER'S OBJECT still receives a
@@ -549,11 +542,11 @@ state write at all.
   **The batch's three clients are no longer all in a world (2026-10-28 23:20).** Read through the driver's own state: host `inWorld: true`, the guest and the alt both `inWorld: false` (the guest's own line says it is waiting for the host to load, which the host already did), and both peers answer `no-local-body` to a provide and `no-camera` to a ring read. So row 4's one-shot comparison cannot be taken on THIS session — the next attempt starts a fresh one (relaunch, lobby, run) with the giver being whichever body has a free slot, and reads `body-items` on both ends after a single feed.
 ## Row 4 PASSES on a clean one-shot feed (2026-10-29 00:35, fresh session on `b43734d7`)
 
-One pancake, one release on the teammate's body with the ring closed (`mode: DisplayedBackpack, focusedSteamId: 76561198863287957` — the displayed
+One pancake, one release on the teammate's body with the ring closed (`mode: DisplayedBackpack, focusedSteamId: guest` — the displayed
 backpack's CENTRE is the use, per the 2026-10-23 ruling). The host's log:
 
-`[ItemUse] … offers pancake (id 1426250123203) to …` → `[DragUse] used pancake on … (instance 1426250123203)` → `… ate pancake (id …)` →
-`[ItemUse] local item 1426250123203 condition set to 0.75 by cross-player use.` And the owner's own table, read straight after with `body-items`:
+`[ItemUse] … offers pancake (id host-item-332) to …` → `[DragUse] used pancake on … (instance host-item-332)` → `… ate pancake (id …)` →
+`[ItemUse] local item host-item-332 condition set to 0.75 by cross-player use.` And the owner's own table, read straight after with `body-items`:
 `0:pancake:0.747`. The value the eater reported (0.75) and the row it was applied to (0.747) are the same number at the wire's rounding — so the operator's
 and the target's facts agree, and the item survived the bite with the consumed amount removed. All four acceptance rows now pass; the ticket moves to `review/`.
 
@@ -573,6 +566,6 @@ Both defects were read on a real dragged feed in session `20261106-g` (the user'
    own. The object is now detached from the slot and hidden in the same frame, then destroyed.
 
 Readings on `0.1.0+39300598`: `[PickUpResult] stonefruitopen → slot (slot 0) at (4.0,493.3)`; `[ItemUse] local item
-stonefruitclosed (id 1245861496771) became stonefruitopen in place at the same slot`; `[ItemTraffic] … Spawn=0; Drop=0;
+stonefruitclosed (id host-item-290) became stonefruitopen in place at the same slot`; `[ItemTraffic] … Spawn=0; Drop=0;
 Destroy=0`; no custody mismatch. The user judged the visible result: the owner's fruit becomes the peeled one in place,
 nothing drops, and the teammate's backpack shows no flash.

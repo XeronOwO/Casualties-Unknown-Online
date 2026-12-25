@@ -18,8 +18,8 @@
 ## Readings (host log)
 
 - 19:52:19–19:52:20 the item's condition walks down through `0.05 … 0.01`.
-- 19:52:20.574 `[MedicalOps] local item 1366120581059 updated to condition 0.00.`
-- 19:52:20.623 `[MedicalOps] local item 1366120581059 consumed by the remote operation — destroyed.`
+- 19:52:20.574 `[MedicalOps] local item host-item-318 updated to condition 0.00.`
+- 19:52:20.623 `[MedicalOps] local item host-item-318 consumed by the remote operation — destroyed.`
 - 19:52:20.629 `[ItemTrace] op=4 … result=Committed(1) events=[Destroyed]`
 - 19:52:20.643 `[MedicalOps3] operation 1 (Bandage) ended with progress 1.000.`
 - 19:52:20.644 `[MedicalOps3] operation 1 terminal Completed: progress 1.000.`

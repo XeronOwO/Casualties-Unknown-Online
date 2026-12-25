@@ -1,6 +1,6 @@
 # Guest remote pose / head-orientation desync on host view
 
-- Status: Done — the premise is disproven: the facing is already carried and applied. The clone IS a `Body` (a child of `Character_<id>`; the 2026-11-01 probe read only the root's components), and the stream carries `LookPos`/`Flags.IsRight` through `WirePlayerStreamState` into `SessionStatePump`/`BodyFacing`. Reading on `0.1.0+e0727f8f` (lobby `109775243644362155`): the host's clone `Character_110000135D30695/Body` and Steam1's own `Experiment/Body` read the same `isRight=True`, `targetLookPos=(0.00,0.00,0.00)`, `crouchAmount=1`, `crouching=True`, `overrideLookPos=(1.45,507.00)`; the host's own `Character_11000015D5F886E/Body` and Steam1's clone of it read the same `isRight=True`, `targetLookPos=(62.06,555.00)`. The head follows the same `targetLookPos` on both sides. No code change.
+- Status: Done — the premise is disproven: the facing is already carried and applied. The clone IS a `Body` (a child of `Character_<id>`; the 2026-11-01 probe read only the root's components), and the stream carries `LookPos`/`Flags.IsRight` through `WirePlayerStreamState` into `SessionStatePump`/`BodyFacing`. Reading on `0.1.0+e0727f8f` (lobby `109775243644362155`): the host's clone `Character_guest/Body` and Guest A's own `Experiment/Body` read the same `isRight=True`, `targetLookPos=(0.00,0.00,0.00)`, `crouchAmount=1`, `crouching=True`, `overrideLookPos=(1.45,507.00)`; the host's own `Character_third-client/Body` and Guest A's clone of it read the same `isRight=True`, `targetLookPos=(62.06,555.00)`. The head follows the same `targetLookPos` on both sides. No code change.
 
   Batch `20261025-j` tried to read the facing pair as DATA and stopped at the instrument, not
   at the fix: a probe reading `Body.isRight` and `Body.targetLookPos` works on the LOCAL body (guest: `isRight=true`, look
@@ -21,7 +21,7 @@
 
   **Batch `20261025-ap` read the facing pair through that type, and the values AGREE where they can be compared.** A second probe,
   `tools/acceptance/recipes/type-members.cs`, names a component type's scalar members on the objects near a point. On the HOST the
-  member `Body` of `Character_110000135D30695` carries **`isRight=True, targetLookPos=(0,0,0)`**, and on the GUEST its own
+  member `Body` of `Character_guest` carries **`isRight=True, targetLookPos=(0,0,0)`**, and on the GUEST its own
   `Experiment/Body` carries **`isRight=True, targetLookPos=(0,0,0)`** — same left/right, same (zero) look. The clone's `Body` also
   exists after all: the radius-3 scan reported 85 matches and the earlier reading had truncated its own list at 40, which is why it
   concluded no `Body` was there. What this does NOT yet compare is a NON-ZERO look: moving the pointer changed neither side's
@@ -154,10 +154,10 @@ The 2026-11-01 readings above were wrong on both counts, and the correction is c
 
 The reading: `type-members` at the two bodies' world positions, on both clients at once.
 
-    host  `Character_110000135D30695/Body`  isRight=True targetLookPos=(0.00,0.00,0.00) crouch=1 crouching=True override=(1.45,507.00)
-    Steam1 `Experiment/Body`                isRight=True targetLookPos=(0.00,0.00,0.00) crouch=1 crouching=True override=(1.45,507.00)
+    host  `Character_guest/Body`  isRight=True targetLookPos=(0.00,0.00,0.00) crouch=1 crouching=True override=(1.45,507.00)
+    Guest A `Experiment/Body`                isRight=True targetLookPos=(0.00,0.00,0.00) crouch=1 crouching=True override=(1.45,507.00)
 
-    Steam1 `Character_11000015D5F886E/Body` isRight=True targetLookPos=(62.06,555.00) crouch=0
-    host  `Character_11000015D5F886E/Body`  isRight=True targetLookPos=(62.06,555.00) crouch=0
+    Guest A `Character_third-client/Body` isRight=True targetLookPos=(62.06,555.00) crouch=0
+    host  `Character_third-client/Body`  isRight=True targetLookPos=(62.06,555.00) crouch=0
 
 Both pairs are identical field for field, so the `U`-class decision above is moot: there is nothing to add, and the head is turned from the same `targetLookPos` on the owner and on every viewer. The remaining item from the 2026-10-26 fix (the neutralisation regression) is unchanged and green.

@@ -7,7 +7,7 @@ Batch on `0.1.0+1920fd4c` — `verify-deploy`: "Deployment matches this tree's b
 
 From 17:46 the host materialized a trashbag every ~3.3 s: 215 `[ItemSpawn] materializing trashbag` lines
 in about three minutes, each preceded by `[ItemIdWatermarkHandler] Item id watermark N from
-76561198863287957`. The guest logged `[ItemWorldSync] [ItemSpawned] local trashbag (id …) reported at
+guest`. The guest logged `[ItemWorldSync] [ItemSpawned] local trashbag (id …) reported at
 (4.8,498.3), fresh False.` for every one. The host's RTT reached `2781.4ms avg=3287.0ms`, its
 `ItemSnapshotStream` 40-44 KB per frame, and its custody projection read `rows=577 objects=797
 mismatches=224 — … :KindDisagrees:World:clone-render`. 125 world items stood within 45 units of `(0,500)`.
@@ -35,11 +35,11 @@ format clean.
 ## The reading
 
 - 18:14:22.349 the guest rendered the host's carried trashbag as a display proxy: `[CarriedSync] added
-  trashbag (id 1297401104323) to 76561198281246659's snapshot — re-rendering the clone.` The shape the storm
+  trashbag (id host-item-302) to host's snapshot — re-rendering the clone.` The shape the storm
   needed was present.
 - Guest `[ItemWorldSync] [ItemSpawned] local` lines in the whole session: **0**.
-- The two trashbag world items materialized once each: 18:16:15.826 `id 1297401104323 at (1.0,498.1)`
-  (the native drop) and 18:17:07.830 `id 1280221235139 at (4.8,497.0)` (the host's death drop), with no
+- The two trashbag world items materialized once each: 18:16:15.826 `id host-item-302 at (1.0,498.1)`
+  (the native drop) and 18:17:07.830 `id host-item-298 at (4.8,497.0)` (the host's death drop), with no
   repeats afterwards.
 - `[ItemCustody] rows=302 objects=302 mismatches=0` on the host; the guest's last projection line read
   `rows=306 objects=306 mismatches=0` (18:14:16.988).

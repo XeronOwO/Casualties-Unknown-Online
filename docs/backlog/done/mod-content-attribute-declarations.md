@@ -5,12 +5,10 @@
   table and its recipe row is in `Recipes.recipes`; `/exampleweight 3.5` plus a new run made the rebuilt table
   carry 3.5; the code-registered trophy is present too. The nested-implementation row lives in
   `done/mod-content-nested-member-contracts.md`. Record:
-  `docs/evidence/acceptance/mod-content-attribute-declarations-20261024-a.md`. It was **raised 2026-10-08 by the
-  user**: "对于定义这玩意，能不能直接做成
-  Attribute + 反射？反射期间看实现了哪些接口决定这个东西有什么性质" — declarations live next to the code that
-  owns them, the framework discovers them, and the interfaces a class implements decide what it is. The design
-  below was settled in the same conversation (the multi-interface answer is the user's question and this
-  ticket's answer to it).
+  `docs/evidence/acceptance/mod-content-attribute-declarations-20261024-a.md`.
+  The 2026-10-08 design keeps declarations next to the code that owns them.
+  CUO discovers marked classes through reflection and uses their interfaces
+  to determine what each class supplies.
 - Priority: High
 - Category: Mod platform / mod API
 - Related: `docs/backlog/done/mod-content-typed-registration.md` (the typed contract this sits on),
@@ -20,7 +18,7 @@
   `docs/backlog/done/mod-content-nested-member-contracts.md` and
   `docs/backlog/done/mod-content-fingerprint.md` (the two halves this ticket handed on rather than dropped; both have since landed),
   `docs/en/reference/mod-api.md` (the page a mod author reads), decisions 247 and 252.
-- Source: the user's 2026-10-08 question and the follow-up ("它实现多个接口…是一个注册入口还是每个接口实现都要注册一遍？").
+- Design question: If one class implements multiple content interfaces, should CUO register each kind or choose just one?
 - Stage A (landed 2026-10-09): the nine kind interfaces and their ready-made implementations are in,
   every consumer reads the interface rather than the framework's class, and the derived rules a
   declaration feeds moved to the framework — evidence
@@ -68,8 +66,7 @@ work this ticket does not carry. Each is recorded here rather than quietly dropp
 ## The shape (settled)
 
 1. **A bare marker attribute declares content**: `[ModContent]` on a class. It carries NO data — not even
-   the id — because the address belongs to the definition (decision 247) and "Attribute 只负责发现" is the
-   user's rule. Discovery instantiates the class and reads its members.
+   the ID. The definition owns the ID (decision 247). Discovery instantiates the class and reads its members.
 2. **Every declaration type is an interface plus a ready-made implementation.** The nine kind interfaces are
    `IModItemDefinition`, `IModRecipeDefinition`, `IModLiquidDefinition`, `IModLiquidTileDefinition`,
    `IModTileDefinition`, `IModBuildingDefinition`, `IModStructureDefinition`, `IModStatusDefinition`,
@@ -80,8 +77,8 @@ work this ticket does not carry. Each is recorded here rather than quietly dropp
    `IModItemLimbWornSprite`, `IModRecipeIngredient`, `IModCraftingQuality`, `IModBuildingDrop`,
    `IModTileDrop`, `IModMoodleAnimation`, `IModLimbMoodleBinding` — because a mod that computes one value
    will want to compute the nested ones. So there are two rungs: `new ModItemDefinition { … }` when the
-   fields are constants, and implementing `IModItemDefinition` when a value is computed ("提供平台，也给出
-   上限，但不堵死上限"). The default implementations stay `sealed` plain data carriers; partial customisation
+   fields are constants, and implementing `IModItemDefinition` for computed values.
+   The default implementations stay `sealed` plain data carriers. Partial customisation
    is COMPOSITION — implement the interface and hand back a filled default for the members you do not touch —
    never inheritance from a data class.
 3. **One class-level contract: the kind interface.** The kind comes from which kind interface the class

@@ -1,7 +1,7 @@
 # Right-clicking an item that overlaps a teammate opens the member menu as well as picking the item up
 
-- Status: Done — implemented and judged 2026-10-26 (all three rows confirmed by the user on a live three-client session) — opened 2026-10-25 from the user's report: "when the item overlaps the guest, right-clicking to pick the item up also
-  opened the guest's right-click menu".
+- Status: Done — reported 2026-10-25. Picking up an item that overlapped a guest also opened
+  the guest's context menu. All three cases passed in a live three-client session on 2026-10-26.
 - Priority: High — one gesture fires two actions, and the menu then covers the world the player is working in.
 - Category: Online UI / pointer priority
 - Source: user report (2026-10-25), seen with an item dropped on the guest's position.
@@ -73,7 +73,7 @@ The rule is written back on `docs/design/surfaces/member-menu.md` and in the aud
 
 ## Judged (2026-10-26, three clients in one world)
 
-The user right-clicked all three cases on the deployed build and answered "all three rows are correct":
+All three right-click cases passed on the deployed build.
 
 1. an item lying on a teammate — the pickup starts and the menu stays closed;
 2. a bare-handed teammate — the menu opens as before;

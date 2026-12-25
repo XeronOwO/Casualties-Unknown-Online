@@ -173,7 +173,7 @@ The literal half and the console half are machine-read on the release build. The
 The acceptance protocol the user requires — the host on this desktop, the guests inside the Sandboxie boxes, no Steam
 client inside a box, the two ends joined over IP direct — now runs on 1.0:
 
-- The Steam1 box's release tree received the deployed BepInEx tree (core, patchers, plugins, config) and its
+- The primary sandbox's release tree received the deployed BepInEx tree (core, patchers, plugins, config) and its
   `hotrepl.bepinex.cfg` port moved to the guest's own driver port; its CUO config names it `Guest` with
   `JoinAddress 127.0.0.1` and `JoinPort 7777`.
 - The desktop host switched its transport to IP direct (`home.transport.ip` then `ip.create_host`) and became

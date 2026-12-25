@@ -7,6 +7,12 @@ kernel owns replicated state, and the Game Adapter owns native game bindings.
 Use the [architecture map](docs/architecture/current.md) and [design
 index](docs/design/INDEX.md) for the boundaries and exceptions.
 
+## Privacy and ticket requirements
+
+Block commits that expose conversations, personal details or identifying data.
+Check the diff, evidence and commit message. Write tickets entirely in natural
+English. Preserve scope, constraints, optionality and corrections.
+
 ## Workflow
 
 1. Establish the requested outcome and its scope. Read the relevant design,
@@ -37,8 +43,8 @@ For docs-only changes, check links, paired language pages, and the diff.
 Wait for observable completion and bound failures with a timeout. A timer
 also belongs in behavior that explicitly measures or schedules time.
 Keep credentials, machine identifiers and paths in ignored local files.
-Use Chinese in communication with the project owner and quote their wording
-verbatim. Keep user-owned windows, client processes and saves undisturbed.
+Communicate with the owner in Chinese.
+Keep user-owned windows, client processes and saves undisturbed.
 For cleanup, identify the exact paths and confirm they belong to this task.
 Prefer the Recycle Bin for local files. Avoid recursive deletion and complex
 deletion scripts. Keep temporary test, acceptance and redirected-output files

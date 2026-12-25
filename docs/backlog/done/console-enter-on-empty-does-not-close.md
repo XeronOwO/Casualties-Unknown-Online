@@ -4,7 +4,7 @@
   residual a batch without OS input cannot press.
 - Priority: Low
 - Category: Console / input behaviour
-- Source: user report (2026-10-25, translated): "with the console open, the console is empty — why does pressing Enter not close it?".
+- Finding (2026-10-25): Pressing Enter with an empty input field should close the console.
 
 ## Design
 | 3 | The console key still opens and closes; Tab still completes | **PASS 2026-11-01**: the real `/` key (VK 191, the game's own binding, focused window first) opened the overlay — frame `console-key-open.png` draws the panel with its history line, the suggestion list and the `>` prompt — and Escape closed it again (`console-key-closed.png`); Tab completion was judged at the same build in `done/console-completion-shows-no-suggestions` |

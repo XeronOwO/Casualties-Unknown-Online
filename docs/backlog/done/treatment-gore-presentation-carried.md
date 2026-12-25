@@ -25,8 +25,8 @@ item's own limb action, so the treatment table (which mirrors those actions) car
 
 ## Decision (2026-09-26 follow-up cycle, user ruling)
 
-**Carried.** The user chose "carry it" over "record it as deliberately silent": a player whose limb is
-taken off should hear it, and a peer standing next to the operation should too. One carrier per row,
+**Replicate the sound.** Both the player losing a limb and a teammate standing nearby should
+hear the operation. One carrier per row,
 each at the site the native call actually runs:
 
 | Row | Carrier | Why that carrier |

@@ -9,7 +9,7 @@
 
 1. The host body was dead on the first read (`alive: false`, `conscious: false`, `consciousness: 0`) — the grant answered `no-free-slot` / "every body slot is occupied or unusable". `/heal @p` revived it (the console answered that the character had been dead and was alive again).
 2. `recipe-unlock-read index=7` before the craft: `INT: 4, hasMadeBefore: false`.
-3. `item-provide type=glowplantfruit mode=create` → `ok, instanceId 1473494763459, slot 0`.
+3. `item-provide type=glowplantfruit mode=create` → `ok, instanceId host-item-343, slot 0`.
 4. `craft-drive mode=make,index=7` → `ok, result: biochem`.
 5. `recipe-unlock-read index=7` after the craft: `INT: 4, hasMadeBefore: true`.
 6. `/save` → "Save queued: the cut is taken at the next pump boundary (it waits for any in-flight operation that must resolve first), and the result appears here."

@@ -21,13 +21,13 @@ the item inside — the container's contents are part of what the item IS, and t
 Driven in process on the guest: a water bottle loaded into a toolbox (`container-fill`, contents 0 → 1), then the toolbox dropped
 (`item-provide mode=drop`). The HOST then:
 
-- materialized the container: `[ItemSpawn] materializing toolbox (id 26672826005) at (10.1,470.3)` — **and nothing else**; the water bottle
-  `18082891413` was never materialized on that side;
+- materialized the container: `[ItemSpawn] materializing toolbox (id guest-item-6) at (10.1,470.3)` — **and nothing else**; the water bottle
+  `guest-item-4` was never materialized on that side;
 - and the custody projection has reported the disagreement every second since:
 
 ```
-20:53:18.674 [ItemCustody] rows=358 objects=357 mismatches=1 — 18082891413:RowWithoutObject:Contained
-20:53:24.729 [ItemCustody] rows=358 objects=357 mismatches=1 — 18082891413:RowWithoutObject:Contained
+20:53:18.674 [ItemCustody] rows=358 objects=357 mismatches=1 — guest-item-4:RowWithoutObject:Contained
+20:53:24.729 [ItemCustody] rows=358 objects=357 mismatches=1 — guest-item-4:RowWithoutObject:Contained
 ```
 
 So the kernel row is right (the row says the bottle is CONTAINED in the toolbox) and the host's scene is missing the object. That is the projection's
@@ -88,8 +88,8 @@ direct children only, id-ordered, so two clients build the same tree).
 The same fixture, rebuilt on the fixed build — a toolbox with one water bottle inside, dropped by the guest:
 
 ```
-21:08:10.456 [ItemSpawn] toolbox (id 22377858709) carries 1 row(s) — materializing its contents from the authority.
-21:08:10.463 [ItemSpawn] materializing waterbottle (id 26672826005) at (1.0,487.4), vel (0.0,0.0), container 22377858709
+21:08:10.456 [ItemSpawn] toolbox (id guest-item-5) carries 1 row(s) — materializing its contents from the authority.
+21:08:10.463 [ItemSpawn] materializing waterbottle (id guest-item-6) at (1.0,487.4), vel (0.0,0.0), container guest-item-5
 ```
 
 and the projection settled instead of holding a disagreement: `rows=346 objects=345 mismatches=1` on the drop frame, then
@@ -103,8 +103,8 @@ holding a NESTED container arrives, below). **Owed**: none — the player-facing
 A toolbox holding a pouch, dropped by the guest, arrived on the host at both levels:
 
 ```
-21:09:14.755 [ItemSpawn] toolbox (id 30967793301) carries 1 row(s) — materializing its contents from the authority.
-21:09:14.760 [ItemSpawn] materializing pouch (id 35262760597) at (0.9,490.7), vel (0.0,0.0), container 30967793301
+21:09:14.755 [ItemSpawn] toolbox (id guest-item-7) carries 1 row(s) — materializing its contents from the authority.
+21:09:14.760 [ItemSpawn] materializing pouch (id guest-item-8) at (0.9,490.7), vel (0.0,0.0), container guest-item-7
 ```
 
 with the projection settling at `350/350/0`.

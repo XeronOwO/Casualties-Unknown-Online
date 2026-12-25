@@ -20,7 +20,7 @@ and then ask the game's own hover what it makes of a live instance. Two declared
   code would answer "unrecognized" here. The forced value is read back in the same step (`intelligence: 0`).
 - **the item instance is created through the game's own grant path** (`item-provide mode=create`, which runs
   `Utils.Create` + `Body.PickUpItem`) rather than placed by the tooling; the created ids are host
-  `1142782281667` and guest `9492956821`.
+  `host-item-266` and guest `guest-item-2`.
 
 The fixture DLL (`CasualtiesUnknownOnline.ModExample.dll`, built from `03b8e493`) was placed in the install's
 `plugins` tree for the run — the same place the in-repo pinyin mod occupies — and removed at the close; it is

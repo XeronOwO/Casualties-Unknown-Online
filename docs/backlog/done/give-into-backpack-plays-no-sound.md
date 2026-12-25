@@ -1,8 +1,7 @@
 # Giving an item into another player's backpack is not the native transfer
 
-- Status: Done — closed 2026-10-25 (the ruling and the ear) — opened 2026-10-25 from the user's report: "why is there no sound when I move an item into another player's
-  backpack? A normal item move has a cloth-rustle sound", followed by
-  the standard it must be held to: "I want the native effect reproduced as far as possible, why are you cutting corners".
+- Status: Done — opened and resolved on 2026-10-25. Match native sound when moving an item
+  into a teammate's backpack. Compare both the placement click and the cloth rustle with local play.
 - Priority: High
 - Category: Cross-player item transfer / native parity
 - Source: user report (2026-10-25).
@@ -22,8 +21,7 @@ The change that let the native body run was **rejected by the run**, not by a te
   (`[PickUpResult] emergencylight → slot (slot 1)`) — but it resolved the **host's own inventory ring**, not the displayed clone, so
   the giver's item was moved into his own body slot and then, when the give's intent made it the guest's, destroyed and re-materialised
   as a **standing item on the ground**: `[ItemTrace] op=3 … OnItemDestroyed … committed` then
-  `[StandingItem] materialized emergencylight …`. The user's report of the same moment: "I dragged the flashlight, dragged it a
-  few times in a row, and the flashlight was gone".
+  `[StandingItem] materialized emergencylight …`. Repeated drags made the flashlight disappear.
 - So outcome 2 of the design is right and the one-line fall-through is not enough: the native body has to be pointed at the PROXY's
   container, which is what `InvButtonBodyPatch` does for a body — a `get_item`/`InvButton` answer for the displayed backpack's slots.
   That is the next work item, and it cannot be done by letting the body run against whatever the ring happens to hold.
@@ -115,8 +113,8 @@ answered false for EVERY item, the intent never left the giver's client, and the
 because **the give never happened**. The machine said so twice before the fix (`.acceptance/batch-givesound`):
 
 ```
-20:05:15.707 [RemoteIntent] refused the release of the ground item emergencylight(Clone) (id 5197989525) …
-20:05:43.645 [RemoteIntent] refused the release of the ground item waterbottle(Clone) (id 13787924117) …
+20:05:15.707 [RemoteIntent] refused the release of the ground item emergencylight(Clone) (id guest-item-1) …
+20:05:43.645 [RemoteIntent] refused the release of the ground item waterbottle(Clone) (id guest-item-3) …
 ```
 
 The second one is the proof it was a misclassification, not a ground item: the waterbottle had just been created through the native pickup
@@ -130,9 +128,9 @@ member so the adapter can ask it.
 **Machine evidence after the fix** (`.acceptance/batch-givefix`, deployed and verified):
 
 ```
-20:10:20.422 [RemoteIntent] GiveToBody captured for item 5197989525 of 76561198863287957 (slot 0, body 76561198281246659)
-20:10:20.620 [PlayerInteractionKernel] projected inventory transfer 76561198863287957 -> 76561198281246659
-20:10:20.628 [StandingItem] materialized emergencylight (id 5197989525) for 76561198281246659 …
+20:10:20.422 [RemoteIntent] GiveToBody captured for item guest-item-1 of guest (slot 0, body host)
+20:10:20.620 [PlayerInteractionKernel] projected inventory transfer guest -> host
+20:10:20.628 [StandingItem] materialized emergencylight (id guest-item-1) for host …
 ```
 
 and the host's custody projection caught the hand-over and healed:
@@ -185,17 +183,16 @@ Until that lands, the two rows stay the user's judgement and this ticket says so
 
 ## Closure (2026-10-25)
 
-The question this ticket opened ("why is there no sound when I move an item into another player''s backpack?") was answered by the native code and
-then RULED on by the user, in two steps:
+The native code and the subsequent listening check established two requirements.
 
 1. The release now keeps the game''s own tail: `HandleReleaseDragging` ends with `PlayUISound(PlayerCamera.UISoundType.Click, 1f)`
    (`PlayerCamera.cs:1495`), and CUO consumed the give release before that tail ever ran. `PlayerCameraDragUsePatch` plays it on both consumed
    branches (the give and the ring-centre use) — the game''s call, the game''s clip.
 2. The cloth rustle is NOT part of a cross-player give. `Body.PickUpItem` plays `PlayBackpackSound` only when the item''s parent is a container
    (`Body.cs:1393-1397`), and a slot-to-slot move has no container on either side. CUO had added its own `PlayBackpackSound` on the giver''s
-   removal (`PlayerInteractionApply`), which the user heard as "the container sound that should not be there"; it is deleted (`7f9619d0`).
+   removal (`PlayerInteractionApply`). That extra container sound was removed in `7f9619d0`.
 
-The user''s verdict on the machine, after both changes: "tested — the sound is fine now".
+A listening check on the running build confirmed the expected sound after both changes.
 
 Rows 1-4 are therefore resolved by decision rather than by the audio instrument this page said was missing: the observable call is the UI click
 (already inside `SoundPlayPatch`''s family through `PlayerCamera.PlayUISound`, which the patch sees), and the cloth clip is not played at all, so

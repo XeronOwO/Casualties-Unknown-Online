@@ -34,5 +34,8 @@
 
 ## Wording correction (2026-11-11)
 
-The first draft carried two sentences the user never asked for (a claim that no licence is checked, and a wiki-page phrasing). The user's own words: the Steam-not-ready notice asks the player to support the official game; the simplified-Chinese version adds that the Chinese localization wiki team worked hard to arrange a discount for the China region, and everyone hopes those who can will support the game. Both catalogue texts were rewritten to that meaning and the build re-read (gates 834/0).
+When Steam is unavailable, ask players to support the official game. The Simplified Chinese
+notice should acknowledge the localization wiki team's work on a regional discount and encourage
+players who can afford it to support the game. Remove claims about licence checks and unrelated
+wiki copy. Both catalogue entries were updated and the build passed all 834 gates.
 

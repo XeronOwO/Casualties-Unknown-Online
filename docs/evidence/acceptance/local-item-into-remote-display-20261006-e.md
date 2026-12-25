@@ -85,9 +85,9 @@ The remote view is closed (`remote-gesture mode=close`), the ring is opened the 
 reads `castItemProxy: false`, `castItemOwner: 0`, `castItemParent: InvSlot (4)`, `viewOpen: false`,
 `castContentsBefore: 0` → `castContentsAfter: 2`, `childInCast: true` — the same numbers batch `20261006-d`
 read for this control. No `[RemoteIntent]` line appears; instead the native pair runs
-(`[ContainerUnload] dogfood (id 1202911823811) left its container into the world from the CarriedInventory
+(`[ContainerUnload] dogfood (id host-item-280) left its container into the world from the CarriedInventory
 side` then `[ContainerLoad] … moved inside body container trashbag — root content event up to trashbag
-(id 1198616856515)`, once per child), and the owner's tree afterwards shows bag A empty and bag B holding both
+(id host-item-279)`, once per child), and the owner's tree afterwards shows bag A empty and bag B holding both
 children (`m7-host-tree-after-e3.json`, a different hash from `m5`, which is the move).
 
 ## What this run does not prove

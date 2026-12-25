@@ -67,9 +67,7 @@ the existing respawn rules) and the first real behavior from it: an
 
 ## 6. Plan approval
 
-The user continued the autonomous backlog-completion round ("继续") and
-instructed this session to keep picking and completing backlog items without a
-separate interactive approval step.
+The approval for this cycle covered choosing and completing successive backlog items independently.
 
 ## 7. Structure review
 

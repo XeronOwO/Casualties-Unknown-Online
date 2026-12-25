@@ -6,7 +6,7 @@
   `docs/architecture-debt.json` no longer names this ticket. Decided by the user on 2026-11-02.
 - Priority: Medium-High (production cleanliness: release players currently carry a few hundred lines that only a batch uses)
 - Category: Build / packaging / acceptance tooling
-- Source: user direction, 2026-11-02 — "split it into a separate plugin and remove it from the game's production build".
+- Scope (2026-11-02): Move acceptance input into a separate plugin and exclude it from the production game build.
 
 ## Run sheet (cycle 2026-11-04: split the staged-input type so its ceiling needs no exemption)
 

@@ -363,7 +363,7 @@ afterwards). What each side did with the death:
 
 | reading | value |
 |---|---|
-| member's own roll | `[ItemSpawned] local browncap (22377858709)`, `scrapmetal (26672826005)`, `scrapmetal (30967793301)`, `scrapmetal (35262760597)`, `circuitboard (39557727893)` — all at the turret's position |
+| member's own roll | `[ItemSpawned] local browncap (guest-item-5)`, `scrapmetal (guest-item-6)`, `scrapmetal (guest-item-7)`, `scrapmetal (guest-item-8)`, `circuitboard (guest-item-9)` — all at the turret's position |
 | host applied them | `[ItemSpawn] materializing …` for **those same five ids**, and each one `[ItemTrace] origin=OnItemInstantiated result=Skipped events=[AlreadySynced]` |
 | host's own roll | **none** — no `[ItemSpawned] local …` line for that death |
 | both worlds after | **328 items on each**, same count, same ids |

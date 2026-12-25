@@ -1,9 +1,9 @@
 # Content registration carries its type: a typed definition instead of an opaque payload
 
-- Status: Done — implementation landed 2026-10-08 (see *What landed*) and was independently reviewed the same day; the acceptance batch is pending. It was **raised 2026-10-08 by the user**, who rejected the current shape in one line: "不能接受，你做
-  接口抽象为的是什么？你搞这种鬼玩意，不是反模式吗？". The objection is the type erasure itself, and it holds
-  at this position: the mod hands a typed contract OVER and the contract turns it into bytes, so every consumer
-  re-derives the type at run time instead of the compiler checking it.
+- Status: Done — implemented and independently reviewed on 2026-10-08 (see *What landed*).
+  A mod submits a typed definition. Turning it into bytes at registration forces every
+  consumer to infer the type at runtime. Retain that type throughout registration
+  so the compiler can check each consumer.
   **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-content-typed-registration-20261012-c.md`): every row passes — the typed registration, the provider cast refusal and the tombstoned serialization surface hold.
 - Priority: Critical
 - Category: Mod platform / mod API
@@ -14,7 +14,7 @@
   `docs/backlog/done/mod-payload-null-collection-tolerance.md` (the rule that exists because of the payload
   step), `docs/backlog/done/mod-content-kind-with-no-provider.md`,
   `docs/en/reference/modification-policy.md` (the `Abstractions` baseline is a reviewed change)
-- Source: the user's 2026-10-08 ruling, quoted above.
+- Scope decision (2026-10-08): Preserve the declared content type through registration.
 
 ## Why this ticket exists
 

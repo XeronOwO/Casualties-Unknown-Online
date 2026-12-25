@@ -3,7 +3,7 @@
 A design page is only as good as its grounding. This audit walks the backlog one ticket at a time and answers three
 questions per ticket, with the evidence written down:
 
-1. **What does the ticket say the design IS?** — quoted from the ticket, not paraphrased from memory.
+1. **What does the ticket say the design IS?** — read the ticket and its corrections. Summarize the required behaviour and link the source.
 2. **Does the current code do that?** — the source locations that implement it, or the finding that it does not.
 3. **Does the corpus agree?** — the page and section that carries the design, or `no page`, or `conflict` with what the
    ticket says.

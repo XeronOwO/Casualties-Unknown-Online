@@ -107,7 +107,7 @@ destructive action running. Until this lands, the widened shape stays recorded i
   self-check's recorded limit, not a machine red: the pre-fix artifact was not re-deployed for this row, so the
   record claims only what the fixed build proves.
 - **The two-client release refused, nothing written (2026-10-24, same artifact, batch `.acceptance/20261024-c/`).**
-  Three clients in one world; the operator (the Steam1 member) held a `bloodbag` placed by `item-provide` and
+  Three clients in one world; the operator (Guest A) held a `bloodbag` placed by `item-provide` and
   refilled by a probe's `DrainAll` + `AddLiquid` (water 500, then alcohol 200 — a DECLARED setup substitution for
   the native liquid transfer). The release was driven as the production branch: the host's displayed backpack
   opened through `RemoteBackpackCoordinator.Open` (the player card's own call; `opened=true`, line of sight holds)

@@ -161,7 +161,7 @@ One two-client session, host and guest both in a world:
 - **`merge` and `remove` are not implemented.** They need the additive and the entry-removal semantics over
   the same two property families that carry more than one value (`liquid`, `component`), and their answers
   have to name the delta. `/data set` is the verb that landed.
-- **No cursor target yet.** The user asked for "the item nearest the mouse"; the port this stage adds has no
+- **No cursor target yet.** Selecting the item closest to the pointer remains in scope. This stage has no
   cursor lookup, and the lookup itself has an open question that belongs with it: a world-generation ground
   item deliberately carries NO instance id (`ItemInstanceId`'s own rule: "Generation-time items never carry
   one — world-gen determinism covers them"), so the pointer is over an id-less item in the ordinary case, and

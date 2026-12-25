@@ -97,9 +97,9 @@ own), and the host arbitrates exclusivity — which is what the multi-operator r
   needs the most care: a press rate of up to ~4 per second must not become a message per frame, so the operator
   reports the rhythm in a throttled batch and the patient applies the same curve.
 - **Stage 2 — ventilation.** The user's own addition, and the cycle's decision is that it is **part of the one
-  rhythm rather than a second action**: real CPR alternates compressions with breaths, the user's words are
-  "after an interval the operator inflates", and a separate action would make the player press two unrelated
-  controls for one procedure. The interval and its own failure mode (inflating at the wrong moment, or into a
+  rhythm rather than a second action**. CPR alternates compressions with breaths.
+  The operator gives a breath at the appropriate interval within the same procedure.
+  The interval and its own failure mode (inflating at the wrong moment, or into a
   patient the model will not accept air for) are Stage 2's whole content.
 - **Stage 3 — the side effects.** Rib breaks on over-pressing and the heart kickstart. Both are native-field
   writes the game already reacts to, and both need the same exclusivity rule as Stage 1.
@@ -134,10 +134,9 @@ mirror and no existing gesture to inherit. The choice is the user's because it c
 
 Nothing is implemented before that ruling; the ticket's stages above remain the plan.
 
-## The ruling (user, 2026-10-24): "参考 KrokMP" — its own entry, read from the reference
+## CPR has its own entry in the medical panel (2026-10-24)
 
-The user answered the entry question with the reference itself, so this is not a new design: KrokMP's entry is a
-**button inside the wound view**, and that is what CUO mirrors. The exact shape, read from
+CUO follows KrokMP by placing a dedicated CPR button inside the wound view. See
 `reversing/KrokMP/KrokoshaCasualtiesMP/KrokoshaCasualtiesMP/PlayerCamera_ToggleWoundView_MultiplayerPatch.cs`:
 
 - The patch clones the wound view's own **`WorkoutButton`** (found by name under the view's transform), renames the
@@ -355,7 +354,7 @@ operator the item and walks the three stages, which the next batch can add.
 
 ## Stage 4's open decision (blocks the operator's side)
 
-**The rhythm band is decided** (the user, 2026-10-24: "参考 KrokMP 的节奏范围吧"): the rule follows the reference's
+**Compression rate** (2026-10-24). Follow the KrokMP range of
 **65–220 a minute**, full gain inside the band, half below the fast edge (a shove, plus the rib), nothing past the slow
 edge. Landed in `d845e4bc` and read on the machine — 8 presses at ≈43 a minute buy nothing, 40 same-frame presses restart
 the heart (`docs/evidence/acceptance/cpr-rhythm-band-20261024-n.md`). A side effect recorded there: a driver call per press

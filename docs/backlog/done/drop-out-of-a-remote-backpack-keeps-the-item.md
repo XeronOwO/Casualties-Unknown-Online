@@ -1,7 +1,9 @@
 # A ground item dragged into an opened remote backpack lands in the LOCAL body (and disappears from the player's view)
 
-- Status: Done — the proxy half is fixed (2026-10-26, `PlayerCameraDragUsePatch` clears the drag so the native body never mutates a display proxy); the machine row is owed. Original report: from the user's report (2026-10-26, translated): "I put it in the trashbag indirectly, then dragged it straight out to the screen edge to
-  drop it — and the plastic chunk was gone."
+- Status: Done — on 2026-10-26, `PlayerCameraDragUsePatch` began clearing the drag before the
+  native handler could change a display proxy. The initial reproduction involved putting a
+  plastic chunk into a trash bag indirectly, then losing sight of it after dragging it to the screen edge.
+  The live check was still pending at that stage.
 - Priority: High — the gesture reports success and does nothing; the player cannot tell where the item went.
 - Category: Remote backpack / drop / custody
 
@@ -20,22 +22,22 @@ custody change disagree, and the player cannot find the item because it is behin
 The drop chain fired in full on the host:
 
 ```
-21:25:26.563 [ItemTrace] op=38 begin item=1340350777283 origin=OnItemDropped event=Drop
-21:25:26.596 [ItemDropped] plasticchunk (id 1340350777283) at (3.0,468.1), vel (0.0,0.0) — container contents 0
-21:25:26.596 [ItemTrace] op=38 item=1340350777283 origin=FlushPendingDrop result=Committed(1) events=[Drop, Flush]
+21:25:26.563 [ItemTrace] op=38 begin item=host-item-312 origin=OnItemDropped event=Drop
+21:25:26.596 [ItemDropped] plasticchunk (id host-item-312) at (3.0,468.1), vel (0.0,0.0) — container contents 0
+21:25:26.596 [ItemTrace] op=38 item=host-item-312 origin=FlushPendingDrop result=Committed(1) events=[Drop, Flush]
 ```
 
-and the GUEST even converged on it as a world item (`ItemDrop on item 1340350777283 converged on its first report`, `[ItemDrop] … present — re-placing at
+and the GUEST even converged on it as a world item (`ItemDrop on item host-item-312 converged on its first report`, `[ItemDrop] … present — re-placing at
 (4.8,469.5)`), then re-read it as the host's carried item 30 seconds later (`[CarriedSync] added plasticchunk … to <host>'s snapshot`).
 
 Both clients' kernel rows, read with the new `item-row` recipe, agree — and they do NOT say world:
 
 ```
-port 18590 (host)  {"kind":"Carried","owner":76561198281246659,"parent":0,"slot":2,"revision":15}
-port 18591 (guest) {"kind":"Carried","owner":76561198281246659,"parent":0,"slot":2,"revision":15}
+port 18590 (host)  {"kind":"Carried","owner":"host","parent":0,"slot":2,"revision":15}
+port 18591 (guest) {"kind":"Carried","owner":"host","parent":0,"slot":2,"revision":15}
 ```
 
-and the host's own body census lists `slot2=plasticchunk#1340350777283`. **So the item is not lost**: it is in the host's slot 2, exactly where it was
+and the host's own body census lists `slot2=plasticchunk#host-item-312`. **So the item is not lost**: it is in the host's slot 2, exactly where it was
 before the gesture, and the player's view of it disappeared somewhere along the way.
 
 ## What has to be established first
@@ -47,7 +49,7 @@ before the gesture, and the player's view of it disappeared somewhere along the 
 2. **Why the drop report at 21:25:26 was `Committed` while the row stayed `Carried`** — the operation trace commits the REPORT; the kernel command it
    carries is the next thing to read.
 3. The companion refusal: dragging a ground item straight into a remote backpack's trashbag was refused while a body slot worked (one `GiveToBody …
-   container 5197989525` did reach the forward path, so the refusal is conditional — probably the container's own `CanHoldItem` on a display proxy).
+   container guest-item-1` did reach the forward path, so the refusal is conditional — probably the container's own `CanHoldItem` on a display proxy).
 
 ## Acceptance rows
 
@@ -88,23 +90,23 @@ by that bag on both clients).
 On the deployed fix, a ground plastic chunk handed to a teammate with its trashbag as the destination:
 
 ```
-21:36:06.869 (eater side) [ItemTrace] op=30 item=1387595417539 origin=OnItemLoadedIntoContainer result=Committed(1) events=[Pickup]
-21:36:06.869 [RemoteIntent] item plasticchunk entered container 5197989525 through the native guard.
-21:36:06.869 [RemoteIntent] replayed native PickUpToSlot on item 1387595417539 (container 5197989525, slot -1).
+21:36:06.869 (eater side) [ItemTrace] op=30 item=host-item-323 origin=OnItemLoadedIntoContainer result=Committed(1) events=[Pickup]
+21:36:06.869 [RemoteIntent] item plasticchunk entered container guest-item-1 through the native guard.
+21:36:06.869 [RemoteIntent] replayed native PickUpToSlot on item host-item-323 (container guest-item-1, slot -1).
 ```
 
 So the OBJECT is in the bag now (the game''s own `Container.LoadItem` accepted it) — the destination fix works. But the kernel row for it reads
 
 ```
-{"kind":"Carried","owner":76561198863287957,"parent":0,"slot":-1,"revision":2}
+{"kind":"Carried","owner":"guest","parent":0,"slot":-1,"revision":2}
 ```
 
 i.e. the report path recorded the load as a PICKUP, not as a `Contained` row with that parent. That is the next row of the same audit: the container-load report
 (`ContainerItemSync`''s `OnItemLoadedIntoContainer`) and the kernel command it produces. The scene and the row disagree — exactly the class this ticket
 exists for — and the custody projection will report it on the receiver''s next tick.
 
-**Also observed, and the reason one attempt failed first**: a bag the guest itself created got a 13-digit LOCAL id (`1366120581059`) that the receiver''s
-lookup could not resolve ("container … is not resolvable on the owner''s body"), while an older bag (`5197989525`) resolved — an id-space question for the
+**Also observed, and the reason one attempt failed first**: a bag the guest itself created got a 13-digit LOCAL id (`host-item-318`) that the receiver''s
+lookup could not resolve ("container … is not resolvable on the owner''s body"), while an older bag (`guest-item-1`) resolved — an id-space question for the
 same audit (a freshly created item''s id is not yet the authoritative one when another client names it).
 
 ## The cause of the "disappeared" half, and why the first fix was WRONG (2026-10-26)
@@ -163,8 +165,8 @@ With the guest''s backpack open and a proxy of its lantern dragged to empty spac
 CAPTURED and forwarded, and no local drop at all:
 
 ```
-21:32:08.994 [RemoteIntent] DropItem captured for item 9492956821 of 76561198863287957 (container 0, slot -1, body 0, limb -1, …)
-21:32:08.997 [RemoteIntent] 76561198281246659 → 76561198863287957 DropItem (item 9492956821, …)
+21:32:08.994 [RemoteIntent] DropItem captured for item guest-item-2 of guest (container 0, slot -1, body 0, limb -1, …)
+21:32:08.997 [RemoteIntent] host → guest DropItem (item guest-item-2, …)
 ```
 
 and the owner''s own client then dropped its item:

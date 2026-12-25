@@ -1,6 +1,6 @@
 # Completion is not a command system yet: the list, the keys and the ids all disagree
 
-- Status: Done — opened 2026-10-30 from five observations in one sitting (translated from the user's Chinese report): the candidate list under the field is
+- Status: Done — opened 2026-10-30 after five related failures. The candidate list under the field is
   not what Tab accepts; ↑/↓ walk the command history instead of the list; nothing is offered after a completed item id; completion yields the bare game id
   instead of the namespaced one; and a pinyin hit shows a bare name with neither namespace nor Chinese label.
 - Priority: High — the console is the mod-facing surface and the place a player learns what a command accepts; a list that lies teaches the wrong thing.
@@ -15,7 +15,7 @@
 player reads is a key plus its arguments. The console's completion is the one place where "what the player sees" and "what the command accepts" are the same
 fact, so this ticket is judged on frames: a candidate list that differs from what Enter/Tab take is a lie on screen, not a cosmetic flaw.
 
-**What Minecraft's command system does, as the standard to learn from** (the user's direction: "Minecraft's system has a lot of detail; learn it"):
+**Minecraft's command interface provides the reference for these interactions.**
 
 - **The list is the authority.** Every keystroke recomputes the candidate set for the token under the cursor, and Tab, the mouse and ↑/↓ all move inside
   that exact set. A candidate never accepted by Tab, or a completion Tab reaches that the list does not show, is the defect this ticket exists for.
@@ -118,7 +118,7 @@ What row 4 still owes: the FRAME (a client showing `cu:...` in the list and land
 ## Row 5 landed: a content row says what it is (2026-10-31)
 
 `CommandSuggestionHint.ResourceLocation` had no renderer — the hint switch fell through to `null`, so a row showed its id and nothing else, which is why a pinyin hit read as a bare name.
-The overlay now renders `console.suggest.resource` (`{0} ({1})` / `{0}（{1}）`) with the reader's own name for the content and a label for its KIND (nine
+The overlay renders `console.suggest.resource` as `{0} ({1})`, using full-width parentheses in Chinese. It pairs the localized name with the content kind (nine
 `console.suggest.kind.*` entries; a kind a mod invented shows its raw tag rather than a key). The localisation census and the console-page pin carry the ten new keys, and the full suite is
 green. The frame for this row rides the next batch (the row is drawn only when one of those hints exists, and this deployment needs the plugin rebuilt).
 **Row 5 judged on a frame (2026-10-31, build `b050e262`):** `/give @s cu:wat` drew three rows, each with the id AND the reader's name plus its kind —

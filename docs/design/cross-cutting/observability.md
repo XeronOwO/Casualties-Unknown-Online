@@ -68,7 +68,8 @@ that would let a log leak a player's environment.
 `../../en/reference/logs.md` (the human reference for the log channels), the log-volume and documentation gates in
 `../../evidence/normative-gates.md`.
 
-User, 2026-12-20: "Info 级别要求能给问题大致框定范围，Trace/Debug 能进一步辅助问题排查，但不保证所有玩家都会开 Trace/Debug，应当默认玩家都开 Info 级别，且出问题时日志能一定程度上提供帮助，而不是无意义的日志"; "像这种问题日志刷屏的情况其实本身是合理的，就应该报出来，这样才能引起足够的重视".
+The 2026-12-20 logging review called for useful summaries at Information level, with detailed
+diagnostics available through Debug and Trace. Preserve actionable warnings and errors.
 
 `milestone-net-death-02` on game `26666273`, Release `f633fdfd7`, reproduced a new living member reporting the previous character's one death before network shaping. The game had already supplied the new body; `StartingSupplyCoordinator` had reset the counter only when CUO granted supplies. The fix resets it in each confirmed new-character branch, not on restore.
 

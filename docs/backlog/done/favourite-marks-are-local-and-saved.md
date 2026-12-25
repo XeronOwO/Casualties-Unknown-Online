@@ -10,11 +10,10 @@
   rows 2, 3, 5 and 7).
 - Priority: High
 - Category: Remote inventory / local preference / persistence
-- Source: **User ruling, 2026-10-11** (in reply to the batch `20261011-d` finding that row 7's
-  favourite half could not be driven): "收藏是本地当前玩家的行为,不应该是对远程玩家施加的行为,这样
-  才符合逻辑" and "这个收藏应当支持存档功能,就不需要每次玩家加入游戏都重新收藏一遍". The same ruling answered
-  the question "what does an item the local player never marked show?" — the mark is a local PERSONAL
-  behaviour, so a remote item does not wear the owner's mark in the local player's view.
+- Decision (2026-10-11, batch `20261011-d`, row 7): Favourites are personal and persist across sessions.
+  A player can mark items in their own inventory. Opening another player's inventory must
+  neither reveal that player's favourites nor let the viewer change them. An item the viewer
+  has never marked appears unstarred.
 - Supersedes: decision 220's favourite paragraph — "CUO only turns the store it observes into
   `ToggleFavourite` … so the operator's star lights up from the owner's answer"
   (`docs/decisions/active.md`), now amended in place — and the two places that judged the old

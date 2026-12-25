@@ -5,8 +5,8 @@ dimension and a refusal names the one that failed; the guest renders the line fr
 its session instead of retrying; an ordinary join still completes.
 
 - Artifact: `0.1.0+e36fc0469da7ff7c2514927cbe40122dbccc8b9a` (`tools/verify-deploy.ps1` exit 0, production package).
-- Clients: host `ws://127.0.0.1:18590` (76561198281246659), Steam1 `ws://127.0.0.1:18591`
-  (76561198863287957), Steam2 `ws://127.0.0.1:18592` (76561199526807662). Lobby `109775243757895681`;
+- Clients: host `ws://127.0.0.1:18590` (host), Steam1 `ws://127.0.0.1:18591`
+  (guest), Steam2 `ws://127.0.0.1:18592` (third-client). Lobby `109775243757895681`;
   all three `inWorld=true` at 20:58:09 — the ordinary join completed with the identity block present on
   every handshake (no refusal).
 
@@ -17,7 +17,7 @@ Steam1 declared `identity-mismatch` (`tools/acceptance/driver/eval-declarations/
 
 ```
 -Action recipe -Recipe identity-mismatch -RecipeArg @('dimension=game','value=0.0.0-crafted')
-→ "result": "sent:game:0.0.0-crafted:true:host=76561198281246659"
+→ "result": "sent:game:0.0.0-crafted:true:host=host"
 ```
 
 The declaration copies this client's own Cuo build and save schema, sets `Protocol = 1` and only the game
@@ -26,7 +26,7 @@ build differs, so exactly one dimension can fail.
 ## Host side
 
 ```
-[Warning ... Session.Handlers.HandshakeHandler] Handshake from 76561198863287957 refused: GameBuild (7.0.1 vs 0.0.0-crafted); .
+[Warning ... Session.Handlers.HandshakeHandler] Handshake from guest refused: GameBuild (7.0.1 vs 0.0.0-crafted); .
 ```
 
 It names the dimension and both values. The refusal is one frame (`NetMsg.HandshakeRefused = 166`).

@@ -36,7 +36,7 @@ Commit `fa86b7ab`; gates 815 passed; suite 6598 passed; format clean.
 
 | Row | The check | Reading |
 |---|---|---|
-| 1 | A display proxy never reports a spawn | Guest `[ItemWorldSync] [ItemSpawned] local` lines in the session: 0, while `[CarriedSync] added trashbag (id 1297401104323) … re-rendering the clone` shows the proxy existed |
+| 1 | A display proxy never reports a spawn | Guest `[ItemWorldSync] [ItemSpawned] local` lines in the session: 0, while `[CarriedSync] added trashbag (id host-item-302) … re-rendering the clone` shows the proxy existed |
 | 2 | The world's items stay put | The two trashbags materialized once each (18:16:15.826, 18:17:07.830) with no repeats |
 | 3 | The custody projection agrees | Host `rows=302 objects=302 mismatches=0`; guest `rows=306 objects=306 mismatches=0` |
 

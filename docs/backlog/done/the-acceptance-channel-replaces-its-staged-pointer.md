@@ -1,7 +1,7 @@
 # The acceptance channel's hand-staged pointer is replaced by the virtual pointer
 
-- Status: Done — opened 2026-10-27 after the virtual pointer was verified live (user's direction: "if it succeeds, the old mouse-wrapper
-  stand-ins can be removed").
+- Status: Done — opened 2026-10-27 after live verification of the virtual pointer made it safe
+  to remove the previous mouse wrappers.
 - Priority: High — every hand-staged pointer is a place where the batch proves something the game never did.
 - Category: Acceptance tooling / input
 

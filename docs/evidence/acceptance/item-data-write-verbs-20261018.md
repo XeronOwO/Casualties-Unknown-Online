@@ -67,7 +67,7 @@ item the right way: the census's tag scan answers `items: [ { id, ... }, ... ]`,
 and is reachable. What the run then read was:
 
 ```
-#1228681627587 largebattery [carried by …, slot 2] revision 3
+#host-item-286 largebattery [carried by …, slot 2] revision 3
   condition 1
   favourited no
 ```

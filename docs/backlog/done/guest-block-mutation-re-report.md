@@ -9,7 +9,7 @@ read at snapshot time. References to `BlockDamageRegistry.cs` below are historic
 - Acceptance records: `docs/evidence/acceptance/guest-block-mutation-re-report-20261001-x.md`, `docs/evidence/acceptance/guest-block-mutation-re-report-20261001-y.md`, `docs/evidence/acceptance/guest-block-mutation-re-report-20261002-o.md`
 - Priority: High
 - Category: Network / sync coverage / world blocks
-- Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` rows W1/W2); user-reported suspicion (2026-09-07) — "我印象中世界中的方块没做定时兜底同步"
+- Scope (2026-09-07): Check whether world block changes can recover periodically if an event goes missing. See rows W1 and W2 of the [sync coverage audit](../../evidence/sync-coverage-matrix.md) dated 2026-09-09.
 - Related: `done/block-break-first-writer-wins.md`, `done/trap-destruction-drop-quantity-desync.md`, `done/sync-cadence-review.md`
 
 ## Problem (evidence)

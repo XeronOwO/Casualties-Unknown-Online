@@ -6,14 +6,14 @@
   clients started (`preflight.ps1`: 11 present, `RESULT: OK`; the deployed `ProductVersion` and the repository HEAD
   agree).
 - Dependencies: `preflight.ps1`, `session-environment.ps1 -Mode status` (`active=cuo`, `game-running=false`,
-  `launch=ok`), the physical pointer and keyboard. The pointer takeover is the standing authorisation of 2026-10-22
-  ("随时可以接管，不需要向我提问"), used with the batch-local actuator under the local artifact area; nothing under
+  `launch=ok`), the physical pointer and keyboard. This batch used the 2026-10-22 approval
+  and a temporary actuator under the local artifact area. Nothing under
   `tools/` gained a cursor or a keyboard call.
 - Run: host on the physical machine (the GIVER) and the first sandbox (the RECEIVER); one world, one session. The
   host's Online UI window was closed before the gesture.
 - Setup substitutions (declared): both bodies stood at `(0, 501.615)` after the world entry; the receiver's was placed
   at `(3.5, 501.615)` with the `body-place` recipe; the giver's `bandage` was created with `item-provide
-  mode=create` (instance `1181436987331`, its own answer: slot 0). The ring was opened with the game's own
+  mode=create` (instance `host-item-275`, its own answer: slot 0). The ring was opened with the game's own
   `toggleinventory` key and the drag itself was the real right-button press, move and release.
 
 ## What was observed
@@ -30,11 +30,11 @@ the receiver) and the host wrote:
 The release landed on the receiver's `slot 1` button (`remote-gesture mode=list`: button `i=4`, `slot=1`, empty,
 `pointerInside=true`, `viewOpen=true`). The give then ran end to end on the host's and the receiver's own clients:
 
-- Host `19:36:41.883` `[RemoteIntent] GiveToBody captured for item 1181436987331 of <host> (container 0, slot 1, body <receiver>, …)`.
-- Host `19:36:41.890` `[Placement] asked <receiver> where item bandage (id 1181436987331) can go (query 1, slot 1, container 0).`
-- Receiver `19:36:41.912` `[Placement] answered query 1 for item bandage (id 1181436987331): slot 1`
-- Host `19:36:41.942` `[Take] <receiver> takes bandage (id 1181436987331) from <host> (remote-backpack allowConscious=True, container 0).`
-- Receiver `19:36:41.991` `[PlayerInteraction] placed bandage (id 1181436987331) in local slot 1.`
+- Host `19:36:41.883` `[RemoteIntent] GiveToBody captured for item host-item-275 of <host> (container 0, slot 1, body <receiver>, …)`.
+- Host `19:36:41.890` `[Placement] asked <receiver> where item bandage (id host-item-275) can go (query 1, slot 1, container 0).`
+- Receiver `19:36:41.912` `[Placement] answered query 1 for item bandage (id host-item-275): slot 1`
+- Host `19:36:41.942` `[Take] <receiver> takes bandage (id host-item-275) from <host> (remote-backpack allowConscious=True, container 0).`
+- Receiver `19:36:41.991` `[PlayerInteraction] placed bandage (id host-item-275) in local slot 1.`
 
 **No placement outcome line appeared on either client.** Neither the receiver's `[Placement] item …: placed it at …
 — reporting it to the host.` nor the host's `[Placement] item … is where this host wrote it (…): the placement
@@ -70,8 +70,8 @@ is recorded by this commit, the ticket and the matrix).
 
 Restart both clients on the new artifact and repeat exactly this gesture (the ring showed the item on the real client,
 so the setup batch `20261023-d` could not reach is now known to work): release on the receiver's displayed `slot 1`;
-the expected readings are the receiver's `[Placement] item 1181436987331: placed it at slot 1 — reporting it to the
-host.` and the host's `[Placement] item 1181436987331 is where this host wrote it (slot 1): the placement outcome
+the expected readings are the receiver's `[Placement] item host-item-275: placed it at slot 1 — reporting it to the
+host.` and the host's `[Placement] item host-item-275 is where this host wrote it (slot 1): the placement outcome
 matches, nothing moved.`
 
 Local artifacts for this attempt (not committed): `.acceptance/20261023-e/` holds the deployment/preflight output, the

@@ -19,7 +19,7 @@
 scene apply) and `RemoteItemSceneOps.ApplyAuthoritativeState` — for a content item whose container refuses it:
 
 ```text
-Restore: toolbox (id 9492956821) does not fit plasticbag(Clone) — refused by the container's own rule, not loaded.
+Restore: toolbox (id guest-item-2) does not fit plasticbag(Clone) — refused by the container's own rule, not loaded.
 ```
 
 The child is materialized (with its `ItemInstanceId` already stamped), the container's own `CanHoldItem`
@@ -52,9 +52,9 @@ A two-client run on the deployed artifact:
 
 ## The ruling (2026-10-23)
 
-**A refused restore child is DROPPED INTO THE WORLD.** The user's words: a legitimate item cannot just vanish, so
-destroying it is wrong; nor may it be pushed into "the nearest empty slot", because that slot can itself be a
-container with no room, so a slot is not a destination known to work. It falls to the ground.
+**Drop a refused child item into the world.** Restoring a legitimate item must never destroy it.
+Even the nearest apparently empty slot can belong to a container with insufficient capacity.
+Dropping the item on the ground preserves it.
 
 The three options the round had drafted (discard and announce the end, a local free slot, a whole-row refusal)
 were all rejected: the first two were read off the code's own structure instead of the player's experience, and

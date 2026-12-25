@@ -6,33 +6,29 @@
 
 ## Reopened after comparing the original reports with the implementation, December 25
 
-- Reports 4 and 9. “保留原版的能力，只是会调度到 CUO 上，由 CUO 处理” and
-  “你需要对所有命令做一下联机适配” apply to the entire runtime table. The
-  previous inventory documented unknown-command refusals for real commands
-  such as coagulate, addxp and spawn. Restore the operations through CUO.
-  Scope each to its owner, the shared host world or the local utility.
-  Check the session and grants before execution, including aliases and binds.
-- Additional report 10. “命令回显没有主语，不知道是谁干的，只知道作用效果”
-  applies across commands. The capture happened to show gamerule. At
-  884a42f8c the /heal @a issuer could only see the targets and the /kill
-  response had the same omission. A separate recipient notice named the healer.
-- “谁命令执行成功了且有回显，在回显时就自动带上主语，而不是每个命令去加”
-  The host and a member read results while playing after Enter, in scrollback
-  on return, and in the native prompt. The framework gives successful replies the issuer's display
-  name in the reader's chat format. Keep the target distinct. Show dispatch
+- Reports 4 and 9 cover every native command in multiplayer. The previous inventory recorded
+  refusals for commands such as `coagulate`, `addxp` and `spawn`. Restore those actions through
+  CUO and route each command to the player, host or local utility responsible for it.
+  Check the session and permissions before execution, including aliases and key bindings.
+- Report 10 concerns missing speaker names in command results. The first example was `gamerule`.
+  On `884a42f8c`, `/heal @a` named only the targets and `/kill` also omitted the issuer.
+  A separate message told recipients who healed them.
+- The command framework must add the issuer's display name in the reader's chat format to
+  every nonempty success message. Each command supplies only its result. Keep the issuer
+  distinct from the target. Cover the host and members during play, when reopening scrollback
+  and in the native prompt. Show dispatch
   and application separately. Preserve refusals, silence and system notices.
   Capture names at receipt so a disconnect or rename cannot rewrite history.
   Preserve language changes, fade, scroll, cancellation, focus and the current
   audience. A separate announcement would repeat text and expose private data.
   Unsolicited reports, chat and recalled inputs have their own authorship.
-- Additional report 11. The previous ticket introduced compatibility aliases
-  despite “不要留任何兼容性历史债”. Keep camelCase as the only spelling.
+- Report 11 supersedes the previous ticket's compatibility aliases. CUO is unreleased. Accept only the camelCase spellings.
 - Earlier results below apply only to the actions and revisions they name.
 
 ## Java Edition command review, December 25
 
-The December 20 request said “找里面高价值的命令，不要仅限于我提出的这几条”.
-The owner clarified “应该查 Java 命令清单”. The initial [review](../done/world-commands.md)
+The December 20 request called for a review of the full Minecraft Java Edition command list
+to identify useful additions beyond the examples. The initial [review](../done/world-commands.md)
 used Bedrock. The [Java release manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
 identified 26.4.1. The [generated Java command report](https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/commands/data.json)
 has 94 root entries including aliases. Its SHA-256 is

@@ -193,7 +193,7 @@ to the guest). So the fixture's next step is the HOST's slot state — free a sl
 then the grant, the craft, the leave/continue pair and the unlock read.
 
 **Batch `20261025-p` — the host's carried set is readable and the slot rule is not what it looks like.** `item-census mode=body`
-answers the host's carried items directly: **three `emergencylight` instances** (`1117012477891`, `5197989525`, `5861509230`), and
+answers the host's carried items directly: **three `emergencylight` instances** (`host-item-260`, `guest-item-1`, `third-client-item-1`), and
 nothing else. `item-provide type=emergencylight mode=drop` freed one (the census then read **two**), but
 `item-provide type=funguschunk mode=create` still answered `no-free-slot` with two items carried — so the slot the grant needs is
 NOT simply "one of six body slots is empty": with only two items on a six-slot body, the refusal names a rule the probe does not

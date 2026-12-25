@@ -23,12 +23,12 @@ The owner wore an `autopump` out of its carried `trashbag` in process (`Body.Wea
 logged two warning lines each, 1 ms before the carrying fact was applied:
 
 ```text
-[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s trashbag (id 9492956821): nested container contents changed without an event sync (the 1 Hz snapshot carried it).
-[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s autopump (id 22377858709): a new carried item the fact table never saw — a pickup without an event sync (the 1 Hz snapshot carried it).
+[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s trashbag (id guest-item-2): nested container contents changed without an event sync (the 1 Hz snapshot carried it).
+[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s autopump (id guest-item-5): a new carried item the fact table never saw — a pickup without an event sync (the 1 Hz snapshot carried it).
 ```
 
 ```text
-[INF] […CloneFactTable] [CarriedSync] applied autopump (id 22377858709) to <guest>'s snapshot — re-rendering the clone.
+[INF] […CloneFactTable] [CarriedSync] applied autopump (id guest-item-5) to <guest>'s snapshot — re-rendering the clone.
 ```
 
 The host applied the fact at 21:52:22.764 / .765; the warnings are at .763 and the third client's at .768 /

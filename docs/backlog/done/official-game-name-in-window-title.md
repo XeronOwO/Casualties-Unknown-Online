@@ -1,29 +1,28 @@
 # The window title must use the game's official Chinese name
 
 - Status: Done
-- Acceptance (20261001-j): both rows pass (the Chinese title reads `未知伤亡：联机`; the English one is unchanged) — record `docs/evidence/acceptance/official-game-name-in-window-title-20261001.md`
+- Acceptance (20261001-j): Both checks passed. The Chinese title uses the official name and the English title is unchanged. See `docs/evidence/acceptance/official-game-name-in-window-title-20261001.md`.
 - Priority: Medium
 - Category: Localization / Online UI
-- Source: User correction (2026-09-27): the game's official Chinese name is 未知伤亡, not the reversed
-  伤亡未知 the Online UI's window title read.
+- Correction (2026-09-27): Use the game's official Chinese title in its published word order.
 - Related: `done/online-ui-layout-and-input-detail-pass.md` (the window the string is read on),
   `docs/standard/terminology.txt`
 
 ## Problem
 
-The Online UI's Chinese window title read `伤亡未知：联机`. The game's official Chinese name is `未知伤亡`,
-so a Chinese client showed the name reversed on the window every player opens.
+The Chinese title in the Online window transposed the two halves of the game's official name.
+Restore their published order and keep the localized Online suffix.
 
 ## Acceptance criteria
 
 | # | Scenario | Expected |
 |---|---|---|
-| 1 | A Chinese client opens the Online UI window | The title reads `未知伤亡：联机` |
+| 1 | A Chinese client opens the Online UI window | The official Chinese game title appears first, followed by the localized Online suffix |
 | 2 | An English client opens the Online UI window | The title is unchanged (`CASUALTIES UNKNOWN: ONLINE`) |
 
 ## What landed
 
-- `LocalizationCatalog.Chinese["window.title"]` carries `未知伤亡：联机`.
+- `LocalizationCatalog.Chinese["window.title"]` carries the corrected title.
 - `LocalizationServiceTests.TheWindowTitleUsesTheGamesOfficialChineseName` pins the official name with the
   correction and its date, so the reversed form cannot come back.
 

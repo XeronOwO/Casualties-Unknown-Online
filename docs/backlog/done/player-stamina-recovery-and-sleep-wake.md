@@ -101,7 +101,7 @@ voluntary wake states, the sleeping-pill medication path and mushroom-tail
 forced sleep. The actual forced-sleep paths remained un-wakeable and both
 clients reported the refusal. Case-window warnings/errors were 0/0 on both
 clients. Startup had 1 host and 2 member warnings, with no errors. The physical
-install and Steam1 sandbox each verified 54 files against artifact
+install and Guest A sandbox each verified 54 files against artifact
 `0.1.0+b62d50346a7141dd6beb7ed86a781f51eb06cb69` on game build `27388784`.
 The raw report and 244 captured frames are under the local acceptance artifact
 named in [the acceptance record](../../evidence/acceptance/player-recovery-and-wake-layout-20261223.md).
@@ -109,7 +109,7 @@ named in [the acceptance record](../../evidence/acceptance/player-recovery-and-w
 **Visual gap found in the same run:** the read-only state probe reported the
 compact summary text and a fitting width, while the actual host and member
 frames `host-108.png`, `guest-107.png` and `guest-108.png` show the title area
-without the expected `Sleeping 1/2` / `睡眠中：1/2` text. The forced-sleep
+without the expected Sleeping 1/2 counter in either language. The forced-sleep
 explanation and Details control are visible. This demonstrates that the
 current automated check confirms a text object's contents, not that its glyphs
 are visible to the player. This gap was resolved by the follow-up row-label
@@ -145,7 +145,7 @@ forced-sleep explanation are visibly present.
 **Follow-up visual acceptance (2026-12-23):** Commit `03006b4b3` passed the
 same focused case in 33.4 seconds on game build `27388784`, with 0 case-window
 warnings or errors on both clients. Host and member frames now visibly show
-`睡眠中：1/2`, `详情`, the `×` close action and the forced-sleep explanation.
+the localized Sleeping 1/2 counter, Details, the × close action and the forced-sleep explanation.
 The title component was removed from this HUD's player-facing content because
 the current renderer's cloned title component parses zero glyphs; the working
 row-label path renders the same text correctly. The ticket remains in progress

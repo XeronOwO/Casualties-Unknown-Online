@@ -2,8 +2,8 @@
 
 - Status: Done — accepted 2026-10-24. The wait line is written into the game's own `WorldGeneration.loadingText`
   and handed back (deployed `0.1.0+77d914f3`), and the batch that had been owed read both facts live: the native
-  field carried `Waiting for Kaguya（小号） to load… (22s). The group starts together.` and counted down sample by
-  sample, and after the gate released it held the game's own `正在生成植物及隐藏陷阱...` again. The host's NAMED
+  field named the member still loading, indicated that everyone would start together and counted
+  down from 22 seconds. After release, the native phase for planting vegetation and hiding traps returned. The host's
   roster (the earlier batch's other residual) appeared in the same session.
 - Priority: Low-Medium
 - Category: Presentation / session loading
@@ -112,12 +112,11 @@ whether the longer lines fit the panel. The batch's own first attempt is kept in
 OLD wording off a stale deployment and its verification step said exactly why — a batch that reads a deployed
 artifact has to stop on a failed verification rather than log it.
 
-## Decision (user, 2026-10-24): the native surface
+## Decision on 2026-10-24
 
-The user answered with a reference: the Together mod (`CasualtiesMP.dll`, decompiled for this ticket) reuses the
-game's own bottom-right line and writes a progress bar into it, and the user's ruling is to use that surface too —
-"不要求你一定要做一个进度条" (a progress bar is not required), ASCII bars not recommended, and a per-member
-"who is still loading" display is an optional extension rather than part of this ticket.
+Together (`CasualtiesMP.dll`) draws progress on the game's own bottom-right line.
+Use that same location for CUO. A progress bar is optional and ASCII bars are discouraged.
+A list of members still loading can be added separately.
 
 ## Landed (2026-10-24, deployed `0.1.0+77d914f3`)
 
@@ -134,7 +133,7 @@ game's own bottom-right line and writes a progress bar into it, and the user's r
 ## Batch `20261024-lt` (same session, deployed artifact) — what it read and what it did not
 
 Read: the host in a world answers `WorldGeneration.world.loadingText` and that field holds the game's own phase
-text — `"正在生成植物及隐藏陷阱..."` — so the surface is reachable and is the line the ticket points at, and the
+description for planting vegetation and hiding traps. CUO can reach the intended field, and the
 session's own wait path was exercised in the same log (`[Gate] keeping the loading screen up while waiting`).
 
 **Not read: the wait text seen ON that line, and its hand-back.** The guests in this batch never completed their

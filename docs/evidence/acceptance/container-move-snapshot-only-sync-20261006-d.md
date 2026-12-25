@@ -25,8 +25,8 @@
 ## Row A1g′: what the run read
 
 The owner is the host; no operator is involved. The fixture (identical in shape to `20261006-c`'s) is two
-`trashbag`s it carries itself — bag A `1095537641411` in slot 0 holding two `dogfood`s, bag B
-`1099832608707` in slot 1 empty (`m5-host-tree.json`) — created through `item-provide mode=create` and
+`trashbag`s it carries itself — bag A `host-item-255` in slot 0 holding two `dogfood`s, bag B
+`host-item-256` in slot 1 empty (`m5-host-tree.json`) — created through `item-provide mode=create` and
 filled through `container-fill`.
 
 The local release needs the game's own ring OPEN, because the ring's `InvButton`s do not exist in the scene
@@ -48,20 +48,20 @@ The owner's own client reports the move as the fixed pair does, once per child �
 registered, consumed by the load that completes it, and the ONE report is the TARGET root's contents fact:
 
 ```text
-12:49:29.061 [ItemTrace] op=15 begin item=1108422543299 origin=OnItemUnloadedFromContainer event=Unload
-12:49:29.061 [ContainerUnload] dogfood (id 1108422543299) left its container into the world from the
+12:49:29.061 [ItemTrace] op=15 begin item=host-item-258 origin=OnItemUnloadedFromContainer event=Unload
+12:49:29.061 [ContainerUnload] dogfood (id host-item-258) left its container into the world from the
            CarriedInventory side — …
-12:49:29.061 [ItemTrace] op=15 item=1108422543299 origin=OnItemLoadedIntoContainer result=Cancelled
+12:49:29.061 [ItemTrace] op=15 item=host-item-258 origin=OnItemLoadedIntoContainer result=Cancelled
            events=[LoadedIntoContainer]
-12:49:29.062 [ItemTrace] op=16 item=1108422543299 origin=OnItemLoadedIntoContainer result=Committed
+12:49:29.062 [ItemTrace] op=16 item=host-item-258 origin=OnItemLoadedIntoContainer result=Committed
            events=[ContainerContent]
-12:49:29.062 [ContainerLoad] dogfood (id 1108422543299) moved inside body container trashbag — root content
-           event up to trashbag (id 1099832608707).
+12:49:29.062 [ContainerLoad] dogfood (id host-item-258) moved inside body container trashbag — root content
+           event up to trashbag (id host-item-256).
 ```
 
-The second child reads identically (`op=17`/`op=18`, `1112717510595`), so the multi-child expansion is two
+The second child reads identically (`op=17`/`op=18`, `host-item-259`), so the multi-child expansion is two
 complete target-root captures and no pickup or world-drop report. Both viewers applied exactly that fact —
-`[CarriedSync] applied trashbag (id 1099832608707) to <host>'s snapshot — re-rendering the
+`[CarriedSync] applied trashbag (id host-item-256) to <host>'s snapshot — re-rendering the
 clone.` once per child on `guest` (12:49:29.085/.086) and on `alt` (12:49:29.078/.079) — and **neither
 client logged a divergence or any warning in the window**: `marks-a3.txt` filtered for `divergence|WRN|ERR`
 reads `NO MATCHING LINES` on both viewers and on the owner, over the gesture plus a quiet cycle longer than
@@ -77,7 +77,7 @@ is a staging artifact rather than a refusal — with the evidence sitting in tha
 
 1. **The button those attempts cast at was never the client's own bag.** `20261006-c`'s own list, taken with
    the host's ring focused on the guest's backpack (`g6-host-list.json`), resolves its `cast=4` to slot 1 —
-   and that button's item is `itemId: 13787924117, itemOwner: <guest>, proxy: true`, i.e. the
+   and that button's item is `itemId: guest-item-3, itemOwner: <guest>, proxy: true`, i.e. the
    GUEST's bag rendered as a display proxy. No artifact closes that focus before the four attempts, and the
    only `[BackpackView]` line in the host's log is the open (`opened native backpack view for
    <guest> (acceptance).`, 12:16:32.715). The ring focus redirects `InvButton.GetItem()`

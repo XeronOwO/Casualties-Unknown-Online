@@ -32,7 +32,7 @@ All coordinates are integers: the recipe arguments arrive as `Double` and a deci
 
 ## The reading
 
-- `/give @p lockpickingkit` → `gave 76561198281246659 lockpickingkit (#1271631300547), placed in slot 0` (translated; the console prints Chinese).
+- `/give @p lockpickingkit` → `gave host lockpickingkit (#host-item-296), placed in slot 0` (translated; the console prints Chinese).
 - `lockpick-open` → `ok:true, distance:7.7, minigame:"LockpingMinigame"`.
 - `lockpick-aim` → `correctAngle:25.108, anglePrecision:3.125, pickLevel:-1, screenX:772.809, screenY:419.489, health:1000`.
 - After `virtual-input mode=move x=773 y=419`: `handAngle:23.316, handMagnitude:226.815` — inside the

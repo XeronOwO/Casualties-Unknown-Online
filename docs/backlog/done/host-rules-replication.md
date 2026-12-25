@@ -10,10 +10,9 @@
   announced rule.
 - Priority: Medium-High
 - Category: Session policy / host rules / client-side checks
-- Source: the user's 2026-10-14 instruction, in their words: the rules have to reach the members; KrokMP lets
-  the host adjust rules WHILE a session runs, so a mid-session change has to travel as an event too; and a
-  client has to check as it operates — what is forbidden is intercepted locally — while the host keeps its own
-  check behind it, "the way a web app validates on both the front end and the back end".
+- Scope (2026-10-14): Send host rules to members when they join and whenever the host
+  changes a rule during play, as in KrokMP. Refuse prohibited actions on the acting client.
+  The host must independently check each request.
 - Related: `docs/en/reference/configuration.md` (`[HostRules]`, the twelve rules), `docs/decisions/active.md`
   210 (the admission seam, which stays the last word on anything a member submits),
   `todo/remote-backpack-access-policy.md` (the first consumer: `AllowRemoteInventoryTake` and the member-side

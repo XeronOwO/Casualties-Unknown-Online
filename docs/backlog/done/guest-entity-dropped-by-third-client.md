@@ -65,17 +65,17 @@ next reading here.
 
 The deployed build, three clients, then the alt killed on purpose (its own sandbox pid, so the host and guest kept running). The host's log, in order:
 
-    Member 76561199526807662 is absent from lobby read 1/3; not removing it yet.
-    Member 76561199526807662 is absent from lobby read 2/3; not removing it yet.
-    Member 76561199526807662 removed: left the lobby.
+    Member third-client is absent from lobby read 1/3; not removing it yet.
+    Member third-client is absent from lobby read 2/3; not removing it yet.
+    Member third-client removed: left the lobby.
 
 So the rule still removes a member who really left (a kill is exactly that), only later — and the two intermediate lines say why the earlier false removal cannot recur in one snapshot. A two-client session with all three present kept every row (`/players` answering all three `handshake=True inWorld=True`).
 ## The remaining half read: a removal ends the member's session on purpose (2026-11-02, 18:15)
 
-The half this ticket still held was "a member whose session row IS removed while its transport stays up has no path back except a fresh handshake". Read on the deployed build by removing a member deliberately (`/kick 76561198863287957`):
+The half this ticket still held was "a member whose session row IS removed while its transport stays up has no path back except a fresh handshake". Read on the deployed build by removing a member deliberately (`/kick guest`):
 
-    host:   Host kicked member 76561198863287957: kicked via console.
-            [Example] player 76561198863287957 left.
+    host:   Host kicked member guest: kicked via console.
+            [Example] player guest left.
     guest:  [Example] session ended.
             Scene state: InMenu (PreGen)
             (its traffic drops to 10 B/s — it is out of the world, in the menu)

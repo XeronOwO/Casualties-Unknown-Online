@@ -6,13 +6,13 @@
 
 ## Reading A — the same key rendered on each client (`console.answer.session_facts`, `/whoami`)
 
-- Host (zh, translated): `role=Host SteamID=76561198281246659 host=76561198281246659 session=true`
-- Guest (en): `Role=Guest SteamId=76561198863287957 Host=76561198281246659 SessionActive=true`
+- Host (zh, translated): `role=Host SteamID=host host=host session=true`
+- Guest (en): `Role=Guest SteamId=guest Host=host SessionActive=true`
 
 ## Reading B — a refusal the HOST decided, delivered over the wire (`item.answer.refused_unknown_definition`, argument `zzz`)
 
 - The guest typed `/give @p zzz`; the host log at 19:27:22.861 names the member and the refusal:
-  `[Give] 76561198863287957 -> 76561198863287957 refused: No item definition 'zzz' is known to this game — a verb names a definition from the game's own item table.`
+  `[Give] guest -> guest refused: No item definition 'zzz' is known to this game — a verb names a definition from the game's own item table.`
 - The guest's own console history (`console-read count=3`) read the same sentence in English:
   `Refused: No item definition 'zzz' is known to this game — a verb names a definition from the game's own item table.`
 - The host's own `/give @p zzz` read (zh, translated): "no item definition named 'zzz' is known to this game — a verb names a definition from the game's own item table."

@@ -21,7 +21,7 @@ already records for a sibling row. The sheet is therefore:
 
 - [x] **Step 1 — one session, and the input path's ROOT CAUSE.** The session formed long ago; what four batches failed to explain is now explained, and it is not the injection at all: **CUO's own `PlayerCameraHandleInputPatch` skips the native `HandleInput` while the Online UI modal window is open** (by design — the ESC key must not reach the pause menu behind the modal), so every key sent to a client whose CUO window is up is swallowed before the game's branch reads it, while `Input.GetKey` still proves the key arrived. The reading that proves it: with the host's CUO window open, Tab left `radialOpen:false`; one `click` on the window's own `window.close` control (`windowVisible:false`, the socket keeps working) and the same Tab press flipped it to **`radialOpen:true` with six `InvButton`s in the scene**. So the drag batch closes the Online UI window on the dragging client, performs the gesture with the sanctioned OS input helper, and reads the result through the socket — the modal is closed for exactly as long as the gesture needs.
 - [x] **Step 2 — the pick's own coordinates.** `ring-buttons` answers where the ring's item buttons sit in client pixels (the host's ring read `bandage@504,452` and five others), and the projection now works too: `screen-point2` takes `(float)` of each numeric placeholder, spells `Vector3` unqualified and returns the client pixel (`{ ok:true, screenX:709, screenY:385, height:720 }` for the guest's body on the host's camera). The two failures before it were compile-unit mistakes, not arithmetic: a bare numeric placeholder arrives as a `double`, and a placeholder written inside the recipe's own comment counts as a second placement ("places 'x' more than once"). The committed `screen-project` recipe still carries the old mistakes and is left untouched; `screen-point2` is the working form.
-- [x] **Step 3 — read rows 1, 2, 3, 5** in that session: release inside the standing player's range (backpack opens), one unit outside it (nothing opens), across two overlapping ranges (the last entered wins), and over a body but off the backpack (native drop, no use). — **read in batch `20261108-p`** through the in-process drag path (`drag-start` + the transpiled `iteminteract` read + `remote-backpack-open`, which drives the adapter's own `AutoOpenRemoteBackpackForDrag`): the pointer on a model box → `isOpen true, focused <that teammate>`; one unit outside → `isOpen false, focused 0`; moving from one box into the second → the display switches to the second (`focused` 76561198863287957 → 76561199526807662); a release on the display's centre landed on the displayed player, a release off it took the world path (`mode World`, `[ItemDropped]`). The pick's own Debug line (`picked among N candidate(s)`) did not appear even with `MinimumLevel = Debug` set before the launch, so the count is the one unread detail and the row's target is read from the view's own state.
+- [x] **Step 3 — read rows 1, 2, 3, 5** in that session: release inside the standing player's range (backpack opens), one unit outside it (nothing opens), across two overlapping ranges (the last entered wins), and over a body but off the backpack (native drop, no use). — **read in batch `20261108-p`** through the in-process drag path (`drag-start` + the transpiled `iteminteract` read + `remote-backpack-open`, which drives the adapter's own `AutoOpenRemoteBackpackForDrag`): the pointer on a model box → `isOpen true, focused <that teammate>`; one unit outside → `isOpen false, focused 0`; moving from one box into the second → the display switches to the second (`focused` guest → third-client); a release on the display's centre landed on the displayed player, a release off it took the world path (`mode World`, `[ItemDropped]`). The pick's own Debug line (`picked among N candidate(s)`) did not appear even with `MinimumLevel = Debug` set before the launch, so the count is the one unread detail and the row's target is read from the view's own state.
 - [x] **Step 4 — row 6** after leaving the world in the same run (solo, unchanged). — read: both members quit, the host alone in its world, a staged drag → `remote-backpack-open` → `isOpen false, focused 0`.
 - [x] **Step 5 — verdicts + bookkeeping.** One evidence record, the ticket moves to `done/` only if every row passes; otherwise it stays with the failing row and its reading named. Status, index row, census and inbound references move in the same commit. — done: the record is `docs/evidence/acceptance/cross-player-drag-use-model-bounds-20261108-p.md`; the ticket moved to `done/` with its status, the index row, the census rows (ticket, evidence claim, selfcheck claim) and the inbound references retargeted.
 
@@ -98,8 +98,7 @@ The shape settled where the ticket said it should: the model measures itself.
 
 **Rows 1–6 are not read.** Every one of them needs a real mouse drag — the game's own drag bracket, which the
 repository has no in-process driver for, and the project's accepted rule forbids adding a cursor/mouse API to the
-acceptance tool mid-batch ("run in-process function calls first; only when that truly fails, ask the user once for
-mouse/keyboard authorization" — translated). The rows therefore
+acceptance tool mid-batch. Try in-process calls first. Direct input requires specific permission. The rows therefore
 stay unread and are named here rather than claimed: the batch that judges them starts from a one-time
 mouse/keyboard authorization for the two clients, or from a committed recipe that drives the native drag bracket.
 
@@ -116,15 +115,15 @@ mouse/keyboard authorization for the two clients, or from a committed recipe tha
 The 2026-10-24 shape (the clone's own box, the crouch rule) was read through the adapter's own entry rather than a human mouse:
 `remote-backpack-open` drives `AutoOpenRemoteBackpackForDrag` for the held drag and reports the view's own state.
 
-- Row 1: Steam1 at `(5.721, 505.615)`, a held drag, the pointer on its projected point (`677,617`) → `isOpen true, focused
-  76561198863287957`. Repeated with a fresh drag: same.
+- Row 1: Guest A at `(5.721, 505.615)`, a held drag, the pointer on its projected point (`677,617`) → `isOpen true, focused
+  guest`. Repeated with a fresh drag: same.
 - Row 2: display closed, a fresh drag, the pointer one unit outside the model (`628,617`) → `isOpen false, focused 0`. The
   complementary fact: while the display is already open for a target, leaving the box keeps it (`isOpen true` at `698,617`),
   which is the ticket's own "the last target is kept" wording.
 - Row 3 (partial): both members on one spot, the pointer on their common box → the pick resolved to exactly one member (two
   stacked readings picked different members), never both. The candidate-count debug line did not fire through this instrument,
   and the last-entered sweep was not staged because the teleports did not hold.
-- Row 4: a release on the display's centre landed the use on the displayed player (the cue batch's dogfood offer + Steam1's own
+- Row 4: a release on the display's centre landed the use on the displayed player (the cue batch's dogfood offer + Guest A's own
   eat).
 - Row 5: releases off the centre took the game's world path (`mode World`, `[ItemDropped]`), no use.
 - Row 6 (solo): unread.

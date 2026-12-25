@@ -22,14 +22,14 @@
 ## Symptom (read from batch `20261006-f`, three clients, one lobby)
 
 The operator (physical-machine host, `<host>`) released the focused owner's container child — the
-guest `<guest>`'s `dogfood` (id `18082891413`) inside its carried `trashbag` (id `9492956821`) —
-onto a ring slot of that owner. The child landed (the owner: `[SlotMoved] dogfood (id 18082891413) → slot 3
+guest `<guest>`'s `dogfood` (id `guest-item-4`) inside its carried `trashbag` (id `guest-item-2`) —
+onto a ring slot of that owner. The child landed (the owner: `[SlotMoved] dogfood (id guest-item-4) → slot 3
 (Drag) reported.`, `[PickUpResult] dogfood → slot (slot 3)`, `[RemoteIntent] item dogfood now holds the
 owner's slot 3.`), and the operator and the third peer each logged, per gesture:
 
 ```text
-[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s trashbag (id 9492956821): nested container contents changed without an event sync (the 1 Hz snapshot carried it).
-[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s dogfood (id 18082891413): a new carried item the fact table never saw — a pickup without an event sync (the 1 Hz snapshot carried it).
+[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s trashbag (id guest-item-2): nested container contents changed without an event sync (the 1 Hz snapshot carried it).
+[WRN] […CloneFactTable] [CharSync] divergence for <guest>'s dogfood (id guest-item-4): a new carried item the fact table never saw — a pickup without an event sync (the 1 Hz snapshot carried it).
 ```
 
 Both configurations warn: the occupied destination slot at 13:59:13.029 (operator) / .056 (third peer) and
@@ -41,11 +41,11 @@ empty.json`).
 ## Mechanism the traces show
 
 1. The operator's release classifies as `PickUpToSlot` (`[RemoteIntent] PickUpToSlot captured for item
-   18082891413 of <guest> (container 0, slot 3 …)`), and the owner's replay runs
+   guest-item-4 of <guest> (container 0, slot 3 …)`), and the owner's replay runs
    `RemoteIntentApplier.ApplyPickUpToSlot`'s plan.
 2. Its `PickUp` step is a native `Body.PickUpItem`, which first unloads the child from its container
    (`item.TryGetParentContainer(out container)` → `container.UnloadItem(item, null)`). The unload registers a
-   departure: `[ItemTrace] op=46 begin item=18082891413 origin=OnItemUnloadedFromContainer event=Unload` +
+   departure: `[ItemTrace] op=46 begin item=guest-item-4 origin=OnItemUnloadedFromContainer event=Unload` +
    `[ContainerUnload] dogfood … left its container into the world from the CarriedInventory side — the drop
    report waits one frame`.
 3. The same bracket then parents the child into the slot, and the re-pick CANCELS that departure —
@@ -55,7 +55,7 @@ empty.json`).
    leaves the owner's client only through the periodic character snapshot — which is what the peers' clone
    fact tables then report. The slot carrier does report the new slot, but not what the child left.
 5. The same route in the other direction is fine, which is why the gap is narrow: a child released into the
-   WORLD keeps its departure and reports it (`[ItemDropped] bandage (id 13787924117) …`,
+   WORLD keeps its departure and reports it (`[ItemDropped] bandage (id guest-item-3) …`,
    `op=43 … Flush result=Committed(1)`), and a container-to-container move reports the TARGET's fact.
 
 ## The reference reading (batch `20261006-g`, 2026-10-06)
@@ -64,9 +64,9 @@ The acceptance below asked for the one reading that separates this gap from the 
 moving the same kind of item locally. Batch `20261006-g` took it, on three clients, on the deployed artifact:
 
 1. **The operator's swap of a slot item draws the warnings.** Releasing the owner's `bandage` proxy
-   (id `9492956821`) onto the owner's OCCUPIED slot made the owner report both `(Swap)` moves, and the
+   (id `guest-item-2`) onto the owner's OCCUPIED slot made the owner report both `(Swap)` moves, and the
    operator and the third peer each logged two lines of the shape `[CharSync] divergence for …'s bandage
-   (id 9492956821): slot 3 → 0 — a carried move without an event sync (the 1 Hz snapshot carried it).`
+   (id guest-item-2): slot 3 → 0 — a carried move without an event sync (the 1 Hz snapshot carried it).`
 2. **The owner's own local swap draws exactly the same warnings.** The owner dragged its own slot item onto
    its own occupied slot through the native path — no CUO intent anywhere in the gesture — and both viewers
    logged the same two lines. **The gap is the native item path's, not the intent replay's.**

@@ -20,7 +20,7 @@
 
 | # | Row | Class | Verdict | Evidence |
 |---|---|---|---|---|
-| 1 | A give applied at the answered destination reports the same place; the host sees a match and writes nothing | machine | **pass** | `<host>`: `[Placement] asked <member> where item bandage (id 1134192347075) can go (query 1, slot 1, container 0).` at 22:39:52.090. `<member>`: `[Placement] answered query 1 for item bandage (id 1134192347075): slot 1` at 22:39:52.115, then `[PlayerInteraction] placed bandage (id 1134192347075) in local slot 1.` at 22:39:52.199, then **the receiver's own report**: `[Placement] item 1134192347075: placed it at slot 1 — reporting it to the host.` at 22:39:52.200. `<host>` then writes **the match**: `[Placement] item 1134192347075 is where this host wrote it (slot 1): the placement outcome matches, nothing moved.` at 22:39:52.224, and no return follows. Both lines the ticket names as owed are on both clients, against the deployed `9226c020` artifact. |
+| 1 | A give applied at the answered destination reports the same place; the host sees a match and writes nothing | machine | **pass** | `<host>`: `[Placement] asked <member> where item bandage (id host-item-264) can go (query 1, slot 1, container 0).` at 22:39:52.090. `<member>`: `[Placement] answered query 1 for item bandage (id host-item-264): slot 1` at 22:39:52.115, then `[PlayerInteraction] placed bandage (id host-item-264) in local slot 1.` at 22:39:52.199, then **the receiver's own report**: `[Placement] item host-item-264: placed it at slot 1 — reporting it to the host.` at 22:39:52.200. `<host>` then writes **the match**: `[Placement] item host-item-264 is where this host wrote it (slot 1): the placement outcome matches, nothing moved.` at 22:39:52.224, and no return follows. Both lines the ticket names as owed are on both clients, against the deployed `9226c020` artifact. |
 | 2 | A receiving client that changed its body reports a different place, the host refuses it by name, returns the row and the giver sees the return | machine | not re-read | Not staged in this batch; the ticket's own verdict for this row is PASS by test, and the batch was scoped to the owed row-1 reading. |
 | 3 | A report naming a place the host never wrote is refused by name and moves nothing | machine | not re-read | As row 2: test-covered, not re-read here. |
 
@@ -40,7 +40,7 @@
 ```
 
 Setup substitutions (declared): the bandage was created with `item-provide mode=create` (instance
-`1134192347075`, its own answer: slot 0); the receiver was moved to (3.0, 491.615) with `body-place` before
+`host-item-264`, its own answer: slot 0); the receiver was moved to (3.0, 491.615) with `body-place` before
 the gesture, so the pointer could sit inside its 1.5-unit range while off the giver's own collider.
 
 ## Residuals for the user

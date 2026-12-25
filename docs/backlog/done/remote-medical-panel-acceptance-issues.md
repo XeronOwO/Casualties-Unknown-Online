@@ -52,11 +52,10 @@ Selfcheck:
 
 2. **Breathing-stop icon is wrong on the remote medical panel**
    - The host's breathing stops.
-   - The guest sees the host's medical panel bottom icon showing
-     "通气不足" / insufficient ventilation.
+   - The guest sees Insufficient ventilation at the bottom of the host's medical panel.
    - Other bottom icons sync normally.
-   - Expected: the breathing-stop state should be presented with the correct
-     host-side icon/state, not a generic or viewer-derived "通气不足" state.
+   - Show the host's apnea icon as soon as the host stops breathing. The viewer's
+     own condition must have no effect on the icon.
 
 3. **ECG on the remote medical panel is still the viewer's own**
    - The guest opens the host's medical panel.
@@ -71,7 +70,7 @@ Selfcheck:
 | Scenario | Expected | Current observed |
 |---|---|---|
 | Guest injects fentanyl into host; guest watches host mood | mood rises promptly with the committed dose | mood updates at 1 Hz |
-| Host breathing stops; guest watches host medical panel | correct breathing-stop icon on host panel | shows "通气不足" |
+| Host stops breathing while the guest watches the host's medical panel | Host's apnea icon | Insufficient ventilation |
 | Host heart stops; guest watches host medical panel | ECG stops / reflects host heart state | ECG is guest's own and keeps beating |
 | Other bottom icons | sync with host | currently sync normally (isolated issue) |
 

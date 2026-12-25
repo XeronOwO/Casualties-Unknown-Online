@@ -9,7 +9,7 @@
 
 Steam1 stood at `(5.721, 505.615)`, Steam2 was teleported away. With a drag held (`drag-start type=paincream` and the
 `iteminteract` key held through the acceptance channel) and the pointer on Steam1's projected point (`screen-point2` → `677,617`),
-`remote-backpack-open` answered `{"isOpen":true,"focused":76561198863287957}` — Steam1. A second fresh drag repeated the same answer.
+`remote-backpack-open` answered `{"isOpen":true,"focused":"guest"}` — Steam1. A second fresh drag repeated the same answer.
 
 ## Row 2 — the pointer outside the model opens nothing (with a fresh drag)
 
@@ -17,7 +17,7 @@ With the display closed, a fresh drag held and the pointer one unit outside the 
 then-current geometry), `remote-backpack-open` answered `{"isOpen":false,"focused":0}` — no backpack, no target.
 
 The complementary behaviour is real and was also read: once the display is OPEN for a target, moving the pointer outside the box
-does not close it — the last target is kept (`isOpen true, focused 76561198863287957` after moving to `698,617`). Row 2's "nothing
+does not close it — the last target is kept (`isOpen true, focused guest` after moving to `698,617`). Row 2's "nothing
 opens" therefore holds for a fresh gesture, not for one already open, which is the ticket's own wording ("when the cursor leaves every
 range the last target is kept, so the displayed backpack continues").
 
@@ -26,9 +26,9 @@ range the last target is kept, so the displayed backpack continues").
 Both members stood on one spot (Steam1 `(5.7, 505.615)`, Steam2 `(6.302, 505.615)`), their boxes overlapping on screen
 (Steam1's centre `673,617`, Steam2's `682,617`).
 
-- The pointer in Steam1's own side of the overlap (`670,617`) → `remote-backpack-open` → `focused 76561198863287957` (Steam1).
+- The pointer in Steam1's own side of the overlap (`670,617`) → `remote-backpack-open` → `focused guest` (Steam1).
 - The pointer moved into Steam2's own side (`688,617`) while the drag stayed held → the next call → `focused
-  76561199526807662` (Steam2): the second range's backpack replaces the first, the row's "last entered wins".
+  third-client` (Steam2): the second range's backpack replaces the first, the row's "last entered wins".
 - The pointer back on Steam1's side (`670,617`) → Steam1 again.
 - With both boxes holding the pointer exactly (the earlier stacked read), the pick resolved to exactly one member, never both.
 
@@ -38,8 +38,8 @@ count is unread and the row's target is read from the view's own state instead.
 
 ## Rows 4 and 5 — read by the cue batch on the same session
 
-Row 4: a release on the displayed backpack's centre landed on the displayed player (`[ItemUse] 76561198281246659 offers dogfood …
-to 76561198863287957 — the eat runs on the eater's own client`, and Steam1's own client ran the eat).
+Row 4: a release on the displayed backpack's centre landed on the displayed player (`[ItemUse] host offers dogfood …
+to guest — the eat runs on the eater's own client`, and Steam1's own client ran the eat).
 
 Row 5: releases off the display's centre took the game's world path (`mode World`, `[ItemDropped]` lines, no use), as the cue batch's
 two drops recorded.

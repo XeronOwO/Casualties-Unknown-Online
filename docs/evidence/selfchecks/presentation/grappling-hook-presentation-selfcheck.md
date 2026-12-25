@@ -1,6 +1,6 @@
 # GrapplingHook presentation sync and remote clone owner-local script isolation — mechanism inventory and self-check
 
-Owner cycle: autonomous backlog selection (user instruction: "由你来自主挑选一个并完成") —
+This review covered a backlog item selected for its effect on other players. At the time,
 the remaining native-content state gap with the highest mechanical value was
 GrapplingHook's local-only fired/latched/pulling visual. The adjacent low-risk
 WatchScript/AutoPump local-only states were closed in the same pass by
@@ -59,10 +59,7 @@ owner-local scripts on clone items.
 
 ## 5. Plan approval
 
-The user instructed this session to pick one backlog item autonomously and
-complete it ("由你来自主挑选一个并完成"), and set approval policy to "never".
-That instruction is the plan approval for this cycle; no further interactive
-approval is required.
+The authorization for this cycle covered selecting and completing a backlog item independently.
 
 ## 6. Verification results
 

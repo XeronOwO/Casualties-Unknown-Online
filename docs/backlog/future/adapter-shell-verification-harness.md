@@ -3,7 +3,7 @@
 - Status: Future (deferred by user decision 2026-09-09)
 - Priority: Low
 - Category: Verification tooling
-- Source: accumulated from `done/runtime-entity-spawn-backfill.md` and earlier deliveries; `AGENTS.local.md` "验证能力边界"
+- Scope: Address the limits of automated verification outside the running game identified in `done/runtime-entity-spawn-backfill.md` and earlier deliveries.
 - Related: `done/runtime-entity-spawn-backfill.md`, `docs/evidence/test-parallelization.md`
 
 ## Promotion recorded 2026-09-27

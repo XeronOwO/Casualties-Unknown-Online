@@ -84,7 +84,7 @@ The `reviveFromTrader` rule reads `True` and `permadeath` `False` on this sessio
 The surface was found last time (the CUO player page's `member.recruit.<steamId>` control, offered only while the dead body is in the host's line of sight). This pass drove it end to end:
 
     guest, before:  dead (alive=false), 11 body items
-    host clicks member.recruit.110000135D30695  → ok=true
+    host clicks member.recruit.guest  → ok=true
     guest, after:   alive=true, brainHealth=75.017, 14 body items
 
 So a living player standing at a trader with hostility 0 revived the dead teammate IN PLACE (the body is where it fell) and the teammate received **three** trader-stock items (11 -> 14, inside the row's 1-3? no: the row says 1-3, and three is inside it). The trader gates the service (`PromptResponse`'s own conditions and the coordinator's `CanRecruit`), and the earlier refusal that looked like a failure was the gate doing its job: a trader already at hostility 50 (the gun in hand) refuses.
@@ -114,7 +114,7 @@ The user asked the right question and the first reading had not measured it. Rep
 
 So the body comes back **where it fell**, not at the trader: it is ~1.4 units from the death spot (a body settles a little as it dies) and ~3 units from the trader, which is simply where the dead body was lying. "In place" is the row's word for "the body does not move", and that is what the reading shows.
 
-One more gate, found the hard way between the two attempts: the OPERATOR must be alive and conscious — with the host dead, the coordinator answers `refused: 76561198281246659 is not alive/conscious.` and the click still returns ok on the sender's side (the request was sent; the host refused). A batch must read the host's own log for the verdict, not the click's answer.
+One more gate, found the hard way between the two attempts: the OPERATOR must be alive and conscious — with the host dead, the coordinator answers `refused: host is not alive/conscious.` and the click still returns ok on the sender's side (the request was sent; the host refused). A batch must read the host's own log for the verdict, not the click's answer.
 ## The revive must happen at the trader — designed from the player's side (2026-11-02, 17:20)
 
 The reading said "the body stands up where it fell", and the user's answer to that was the design: **at the trader**. Written the way a player experiences it:
@@ -151,7 +151,7 @@ With a hostile trader (reputation 20 + the native `TryHug`, so `hostility=100`) 
 Two parts fixed it. The swing patch's prefix refuses the native call on a guest's copy, and its postfix repeats the same gate because Harmony runs a postfix even after a skipped original — without that repeat the guest logged 494 reports in ten seconds from a copy swinging on its own timer.
 
     AFTER:  host  11 `reported` lines  (trader=(88.9,267.0) dir=(-0.18,-0.98) prefab=ClawAnim)
-            guest  0 `reported` lines, and 1 `replayed swing at (88.0,267.0) from 76561198281246659`
+            guest  0 `reported` lines, and 1 `replayed swing at (88.0,267.0) from host`
 
 So the one-shot presentation is performed by exactly one client and replayed by the other, at the same trader position — row 9 is PASS, and the replay line is Information for the first occurrence of a session and Debug after it, because a hostile trader swings about once a second.
 ## The saved snapshot has an instrument now, and the recruit needs one more condition (2026-11-02, 05:10)
@@ -178,16 +178,16 @@ named as such rather than as a missing capability.
 The half that was "needs a save/load cycle" needs no load: the CUO cut IS the saved side, and it is plain JSON.
 
 Sequence on one session: `trade-open mode=open` answered the trader at **(-102, 471)**; the host teleported there, `/heal @a`, `/kill @a`,
-`/heal @s` (host alive at the trader, the guest dead), then the player page's `member.recruit.110000135D30695`:
+`/heal @s` (host alive at the trader, the guest dead), then the player page's `member.recruit.guest`:
 
     click applied=true
     guest afterwards   alive=true  brain=75.012  at (-102, 473.6)
 
 then `/save`, which answered `cut written (world w-20261102-2e2c at revision 651 …)`, and the cut's own character records:
 
-    steam-76561198281246659.json   brain=100    alive=True   pos=(-101.6, 473.6)   (the host, at the trader)
-    steam-76561198863287957.json   brain=75.03  alive=True   pos=(-102.0, 473.6)   (the revived guest, AT THE TRADER)
-    steam-76561199526807662.json   brain=0      alive=False  pos=(2.0, 499.5)      (the client left untouched)
+    steam-host.json   brain=100    alive=True   pos=(-101.6, 473.6)   (the host, at the trader)
+    steam-guest.json   brain=75.03  alive=True   pos=(-102.0, 473.6)   (the revived guest, AT THE TRADER)
+    steam-third-client.json   brain=0      alive=False  pos=(2.0, 499.5)      (the client left untouched)
 
 So the saved snapshot carries the revive's own health and the trader's position — row 8's second half is PASS.
 

@@ -3,7 +3,9 @@
 - Status: Done — the suffix landed, and the one remaining item (a long name clipping it in the 240 px context-menu title) is decided and fixed on 2026-11-02: the title keeps the marker and elides the NAME to a 28-character budget, with two cases pinning it, and the member list was captured on the deployed build drawing the marker on its own row. The design question the ticket named ("panel grows or name elides") is answered: the marker never pays for the name.
 - Priority: Medium
 - Category: Remote player UI / context menu polish
-- Source: User report (2026-09-06), quoted in translation — right-clicking a dead character shows only the player's plain name in the context-menu title. The user expects the title to carry the localized dead suffix after the name (the `(dead)` value in `en.json` and its counterpart in `zh.json`), making the dead state visible at the moment of right-click.
+- Requirement (2026-09-06): When a player right-clicks a dead character, append the localized
+  death marker to the name in the context menu title. Use `(dead)` in English and the matching
+  catalogue entry for the reader's language.
 - Landed: 2026-09-06 — context-menu title and duplicate-name target selector buttons now append the localized dead suffix from the existing `OnlineUiMemberRow.IsDead` projection; Players-list dead rendering and wire/protocol unchanged. Evidence: `docs/evidence/selfchecks/ui/dead-player-context-menu-title-selfcheck.md`.
 
 ## Goal
@@ -61,7 +63,7 @@ for long names; a short-named player would render the suffix today.
 
 ## The growth, implemented and read on the deployed build (2026-11-01, 12:00)
 
-The user's direction ("the panel grows") is now the code's behaviour: `OnlineUiPanelView.ContentFitWidth` measures every row's caption through `NameWidthOf` (the same reading the window's pages take), takes the model's width as a FLOOR and caps the growth at `MaxTitleFitWidth`, so a row that carries a control keeps the floor while a caption-only row (the member name plus its dead suffix) widens the panel. Built, 811 gates and 6,577 behavioural tests green, deployed as `0.1.0+00b0e623`.
+The panel now expands to fit its content. `OnlineUiPanelView.ContentFitWidth` measures every row's caption through `NameWidthOf` (the same reading the window's pages take), takes the model's width as a FLOOR and caps the growth at `MaxTitleFitWidth`, so a row that carries a control keeps the floor while a caption-only row (the member name plus its dead suffix) widens the panel. Built, 811 gates and 6,577 behavioural tests green, deployed as `0.1.0+00b0e623`.
 
 The frame taken from a live menu after the deploy shows the section title (a member's display name, shown in the frame) whole with its actions under it — no clipping at this name length. What this frame does NOT prove is the LONG-name case, because that needs a display name close to the panel's cap: the roster name comes from the Steam persona (or the roster row the host announces), so producing one is a fixture this batch cannot make on its own. The next reading is that name, then the same menu with the suffix on a dead member.
 ## The choice made: elide the NAME, never the marker (2026-11-02, 18:10)

@@ -4,9 +4,8 @@
 - Priority: Medium
 - Category: Architecture / layering
 - Source: Loomi architecture review (2026-09-20), item 5; absorbs the former future tickets `command-authorization-gateway.md` and `kernel-replication-namespace-relocation.md`
-- Gate: **superseded 2026-09-21** — the owner's "finish every remaining todo, then come back" instruction
-  replaced the earlier "starts after the unified acceptance pass" ordering (user decision 2026-09-20), so
-  this ticket is worked in backlog order before the single acceptance pass.
+- Scheduling decision (2026-09-21): Complete the remaining backlog in order before the unified
+  acceptance run. This superseded the 2026-09-20 plan to start the ticket after acceptance.
 - Acceptance record: `docs/evidence/acceptance/application-layer-first-slice-20260927.md`
 
 ## Problem (evidence)

@@ -30,14 +30,14 @@ world items — and nothing resumed the allocator to the restored high-water mar
 
 Run on the physical machine, solo host, against the pre-fix deployed artifact
 `0.1.0+d305ba9ca9e1200b7ff1dee0c6678cc6503cba44`: `start-run` → `item-provide create` (id
-`1043998033859`, counter 243) → `console /save` (mid-run cut, world `w-20261011-d555`, whose
+`host-item-243`, counter 243) → `console /save` (mid-run cut, world `w-20261011-d555`, whose
 `live/items.json` held 244 ids of that account's space, counters 0..243) → `quit` → relaunch →
-`continue-run` → `item-provide create` → the new item was stamped **`320980931` = counter 0 again**, an
+`continue-run` → `item-provide create` → the new item was stamped **`host-item-0` = counter 0 again**, an
 id the restored world already held:
 
 ```
-[16:31:46.598] [INF] [ItemApplication] [ItemBind] bound existing boxof12gauge at (-83.6, -167.6) to id 320980931 (no materialization).
-[16:31:57.410] [WRN] [ItemKernelAuthority] Item kernel authority spawn rejected: Conflict (item 320980931 already exists)
+[16:31:46.598] [INF] [ItemApplication] [ItemBind] bound existing boxof12gauge at (-83.6, -167.6) to id host-item-0 (no materialization).
+[16:31:57.410] [WRN] [ItemKernelAuthority] Item kernel authority spawn rejected: Conflict (item host-item-0 already exists)
 ```
 
 One live id, two live objects: the kernel refused the duplicate spawn, and the scene index resolved the

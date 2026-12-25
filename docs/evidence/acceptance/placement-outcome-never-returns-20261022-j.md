@@ -12,10 +12,10 @@
 The give completed normally (query 1, answer `slot 5`, commit, apply):
 
 ```
-[00:18:25.136] [Placement] asked … where item bandage (id 983868491715) can go (query 1, slot 5, container 0).
-[00:18:25.155] [Placement] answered query 1 for item bandage (id 983868491715): slot 5
-[00:18:25.169] [Take] … takes bandage (id 983868491715) from …
-[00:18:25.215] [PlayerInteraction] placed bandage (id 983868491715) in local slot 5.
+[00:18:25.136] [Placement] asked … where item bandage (id host-item-229) can go (query 1, slot 5, container 0).
+[00:18:25.155] [Placement] answered query 1 for item bandage (id host-item-229): slot 5
+[00:18:25.169] [Take] … takes bandage (id host-item-229) from …
+[00:18:25.215] [PlayerInteraction] placed bandage (id host-item-229) in local slot 5.
 ```
 
 The console command reached the receiver after the transfer had already placed the item, so it answered

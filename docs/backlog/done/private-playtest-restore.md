@@ -38,7 +38,7 @@ All 68 item-custody intervals in the full warning rollup resolved in the same
 world. Inventory-empty captures, interrupted-save errors and stale-lobby
 messages were classified against the corresponding case readings; no unresolved
 world divergence remained. Physical preferences, plugin trees and 12,306 save
-files matched their pre-test inventories after restore. The Steam1 Steam client
+files matched their pre-test inventories after restore. The Guest A Steam client
 was left running; only the owned game test processes exited.
 
 ## Limits

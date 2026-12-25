@@ -7,7 +7,7 @@
 
 Owner cycle: autonomous backlog selection. The user instructed this session to
 pick one backlog item autonomously and complete it, then write the result back
-into `../backlog.md` ("由你来自主挑选一个并完成，记得在完成之后回写 backlog").
+into `../backlog.md`.
 The chosen item is the limb-presentation cycle's recorded **native body
 presentation residual**: the remote clone's body-level `FacialExpression`
 latches (`Disfigured`, `EyeGone`, `BothEyesGone`, the owner's random

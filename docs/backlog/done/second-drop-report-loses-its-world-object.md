@@ -42,17 +42,17 @@ The two VIEWERS lose the second child. On the operator and on the third peer ali
 (the first fixture, then fresh light items):
 
 ```text
-[ItemDrop] dogfood (id 43852695189) not present — requesting materialization at (3.1,490.3), container 0, parentPos (0.0,0.0).
-[ItemSpawn] materializing dogfood (id 43852695189) at (3.1,490.3), vel (0.0,0.0), container 0.
-[ItemDrop] dogfood (id 39557727893) not present — requesting materialization at (3.1,490.3), container 0, parentPos (0.0,0.0).
-[ItemBind] bound existing dogfood at (3.1, 490.3) to id 39557727893 (no materialization).
-[ItemTrace] op=54 item=39557727893 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
-Kernel command rejected by host for item 39557727893: InvalidTransition.
+[ItemDrop] dogfood (id guest-item-10) not present — requesting materialization at (3.1,490.3), container 0, parentPos (0.0,0.0).
+[ItemSpawn] materializing dogfood (id guest-item-10) at (3.1,490.3), vel (0.0,0.0), container 0.
+[ItemDrop] dogfood (id guest-item-9) not present — requesting materialization at (3.1,490.3), container 0, parentPos (0.0,0.0).
+[ItemBind] bound existing dogfood at (3.1, 490.3) to id guest-item-9 (no materialization).
+[ItemTrace] op=54 item=guest-item-9 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+Kernel command rejected by host for item guest-item-9: InvalidTransition.
 ```
 
 and the host's authoritative read afterwards (`w2-host-tables-after-repeat.json`) holds the first child in the
 world table and the second in `terminal` (`worldCount: 242`, `terminalCount: 2` — the other terminal entry is
-the first run's second child, `26672826005`). So a report that was SENT and COMMITTED leaves its item with no
+the first run's second child, `guest-item-6`). So a report that was SENT and COMMITTED leaves its item with no
 standing object on either peer, and the guest's own `ItemDestroy` command for it is refused as
 `InvalidTransition (terminal item … cannot be destroyed again)`.
 
@@ -94,7 +94,7 @@ stopped answering for it:
 
 1. **The id-less copy was the owner's clone proxy for the FIRST child, retired between the two reports.** The
    first departure removes that child from the owner's clone snapshot
-   (`[CarriedSync] removed 43852695189 from …'s snapshot contents — re-rendering the clone.`, 22:40:41.262 on
+   (`[CarriedSync] removed guest-item-10 from …'s snapshot contents — re-rendering the clone.`, 22:40:41.262 on
    the operator / .278 on the third peer), which re-renders the carried `duffelbag` proxy's contents through
    `CloneInventoryRenderer.RestoreRemoteContents`. The stale child proxy is retired with
    `container.UnloadItem(old)` — and the game's `Container.UnloadItem` is `transform.SetParent(null)` plus
@@ -108,7 +108,7 @@ stopped answering for it:
    that exists to refuse a display proxy stops answering for exactly the proxy that has just become a
    plausible world item. Everything else the scan asked passed: same definition, no `ItemInstanceId`, a
    detached parent chain, and a position within tolerance. So `[ItemBind] bound existing dogfood at
-   (3.1, 490.3) to id 39557727893 (no materialization).` stamped an authority id onto it.
+   (3.1, 490.3) to id guest-item-9 (no materialization).` stamped an authority id onto it.
 3. **The queued destroy then carried the stamped id.** 12 ms later (`.280` on the operator, `.295` on the
    third peer) the deferred destroy landed with the id set, so the local `Item.OnDestroy` hook reported a real
    destroy: on the host that report commits into its own kernel (id → `terminal`), and the third peer's

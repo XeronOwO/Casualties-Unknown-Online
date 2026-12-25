@@ -95,7 +95,7 @@ public sealed class LocalizationCatalogueGateTests
 	private static readonly Regex JsonEntryPattern = new(@"""([^""]+)""\s*:\s*""((?:[^""\\]|\\.)*)""", RegexOptions.Compiled);
 
 	/// <summary>Characters no English sentence carries: CJK punctuation, kana, ideographs and the fullwidth forms.</summary>
-	private static readonly Regex ChineseText = new(@"[\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uFF00-\uFFEF]", RegexOptions.Compiled);
+	internal static readonly Regex ChineseText = new(@"[\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uFF00-\uFFEF]", RegexOptions.Compiled);
 
 	/// <summary>
 	/// A run of three or more ASCII words: an English sentence. One or two ASCII tokens inside a Chinese sentence are a command

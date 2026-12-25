@@ -82,16 +82,16 @@ the item event stream:
 - The owner's client executes the operation natively for a DIFFERENT subset of kinds only — the
   `RemoteInventoryApplyMsg` family in `RemoteInventoryOperationApply`.
 
-A mirror edit therefore loses to the next authoritative report from the real body, which is the
-reported "taken out of the trash bag, then it disappears". The two halves also carry different
-rules, which is why the two directions behave asymmetrically.
+A local edit to a display copy disappears with the next report from the real body.
+This explains why items taken out of a trash bag seemed to vanish. Different rules
+on each side also explain the asymmetry between the two transfer directions.
 
 The gesture side has the same shape: `PlayerCameraDragUsePatch` and the router in
 `RemoteBackpackOperationHandler` classify a native release through a hand-written ordering
 (UI-only windows -> container move -> radial centre use/wear -> inventory-button battery/combine/
 slot -> pour -> edge drop -> take fallback) into a CUO operation enum. A native gesture that
-ordering does not classify does nothing and reports nothing — the reported "cannot operate the
-items at all". Every native rule the operation should inherit (stacking, container guards, slot
+ordering does not classify has no effect or feedback, leaving the player unable to use the
+items. Every native rule the operation should inherit (stacking, container guards, slot
 rules, item animations, item sounds) is either re-implemented or missing, so parity is unreachable
 by construction rather than by omission.
 
@@ -484,12 +484,12 @@ The batch re-drove `20261006-f`'s own recipe against the fix on the deployed art
 rows this matrix was missing. Operator = physical-machine host, owner = sandbox guest, third peer = the
 alternate sandbox:
 
-1. **Row 6's swap half passes.** Releasing the owner's `bandage` proxy (id `9492956821`) onto the OCCUPIED
+1. **Row 6's swap half passes.** Releasing the owner's `bandage` proxy (id `guest-item-2`) onto the OCCUPIED
    slot 3 of its clone ends the release with `calls: "none"` and `dragAfter: "none"` (batch `20261006-f` read
    an exception and a drag that was never cleared); the operator logs
-   `[RemoteIntent] SwapSlots captured for item 9492956821 … (container 0, slot 3 …)` and forwards it; the
+   `[RemoteIntent] SwapSlots captured for item guest-item-2 … (container 0, slot 3 …)` and forwards it; the
    owner replays it — `[PickUpResult] emergencylight → slot (slot 0)`, `[PickUpResult] bandage → slot
-   (slot 3)`, two `[SlotMoved] … (Swap) reported.` lines and `replayed native SwapSlots on item 9492956821`.
+   (slot 3)`, two `[SlotMoved] … (Swap) reported.` lines and `replayed native SwapSlots on item guest-item-2`.
    The owner's own tree reads the two items exchanged. Re-driven once more with the third peer in the world,
    with the same five lines.
 2. **The EMPTY-destination control still passes** (row 6a): the same proxy onto an empty slot classifies

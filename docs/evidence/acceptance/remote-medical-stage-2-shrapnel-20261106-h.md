@@ -7,17 +7,17 @@ Ticket: `docs/backlog/done/remote-medical-stage-2-shrapnel-multiplayer.md`, row 
 ## What was driven
 
 1. Patient (guest): `seed-shrapnel limb=5 count=5` → `{"shrapnel":5,"hasShrapnel":true,"skinHealth":47.336,"bleedAmount":7.191,"pain":7.926}`.
-2. Operator (host): `remote-wound-special mode=open target=76561198863287957 limb=5` → `opened:true, viewOpen:true,
-   displayBodyName:"MedicalDisplay_110000135D30695"`.
-3. Operator: `remote-wound-special mode=special target=76561198863287957 limb=5` → `started:true, shrapnel:5`.
+2. Operator (host): `remote-wound-special mode=open target=guest limb=5` → `opened:true, viewOpen:true,
+   displayBodyName:"MedicalDisplay_guest"`.
+3. Operator: `remote-wound-special mode=special target=guest limb=5` → `started:true, shrapnel:5`.
 4. Operator: `shrapnel-break6 count=5` → `started:"started", pieces:"5"`.
 
 ## Reading — the host's own log
 
-- `20:31:03.343 [Shrapnel] session 3 created for 76561198863287957 limb 5 (5 pieces).` and `operator 76561198281246659 joined session 3.`
+- `20:31:03.343 [Shrapnel] session 3 created for guest limb 5 (5 pieces).` and `operator host joined session 3.`
 - `20:31:07.887` … `20:31:08.399`: five `grip slip N on piece N-1` and five `break-grasp applied` lines — skin
   −4.667 / −5.911 / −5.615 / −4.500 / −5.507, bleed +0.974 / +0.695 / +0.706 / +0.662 / +0.894, pain
-  +14.09 / +14.44 / +9.79 / +9.91 / +12.37 — then five `piece N removed by 76561198281246659` lines, and
+  +14.09 / +14.44 / +9.79 / +9.91 / +12.37 — then five `piece N removed by host` lines, and
   `20:31:08.399 [Shrapnel] session 3 terminal Completed.`
 - Afterwards the display limb reads `shrapnel 0` and `minigame-end` on the operator answers `before:"none"` —
   the display minigame had already closed itself; no screen was left behind.

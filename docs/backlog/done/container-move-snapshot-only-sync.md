@@ -39,7 +39,7 @@ across the gesture plus a quiet cycle: row A1z passes in that window too.
 
 The refusal `20261006-c` could not stage is attributed, from that batch's own artifacts, to its staging: the list
 it took with the guest's backpack focused resolves the index it cast at to the GUEST's bag display proxy
-(`itemId: 13787924117, proxy: true, itemOwner: <guest>`), and nothing closes that focus before the four
+(`itemId: guest-item-3, proxy: true, itemOwner: <guest>`), and nothing closes that focus before the four
 attempts, so the release was a local dragged bag aimed at a remote-displayed container — not the local control the
 row needs. This batch drove that shape by intent: the load LANDS in the display proxy, both container hooks skip
 display proxies (so no load report exists to read), and the clone render rebuild later puts the child back into
@@ -112,9 +112,9 @@ Batch `20261005-c` drove remote container moves through the native intent path
 them made the OPERATOR's clone fact table warn, once per move plus once for the container:
 
 ```text
-[WRN] [CharSync] divergence for <owner>'s trashbag (id 1147077248963): nested container contents changed
+[WRN] [CharSync] divergence for <owner>'s trashbag (id host-item-267): nested container contents changed
       without an event sync (the 1 Hz snapshot carried it).
-[WRN] [CharSync] divergence for <owner>'s dogfood (id 1155667183555): left the inventory without an event
+[WRN] [CharSync] divergence for <owner>'s dogfood (id host-item-269): left the inventory without an event
       sync (the 1 Hz snapshot carried it).
 ```
 

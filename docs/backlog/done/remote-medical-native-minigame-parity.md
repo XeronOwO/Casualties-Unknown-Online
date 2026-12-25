@@ -1,9 +1,12 @@
 # Remote medical native minigame/action parity — roadmap
 
-- Status: Done — the family's rows are all read: stage-1's row 20 PASSES with a real old build (batch 20261107-w: commit `3005409c` launched in the Steam2 box is refused on its first absent identity dimension and never enters the world, record `remote-medical-mixed-version-20261107-w.md`), stage-2's shrapnel rows closed in `done/remote-medical-stage-2-shrapnel-multiplayer.md`, stage-3 closed with its action matrix, and the umbrella carries no rows of its own.
+- Status: Done — the family's rows are all read: stage-1's row 20 PASSES with a real old build (batch 20261107-w: commit `3005409c` launched in the alternate sandbox is refused on its first absent identity dimension and never enters the world, record `remote-medical-mixed-version-20261107-w.md`), stage-2's shrapnel rows closed in `done/remote-medical-stage-2-shrapnel-multiplayer.md`, stage-3 closed with its action matrix, and the umbrella carries no rows of its own.
 - Priority: High
 - Category: Remote medical / native medical minigame parity
-- Source: User follow-up (2026-09-06), translated from the reporter's Chinese: "injection is only one of the medical minigames — are the others implemented too, for example pulling out shrapnel? If not, why did you not consider it? Put the work on the backlog." Follow-up: "some medical actions can be performed by several players at once, shrapnel removal for example — KrokMP's implementation is a reference; multi-player operations need data sync, and a big change is fine if that is what it takes."
+- Scope (2026-09-06): Cover every native medical minigame. Injection is only one case.
+  Allow multiple players to work at the same time where the procedure supports it, including
+  shrapnel removal. Synchronize the shared treatment state and use KrokMP as a reference.
+  This may require substantial changes.
 
 ## Confirmed direction (2026-09-06)
 

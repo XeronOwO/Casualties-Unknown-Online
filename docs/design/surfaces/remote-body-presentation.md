@@ -92,8 +92,8 @@ A teammate's face, posture and pose matching their state, and the sounds their b
 
 ## Records
 
-[MP3 playback](../../backlog/done/player-music-sync-playback.md) records the owner's requirement
-“玩家就应该看到这个界面，选择自己的音乐，点击播放，其他人就能听到”.
+[MP3 playback](../../backlog/done/player-music-sync-playback.md) uses the in-game device.
+Playing a local track makes it audible automatically to everyone nearby.
 
 Accepted: `../../backlog/done/high-sleepiness-squint-not-visible-remotely.md`,
 `done/host-severe-sleepiness-posture-desync.md`, `done/host-fall-injury-mouth-expression-desync.md`,

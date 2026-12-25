@@ -1,7 +1,8 @@
 # The context menu does not block the pointer: a click on its blank area reaches the world
 
-- Status: Done — all four acceptance rows judged on the 2026-10-25 click batch; the bounded negative of row 1 is recorded as a residual below, and the acceptance channel's virtual pointer now makes its reproduction drivable without OS input — opened 2026-10-25 from the user's report: "the right-click panel does not stop the pointer — clicking its blank
-  area goes through into the world and makes the character mine".
+- Status: Done — the 2026-10-25 batch assessed all four cases, with the limit on row 1 recorded below.
+  Clicking blank space in the context menu could start mining in the world. Acceptance can now
+  reproduce the click with its virtual pointer without touching the system cursor.
 - Priority: High
 - Category: Online UI / pointer authority
 - Source: user report (2026-10-25), seen on the host right after the give batch, with the guest's menu open.

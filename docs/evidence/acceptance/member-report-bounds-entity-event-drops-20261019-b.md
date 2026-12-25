@@ -44,16 +44,16 @@ appearing (recorded as a method note, not a row; the separate visible start was 
   copy (`force-mine-press.cs`, `s12-member-force-press.json`), so the game's own mine `Update` ran the
   explosion; the recipe only supplies the press a body would make.
 - **The roll**: the member logged `[TrapDropPending] kind=MineExploded … held for drop collection`,
-  `[ItemTrapDrop] local scrapmetal (id 9492956821) … captured`, and
+  `[ItemTrapDrop] local scrapmetal (id guest-item-2) … captured`, and
   `[TrapDropFlush] … drops=1` (`ev-guest-trap.txt`).
 - **The host**: `[TrapEvent] kind=MineExploded … origin=HostApply from <member>`,
   `[TrapEvent] host applied mine explosion at (10.00, 486.00)`,
-  `[ItemSpawn] materializing scrapmetal (id 9492956821)`, `[TrapDropPresentation] …`
+  `[ItemSpawn] materializing scrapmetal (id guest-item-2)`, `[TrapDropPresentation] …`
   (`ev-host-trap.txt`), and **no** `[TrapDrop]`, `InvariantViolation` or `rejected` line since the
   run mark (`ev-host-refusals.txt`: `NO MATCHING LINES`) — the composite that failed in `20261019-a`
   committed.
 - **The kernel**: `container-read mode=host,guest=auto` read the host's `world` list carrying
-  `{"id":"9492956821","type":"scrapmetal"}` (`s19-host-kernel-after-mine.json`): the drop is an
+  `{"id":"guest-item-2","type":"scrapmetal"}` (`s19-host-kernel-after-mine.json`): the drop is an
   authoritative kernel row, not only the host's presentation. On the member the same id reports
   `[ItemSpawn] … already present locally — skipping duplicate materialization`, and its physics
   follows the simulated row; both sides carry the same drop.
@@ -70,7 +70,7 @@ appearing (recorded as a method note, not a row; the separate visible start was 
 | # | Row | Class | Verdict | Evidence |
 |---|---|---|---|---|
 | 1 | A member's destructive event with a drop its tables cannot produce is refused by name on the host and destroyed on the reporter | machine | pass — judged in `20261019-a`, not re-run | `member-report-bounds-entity-event-drops-20261019-a.md`; the deployed fix does not touch the judge |
-| 2 | An ordinary event's drops land whole | machine | **pass** | the member rolled `scrapmetal` id `9492956821` into the event (`[ItemTrapDrop]`, `[TrapDropFlush] drops=1`), the host applied the event and materialized the drop with **no rejection line** (`ev-host-trap.txt`, `ev-host-refusals.txt`), and the host kernel's `world` table holds `{"id":"9492956821","type":"scrapmetal"}` (`s19-host-kernel-after-mine.json`); the member's copy is the same id and skips duplicate materialization |
+| 2 | An ordinary event's drops land whole | machine | **pass** | the member rolled `scrapmetal` id `guest-item-2` into the event (`[ItemTrapDrop]`, `[TrapDropFlush] drops=1`), the host applied the event and materialized the drop with **no rejection line** (`ev-host-trap.txt`, `ev-host-refusals.txt`), and the host kernel's `world` table holds `{"id":"guest-item-2","type":"scrapmetal"}` (`s19-host-kernel-after-mine.json`); the member's copy is the same id and skips duplicate materialization |
 | 3 | A fragile-crystal break, read on the machine | machine | **unproven — no such entity exists in this build** (the row is withdrawn by the follow-up below) | two layers scanned with inactive objects included carry 28 crystal-prefab buildings and ZERO `CrystalBehaviour` components (`probe-crystals-guest.json`, `probe-crystals-layer1.json`); the seven prefabs the generator loads all answer `hasBehaviour=false` (`probe-crystal-prefabs.json`); the decompiled assembly has no `AddComponent<CrystalBehaviour>` anywhere, and `WorldGeneration.PlaceCrystals` instantiates only those prefabs — so `CrystalFragile` can never be rolled, and no world can prove this row |
 | 4 | An unmodified session meets no refusal | machine | pass — judged in `20261019-a`, not re-run | `member-report-bounds-entity-event-drops-20261019-a.md`; this run's single `[TrapDrop]`-family line is the accepted event, not a refusal (`ev-host-refusals.txt`) |
 

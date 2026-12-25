@@ -52,7 +52,7 @@ the ids of that branch, which is how a session shows it.
 Batch `20261006-f` (three clients, one lobby) drove a focused owner's container child onto a ring slot
 through the remote-inventory intent, and the OWNER's log carries the bracket — the record
 `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-f.md` holds the trace lines
-`[ItemTrace] op=46 begin item=18082891413 origin=OnItemUnloadedFromContainer event=Unload` and
+`[ItemTrace] op=46 begin item=guest-item-4 origin=OnItemUnloadedFromContainer event=Unload` and
 `[ItemTrace] op=46 … result=Cancelled events=[RePick]`; the full
 `[ContainerUnload] dogfood … left its container into the world from the CarriedInventory side — the drop
 report waits one frame` line is quoted in the sibling ticket (and other batches' records), not in the f

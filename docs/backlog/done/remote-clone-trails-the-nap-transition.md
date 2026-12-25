@@ -14,7 +14,7 @@ next fixture and written back with what the position trace shows.
 
 ## What was read
 
-At rest and after a teleport, the host's clone of Steam1 matched Steam1's own body exactly (position, leg speed, pose
+At rest and after a teleport, the host's clone of Guest A matched Guest A's own body exactly (position, leg speed, pose
 flag). During the nap start (`body-sleep` → `canTakeNap true, called true`) the two disagreed while the transition ran:
 the clone at `(-1.065, 491.41)` leg speed `0.275` against the body at `(-1.959, 493.616)` leg speed `0.747`.
 

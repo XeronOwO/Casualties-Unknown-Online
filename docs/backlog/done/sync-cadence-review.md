@@ -11,7 +11,7 @@
 - Acceptance record: `docs/evidence/acceptance/sync-cadence-review-20261003-e.md` (batch scope: `docs/evidence/acceptance/20261003-e-scope.md`)
 - Priority: Medium
 - Category: Network / sync coverage / cadence tuning
-- Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` cadence findings; user request 2026-09-09 — "如果有觉得同步时长不合理的，也可以提出来")
+- Scope (2026-09-09): Review update intervals throughout the project for unnecessary traffic and slow feedback. See `docs/evidence/sync-coverage-matrix.md`.
 - Related: `done/global-adaptive-report-rate-stage-1-global-governor.md`, `done/global-adaptive-report-rate-stage-4-high-frequency-domains.md`, `done/network-traffic-baseline.md`, `done/session-control-convergence.md`, `done/carried-inventory-registration-re-report.md`
 
 ## Problem (evidence)

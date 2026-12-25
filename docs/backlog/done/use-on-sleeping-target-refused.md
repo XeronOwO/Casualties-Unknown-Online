@@ -1,10 +1,10 @@
 # An item cannot be used on a sleeping teammate
 
-- Status: Done — the user's report ("the guest is asleep - why can I not use items on them?") is answered by the readings on this ticket: a treatment aimed at a sleeping teammate STARTS (the operator's drag opened the game's own BandageMinigame for the sleeping patient), LANDS on the patient (its own client read `skin 74.171 -> 74.474`, `bleed 7.293 -> 6.794`), and does not wake them (`sleeping=true` throughout). The per-family row is bounded by the game's own sleep gate rather than by a CUO refusal: a heavy or bleeding wound keeps a body awake (`limb-break`: pain 87, the nap ended; `force=200`: same), so the other families are fixture work on a light wound, not an open question about the behaviour.
+- Status: Done — a sleeping teammate can receive treatment. The live check shows that treatment STARTS (the operator's drag opened the game's own BandageMinigame for the sleeping patient), LANDS on the patient (its own client read `skin 74.171 -> 74.474`, `bleed 7.293 -> 6.794`), and does not wake them (`sleeping=true` throughout). The per-family row is bounded by the game's own sleep gate rather than by a CUO refusal: a heavy or bleeding wound keeps a body awake (`limb-break`: pain 87, the nap ended; `force=200`: same), so the other families are fixture work on a light wound, not an open question about the behaviour.
 
 - Priority: Medium
 - Category: Cross-player item use / target gate
-- Source: user report (2026-10-25). The measured refusal: `[ItemUse] refused: 76561198863287957 is unconscious and cannot …` and the
+- Source: user report (2026-10-25). The measured refusal: `[ItemUse] refused: guest is unconscious and cannot …` and the
   operator's status line was the Chinese refusal frame (`hud.use_refused`) wrapped around an English sentence, while the
   guest's own body read `sleeping=True, conscious=False,
   consciousness=10, alive=True`.
@@ -103,8 +103,8 @@ The first attempt was ambiguous — the target woke before the use, so no exempt
 
 ```
 20:45:09.472 [ItemUse] … is asleep — the SolidFood proceeds (decision 270: sleep is not a refusal condition).
-20:45:09.472 [ItemUse] … offers dogfood (id 14451443822) to …
-20:45:09.513 [ItemUse] … ate dogfood (id 14451443822) of …
+20:45:09.472 [ItemUse] … offers dogfood (id third-client-item-3) to …
+20:45:09.513 [ItemUse] … ate dogfood (id third-client-item-3) of …
 ```
 
 4. after the feed the target read `conscious=False sleeping=False hunger 102.95 → 107.35`: the food was consumed, and the game''s own eat ended the
@@ -120,7 +120,7 @@ alt drank at it:
 
 ```
 20:46:49.939 [ItemUse] … is asleep — the Drink proceeds (decision 270: sleep is not a refusal condition).
-20:46:49.941 [ItemUse] … used waterbottle (id 23041378414) on …
+20:46:49.941 [ItemUse] … used waterbottle (id third-client-item-5) on …
 ```
 
 **Judged**: row 1 for eat and for drink — the two CONSUMING families, i.e. exactly the ones decision 270 exempted.

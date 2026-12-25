@@ -4,7 +4,8 @@
 - Priority: High
 - Category: Remote medical / native HUD / character speech subtitle
 - Acceptance record: `docs/evidence/acceptance/remote-medical-panel-speech-text-desync-20261023-b.md` (the batch record for rows 1-5 and 7-8).
-- Source: User report (2026-10-19, during acceptance batch `20261023-b`), translated from the reporter's Chinese: "what a character says shows as text on the medical panel, and it is out of sync"; clarified by the user: what appears is the VIEWER's own spoken line, it shows only while the medical panel is open, and it disappears when the panel is closed.
+- Finding (2026-10-19, batch `20261023-b`): The medical panel displays the viewer's own speech
+  in place of the patient's subtitles. It appears only while the panel is open and disappears on close.
 - Related: `done/sync-player-pain-vocalizations-and-bark.md` (the audio sibling), `done/remote-player-medical-panel.md`, `done/remote-medical-panel-header-shows-viewer-identity.md`, `done/remote-medical-panel-alarm-follows-viewed-player.md`
 
 ## What the text is (final diagnosis, 2026-10-19)
@@ -66,7 +67,7 @@ calls the game's own entry — the nearest non-hostile `TraderScript` becomes `P
 `menuActive=true`, `traderCount=8`, nearest trader at `(6,147)`, build health `1250`.
 
 With the trade menu open, the same batch asked the PRODUCTION medical entry to open the victim's chart over it
-(`medical-open steamId=76561199526807662`) and it answered **`opened=false, nativeOpen=false`** — the pairing row 6 describes
+(`medical-open steamId=third-client`) and it answered **`opened=false, nativeOpen=false`** — the pairing row 6 describes
 never happens, because the medical entry refuses while another native menu holds the screen. The frame at that moment shows the
 trade HUD without the chart.
 

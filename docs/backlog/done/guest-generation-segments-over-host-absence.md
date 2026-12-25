@@ -28,7 +28,7 @@ The real segments matched the host's byte for byte through `692FA317…` — the
 but the empty tail's last segment start replaced the recorded one, so the layer-modifier replay decided
 from a different state: the members' `[LayerMod] guest replay index=-1 … entryState=D6848B6D…` against
 the host's `[LayerMod] enter state=692FA317… chance=40 depth=1`, `picked=none` against the host's
-`picked=3 prefix=寒冷`, and both members warned `[LayerMod] baseline divergence — local segment start
+`picked=3` with the localized Cold prefix, and both members warned `[LayerMod] baseline divergence — local segment start
 D6848B6D… vs host's 692FA317… (world effects may diverge)` from 19:03:12 (repeating on the 10 s snapshot
 cadence). The host's snapshot then applied the modifier authoritatively (`[LayerMod] applied host
 modifier 3`), but the layer's world effects had already been generated without it on the members.

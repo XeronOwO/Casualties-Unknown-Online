@@ -6,8 +6,9 @@
   reader kind and a reach page).
 - Priority: Critical
 - Category: Documentation / process
-- Source: the user's 2026-10-12 directive, translated: "a document you will never read — why write it at all? It must be meaningful; confirm you will read it in the future, or point to it from an index, otherwise do not land it… then add a top-priority todo to go through every document of this project and find the ones like `lessons`, and either delete them outright or completely rework them" — and the rule it produced (`~/.dsh/AGENTS.md`, the landing
-  threshold; `docs/AGENTS.md` §6; the review prompt's check G).
+- Scope (2026-10-12): Audit every project document, starting with unreferenced material such as
+  `lessons`. Retain pages with a clear use and a route for future readers. Rewrite or remove
+  the rest. See `docs/AGENTS.md` section 6 and review check G.
 - Related: `docs/AGENTS.md`, `docs/en/contributing/documentation-standard.md` (+ its Chinese pair),
   `docs/development/review-prompt.md`, `done/delivery-checklist-gate-census.md` (the same rot in a gate)
 

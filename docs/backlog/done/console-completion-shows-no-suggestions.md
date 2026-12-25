@@ -4,9 +4,8 @@
   batches `batch-console-ui`, `batch-console-ui2` and `batch-console-ui4`.
 - Priority: High
 - Category: Console / completion / Online UI
-- Source: user report (2026-10-25, translated): "what is this command-line completion of yours? I typed a command and saw no completion
-  suggestion", extended the same day: "completion is not just the first token — everything later that has choices must complete too, and
-  component snbt must complete as well; anything that can be completed should be considered".
+- Scope (2026-10-25): Typing a command should reveal suggestions. Offer completion at every
+  position with known choices, including later arguments and component SNBT.
 
 ## Goal
 
@@ -58,7 +57,7 @@ verb takes —
 ```
 
 and the round trip lands: accepting `bandage{Condition:` leaves `/give @p bandage{Condition:` in the field, and completing it to
-`/give @p bandage{Condition:0.5}` is answered `Gave bandage (#1164257118147) … with state {Condition:0.5f,…}`.
+`/give @p bandage{Condition:0.5}` is answered `Gave bandage (#host-item-271) … with state {Condition:0.5f,…}`.
 
 **The id-form defect the frames would not have shown, only the run did:** the catalog names content canonically
 (`cu:bandage`) and the give/summon verbs resolve through the GAME's own item table, which is keyed by the bare id. Measured both ways in

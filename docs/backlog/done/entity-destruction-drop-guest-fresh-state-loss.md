@@ -193,14 +193,14 @@ buildings, so the operator was teleported to a real one: `body-place x=508,y=412
 (`(508.085, 412.288)`, alive) — so travel is not needed after all, a placement is enough. `building-support-cells` confirmed a
 two-building support cell exactly at `(508,412)`, and breaking it (`block-break-at x=508,y=412, dmg=999` → `blockBefore=2,
 blockAfter=0`) produced **five world items** where there were none (`item-world-read` radius 12: `0 → 5`, ids
-`1207206791107 / 1202911823811 / 1198616856515 / 1194321889219 / 1190026921923`). Note the items report positions around
+`host-item-281 / host-item-280 / host-item-279 / host-item-278 / host-item-277`). Note the items report positions around
 `(-3.8, -98.7)`, so `item-world-read`'s item coordinates are NOT the block-cell space of `block-break-at` — that is the space
 question an earlier batch chased, and it is answered here: the two probes speak different coordinate systems. What remains for the
 ticket's rows is the FRESH guest: a member who enters after these five drops exist must see the same ids at the same places.
 
 **Batch `20261025-ah` — the fresh member was made, and the first read is INCONCLUSIVE, not a pass or a fail.** The `alt` client
 left the world (`leave-world` → `ok=true`) and rejoined the same lobby (`join-lobby 109775242158345492` → `ok=true`); eight seconds
-later it reported `sessionActive=true, role=Guest, host=76561198281246659`. Against the same cell the host read **5 items** and the
+later it reported `sessionActive=true, role=Guest, host=host`. Against the same cell the host read **5 items** and the
 alt read **0** — but the alt's own body was not there to see anything: `body-read` returned no position and `body-place x=508,y=412`
 answered with empty fields, i.e. that client had not finished materialising its body. So this read cannot be scored: an entry
 whose body has not spawned is not a fresh guest looking at the ground. The next cycle verifies the alt's body first (`body-read`
@@ -216,15 +216,15 @@ only then read the drops. Recorded with the frame as the evidence rather than an
 
 **Batch `20261025-aj` — the entry GATE waits for every other member, which is why a lone rejoin never gets a body.** Driving the
 world entry from the rejoined guest answered `continue-not-entered` ("LoadRun was called but the world never started generating"),
-and the panel's own state explains it: `inWorld=false`, `gateWaiting=false`, and `gateText: "Waiting for 萧稔小号… (0s). The host is
-already in the world."` — the entry gate is waiting on the OTHER member (the alt), which is itself still sitting at the menu after
+and the panel's own state explains it. `inWorld=false`, `gateWaiting=false`. The gate was waiting for the other member (0 s). The host was
+already in the world, but the other member was still at the menu after
 its own rejoin. So a fresh member cannot enter alone while another member of the same lobby has not entered; the fresh-entry read
 needs both men driven to the entry gate together, not one at a time. That is the missing step, named here with the gate's own text.
 
 **Batch `20261025-ak` — the gate is SYMMETRIC, and the two drives collide on the driver itself.** Driving the ALT's entry produced
 the same answer on the other side: `continue-not-entered` with its own `gateText` naming the guest, so each member waits for the
 other and neither can enter alone. Running the two `continue-run` calls in parallel then failed on the transport instead
-(`发生了内部 WebSocket 错误` on both), because one invocation of the driver cannot serve two clients at once — the collision is in
+(both clients reported an internal WebSocket error), because one invocation of the driver cannot serve two clients at once. The collision is in
 the tool, not in the game. So the fresh-entry read needs one of two things before it can be judged: a driver that can hold two
 clients' requests at the same moment (a unique temp/probe per invocation), or a gate that lets one member enter while the other is
 still at the menu. Both are capabilities, not readings, and this ticket's rows 1-4 stay open on that boundary.

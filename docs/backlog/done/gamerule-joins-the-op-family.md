@@ -5,9 +5,9 @@
   user on 2026-10-24.
 - Priority: Medium-High
 - Category: Host rules / permissions / cross-player request / console
-- Source: the user's 2026-10-24 ruling, after the host-only `/gamerule` landed and was accepted
-  (`done/gamerule-host-rule-command.md`): "就接入 op 体系" — a member the host has granted may change host
-  rules, and a member that is not granted may not.
+- Scope (2026-10-24): Extend `/gamerule` beyond its initial host-only release
+  (`done/gamerule-host-rule-command.md`). Members with the host's operator grant
+  can change host rules. Refuse the same change for members without that grant.
 - Related: `done/gamerule-host-rule-command.md` (the host-only implementation this extends),
   `review/cheat-permission-and-op-commands.md` (the family this verb joins), decision 263 (a host rule is
   the host's, and the announcement is the change edge) and decision 269 (the verb's shape; its permission

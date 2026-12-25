@@ -19,7 +19,7 @@ Recipe 20 was locked on the guest (`INT = 4`):
 And a report for an index no table has (5000):
 
 - The host refused it by name and applied nothing:
-  `[Crafting] refused 76561198863287957's recipe 5000: this host's table has no such recipe (132 entries) — nothing applied,
+  `[Crafting] refused guest's recipe 5000: this host's table has no such recipe (132 entries) — nothing applied,
   nothing relayed.`
 - The local table holds 132 entries, so index 5000 has no entry to unlock on either side — the probe itself answers
   `index-out-of-range` for it, which is the "no unlock applied anywhere" half of the row.

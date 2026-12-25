@@ -2,8 +2,8 @@
 
 - Status: Done 2026-10-24 — split out of `heal-command-limb-and-hollow-restore.md` on 2026-10-18, whose
   Stage A (clearing the hollow debuff through the native `heal` command) has landed and been read on the
-  machine. This is the other half of the same user request: "the game's own `heal` command does not restore
-  severed limbs". The restore itself was read on 2026-10-18 (cross-client), and the two owed rows passed on
+  machine. The same command must also restore severed limbs. The cross-client check
+  confirmed limb restoration on 2026-10-18. The two outstanding cases passed on
   `0.1.0+1ae6b691` on 2026-10-24: the restored limb survived a `/save` cut, a continue-run restore and a
   process restart, and the hollow clear removed the `MindwipeScript` component and its canvas overlay
   (20 → 19 children). Record: `docs/evidence/acceptance/heal-restores-severed-limbs-20261024-a.md`.
@@ -92,7 +92,7 @@ convenience: a run has to name a REAL limb because the game's own `amputate` res
 
 Three things the attempt established, each read rather than assumed:
 
-- **A body has fifteen limbs** and they read as `头部`, `胸部`, `腹部`, then arms and legs. The names are the
+- **The body has fifteen parts**. The head, chest and abdomen come first, followed by the arms and legs. The names are the
   game's own LOCALIZED ones, so picking by a spelling (`Arm`, `Leg`) finds nothing: the pick is by layout, and
   it starts at index 3 because 0/1/2 are head, chest and abdomen and amputating one of those kills the player.
 - **`fullName` is not the name `LimbByName` resolves.** Passing the localized display name makes the command
@@ -109,10 +109,10 @@ One client on the deployed artifact (`.acceptance/20261018-j/run6.log`), the gam
 `UpArmF`, then the game's own `heal`:
 
 ```
-before   [3] 右上臂 dismembered=False active=True muscle=100 … (15 limbs, standing=True shock=0)
-amputate [3] 右上臂 dismembered=True  active=False muscle=0
-         [4] 右前臂 dismembered=True  active=False muscle=0
-         [5] 右手   dismembered=True  active=False muscle=0
+before   [3] right upper arm  dismembered=False active=True  muscle=100 … (15 limbs, standing=True shock=0)
+amputate [3] right upper arm  dismembered=True  active=False muscle=0
+         [4] right forearm    dismembered=True  active=False muscle=0
+         [5] right hand       dismembered=True  active=False muscle=0
          standing=False shock=99.9
 heal     [3..5] dismembered=False active=True muscle=100   ← all three, standing=False shock=59
 ```
@@ -142,7 +142,7 @@ its own body; the HOST reads the body it holds for that member, which is the sid
 ```
 host sees severed before the cut:  (nothing)
 member amputates UpArmF
-host sees severed after the cut:   [3]右上臂 [4]右前臂 [5]右手
+host sees severed after the cut:   [3] right upper arm, [4] right forearm, [5] right hand
 member heals
 host sees severed after the heal:  (nothing)
 'divergence' lines in the host log: 0

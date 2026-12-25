@@ -13,11 +13,11 @@
 2. The operator's `tourniquet` was placed by `item-provide mode=create` (the game's own grant) and loaded
    into a `fannypack` by `container-fill` (the game's own `Container.LoadItem`, so the adapter's container
    sync reported it). The HOST's kernel row then read
-   `{"instanceId":"9492956821","type":"tourniquet","kind":"Contained","owner":"<member>","revision":3}`.
+   `{"instanceId":"guest-item-2","type":"tourniquet","kind":"Contained","owner":"<member>","revision":3}`.
 3. The wound-view apply ran the game's own `PlayerCamera.ApplyWoundItem(tourniquet)` with `selectedLimb` set
    to the operator's limb 3 — the exact call `PlayerCamera.TryPerformSpecialUIAction`'s `WoundViewLimb`
    branch makes. The limb gained `TourniquetScript`; the member's log carries
-   `[LimbItem] the local limb action of tourniquet (id 9492956821) installed the item on limb 3; it keeps
+   `[LimbItem] the local limb action of tourniquet (id guest-item-2) installed the item on limb 3; it keeps
    its id and now lives on that limb.`; the HOST received one `ItemApplyLimbCommand` and its kernel row read
    `{"kind":"Applied","owner":"<member>","revision":5,"condition":0.875}`.
 4. The bag's next report: another item (`emergencylight`) was loaded into the fannypack, so the adapter sent

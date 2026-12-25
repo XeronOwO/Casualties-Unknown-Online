@@ -20,10 +20,10 @@ use"), so the fix belongs in the restore path, not in a later reconciliation.
 A host and a member stood in one world, each carrying four items. The host advanced a layer (the layer-end cut committed at the boundary), every client quit, the host continued the world, and the member joined the restored session. The host's custody line then read:
 
 ```
-[ItemCustody] rows=314 objects=306 mismatches=4 — the first ones: 5197989525:RowWithoutObject:Carried, 9492956821:RowWithoutObject:Carried, 13787924117:RowWithoutObject:Carried, 18082891413:RowWithoutObject:Carried
+[ItemCustody] rows=314 objects=306 mismatches=4 — the first ones: guest-item-1:RowWithoutObject:Carried, guest-item-2:RowWithoutObject:Carried, guest-item-3:RowWithoutObject:Carried, guest-item-4:RowWithoutObject:Carried
 ```
 
-Those four ids are the member's carried items from before the cut (its stored character at that time listed them). Its live body after the rejoin carried the same four item types in the same slots but with new instance ids (`35262760597@1:trashbag; 22377858709@3:lantern; 26672826005@4:dogfood; 30967793301@5:waterbottle` in the stored character), and the member's own client showed the correct four items. The host's body was unaffected.
+Those four ids are the member's carried items from before the cut (its stored character at that time listed them). Its live body after the rejoin carried the same four item types in the same slots but with new instance ids (`guest-item-8@1:trashbag; guest-item-5@3:lantern; guest-item-6@4:dogfood; guest-item-7@5:waterbottle` in the stored character), and the member's own client showed the correct four items. The host's body was unaffected.
 
 ## Why it matters
 
@@ -41,7 +41,7 @@ Read from the batch's logs and the restore path:
 2. `characters.ClearSavedCharacters()` and `binder.Apply(decode.UsableCharacters)` at `:332-333`:
    `WorldCharacterBinder.Apply` (`src/CasualtiesUnknownOnline.Runtime/Session/Persistence/WorldCharacterBinder.cs:128-205`)
    binds only the present claimants; the absent member's key stays unclaimed — log
-   `Character steam-76561198863287957 has no claimant in this session; decision 162: that player joins as a new character. The file stays in the archive for a later claim.`
+   `Character steam-guest has no claimant in this session; decision 162: that player joins as a new character. The file stays in the archive for a later claim.`
    and `Restored characters: 1 bound to present peers, 2 left unclaimed`.
 3. The in-memory character table has no entry for that member, so `HandshakeHandler`'s
    `CharacterData.SendSavedCharacter` sends nothing (`CharacterDataStore.SendSavedCharacter` returns silently on

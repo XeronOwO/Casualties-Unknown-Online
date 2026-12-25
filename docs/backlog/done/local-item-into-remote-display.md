@@ -33,11 +33,11 @@ distance of 0.178 units.
 The owner's own log then shows the move as a departure nothing consumes and, ~1.4 s later, a real drop:
 
 ```text
-12:46:27.499 [ItemTrace] op=7 begin item=1104127576003 origin=OnItemUnloadedFromContainer event=Unload
-12:46:27.501 [ContainerUnload] dogfood (id 1104127576003) left its container into the world from the
+12:46:27.499 [ItemTrace] op=7 begin item=host-item-257 origin=OnItemUnloadedFromContainer event=Unload
+12:46:27.501 [ContainerUnload] dogfood (id host-item-257) left its container into the world from the
            CarriedInventory side — …
-12:46:28.942 [ItemDropped] dogfood (id 1104127576003) at (1.0,445.4), vel (0.0,0.0) — container contents 0.
-12:46:28.953 [ItemTrace] op=8 item=1104127576003 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
+12:46:28.942 [ItemDropped] dogfood (id host-item-257) at (1.0,445.4), vel (0.0,0.0) — container contents 0.
+12:46:28.953 [ItemTrace] op=8 item=host-item-257 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
 ```
 
 The player-visible outcome is item loss: the child leaves its bag, sits inside the proxy for a moment, is

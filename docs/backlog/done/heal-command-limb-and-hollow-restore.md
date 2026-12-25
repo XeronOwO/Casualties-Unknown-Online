@@ -348,13 +348,11 @@ been read from the source first.
 
 Still owed on this ticket: the heal itself (limb restoration and the hollow clear). The prerequisite and its
 proof are now both in place.
-## The surface is settled by the user's own words, and the two halves are not the same size (2026-10-18)
+## Native healing and the item path have different scopes (2026-10-18)
 
-**Which surface: no decision needed.** The ticket's open question asked whether to extend the vanilla console
-command or CUO's own `/heal`. The user's request names the former in its own words ("the game's own `heal`
-command does not restore severed limbs and does not remove the hollow debuff"), and KrokMP re-registers that
-same command name. Re-asking a question the source already answered is the process violation the rules name, so
-the vanilla `heal` command is the surface and the item path keeps its own behaviour.
+The report concerns the native `heal` command. It must both restore severed limbs and
+remove the Hollow effect. KrokMP also re-registers this command name. CUO's `/heal`
+is a separate entry point. Healing items retain their own behaviour.
 
 **It is at `ConsoleScript.cs`**: `ConsoleScript.Commands.Add(new Command("heal", "Fully heals the player
 character.", delegate(string[] args) { … }))`, writing each limb's fields and the body's, ending with

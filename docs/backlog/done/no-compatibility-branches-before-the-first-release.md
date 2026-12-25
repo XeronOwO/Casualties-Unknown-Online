@@ -1,7 +1,7 @@
 # No compatibility branches: the first release has not happened, so nothing is owed to old shapes
 
-- Status: Done — opened 2026-10-30 from the standing ruling (user): "the project has not released anything and the wire version does not increment, so any
-  breaking change is acceptable — do not leave historical debt."
+- Status: Done — opened 2026-10-30. Before the first release the wire version stays fixed.
+  Breaking changes are allowed. Remove compatibility paths for earlier development builds.
 - Priority: High — every compatibility branch is a second implementation kept alive by a client that does not exist, and each one is a place the next change
   has to satisfy twice.
 - Category: Architecture / release discipline / debt removal

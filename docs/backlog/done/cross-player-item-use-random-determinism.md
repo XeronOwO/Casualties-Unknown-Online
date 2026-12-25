@@ -1,8 +1,8 @@
 # Random rolls in a cross-player item use: can one temporary deterministic random window keep both sides in step?
 
-- Status: Done — closed 2026-10-25 on batch `20261025-b`: **reported 2026-10-08 by the user**, who asked for the ticket now and the investigation
-  later, translated from the reporter's Chinese: "effects with randomness will desync — can a temporary,
-  deterministic, single random state be used to remove that desync?". **Steps 1-4 are done.** The investigation (2026-10-09, code-only) found that the divergence
+- Status: Done — closed 2026-10-25 in batch `20261025-b`. The 2026-10-08 request called for an investigation
+  into whether a temporary shared random state could prevent inconsistent effects across clients.
+  **Steps 1–4 are complete.** The 2026-10-09 code review found that the divergence
   does NOT reach authoritative state — every authoritative value of this family has exactly ONE roller —
   so the priority stays High rather than rising to Critical, and **the one on-screen divergence it named
   is FIXED (2026-10-11 cycle: the shrapnel grip slip now derives both machines' rolls from one state; see
@@ -250,8 +250,7 @@ chains or the host-applied operations.
 
 ### Verified chain: a nausea-causing liquid given to another player (2026-10-09)
 
-The user asked this case by name (translated: "the liquid I made another player drink that made them sick"), so the chain is written out rather than
-left inside §1's row. Call sites, in order:
+The illness caused by giving a teammate a liquid warrants a separate trace. The calls below follow execution order.
 
 - The roll itself lives in the LIQUID's own body: `groundwater`'s `onDrink` rolls `Random.value > 0.5f`
   and then `Random.Range(7f, 15f)` into `body.sicknessAmount` (`Liquids.cs:1663-1678`), and `lumalgae`
@@ -281,8 +280,8 @@ caveat each one carries — in *The target the user set* below.
 
 ## The target the user set (2026-10-09): no divergence AND no perceived latency
 
-The user's instruction (translated from their Chinese): "can the delay go while keeping the feel of the delay as low as possible? Is that doable? Ticket only this round, no development". So the ticket
-now carries the target and the way to reach it; nothing is implemented this round.
+At this stage, the task was to document how to remove the delay or minimize its perceived
+effect. Implementation was deferred to a later pass.
 
 **Why waiting is not actually required, and where it is.** The user asked why there must be any waiting at
 all: control the random state and both sides compute the same value, so the local side can show it at once.

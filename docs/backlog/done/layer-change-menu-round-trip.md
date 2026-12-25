@@ -10,8 +10,7 @@
 - Source: the user's 2026-10-21 report while watching batch `20261021-g` — after the host descended one
   layer, the host's screen showed the native loading screen while the member's screen showed the game's
   cover (the main menu), and the member rejoined only after the host's new layer had finished loading. The
-  user's ruling: "这个明显不符合游玩逻辑，就应该一起加载" (this obviously does not match how the game should
-  play — they should load together).
+  host and all members should see the loading screen and enter the next layer together.
 - Related: `done/layer-change-member-dropout.md` (the family's dropout half: its park experiment
   `20261007-c` is the evidence that a member CAN be kept in the world through the host's regeneration),
   `done/layer-change-member-recovery.md` (the member that lost its body to the same boundary),

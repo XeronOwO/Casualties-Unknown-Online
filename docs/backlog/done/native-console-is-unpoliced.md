@@ -1,15 +1,15 @@
 # The native console is an unpoliced authority hole
 
 - Status: Done — the host refuses a limb report the game cannot produce AND pushes its own record back to the member
-  (2026-11-08, batch `20261108-u2`): Steam2's native `heal` left its local limb at 100/100, the host refused the report
+  (2026-11-08, batch `20261108-u2`): Guest B's native `heal` left its local limb at 100/100, the host refused the report
   (`refused SkinJumped …`) and sent its record back (`sent the host's record back to … (15 limbs).`); the member applied
   it (`applied the host's record to the local body (15 limbs).`) and its limb read `skinHealth 0.102, muscleHealth
   21.397` — the guest's screen ends at the host's values, not at its local simulation's.
 - Priority: High (a member can rewrite its own authoritative facts)
 - Category: Session authority / console
-- Source: the user, 2026-11-08 (translated: "the native console commands have no permission check, right? I ran heal on
-  Steam2 and it reset all states — neither the client frontend nor the host arbitration validates, and there is no
-  automatic data correction?")
+- Finding (2026-11-08): A guest could reset their entire condition through the native `heal`
+  command. Review permissions for every native command, including local checks, host validation
+  and correction of unauthorized state changes.
 - Related: `docs/decisions/active.md` decision 162 (a member's copy of an authoritative fact is synced, never trusted),
   `done/restore-leaves-stale-carried-rows.md` (the same trust boundary), `docs/architecture/member-report-validation.md`
   (the report-bound census the fix must extend)
@@ -58,14 +58,14 @@ the item and block commands. The set is larger than `heal`.
 
 The refusal keeps the host's record, and the member's own screen is corrected: the refused report earns a directed
 answer (the host's record over `ISessionControl.SendTo`), and the member's client writes that frame onto the local body
-with the same field set the clone renderer uses. Batch `20261108-u2` on `0.1.0+5d7a69e5`: Steam2's native `heal` left the
-local limb at 100/100, the host logged `refused SkinJumped …` and `sent the host's record back to 76561199526807662 (15
+with the same field set the clone renderer uses. Batch `20261108-u2` on `0.1.0+5d7a69e5`: Guest B's native `heal` left the
+local limb at 100/100, the host logged `refused SkinJumped …` and `sent the host's record back to third-client (15
 limbs).`, the member logged `applied the host's record to the local body (15 limbs).`, and the limb then read
 `skinHealth 0.102, muscleHealth 21.397` — the guest's screen ends at the host's numbers.
 
 ## Acceptance
 
-- On Steam2, run the game's own `heal` in a CUO session: the host refuses or corrects (its log names the fact and the
+- On Guest B, run the game's own `heal` in a CUO session: the host refuses or corrects (its log names the fact and the
   correction), and every other client's copy of that member stays as it was.
 - A legitimate heal (the host's own `/heal`, or the game's own treatment) still lands.
 - The correction is visible on the member's own screen (status line or the corrected limbs), not just in the host's log.
@@ -106,16 +106,16 @@ the validator above is the one that must exist regardless, because the console i
 
 `LimbStatePlausibility` now runs in `CharacterEventMerges.ApplyLimbStateEvent` before the merge: a dismembered limb
 cannot return, skin or muscle cannot rise by more than 40 in one event, and infection cannot fall by more than 40; a
-refused report changes nothing and the host logs the reason. Batch `20261108-t2` (deployed `0.1.0+036d5d7e`): Steam2's
+refused report changes nothing and the host logs the reason. Batch `20261108-t2` (deployed `0.1.0+036d5d7e`): Guest B's
 limb 0 was seeded to `skinHealth -12.2`; the acceptance recipe invoked the game console's own `heal` delegate
 (`tools/acceptance/recipes/native-heal.cs`, `DynamicInvoke` on the command's stored delegate — typing into the native
-console window is not a drive path), and Steam2's local limb then read `skinHealth 100, muscleHealth 100`. The host
+console window is not a drive path), and Guest B's local limb then read `skinHealth 100, muscleHealth 100`. The host
 refused the report twice over:
 
-    [Warning] [CharacterDataStore] [LimbEvent] refused SkinJumped from 76561199526807662: the report carries a change
+    [Warning] [CharacterDataStore] [LimbEvent] refused SkinJumped from third-client: the report carries a change
     the game's own rates cannot produce in one event; the host's record stays.
-    [Warning] [LimbStateEventHandler] [LimbEvent] refused an implausible owner event from 76561199526807662 for
-    76561199526807662; the host's record stays.
+    [Warning] [LimbStateEventHandler] [LimbEvent] refused an implausible owner event from third-client for
+    third-client; the host's record stays.
 
 So the guest's local heal no longer becomes the world's truth: the host keeps its record. Limits: the recipe invokes the
 console's own delegate rather than typing into its window; the status line on the member's own screen is the next lever

@@ -1,7 +1,7 @@
 # Dragging an item out of a displayed backpack to USE it dropped it on the ground instead
 
-- Status: Done — the use works on the machine (user, 2026-10-25); the ring-closed row is unjudged — opened 2026-10-25 from the user's report: "I handed the emergency flashlight to the guest, dragged it in the guest's
-  backpack to use it, and the flashlight fell out — the use did not succeed".
+- Status: Done — on 2026-10-25, trying to use an emergency flashlight from the guest's backpack
+  dropped it instead. The live check confirmed use with the ring open. The closed-ring case was still pending.
 - Priority: Critical — the player asks for a USE and the item leaves the inventory.
 - Category: Cross-player item use / drag release classification
 - Source: user report (2026-10-25), reproduced in the batch that was still running (`.acceptance/batch-menuclick`, host log).
@@ -9,9 +9,9 @@
 ## What the log says (host, 2026-10-25 20:59–21:00)
 
 ```
-20:59:22.033 [RemoteIntent] DropItem captured for item 1065472870339 of 76561198863287957 (container 0, slot -1, body …)
-20:59:22.105 [StandingItem] retired emergencylight (id 1065472870339, owner 76561198863287957)
-20:59:22.113 [ItemSpawn] materializing emergencylight (id 1065472870339) at (-0.2,500.8) …
+20:59:22.033 [RemoteIntent] DropItem captured for item host-item-248 of guest (container 0, slot -1, body …)
+20:59:22.105 [StandingItem] retired emergencylight (id host-item-248, owner guest)
+20:59:22.113 [ItemSpawn] materializing emergencylight (id host-item-248) at (-0.2,500.8) …
 21:00:05.406 [PickUpResult] emergencylight → slot (slot 3) at (-5.9,501.6)     ← the item was picked back up
 ```
 
@@ -20,7 +20,7 @@ world fallback W2 (`body.DropItem`) — and the item became a world object. No u
 
 ## Why that classification is the defect
 
-The user's gesture was "drag it out and use it": the native path for that is R10 — a release inside an OPEN radial circle
+The native gesture for using an item dragged from a backpack is R10, a release inside an open radial circle
 (`PlayerCamera.cs:1640`: `body.WearWearable` / `body.UseItem`, consumed either way). A release that reaches the world fallbacks instead means the
 R10 branch did not consume it, and there are exactly two ways that happens:
 
@@ -51,8 +51,8 @@ the user's two reports and the host log quoted above.
 | Row | The check |
 |---|---|
 | 1 | With the radial OPEN and the pointer inside the circle, releasing an item dragged from a displayed backpack produces a USE intent (`UseItem`/`WearItem`), not a drop — read from the captured intent plus the owner-side apply |
-| 2 | With the radial CLOSED (or the pointer outside it), the same release keeps the world drop it has today, and the two cases are distinguishable in the log | **PASS 2026-10-27** (deployed `4af78de0`, virtual pointer): the two cases ARE distinguishable — the outside release logs `[DragFlow] release fell through to the WORLD path (no UI target hit)` and `the release of item 9492956821 … produced no intent — unclassified native gesture`, against the inside release's `UseItem captured`. **But the world-drop half is NOT met with the real pointer**: the proxy is not dropped at all (its row stays `Carried` with its owner), so "the world drop it has today" does not exist outside the synthetic cast. The earlier `DropItem captured` evidence for the same release came from `remote-gesture`'s SYNTHETIC `uiCasts` — the instrument this batch replaced — so that judgement was made on a weaker tool and was withdrawn — and the gap it hid is now fixed: with the same real-pointer release the host logs `[RemoteIntent] DropItem captured for item 13787924117 of <guest>` and forwards `→ <guest> DropItem`; the item's row became `{"kind":"World"}` and the guest's slot no longer lists it |
-| 3 | The item never leaves the owner's inventory when the intent was a use, read from the custody projection on both clients | **PASS 2026-10-27**: `item-row` for 13787924117 after the use intent reads `{"kind":"Carried","owner":"<guest>","parent":0,"slot":-1,"revision":2}` — it never left its owner's inventory |
+| 2 | With the radial CLOSED (or the pointer outside it), the same release keeps the world drop it has today, and the two cases are distinguishable in the log | **PASS 2026-10-27** (deployed `4af78de0`, virtual pointer): the two cases ARE distinguishable — the outside release logs `[DragFlow] release fell through to the WORLD path (no UI target hit)` and `the release of item guest-item-2 … produced no intent — unclassified native gesture`, against the inside release's `UseItem captured`. **But the world-drop half is NOT met with the real pointer**: the proxy is not dropped at all (its row stays `Carried` with its owner), so "the world drop it has today" does not exist outside the synthetic cast. The earlier `DropItem captured` evidence for the same release came from `remote-gesture`'s SYNTHETIC `uiCasts` — the instrument this batch replaced — so that judgement was made on a weaker tool and was withdrawn — and the gap it hid is now fixed: with the same real-pointer release the host logs `[RemoteIntent] DropItem captured for item guest-item-3 of <guest>` and forwards `→ <guest> DropItem`; the item's row became `{"kind":"World"}` and the guest's slot no longer lists it |
+| 3 | The item never leaves the owner's inventory when the intent was a use, read from the custody projection on both clients | **PASS 2026-10-27**: `item-row` for guest-item-3 after the use intent reads `{"kind":"Carried","owner":"<guest>","parent":0,"slot":-1,"revision":2}` — it never left its owner's inventory |
 
 ## Limits
 
@@ -74,7 +74,7 @@ What the same batch could NOT judge, and why: the interaction half. `drag-releas
 OS pointer, which the in-process driver never moves. The reading therefore says nothing about a player's drag; the centre test has to be exercised by
 a real drag, which is the user's next test.
 
-**The interaction half is now judged by the user** (2026-10-25, same session, after the deploy): "it works normally now" — dragging an item out of the
+**Interaction verified after deployment (2026-10-25).** Dragging an item out of the
 displayed backpack onto the ring's centre USES it. The enable restored the whole chain: the circle is drawn, the pointer on it lights the highlight,
 R10 consumes the release, and the owner replays the use.
 
@@ -92,7 +92,7 @@ recipe can move. Rows 1 and 2 therefore still need either a recipe that stages t
 ## The pointer seam is deployed and the centre still classifies as NO-OP (2026-10-26 21:52)
 
 `DragUseCenter` now reads a staged pointer (`StagePointer`, cleared after one release), and with it staged at the live radial circle's own position the proxy
-release STILL answered `the release of item 18082891413 … produced no intent — unclassified native gesture`. The probe taken right after reads
+release STILL answered `the release of item guest-item-4 … produced no intent — unclassified native gesture`. The probe taken right after reads
 `viewOpen=true radialOpen=true ringScale=1 uiScale=0.667 tag=RadialCenter radius=135`, so the ring is open and finished opening.
 
 That points the next read at `ClassifyNoOp` / `RemoteDragIntentWindow.Open` — the classification is taken when the window OPENS (in the patch''s prefix),

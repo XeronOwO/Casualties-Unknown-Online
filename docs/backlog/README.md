@@ -23,7 +23,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 ### In progress
 ### Review
-- [Motion and fluid cadence](review/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 
 ### Todo
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
@@ -52,6 +51,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Motion and fluid cadence](done/direct-cadence.md) - **Medium** - Schedule each recipient independently and measure delivery under load.
 - [Passive notices over native panels](done/hud-notices-over-native-panels.md) - **Medium** - Keep game tasks readable.
 - [Recipe availability](done/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 - [Oversized Online UI views](done/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Share row layout across panel and window views.

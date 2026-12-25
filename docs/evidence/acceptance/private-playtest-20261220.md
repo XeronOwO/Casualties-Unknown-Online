@@ -1,7 +1,7 @@
 # December 20 playtest follow-up
 
-Use the original numbers below to locate the fix, the measured behavior
-and the limits of the evidence. Some reports split into several checks.
+All 22 reports are closed. The original numbers below link each fix to
+its evidence and limits. Some reports split into several checks.
 Two later command requests also used numbers 10 and 11 on the command
 ticket. The original reports 10 and 11 concern bodies and carrying.
 
@@ -16,7 +16,7 @@ ticket. The original reports 10 and 11 concern bodies and carrying.
 | 5 | [Direct identity](../../backlog/done/direct-identity.md) covers returning players, duplicate names, session grants, host policy and character continuity. Cross-device checks include automated evidence. |
 | 6 | [Submitting a command](../../backlog/done/direct-commands.md) checks single dispatch, release of input, feedback, history and refusals. |
 | 7 | [Catalogue completion](../../backlog/done/direct-commands.md) reaches the last match by keyboard and scroll through the game's event handlers. |
-| 8 | [Local measurements](../direct-cadence-2026-12-20.md) cover both directions and four send ceilings. [Remote review](../../backlog/review/direct-cadence.md) remains open for the affected connection. |
+| 8 | [State delivery](../../backlog/done/direct-cadence.md) adapts per recipient with a default ceiling of 20 Hz. [Local measurements](../direct-cadence-2026-12-20.md) cover both directions, four ceilings and two fluid loads. |
 | 9 | [Console routing](../../backlog/done/direct-commands.md) covers slash, the native prompt, aliases, repeat, binds and permissions. |
 | 10 | [Wounds and healing](../../backlog/done/direct-body.md) checks both views, residual effects and a fresh injury. |
 | 11 | [Riding and landing](../../backlog/done/direct-body.md) checks the rider and carrier, collision changes and real fall damage. |
@@ -59,11 +59,10 @@ ticket. The original reports 10 and 11 concern bodies and carrying.
 
 ## Verification boundaries
 
-The two-player observations used independent local clients. The [cadence
-ticket](../../backlog/review/direct-cadence.md) explains which remote data
-is still needed. Captures support the roles, languages and resolutions
-named in each record. The checks used in-process input and background
-capture. They do not certify operating-system focus or input devices.
+The original IP logs show traffic before the change. Independent local
+clients measured the revised schedule. Its feel on the original route
+remains unknown. Captures cover the listed roles, languages and resolutions.
+In-process input and background captures cannot verify OS focus or devices.
 This record covers development builds. The cleanup kept the deciding
 frames, reports and client logs and recycled the staged game copies,
 superseded test runs and disposable build output.

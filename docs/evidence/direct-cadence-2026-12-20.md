@@ -144,10 +144,10 @@ file persistence, the slow and healthy recipients of one sender, fractional
 periods, stalls, wrap and recovery. A slow receiver retains its own enemy and
 item history. Periodic reconciliation and reliable actions keep separate timing.
 
-The fixture exercises local IP delivery. The friend's route, Steam transport,
-native simulation cost in isolation and perceived smoothness on the affected
-connection were unavailable. Record remote movement and fluid observations
-alongside peer timing and traffic before resolving that remaining question.
+The fixture measures local IP delivery. It cannot isolate native simulation
+cost or establish performance over Steam or the original IP route. If a hitch
+recurs, compare the affected action and frame timing with both clients'
+traffic over the same interval.
 
 ## Reading a remote session
 
@@ -158,13 +158,26 @@ same fields. In `stride` on build `eb6678331`, the logs yielded seven host windo
 and six guest windows. Their first reports and collection boundaries differ.
 The difference in counts does not measure lost packets.
 
-Both affected clients ran `17facf967`. Of 347 traffic windows per side,
-333 guest windows listed incoming player state, with a median of 143
-messages per listed window. At the guest's largest inbound volume of
-1,147,658 bytes, limb events accounted for 943,203 bytes and fluid regions
-for 7,112 bytes. That window describes the traffic mix of the original
-build. It cannot establish the cause of a perceived delay or the behavior
-of the revised scheduler on that connection.
+### Original IP session
+
+Both clients ran `17facf967` on December 20, before the scheduling change.
+Each logged 347 windows of about ten seconds and zero failed sends. For
+each receiver, keep windows that list incoming `PlayerStateStream` in the
+payload ranking. Sort by total bytes received across all families. Compare
+the 83 lowest and 83 highest windows on each side. Counts below are medians
+of incoming player messages per window.
+
+| Receiver | Listed windows | All listed | Lowest 83 | Highest 83 |
+| --- | ---: | ---: | ---: | ---: |
+| Host | 334 | 144 | 122 | 158 |
+| Guest | 333 | 143 | 127 | 152 |
+
+The guest received 138 player messages in its busiest window. Of 1,147,658
+bytes, limb events accounted for 943,203 and fluid regions for 7,112.
+Both receivers saw more player messages at the median in the busier group.
+Total bytes include the player messages themselves, the workload varied,
+and a ten-second count can hide a brief stall. These data cannot identify
+the cause of a hitch or rule out jitter or packet loss.
 
 The receiver logs fluid regions together. The sender can also distinguish
 full regions from changes. A payload can appear in both lists. Never add

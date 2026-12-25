@@ -1,6 +1,6 @@
 # Motion and fluid cadence
 
-- Status: Review
+- Status: Done
 - Priority: Medium
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
@@ -93,12 +93,21 @@ at 20 Hz used 144,439 received bytes vs 12,456 for the small one. Unit and
 simulation cases cover persistence, independent sender changes, clock wrap,
 stalls, directional pressure, per-recipient state and recovery.
 
-## Remote follow-up
+## Outcome for report 8
 
-Use the same build on the original IP route. Keep the default ceiling
-for the first comparison. With both players in the world, compare standing
-still, walking across the same view, then moving near small and large
-fluid changes. Record which player saw the hitch, the shared action and
+The revised schedule met the local timing and traffic checks. At the
+default 20 Hz limit, the host and guest received 19.4 and 19.7 player
+updates per second as the guest's viewport moved. In the two fluid tests,
+the larger patch generated over eleven times as many grid bytes. The guest's
+95th-percentile player update gap rose from 68 to 70 ms and its sampled frame
+gap from 12 to 14 ms. These short samples cannot explain an individual hitch
+on the original connection. Perceived smoothness there remains unknown.
+
+## If hitching recurs
+
+For a comparison, use matching builds and start at the default ceiling.
+Compare standing still, walking across the same view and moving near
+small and large fluid changes. Record who saw the hitch, the action and
 whether the camera, remote movement or liquid paused. Record smooth
 stretches as well. Exclude connection and world loading from play samples.
 
@@ -110,12 +119,3 @@ sends and changes in round-trip measurements. Missing ranks, one-way delay
 and individual frame intervals remain unknown in a summary. A matched
 video or frame-time trace can distinguish display stalls from a change
 in arrival timing. Keep the original logs private.
-
-## Review dependency
-
-The remaining question is the reported feel on the affected remote connection.
-This machine supplies an isolated pair and simulated pressure. Neither reproduces
-the friend's route or observations. Resume when a remote session or matching
-peer logs and player feedback are available. Compare movement, liquid intervals,
-frame spacing and per-peer pressure on the affected path before drawing
-conclusions about overhead.

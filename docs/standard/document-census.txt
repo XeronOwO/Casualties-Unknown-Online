@@ -1212,7 +1212,7 @@ docs/evidence/selfchecks/ui/player-list-peer-id-disambiguation-selfcheck.md | ke
 docs/evidence/selfchecks/ui/remote-context-menu-medical-visibility-selfcheck.md | keep | claim | docs/backlog/done/remote-context-menu-medical-visible-when-target-not-visible.md
 docs/evidence/selfchecks/ui/remote-inventory-ui-followup-selfcheck.md | keep | claim | docs/evidence/selfchecks/MANIFEST.md
 docs/evidence/selfchecks/ui/tab-backpack-instant-close-selfcheck.md | keep | claim | docs/evidence/selfchecks/MANIFEST.md
-docs/evidence/direct-cadence-2026-12-20.md | keep | claim | docs/backlog/review/direct-cadence.md
+docs/evidence/direct-cadence-2026-12-20.md | keep | claim | docs/backlog/done/direct-cadence.md
 docs/evidence/selfchecks/world/air-write-block-damage-cleanup-selfcheck.md | keep | claim | docs/evidence/selfchecks/MANIFEST.md
 docs/evidence/selfchecks/world/block-damage-progressive-selfcheck.md | keep | claim | docs/evidence/selfchecks/MANIFEST.md
 docs/evidence/selfchecks/world/blueprint-popup-selfcheck.md | keep | claim | docs/evidence/selfchecks/MANIFEST.md
@@ -1511,7 +1511,7 @@ docs/backlog/done/direct-commands.md | keep | attribution | docs/backlog/README.
 docs/backlog/done/direct-journey.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/direct-gestures.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/direct-encounters.md | keep | attribution | docs/backlog/README.md
-docs/backlog/review/direct-cadence.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/direct-cadence.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/direct-custody.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/crafting-availability-frames.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/player-page-information-only.md | keep | attribution | docs/backlog/README.md

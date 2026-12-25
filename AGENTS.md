@@ -21,14 +21,11 @@ index](docs/design/INDEX.md) for the boundaries and exceptions.
    Run the full solution checks before release or when shared contracts
    change. Review the diff for scope, encoding, and machine-specific values.
 
-Keep one ticket as the active execution unit. Continue it through implementation
-and proportionate verification until it is complete. Feedback within its scope
-joins the active ticket. Record unrelated feedback in its owning ticket and
-queue it without switching away from the unfinished active ticket. A diagnostic
-time budget is a prompt to implement or change the diagnostic approach, not a
-reason to abandon the active ticket. Move to the next ticket after completion,
-or after documenting a real dependency or technical blocker and its recovery
-condition. Completing one ticket does not complete the overall goal.
+Keep one ticket active through implementation and verification. Fold related
+feedback into it and queue other work. Change approach when diagnostics stall.
+Switch only after completion or a documented blocker with recovery steps.
+Before moving to done, apply the [scope check](docs/backlog/README.md#workflow).
+Repeat it across the original requests and additions before closing the goal.
 
 ```powershell
 dotnet build CasualtiesUnknownOnline.slnx

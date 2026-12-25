@@ -19,14 +19,15 @@ on them while it is open.
 The native `bind`, `repeat`, `addcustomcommand` and `removecustomcommand` commands remain available as local console
 wrappers during a session. A configured native custom command is treated as a wrapper only when its name appears in the
 game's own custom-command settings. Each command string it expands returns through the intercepted native execution
-entry and is dispatched by CUO. If a wrapper name or custom alias is already owned by a CUO command or alias, CUO keeps
-priority so the native delegate cannot shadow its permission check.
+entry and is dispatched by CUO. A custom alias cannot shadow any registered CUO command. Fixed native utilities
+keep their native entry if a mod registers the same word for slash input. This lets the game's `music`
+utility and the installed sharing mod's `/music` coexist. Built-in CUO commands always retain priority.
 
 The local console and presentation commands listed below also remain native because they only affect the local console,
 settings, clipboard, file browser, audio or view. `/clear` clears both output buffers while keeping native input history.
-Native-only commands that write player or world state have no online delegate path. CUO refuses them as unknown before
-the native parser or action runs. Native cheat commands without a CUO route and the destructive PlayerPrefs command
-remain refused as well. The game's `CheckForCheats` only disables achievements and displays a warning, while
+CUO handles gameplay commands before a delegate can run. The host checks member grants, expands selectors
+from the requester's body and sends only supported owner and layer actions for the current generation. A
+remote send is reported as sent. Local progress deletion has no network route. The game's `CheckForCheats` only disables achievements and displays a warning, while
 `CheckForWorld` only requires a loaded player body. Neither check is a multiplayer permission. The actual CUO role,
 cheat and host checks come from the CUO command selected below.
 
@@ -41,51 +42,51 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | --- | --- | --- |
 | `help` (ConsoleScript.cs:519) | Lists the game's command registry. | CUO `/help` lists CUO commands for this caller. |
 | `heal` (ConsoleScript.cs:529) | Heals the local body. `C`, `W`. | CUO `/heal` uses its cheat grant, selector and host/owner application path. |
-| `coagulate` (ConsoleScript.cs:544) | Clears bleeding on the local body. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `coagulate` (ConsoleScript.cs:544) | Clears bleeding on the local body. `C`, `W`. | CUO cheat, default self. Stop bleeding on each selected body. |
 | `kill` (ConsoleScript.cs:556) | Sets local brain health to zero. `C`, `W`. | CUO `/kill` uses its cheat grant, selector and host/owner application path. |
-| `spawn` (ConsoleScript.cs:563) | Creates one item or building near the cursor or at a position. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `spawncategory` (ConsoleScript.cs:619) | Creates each item in a loot category near the cursor. It parses and reports the requested position, but does not use it for placement. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `spawn` (ConsoleScript.cs:563) | Creates one item or building near the cursor or at a position. `C`, `W`. | Host creates counted items or entities at the requester’s point with the CUO summon path. |
+| `spawncategory` (ConsoleScript.cs:619) | Creates each item in a loot category near the cursor. It parses and reports the requested position, but does not use it for placement. `C`, `W`. | Host scatters each pool item within three units of the requested point with zero gravity. The item state retains the gravity setting through transfer, rejoin and Continue. |
 | `tp` (ConsoleScript.cs:641) | Moves the local body and camera to a position. `C`, `W`. | CUO `/tp` checks the cheat grant and applies host-authorized player travel. |
 | `skiplayer` (ConsoleScript.cs:657) | Advances or selects the local world layer. `C`, `W`. | CUO `/skiplayer` checks the cheat grant and advances the shared world through the host. |
 | `log` (ConsoleScript.cs:680) | Writes text to native console history. | Native local utility. |
-| `talk` (ConsoleScript.cs:689) | Makes the local body speak. `W`. | Unknown-command refusal. No native action or replication. |
+| `talk` (ConsoleScript.cs:689) | Makes the local body speak. `W`. | Anyone may speak as self. Speaking as another player requires cheat permission. |
 | `alert` (ConsoleScript.cs:700) | Displays an alert on this client. `W`. | Native local utility. |
-| `saveandquit` (ConsoleScript.cs:713) | Saves the native game and leaves to the main menu. `C`, `W`. | Unknown-command refusal. Use CUO `/save` for the session archive. |
-| `resetskills` (ConsoleScript.cs:726) | Resets local character skills and experience. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `timescale` (ConsoleScript.cs:739) | Changes this process's Unity time scale. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `saveandquit` (ConsoleScript.cs:713) | Saves the native game and leaves to the main menu. `C`, `W`. | Host only. Use the shared run exit and the native final-layer guard. |
+| `resetskills` (ConsoleScript.cs:726) | Resets local character skills and experience. `C`, `W`. | CUO cheat, default self. Reset skill progress on each selected body. |
+| `timescale` (ConsoleScript.cs:739) | Changes this process's Unity time scale. `C`, `W`. | Host checks the cheat grant and manual speed rule for the requester. Use the shared clock at 1×, 5× or 20×. |
 | `setconsoleheight` (ConsoleScript.cs:750) | Changes the local console height setting. | Native local utility. |
 | `setconsolecolor` (ConsoleScript.cs:770) | Changes the local console color setting. | Native local utility. |
 | `copylog` (ConsoleScript.cs:801) | Copies the local native console log to the clipboard. | Native local utility. |
 | `clear` (ConsoleScript.cs:806) | Clears native output. | CUO `/clear` empties the CUO buffer and native output. Command recall remains. |
-| `addxp` (ConsoleScript.cs:811) | Adds experience to a skill on the local character. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `applylayermodifier` (ConsoleScript.cs:845) | Applies a modifier to the local world. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `addxp` (ConsoleScript.cs:811) | Adds experience to a skill on the local character. `C`, `W`. | CUO cheat, default self. Grant experience on the selected owner. Also accepts `xp` and `experience`. |
+| `applylayermodifier` (ConsoleScript.cs:845) | Applies a modifier to the local world. `C`, `W`. | Apply the checked modifier on the host and members in this generation. |
 | `loglocale` (ConsoleScript.cs:857) | Reads a locale entry to the native log. | Native local utility. |
-| `nukeplayerprefs` (ConsoleScript.cs:901) | Deletes one or all local PlayerPrefs. `C`. | Unknown-command refusal. No native action. |
+| `nukeplayerprefs` (ConsoleScript.cs:901) | Deletes one or all local PlayerPrefs. `C`. | Local cheat only. Require an explicit key or `*` and `--confirm` before calling the native action. Never relay deletion of local progress. |
 | `openfolder` (ConsoleScript.cs:916) | Opens a local saves, locale or music folder. | Native local utility. |
-| `setbodyfield` (ConsoleScript.cs:946) | Reflectively writes a field on the local body. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `setlimbfield` (ConsoleScript.cs:968) | Reflectively writes a field on a local limb. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `amputate` (ConsoleScript.cs:998) | Dismembers a local limb. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `reattach` (ConsoleScript.cs:1022) | Reattaches a local limb. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `setbodyfield` (ConsoleScript.cs:946) | Reflectively writes a field on the local body. `C`, `W`. | CUO cheat, default self. Set a public instance scalar field on the selected body. |
+| `setlimbfield` (ConsoleScript.cs:968) | Reflectively writes a field on a local limb. `C`, `W`. | CUO cheat, default self. Set a public instance scalar field on the named limb of each selected body. |
+| `amputate` (ConsoleScript.cs:998) | Dismembers a local limb. `C`, `W`. | CUO cheat, default self. Apply the native extremity and dismemberment checks on the owner. |
+| `reattach` (ConsoleScript.cs:1022) | Reattaches a local limb. `C`, `W`. | CUO cheat, default self. Restore the selected limb on the owner. |
 | `unchipped` (ConsoleScript.cs:1042) | Changes the local world's chip state. `C`, `W`. | CUO `/unchipped` checks the cheat grant and uses host-authorized travel instructions. |
 | `addcustomcommand` (ConsoleScript.cs:1054) | Adds a persisted local alias. `C`, `W`. | Native local wrapper. Each expanded command is dispatched by CUO. |
-| `addliquid` (ConsoleScript.cs:1072, 1100) | Adds liquid to the item in the local main hand. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `locate` (ConsoleScript.cs:1105) | Searches local objects and teleports the local body. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `addliquid` (ConsoleScript.cs:1072, 1100) | Adds liquid to the item in the local main hand. `C`, `W`. | CUO cheat, default self. Use each selected player’s main-hand liquid container. |
+| `locate` (ConsoleScript.cs:1105) | Searches local objects and teleports the local body. `C`, `W`. | CUO cheat, default self. Search the selected client’s objects and travel to the result. |
 | `removecustomcommand` (ConsoleScript.cs:1135) | Removes a persisted local alias. | Native local wrapper. |
 | `music` (ConsoleScript.cs:1157) | Controls local background music or opens its menu. `W`. | Native local utility. |
 | `bind` (ConsoleScript.cs:1191) | Adds, lists or clears local keyboard command bindings. | Native local wrapper. Each bound command is dispatched by CUO. |
 | `repeat` (ConsoleScript.cs:1251) | Runs a local command string repeatedly with a delay. | Native local wrapper. Each expanded command is dispatched by CUO. |
-| `explode` (ConsoleScript.cs:1266) | Creates a local explosion at a position. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `floodfill` (ConsoleScript.cs:1344) | Fills local world tiles with liquid. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `spawncharacter` (ConsoleScript.cs:1360) | Spawns a character in the local world. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `explode` (ConsoleScript.cs:1266) | Creates a local explosion at a position. `C`, `W`. | Host resolves the explosion at the issuer’s precise point with the optional damage settings. |
+| `floodfill` (ConsoleScript.cs:1344) | Fills local world tiles with liquid. `C`, `W`. | Host starts the native liquid fill on the selected cell. |
+| `spawncharacter` (ConsoleScript.cs:1360) | Spawns a character in the local world. `C`, `W`. | Use the same character and point on each participant in the current layer. |
 | `echo` (ConsoleScript.cs:1374) | Toggles native console command output. | Native local utility. |
 | `ui` (ConsoleScript.cs:1387) | Toggles this client's game interface. `W`. | Native local utility. |
 | `freecam` (ConsoleScript.cs:1393) | Toggles this client's free camera. `W`. | Native local utility. |
-| `starterkit` (ConsoleScript.cs:1403) | Spawns a local kit and awards experience. `C`, `W`. | Unknown-command refusal. No native action or replication. |
+| `starterkit` (ConsoleScript.cs:1403) | Spawns a local kit and awards experience. `C`, `W`. | CUO cheat, default self. Use the native kit and layer XP on each selected owner. |
 | `noclip` (ConsoleScript.cs:1444) | Toggles local collision-free movement. `C`, `W`. | CUO `/noclip` checks the cheat grant and uses host-authorized per-player travel. |
 | `playsound` (ConsoleScript.cs:1453) | Plays a sound on this client. | Native local utility. |
-| `fullbright` (ConsoleScript.cs:1462) | Toggles local debug lighting. `C`. | Unknown-command refusal. No native action. |
-| `plushies` (ConsoleScript.cs:1468) | Spawns local plushies. `C`, `W`. | Unknown-command refusal. No native action or replication. |
-| `dunemode` (ConsoleScript.cs:1479) | Enables a local mode until the game restarts. `C`. | Unknown-command refusal. No native action. |
+| `fullbright` (ConsoleScript.cs:1462) | Toggles local debug lighting. `C`. | CUO cheat, default self. Toggle each selected client’s lighting. |
+| `plushies` (ConsoleScript.cs:1468) | Spawns local plushies. `C`, `W`. | Host creates the collection in a line at the requester. |
+| `dunemode` (ConsoleScript.cs:1479) | Enables a local mode until the game restarts. `C`. | Local cheat only. Never start it on another client. |
 | `errorlogging` (ConsoleScript.cs:1490) | Toggles native console error logging. | Native local utility. |
 
 `addliquid` is assigned to a local variable at `ConsoleScript.cs:1072` and
@@ -93,9 +94,25 @@ registered through that variable at `ConsoleScript.cs:1100`. `setachievement`
 is present only in the Unity editor build at `ConsoleScript.cs:1495`. It is
 not a runtime command.
 The CUO aliases are `?` for `/help`, `list` for `/players`, `tell` and `w` for `/msg`, `teleport` for `/tp`, `clip` for
-`/noclip`, and `skilayer` for `/skiplayer`. Those are CUO aliases, not fixed native commands. A native custom alias runs
+`/noclip`, `xp` and `experience` for `/addxp`, and `skilayer` for `/skiplayer`. Those are CUO aliases, not fixed native commands. A native custom alias runs
 only when the game marks it custom and its name remains in the native settings list. Its expanded lines are checked by
 the same CUO registry, so an alias cannot shadow a hidden host-only name or a cheat-gated command.
+
+## Command replies
+
+Handlers return the result and any targets. The console adds the issuing player’s name once to every
+successful reply, including raw text, localized parts, mod commands and replies delivered later by the host.
+It snapshots the display name on receipt and renders the reader’s chat separator. An actor and a target may
+be different people. Chat, refusals, silent results and system events keep their own handling. The native
+console mirror uses the same rendered line. A later change of language re-renders keyed history.
+The first native cheat can disable achievements. CUO displays that warning as a system notice
+so applying an instruction on another player cannot open their editor or add a synthetic command to recall.
+
+The session accepts one to 128 copies per `spawn`. Items created within two units use the requester's
+give path. A loose magazine starts with rounds proportional to its condition. `heal true` keeps severed
+limbs detached. Quote a player named `true` or `false`. Native position words and skill names complete
+alongside the appropriate target, limb, field and category choices. The player who types a position
+resolves `cursor`, `player` or `random` before the host checks its bounds.
 
 ## Positions and edits
 
@@ -113,7 +130,8 @@ during that press. Losing input ownership cancels the gesture. The display
 has no pointer or text focus and can remain visible alongside an open console.
 A conflicting native or CUO shortcut takes precedence. The host authorizes
 `/setblock`, `/fill`, `/clone` and their `bg` variants using the existing cheat
-grant. See [the edit rules](world-interaction.md#command-edits).
+grant. `keep` protects occupied cells. `outline` preserves the interior of a fill and `hollow` clears it.
+`masked` skips air in a clone. The default is `replace` on both planes. See [the edit rules](world-interaction.md#command-edits).
 
 ## Rules and states
 
@@ -235,6 +253,5 @@ loaded player body at `ConsoleScript.cs:1574–1580`. The active session routing
 
 - The [Windows input checks](../../backlog/done/private-chat.md#windows-input-and-scale) cover Pinyin,
   empty Return, keypad Enter and a click on the description. Other input methods remain unmeasured.
-- The wrapper route has focused source and test coverage. Live verification of `bind`, `repeat`, configured custom
-  aliases, granted members and offline controls remains open in
-  [the command ticket](../../backlog/done/direct-commands.md).
+- The [command ticket](../../backlog/done/direct-commands.md) separates the live bind, repeat, custom
+  alias, grant and offline checks from the full name inventory. Only a subset of gameplay effects ran live.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -19,6 +20,14 @@ internal static class BlockEditPlan
 		_ => 0,
 	};
 
+	internal static IReadOnlyList<string> Modes(int pairs) => pairs switch
+	{
+		1 => ["replace", "keep"],
+		2 => ["replace", "keep", "outline", "hollow"],
+		3 => ["replace", "masked"],
+		_ => [],
+	};
+
 	internal static bool TryCreate(string name, IReadOnlyList<string> args, NetVector2 origin,
 		WorldCoordinates grid, ICommandBlockAccess blocks, ushort tile,
 		out List<DamagedBlock> changes, out bool tooLarge)
@@ -26,7 +35,9 @@ internal static class BlockEditPlan
 		changes = [];
 		tooLarge = false;
 		var pairs = CoordinatePairs(name);
-		if (pairs == 0 || args.Count != (pairs == 3 ? 7 : 2 * pairs + 2) || !Read(1, out var start))
+		var required = pairs == 3 ? 7 : 2 * pairs + 2;
+		var mode = args.Count == required ? "replace" : args.Count == required + 1 ? args[^1] : "";
+		if (pairs == 0 || !Modes(pairs).Contains(mode) || !Read(1, out var start))
 		{
 			return false;
 		}
@@ -62,7 +73,20 @@ internal static class BlockEditPlan
 				var block = pairs == 3 ? blocks.Read(x + dx, y + dy, background) : tile;
 				var col = destination.X + dx;
 				var row = destination.Y + dy;
-				if (blocks.Read(col, row, background) != block)
+				var previous = blocks.Read(col, row, background);
+				var interior = dx > 0 && dy > 0 && dx < width - 1 && dy < height - 1;
+				if ((mode == "outline" && interior) || (mode == "keep" && previous != 0)
+					|| (mode == "masked" && block == 0))
+				{
+					continue;
+				}
+
+				if (mode == "hollow" && interior)
+				{
+					block = 0;
+				}
+
+				if (previous != block)
 				{
 					changes.Add(new DamagedBlock(col, row, block, Background: background));
 				}

@@ -1,35 +1,35 @@
 # December 20 playtest follow-up
 
-All 22 reports are closed. The original numbers below link each fix to
-its evidence and limits. Some reports split into several checks.
+The December 25 scope review compared the original 22 reports and additions with their implementation.
+Reports 4 and 9 and follow-ups 10 and 11 required corrections. Each link retains the earlier build evidence.
 Later command requests reused numbers 10 and 11. The original reports concern bodies and carrying.
 
 ## Reports
 
 | Report | Result and evidence |
 |---|---|
-| 1 | [Movement and body ownership](../../backlog/done/direct-body.md) covers pose, showering, water resistance, stamina and the player's meter. |
-| 2 | [Character selection and re-entry](../../backlog/done/direct-journey.md) covers a one-run choice, the next new game, Continue and idle menu connections. |
-| 3 | [Markers](../../backlog/done/direct-gestures.md) covers a normal pulse, one urgent double-click result, direction and expiry. |
-| 4 | [Command targets](../../backlog/done/direct-commands.md) covers quoted names, duplicate names, selector slots and explicit give targets. [World commands](../../backlog/done/world-commands.md) adds pointer destinations and both block layers. |
-| 5 | [Direct identity](../../backlog/done/direct-identity.md) covers returning players, duplicate names, session grants, host policy and character continuity. Cross-device checks include automated evidence. |
-| 6 | [Submitting a command](../../backlog/done/direct-commands.md) checks single dispatch, release of input, feedback, history and refusals. |
-| 7 | [Catalogue completion](../../backlog/done/direct-commands.md) reaches the last match by keyboard and scroll through the game's event handlers. |
-| 8 | [State delivery](../../backlog/done/direct-cadence.md) adapts per recipient with a default ceiling of 20 Hz. [Local measurements](../direct-cadence-2026-12-20.md) cover both directions, four ceilings and two fluid loads. |
-| 9 | [Console routing](../../backlog/done/direct-commands.md) covers slash, the native prompt, aliases, repeat, binds and permissions. |
-| 10 | [Wounds and healing](../../backlog/done/direct-body.md) checks both views, residual effects and a fresh injury. |
-| 11 | [Riding and landing](../../backlog/done/direct-body.md) checks the rider and carrier, collision changes and real fall damage. |
-| 12 | [Keypad](../../backlog/done/direct-encounters.md) checks each listener's native cue, range and join behavior. |
-| 13 | [Held items](../../backlog/done/direct-body.md) compares each hand, facing and the item attachment in both views. |
-| 14 | [Quick pickup](../../backlog/done/direct-gestures.md) covers the interaction with ping, occupied hands, UI, blocked actions and item custody. |
-| 15 | [Merchant and corpse](../../backlog/done/direct-encounters.md) covers zero health, a body still present, persistence, eventual removal and drops. |
-| 16 | [Turret](../../backlog/done/direct-encounters.md) checks source, listener range and off-screen attacks. |
-| 17 | [Sonic attack](../../backlog/done/direct-encounters.md) separates charge, release, miss and the local subject's hit. |
-| 18 | [Layer 10](native-skiplayer-layer10-20261222-e.md) covers fresh arrival, standing clearance, terrain agreement and Continue without saved coordinates. |
-| 19 | [Laboratory dialogue](../../backlog/done/direct-journey.md) distinguishes the researcher and the subjects for both readers. |
-| 20 | [Escape](../../backlog/done/direct-journey.md) covers the shared transition and each player's return to movement. |
-| 21 | [Chip routes](../../backlog/done/direct-journey.md) covers mixed and uniform parties, door departures and attack permission. [Mercenary ending](../../backlog/done/individual-mercenary-ending.md) follows individual equipment and rejoin. |
-| 22 | [Story and ascent](../../backlog/done/direct-journey.md) checks movement, reader order, departing identities and return to play. |
+| 1 | [Movement and body ownership](../../backlog/done/direct-body.md) — `HostVitalsInputScope` isolates pose and movement per owner. `TrapStateActions` and `FluidPresentationApplication` isolate shower effects, drag, currents and the meter. Native ragdoll buoyancy covers algae and `MeleeRecovery` covers exhaustion. |
+| 2 | [Character selection and re-entry](../../backlog/done/direct-journey.md) — `GuestCharacterChoice` uses native Play for a one-run choice. A new run asks again, Continue restores and an idle guest can return. |
+| 3 | [Markers](../../backlog/done/direct-gestures.md) — `LocationPingService` upgrades a second press to one urgent marker. `WorldMarkerGraphic` draws the ring, exclamation and direction until expiry. |
+| 4 | [Command targets](../../backlog/done/direct-commands.md) — `CommandPlayerTargets` handles quoted names, duplicates, groups and explicit give targets. `WorldCommandCompletion` samples the issuer’s pointer. [World commands](../../backlog/done/world-commands.md) covers F3, F3+C and both edit planes. |
+| 5 | [Direct identity](../../backlog/done/direct-identity.md) — `IpDirectIdentity` and `CheatPermissions` bind grants to a verified direct identity. Steam linking carries the character only. Name clashes require an ID. Cross-device checks include automated evidence. |
+| 6 | [Submitting a command](../../backlog/done/direct-commands.md) — `ConsoleInputSession.SubmitOrClose` dispatches once, releases input and retains feedback and recall even on refusal. Unsent private drafts stay editable. |
+| 7 | [Catalogue completion](../../backlog/done/direct-commands.md) — The seven-row viewport scrolls through every match. Keyboard and wheel reached wrench at index 301 of 302 in the December 25 pair. |
+| 8 | [State delivery](../../backlog/done/direct-cadence.md) — `AdaptiveStreamCatalog` schedules directed edges independently. The configured ceiling defaults to 20 Hz (1–60). [Measurements](../direct-cadence-2026-12-20.md) cover both directions, four ceilings and two fluid loads. |
+| 9 | [Console routing](../../backlog/done/direct-commands.md) — `NativeConsoleInput` and `NativeConsolePatches` cover the 48 fixed runtime names. Expansion from aliases, binds and repeat re-enters dispatch. Local utilities stay local. CUO enforces host, grant and target policy. |
+| 10 | [Wounds and healing](../../backlog/done/direct-body.md) — `LimbBloodDisplay.Clear` clears residual blood on both views after a reset. Subsequent wounds still emit. The optional native heal flag preserves missing limbs. |
+| 11 | [Riding and landing](../../backlog/done/direct-body.md) — `CarriedRiderPresenter` aligns the moving rider. `CarriedBodyReleasePolicy` handles incapacitation, death and disconnect. Voluntary release remains available and ordinary falls still hurt. |
+| 12 | [Keypad](../../backlog/done/direct-encounters.md) — `KeypadPressed` carries the native pitch and clear cue. Each listener applies range and late join does not replay old keys. |
+| 13 | [Held items](../../backlog/done/direct-body.md) — `RemoteItemSlot.Align` and `HeldItemDirectionPatch` use the correct hand, orientation and attachment when facing changes. |
+| 14 | [Quick pickup](../../backlog/done/direct-gestures.md) — `LocationPingInputHandler` gives an eligible item first claim on middle click. UI and blocked actions preserve custody. Drag dwell and auto-open have separate handling. |
+| 15 | [Merchant and corpse](../../backlog/done/direct-encounters.md) — Zero health keeps the merchant corpse visible until host removal. Persistence, removal and single-drop handling are covered separately. |
+| 16 | [Turret](../../backlog/done/direct-encounters.md) — `CeilingTurretShot` and `TurretReplayTimeline` distinguish both attack sources, listener distance and off-screen attacks. |
+| 17 | [Sonic attack](../../backlog/done/direct-encounters.md) — `SoundCannonCue` limits the charge by range. Release, miss and the hit on the local subject remain distinct. |
+| 18 | [Layer 10](native-skiplayer-layer10-20261222-e.md) — `LayerArrival` uses standing clearance at depth 9. Both peers agree on terrain for fresh arrival and Continue without saved coordinates. |
+| 19 | [Laboratory dialogue](../../backlog/done/direct-journey.md) — `LabStoryPatches` and `StoryPlayback` present the researcher and subject lines to their respective readers. |
+| 20 | [Escape](../../backlog/done/direct-journey.md) — The shared escape advances lights and music. Each local view releases focus and restores movement. |
+| 21 | [Chip routes](../../backlog/done/direct-journey.md) — `StoryParty` opens attacks for an unchipped player once the door wait ends. Both uniform and mixed parties are covered. [Mercenary ending](../../backlog/done/individual-mercenary-ending.md) follows each player’s held or worn scarf, ownership and rejoin. |
+| 22 | [Story and ascent](../../backlog/done/direct-journey.md) — `RunEndingPlayback` and `StoryPlayback` limit movement locks to the relevant readers and resolve reader order, departures, spectators and return to play. |
 
 ## Other work in the batch
 
@@ -37,10 +37,10 @@ Later command requests reused numbers 10 and 11. The original reports concern bo
   Both `world-commands` and `console-completion` passed on the December 25 build.
 - [Custody](../../backlog/done/direct-custody.md) covers disappearing trees
   at boundaries and stable parent and child identities through two Continues.
-- [Command feedback](../../backlog/done/direct-commands.md) identifies the
-  actor. Rule completion and help use camelCase. Previous snake_case names
-  still work. [World editing](../../backlog/done/world-commands.md) covers
-  pointer capture, F3+C, foreground and background changes and their persistence.
+- [Command feedback](../../backlog/done/direct-commands.md) now adds the issuer in the reply framework, including delayed, native and mod results.
+  The original gamerule example missed the general requirement. Only camelCase rule names remain.
+  The same ticket records the Java Edition inventory and selected additions. Foreground and
+  background edits support region modes and masked copies. [World editing](../../backlog/done/world-commands.md) records persistence.
 - [World speed](../../backlog/done/world-speed-control-permissions.md) and
   [sleep](../../backlog/done/player-stamina-recovery-and-sleep-wake.md)
   distinguish manual control, forced sleep, voluntary waking, dismissal

@@ -203,23 +203,12 @@ public class HostRuleCensusTests
 	{
 		var names = HostRuleCensus.Rows.Select(row => row.Name).ToList();
 		Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
-		var accepted = HostRuleCensus.Rows
-			.SelectMany(row => new[] { row.Name }.Concat(row.Aliases ?? []))
-			.ToList();
-		Assert.Equal(accepted.Count, accepted.Distinct(StringComparer.Ordinal).Count());
+		Assert.Null(HostRuleCensus.Find("remote_backpack_access"));
 
 		foreach (var row in HostRuleCensus.Rows)
 		{
 			Assert.Same(row, HostRuleCensus.Find(row.Name));
-			foreach (var alias in row.Aliases ?? [])
-			{
-				Assert.NotEqual(row.Name, alias);
-				Assert.Matches("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", alias);
-				Assert.Same(row, HostRuleCensus.Find(alias));
-			}
-
-			// Numeric ids and upper-case spellings are not accepted aliases. The command remains
-			// case-sensitive even though each legacy snake_case spelling is deliberately retained.
+			Assert.Matches("^[a-z][a-zA-Z0-9]*$", row.Name);
 			Assert.Null(HostRuleCensus.Find(row.Id.ToString()));
 			Assert.Null(HostRuleCensus.Find(row.Name.ToUpperInvariant()));
 		}

@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1167,
+  "count": 1169,
 
   "entries": [
 
@@ -13892,6 +13892,18 @@
       "row": "E8",
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CeilingTurretTargeting.cs",
       "quote": "!HasClearSight(turret.transform, origin, candidate.Position)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/NativeGameplayCommands.cs",
+      "quote": "sender.TrySend(target, NetMsg.GameplayInstruction, new GameplayInstructionMsg"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/GameplayInstructionHandler.cs",
+      "quote": "NativeGameplayPolicy.ValidInstruction(msg.Name, msg.Arguments)"
     },
     {
       "cluster": "inline",

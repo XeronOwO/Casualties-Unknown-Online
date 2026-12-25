@@ -53,7 +53,7 @@ internal sealed class BodyVerbApplier(
 					: answers.AnswerPart("kill.answer.refused_for", BodyVerbAnswers.Argument(target))]);
 		}
 
-		var outcome = localReset.Reset(null);
+		var outcome = localReset.Reset(null, operation == BodyOperation.HealWithoutReattachment);
 		log.LogInformation("[HealReset] {Actor} reset the host's own body (wasDead={WasDead}, restoredLimbs={Limbs}, hollowCleared={Hollow}, applied={Applied}).",
 			actor, outcome.WasDead, outcome.RestoredLimbs, outcome.HollowCleared, outcome.Applied);
 		var parts = new List<ConsoleAnswerPartMsg>(4);
@@ -132,7 +132,7 @@ internal sealed class BodyVerbApplier(
 			return null;
 		}
 
-		var outcome = localReset.Reset(msg.InstructionId);
+		var outcome = localReset.Reset(msg.InstructionId, msg.Operation == BodyOperation.HealWithoutReattachment);
 		var text = BodyVerbAnswers.Notice(msg.OperatorSteamId, outcome);
 		if (outcome.Applied)
 		{

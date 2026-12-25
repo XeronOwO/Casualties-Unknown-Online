@@ -258,7 +258,7 @@ public class HostRuleValueTextTests
 			HostRuleId.PvpEnabled,
 			HostRuleCensus.Audience.Members,
 			HostRuleKind.Boolean,
-			"pvp_enabled",
+			"pvpEnabled",
 			"admin.rule_pvp",
 			ConservativeValue: "yes");
 

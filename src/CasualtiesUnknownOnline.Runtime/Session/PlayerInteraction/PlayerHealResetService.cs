@@ -345,7 +345,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			applied &= instructed.Ok;
 			parts.Add(instructed.Line);
 			keyedParts.AddRange(instructed.Parts);
-			if (instructed.Ok && operation == BodyOperation.Heal)
+			if (instructed.Ok && operation is BodyOperation.Heal or BodyOperation.HealWithoutReattachment)
 			{
 				_pending[target] = new PendingReset(instructionId, nowMs);
 			}

@@ -41,7 +41,7 @@ public class ModConsoleCommandTests
 
 		Assert.True(console.TryExecute("/cping hello world"));
 
-		Assert.Contains(console.Lines, l => l.Text == "console:hello world");
+		Assert.Contains(console.Lines, l => l.Text == "player-1001: console:hello world");
 		Assert.Contains(mod.ConsoleExecutions, e => e.Name == "cping"
 			&& e.Arguments.SequenceEqual(["hello world"])
 			&& e.LocalSteamId == HostId);
@@ -184,7 +184,7 @@ public class ModConsoleCommandTests
 
 		Assert.True(console.TryExecute("/cresource casualties_unknown:player"));
 
-		Assert.Contains(console.Lines, l => l.Text == "resource:casualties_unknown:player");
+		Assert.Contains(console.Lines, l => l.Text == "player-1001: resource:casualties_unknown:player");
 		Assert.Contains(mod.ConsoleExecutions, e => e.Name == "cresource" && e.LocalSteamId == HostId);
 	}
 
@@ -230,7 +230,7 @@ public class ModConsoleCommandTests
 		Assert.True(commands.Register(new ConsoleCommandDefinition(TestBindFailingMod.RelayCommand, "Replacement",
 			_ => ConsoleAnswer.Ok("reclaimed"), aliases: [TestBindFailingMod.RelayAlias, TestBindFailingMod.LocalCommand])));
 		Assert.True(console.TryExecute("/" + TestBindFailingMod.RelayAlias));
-		Assert.Equal("reclaimed", console.Lines[^1].Text);
+		Assert.Equal("player-1001: reclaimed", console.Lines[^1].Text);
 	}
 
 	[Fact]

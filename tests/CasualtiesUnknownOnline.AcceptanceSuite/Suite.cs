@@ -176,7 +176,7 @@ internal static partial class Program
 		var previousCase = "the pair the batch started on";
 		string? interruption = null;
 		// The rules the batch starts with are the baseline a `Rules` rollback restores: read it before the first row can
-		// write a switch. A row's own restore is skipped when it throws, so a failed row used to leave `allow_push`
+		// write a switch. A row's own restore is skipped when it throws, so a failed row used to leave `allowPush`
 		// changed for every later row and for the next batch (measured 2026-11-25, `HostRuleTogglesCase.cs:35-37`).
 		var rulesBaseline = await session.ReadRuleSwitchesAsync(CancellationToken.None).ConfigureAwait(false);
 		foreach (var acceptanceCase in selected)
@@ -1831,7 +1831,7 @@ internal static class CaseRegistry
 		// The per-player death count now runs above the last-layer gate; see the note there for why.
 		// The body-action switches (the user's 2026-11-14 decision): a refused push named on the pusher's
 		// own client with the target unmoved, and a carry the game's rule refuses let through by the host's
-		// allow_always_carry. It writes host rules, so it is registered with the pair-shaping rows at the
+		// allowAlwaysCarry. It writes host rules, so it is registered with the pair-shaping rows at the
 		// end of the list, and it restores them before it ends.
 		// Batch 1's tourniquet row: the game's own lower-limb chain stops bleeding and nothing else
 		// does. It starts its own world to have a body worth treating.

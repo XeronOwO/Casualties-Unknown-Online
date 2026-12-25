@@ -2063,19 +2063,19 @@ internal sealed class SessionDriver(Options options)
 	/// The rule switches <c>host-rules-read</c> reports, each with the console name that writes it
 	/// (<c>HostRuleCensus.Rows</c> in <c>src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs:104+</c>).
 	/// </summary>
-	private static readonly (string Field, string Verb)[] RuleSwitches =
+	private static readonly string[] RuleSwitches =
 	[
-		("allowPush", "allow_push"),
-		("allowAlwaysCarry", "allow_always_carry"),
-		("manualWorldSpeedPermission", "manual_world_speed_permission"),
-		("energyRecoveryRate", "energy_recovery_rate"),
-		("allowVoluntaryWake", "allow_voluntary_wake"),
-		("remoteBackpackAccess", "remote_backpack_access"),
-		("allowMemberCheatVerbs", "allow_member_cheat_verbs"),
-		("piggybackWeightMultiplier", "piggyback_weight_multiplier"),
-		("nativeBindingParity", "native_binding_parity"),
-		("permadeath", "permadeath"),
-		("reviveFromTrader", "revive_from_trader"),
+		"allowPush",
+		"allowAlwaysCarry",
+		"manualWorldSpeedPermission",
+		"energyRecoveryRate",
+		"allowVoluntaryWake",
+		"remoteBackpackAccess",
+		"allowMemberCheatVerbs",
+		"piggybackWeightMultiplier",
+		"nativeBindingParity",
+		"permadeath",
+		"reviveFromTrader",
 	];
 
 	/// <summary>
@@ -2092,7 +2092,7 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		var switches = new Dictionary<string, string>(RuleSwitches.Length, StringComparer.Ordinal);
-		foreach (var (field, _) in RuleSwitches)
+		foreach (var field in RuleSwitches)
 		{
 			if (rules.TryGetProperty(field, out var value))
 			{
@@ -2626,7 +2626,7 @@ internal sealed class SessionDriver(Options options)
 	{
 		var now = await ReadRuleSwitchesAsync(cancellationToken).ConfigureAwait(false);
 		var restored = new List<string>(2);
-		foreach (var (field, verb) in RuleSwitches)
+		foreach (var field in RuleSwitches)
 		{
 			if (!baseline.TryGetValue(field, out var value) || !now.TryGetValue(field, out var current))
 			{
@@ -2638,13 +2638,13 @@ internal sealed class SessionDriver(Options options)
 				continue;
 			}
 
-			var answer = await ActionAsync(_options.HostUrl, "console", cancellationToken, ("-Text", "/gamerule " + verb + " " + value)).ConfigureAwait(false);
+			var answer = await ActionAsync(_options.HostUrl, "console", cancellationToken, ("-Text", "/gamerule " + field + " " + value)).ConfigureAwait(false);
 			if (!IsTrue(answer, "applied"))
 			{
-				throw new InvalidOperationException($"the console refused '/gamerule {verb} {value}' while undoing what {previousCase} left: " + Raw(answer));
+				throw new InvalidOperationException($"the console refused '/gamerule {field} {value}' while undoing what {previousCase} left: " + Raw(answer));
 			}
 
-			restored.Add(verb + "=" + value);
+			restored.Add(field + "=" + value);
 		}
 
 		if (restored.Count == 0)
@@ -2653,12 +2653,12 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		var after = await ReadRuleSwitchesAsync(cancellationToken).ConfigureAwait(false);
-		foreach (var (field, verb) in RuleSwitches)
+		foreach (var field in RuleSwitches)
 		{
 			if (after.TryGetValue(field, out var current) && baseline.TryGetValue(field, out var value)
 				&& !string.Equals(value, current, StringComparison.Ordinal))
 			{
-				throw new InvalidOperationException($"'{verb}' reads {current} after being written back to {value} for {previousCase}");
+				throw new InvalidOperationException($"'{field}' reads {current} after being written back to {value} for {previousCase}");
 			}
 		}
 

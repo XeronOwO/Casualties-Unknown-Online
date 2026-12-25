@@ -25,6 +25,21 @@ public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long Created
 	// Reports can contain terms that also depend on the reader's language.
 	internal ConsoleLineArguments? LocalizedArgs { get; init; }
 
+	// Only the command's reply path sets this. System reports and chat keep their own speakers.
+	internal ConsolePlayerName? Issuer { get; init; }
+
+	internal string Attribute(string message, Func<string, string>? lookup)
+	{
+		if (Issuer is not { } player)
+		{
+			return message;
+		}
+
+		string Localize(string key) => lookup?.Invoke(key) ?? Localization.LocalizationCatalog.English[key];
+		var format = Localize("console.chat.public");
+		return string.Format(CultureInfo.InvariantCulture, format, player.Render(Localize), message);
+	}
+
 	public string Render(string template, Func<string, string>? lookup = null)
 	{
 		if (string.IsNullOrWhiteSpace(template) || template == Key)
@@ -37,7 +52,7 @@ public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long Created
 			var args = lookup is not null && LocalizedArgs is not null
 				? LocalizedArgs(lookup)
 				: Args is null ? [] : [.. Args];
-			return string.Format(CultureInfo.InvariantCulture, template, args);
+			return Attribute(string.Format(CultureInfo.InvariantCulture, template, args), lookup);
 		}
 		catch (FormatException)
 		{

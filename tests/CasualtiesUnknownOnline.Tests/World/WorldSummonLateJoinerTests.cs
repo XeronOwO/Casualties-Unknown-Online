@@ -38,7 +38,7 @@ public class WorldSummonLateJoinerTests
 
 		var answer = CreateWhileTheJoinerIsAway(w);
 
-		Assert.Equal("Summoned beartrap at (1.0, 2.0).", answer);
+		Assert.Equal("player-1001: Summoned beartrap at (1.0, 2.0).", answer);
 		Assert.Equal(1, Registry(w).Count);
 
 		// The later joiner: it was not in the world (and could hear nothing) when the object was created.

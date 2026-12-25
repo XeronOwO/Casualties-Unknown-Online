@@ -112,6 +112,8 @@ Use `ctx.RequesterSteamId` for the player who asked and `ctx.LocalSteamId` for t
 
 The guest renders the reply in its own language. `ConsoleAnswer.Refused(text, key, args)` uses the same fallback text and catalogue mechanism for errors. The console allows 32 outstanding requests. If no reply arrives within 10 seconds, it reports a timeout and ignores late replies. The host may already have run the command. Check the outcome before repeating an action that changes state.
 
+Return the result in `ConsoleAnswer.Ok`. The console adds the issuing player's name in chat format to each successful reply. This works for plain text, localized parts, fallback text and replies from a host. Leave the prefix to the console. Include the affected player in the result when that matters. For example, if Sam heals Lee, Sam sees `Sam: Healed Lee.` A refusal keeps its error formatting. A silent result prints nothing.
+
 ## Troubleshooting
 
 - Check the return value of `Register`. Missing permissions, duplicate names or aliases, and invalid syntax return `false` and log the reason. A `Choice` needs distinct, nonblank values, ignoring case.

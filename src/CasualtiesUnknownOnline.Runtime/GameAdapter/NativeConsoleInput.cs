@@ -36,11 +36,12 @@ public sealed class NativeConsoleInput
 	/// Keeps the game's local command wrappers available while ensuring every
 	/// command they expand is intercepted and dispatched by CUO. CUO-owned names
 	/// and aliases always stay on the shared command path, even when hidden by
-	/// the caller's permissions.
+	/// the caller's permissions. A mod may use a fixed utility's spelling on
+	/// the slash surface without replacing the native utility.
 	/// </summary>
 	public bool ShouldRunNativeLocalCommand(string commandName, bool isConfiguredNativeAlias)
 	{
-		if (_service is null || _service.OwnsCommandName(commandName))
+		if (_service is null || _service.OwnsCommandName(commandName, includeMods: isConfiguredNativeAlias))
 		{
 			return false;
 		}
@@ -65,11 +66,28 @@ public sealed class NativeConsoleInput
 			"ui";
 	}
 
+	internal void ShowAchievementWarning() => _service?.ShowAchievementWarning();
+
+	// A local utility writes only to the native buffer. It still uses the console's reply formatter.
+	internal string FormatNativeReply(string text) => _service?.FormatNativeReply(text) ?? text;
+
 	public bool Execute(string[] args)
 	{
 		if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
 		{
 			return false;
+		}
+
+		if (args[0].Equals("tp", StringComparison.OrdinalIgnoreCase))
+		{
+			if (args.Length == 1)
+			{
+				args = ["tp", "cursor"];
+			}
+			else if (args.Length == 2 && NativeGameplayPolicy.Point(args[1], out var point))
+			{
+				return _commands?.TryExecute(WorldCoordinates.TeleportCommand(point)) == true;
+			}
 		}
 
 		return _commands?.TryExecute("/" + string.Join(" ", args).TrimStart('/')) == true;

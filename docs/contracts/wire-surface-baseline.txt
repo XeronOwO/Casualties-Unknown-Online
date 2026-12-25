@@ -123,6 +123,7 @@ id|PrivateChat=172
 id|TravelInstruction=173
 id|StoryProgress=174
 id|StoryDecision=175
+id|GameplayInstruction=176
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -168,6 +169,7 @@ msg|EntitySpawnedMsg
 msg|FluidInteractionMsg
 msg|FluidPresentationMsg
 msg|FluidRegionMsg
+msg|GameplayInstructionMsg
 msg|GeyserStateEntryMsg
 msg|GeyserStateSnapshotMsg
 msg|GuardSpawnSettingsMsg
@@ -625,6 +627,10 @@ member|FluidRegionMsg|3|int32|single
 member|FluidRegionMsg|4|uint32|single
 member|FluidRegionMsg|5|uint32|single
 member|FluidRegionMsg|6|bytes|single
+member|GameplayInstructionMsg|1|WorldGenerationMsg|single
+member|GameplayInstructionMsg|2|string|single
+member|GameplayInstructionMsg|3|string|repeated
+member|GameplayInstructionMsg|4|uint64|single
 member|GeyserStateEntryMsg|1|NetVector2Msg|single
 member|GeyserStateEntryMsg|2|uint32|single
 member|GeyserStateSnapshotMsg|1|GeyserStateEntryMsg|repeated
@@ -1157,6 +1163,7 @@ enum|AdaptiveStreamId|TraderStateStream=10
 enum|BodyOperation|None=0
 enum|BodyOperation|Heal=1
 enum|BodyOperation|Kill=2
+enum|BodyOperation|HealWithoutReattachment=3
 enum|CharacterSoundKind|AttackSwing=1
 enum|CharacterSoundKind|ThrowSwing=2
 enum|CharacterSoundKind|Exert=3

@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// <summary>
 /// The host-rule switches for the body-action families (the user's 2026-11-14 decision): a push refused on
 /// the pusher's own client with a named reason while the target stays put, a carry the game's own rule would
-/// refuse that the host's <c>allow_always_carry</c> lets through, and the fact that both values are ANNOUNCED —
+/// refuse that the host's <c>allowAlwaysCarry</c> lets through, and the fact that both values are ANNOUNCED —
 /// the member's client reads the host's value, not its own config.
 ///
 /// <para>
@@ -38,27 +38,27 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		context.UseMember(memberId);
 
 		// The row starts from the shipped defaults, written through the same verb rather than assumed: a previous
-		// run's console writes are persisted in the host's config, so the second run began with allow_push=false
+		// run's console writes are persisted in the host's config, so the second run began with allowPush=false
 		// (2026-11-18). The defaults a member acts on are the host's values, read back on the member.
-		await SetHostRuleAsync(context, "allow_push", "true", cancellationToken).ConfigureAwait(false);
-		await SetHostRuleAsync(context, "allow_always_carry", "false", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowPush", "true", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowAlwaysCarry", "false", cancellationToken).ConfigureAwait(false);
 		await WaitForMemberRuleAsync(context, "allowPush", expected: true, cancellationToken).ConfigureAwait(false);
 		var before = await MemberRulesAsync(context, cancellationToken).ConfigureAwait(false);
 		Require(Boolean(before, "announced"), "the member had not received a rule announcement before the row started: " + Raw(before));
-		Require(Boolean(before, "allowPush"), "the default allow_push was not true on the member: " + Raw(before));
-		Require(!Boolean(before, "allowAlwaysCarry"), "the default allow_always_carry was not false on the member: " + Raw(before));
+		Require(Boolean(before, "allowPush"), "the default allowPush was not true on the member: " + Raw(before));
+		Require(!Boolean(before, "allowAlwaysCarry"), "the default allowAlwaysCarry was not false on the member: " + Raw(before));
 
 		// Row 1: with pushes off, the gesture is refused where it is made and the target does not move.
-		await SetHostRuleAsync(context, "allow_push", "false", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowPush", "false", cancellationToken).ConfigureAwait(false);
 		var pushed = await WaitForMemberRuleAsync(context, "allowPush", expected: false, cancellationToken).ConfigureAwait(false);
-		Require(!Boolean(pushed, "allowPush"), "the member did not read the host's allow_push=false: " + Raw(pushed));
+		Require(!Boolean(pushed, "allowPush"), "the member did not read the host's allowPush=false: " + Raw(pushed));
 
 		// The host's own gate has to see the same write: it is the one that refuses the gesture, and a
 		// console write that only reaches the announcement would leave the host reading its old value.
 		var hostRules = await context.RecipeAsync("host-rules-read", cancellationToken).ConfigureAwait(false);
 		context.Read("host-rules-read", hostRules);
 		Require(!Boolean(hostRules, "allowPush"),
-			"the host's own push gate still reads allow_push=true after the console write: " + Raw(hostRules));
+			"the host's own push gate still reads allowPush=true after the console write: " + Raw(hostRules));
 
 		// The push is only offered to a pusher that can see the target: the game's own visibility gate
 		// ("no-line-of-sight") drops the request before the rule is read. Put the two bodies in sight of
@@ -78,7 +78,7 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		context.Read("push-player", push);
 		Require(Boolean(push, "ok"), "the push gesture did not leave the host's client: " + Raw(push));
 		var refused = await WaitForFreshLogLineAsync(
-			context.HostDatedLogPath, "the host's allow_push rule is off", pushStarted, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+			context.HostDatedLogPath, "the host's allowPush rule is off", pushStarted, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
 		Require(refused is not null, "the refused push was not named on the pusher's own client");
 		Require(refused is not null && refused.Contains("refusal.push_disabled_by_rule", StringComparison.Ordinal),
 			"the refusal did not name the rule it came from: " + refused);
@@ -103,9 +103,9 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 
 		// Row 2: a conscious body is not carryable by the game's own rule; the host's switch lifts exactly that,
 		// and the relation forms on the member's client.
-		await SetHostRuleAsync(context, "allow_always_carry", "true", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowAlwaysCarry", "true", cancellationToken).ConfigureAwait(false);
 		var carryRules = await WaitForMemberRuleAsync(context, "allowAlwaysCarry", expected: true, cancellationToken).ConfigureAwait(false);
-		Require(Boolean(carryRules, "allowAlwaysCarry"), "the member did not read the host's allow_always_carry=true: " + Raw(carryRules));
+		Require(Boolean(carryRules, "allowAlwaysCarry"), "the member did not read the host's allowAlwaysCarry=true: " + Raw(carryRules));
 
 		// The initiating member and the host both validate visibility for this gesture.
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the carry half", cancellationToken,
@@ -131,12 +131,12 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
-		Require(carries is not null && carries != "0", "the carry the game itself refuses did not form under allow_always_carry: " + Raw(carried));
+		Require(carries is not null && carries != "0", "the carry the game itself refuses did not form under allowAlwaysCarry: " + Raw(carried));
 		await context.MemberRecipeAsync("carry-stop", cancellationToken, ("target", "auto")).ConfigureAwait(false);
 
 		// Put the host's rules back: the next row must not inherit this one's switches.
-		await SetHostRuleAsync(context, "allow_push", "true", cancellationToken).ConfigureAwait(false);
-		await SetHostRuleAsync(context, "allow_always_carry", "false", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowPush", "true", cancellationToken).ConfigureAwait(false);
+		await SetHostRuleAsync(context, "allowAlwaysCarry", "false", cancellationToken).ConfigureAwait(false);
 		// Both values must arrive; waiting on one of them read the other mid-flight (2026-11-18: allowAlwaysCarry
 		// was still true when allowPush had already landed).
 		JsonElement? restored = null;

@@ -7,10 +7,48 @@ using CasualtiesUnknownOnline.Runtime.Session.Content;
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>The issuer owns the pointer. The host only receives ordinary, exact coordinates.</summary>
-internal sealed class WorldCommandCompletion(IWorldCommandView? view, ICommandBlockAccess? blocks)
+internal sealed class WorldCommandCompletion(
+	IWorldCommandView? view,
+	ICommandBlockAccess? blocks,
+	IWorldSummon? anchors = null,
+	INativeGameplay? gameplay = null)
 {
 	internal bool ExpandCursor(string command, ref IReadOnlyList<string> tokens)
 	{
+		var index = NativeGameplayPolicy.PositionIndex(command);
+		if (index != 0)
+		{
+			if (tokens.Count == index && command is "spawn" or "spawncategory")
+			{
+				tokens = [.. tokens, "cursor"];
+			}
+
+			if (tokens.Count > index && tokens[index] is "cursor" or "random" or "player")
+			{
+				if (!Resolve(tokens[index], out var position))
+				{
+					return false;
+				}
+
+				var expanded = tokens.ToArray();
+				expanded[index] = NativeGameplayPolicy.Coordinates(position);
+				tokens = expanded;
+			}
+
+			return true;
+		}
+
+		if (command == "tp" && tokens.Count == 2 && tokens[1] is "player" or "random")
+		{
+			if (!Resolve(tokens[1], out var destination))
+			{
+				return false;
+			}
+
+			tokens = [tokens[0], WorldCoordinates.Exact(destination.X), WorldCoordinates.Exact(destination.Y)];
+			return true;
+		}
+
 		if (command != "tp" || tokens.Count is not (2 or 3)
 			|| !tokens[^1].Equals("cursor", StringComparison.OrdinalIgnoreCase))
 		{
@@ -26,6 +64,67 @@ internal sealed class WorldCommandCompletion(IWorldCommandView? view, ICommandBl
 		var y = WorldCoordinates.Exact(point.Y);
 		tokens = tokens.Count == 2 ? [tokens[0], x, y] : [tokens[0], tokens[1], x, y];
 		return true;
+	}
+
+	private bool Resolve(string token, out Protocol.NetVector2 point)
+	{
+		point = default;
+		if (token == "random")
+		{
+			if (anchors is null || !anchors.TryResolveAnchor(WorldSummonAnchor.Random, out var x, out var y, out _))
+			{
+				return false;
+			}
+
+			point = new(x, y);
+			return true;
+		}
+
+		if (view is null || !view.TryRead(out _, out var local, out var cursor) || (token == "cursor" && cursor is null))
+		{
+			return false;
+		}
+
+		point = token == "player" ? local : cursor!.Value;
+		return true;
+	}
+
+	internal IReadOnlyList<CommandSuggestion>? Native(string name, int index, IReadOnlyList<CommandLineTokenizer.Token> tokens,
+		CommandLineTokenizer.Token current, CommandSelectorSuggestions selectors)
+	{
+		if (NativeGameplayPolicy.PositionIndex(name) == index)
+		{
+			return Words(["cursor", "player", "random"]);
+		}
+
+		if (index == 1 && name is "spawncharacter" or "timescale")
+		{
+			return Words(name == "timescale" ? ["1", "5", "20"] : ["0", "1", "2"]);
+		}
+
+		if (name == "spawncategory" && index == 1)
+		{
+			return Words(gameplay?.ArgumentWords(name, 0) ?? []);
+		}
+
+		if (name is not ("addxp" or "amputate" or "reattach" or "setbodyfield" or "setlimbfield"))
+		{
+			return null;
+		}
+
+		// Optional targets shift the game's own zero-based completion slots by one.
+		var first = name == "addxp" ? ["str", "res", "int"] : gameplay?.ArgumentWords(name, 0) ?? [];
+		if (index == 1)
+		{
+			return [.. Words(first), .. selectors.Suggest(current.Text)];
+		}
+
+		var offset = first.Contains(tokens[1].Text) ? 1 : 2;
+		return index == offset ? Words(first) : Words(gameplay?.ArgumentWords(name, index - offset) ?? []);
+
+		IReadOnlyList<CommandSuggestion> Words(IReadOnlyList<string> values) =>
+			[.. values.Where(value => value.StartsWith(current.CompletionValue, StringComparison.OrdinalIgnoreCase))
+				.Select(value => new CommandSuggestion(value))];
 	}
 
 	internal IReadOnlyList<CommandSuggestion> Travel(int index, string prefix, CommandSelectorSuggestions selectors)
@@ -48,7 +147,7 @@ internal sealed class WorldCommandCompletion(IWorldCommandView? view, ICommandBl
 
 		foreach (var suggestion in selectors.Suggest(prefix))
 		{
-			suggestions.Add(suggestion.Text.Equals("cursor", StringComparison.OrdinalIgnoreCase)
+			suggestions.Add(suggestion.Text.Equals("cursor", StringComparison.OrdinalIgnoreCase) || suggestion.Text is "player" or "random"
 				? suggestion with { Text = $"\"{suggestion.Text}\"", Verbatim = true }
 				: suggestion);
 		}
@@ -61,6 +160,12 @@ internal sealed class WorldCommandCompletion(IWorldCommandView? view, ICommandBl
 		if (index <= pairs * 2)
 		{
 			return index % 2 == 1 && prefix.Length == 0 && TryPair() is { } pair ? [pair] : [];
+		}
+
+		if (index == (pairs == 3 ? 7 : 2 * pairs + 2))
+		{
+			return [.. BlockEditPlan.Modes(pairs).Where(mode => mode.StartsWith(prefix, StringComparison.Ordinal))
+				.Select(mode => new CommandSuggestion(mode))];
 		}
 
 		if (pairs == 3 || index != pairs * 2 + 1 || blocks is null)

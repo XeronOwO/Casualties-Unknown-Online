@@ -41,7 +41,7 @@ public sealed class LocalizationCatalogueGateTests
 	/// calling the localization service's lookup it is handed, which is the same read one indirection later, so a key reached only
 	/// through it is still read by product source.
 	/// </summary>
-	private static readonly string[] Accessors = ["T", "F", "Format", "lookup", "AddKeyedLine", "AddKeyedHistoryLine"];
+	private static readonly string[] Accessors = ["T", "F", "Format", "lookup", "AddReply", "AddKeyedLine", "AddKeyedHistoryLine"];
 
 	/// <summary>
 	/// A console answer that names its catalogue key: <c>ConsoleAnswer.Refused(sentence, "key", args…)</c> and its <c>Ok</c> sibling. The
@@ -352,11 +352,12 @@ public sealed class LocalizationCatalogueGateTests
 		const string source = """
 			private void Explain(string labelKey) { ctx.T(labelKey); ConsoleAnswer.Refused(reason, labelKey); }
 			ConsoleAnswer.Refused(reason, "alpha.refusal", "give");
+			lines.AddReply("alpha.reply", text, ConsoleLineKind.Success, "unrelated.value");
 			lines.AddKeyedHistoryLine("alpha.detail", text, "unrelated.value");
 			var part = new ConsoleAnswerPart("alpha.entry", "item.name");
 			var other = new ConsoleAnswerPart(key, "item.name");
 			""";
-		AssertSame(["alpha.refusal", "alpha.detail", "alpha.entry"], Census(source).Keys, "only the key slot is a catalogue read");
+		AssertSame(["alpha.refusal", "alpha.reply", "alpha.detail", "alpha.entry"], Census(source).Keys, "only the key slot is a catalogue read");
 	}
 
 	[Fact]

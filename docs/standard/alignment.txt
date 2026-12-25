@@ -14,7 +14,7 @@ docs/en/contributing/repository-map-and-pitfalls.md | fa658e238db2fbf6a4b6193fb8
 docs/en/contributing/review-and-delivery.md | 68ea9da9093fd39e48cf7998b5414b4a01501935 | docs/zh/contributing/review-and-delivery.md | 51d49b19e8efe869db9c10c3274f4afb318e89f6
 docs/en/how-to/add-a-ui-panel.md | 5492b8c2bde463c9843ca9387bc35a212f9d42e8 | docs/zh/how-to/add-a-ui-panel.md | be1613fc759a14dc760895a2c6336915afdb7b22
 docs/en/how-to/decide-which-side-judges-an-action.md | e0ab441854218be7b7686134b7cf5e3c549df16d | docs/zh/how-to/decide-which-side-judges-an-action.md | b04de63ffdc65068d9174a9c1f9ebcc39f3aa1f5
-docs/en/how-to/write-console-commands.md | 4d9e4b38f976a2e47b0afe06310afb48f18d3075 | docs/zh/how-to/write-console-commands.md | 726c259f555a1e0d12f3e44b60a07fff31041971
+docs/en/how-to/write-console-commands.md | eafcbb19fde30dbaab06decdad048596063e4ef5 | docs/zh/how-to/write-console-commands.md | 4729f8f2fcb4f18b94b3d0a15d7480735b630a86
 docs/en/how-to/declare-permissions-and-commands.md | a765acdee9217195bd0e3f70b55aedfad9df6264 | docs/zh/how-to/declare-permissions-and-commands.md | 63a73afa25979c29a428aa527c3f88f32de45099
 docs/en/how-to/read-game-state.md | b69d2945fe51d58e82850a99f65603672993b9df | docs/zh/how-to/read-game-state.md | d8753f9200b38df1e35f73ad8a249e6fdaed8f0d
 docs/en/how-to/README.md | 1eb250bece57fbb5d54f396f388ef3ebc58ce575 | docs/zh/how-to/README.md | 73b8a9b434b4be61708da660518700c03bc9ab5c
@@ -33,7 +33,7 @@ docs/en/internals/README.md | 920362ce1450e0e8b56db0c6b7b6213716bdecec | docs/zh
 docs/en/internals/save-archive.md | 266d6a28d699d8100a8202a260ac770042f0f735 | docs/zh/internals/save-archive.md | 52db315b72520919ff4f20426d621fb5becfe67a
 docs/en/internals/state-and-snapshots.md | 8afcd8cff1748a0053d449cc9694c48c58f8174f | docs/zh/internals/state-and-snapshots.md | 4db46ebcff4bfb3e166bfffe4f1f596e6ec54c15
 docs/en/README.md | b1e639e3617977e06ba8d16d2f4330714592d110 | docs/zh/README.md | d9beaa00a4ac195a30e55c21c6820dc4da260240
-docs/en/reference/configuration.md | 98e7634b3d387668ae03fd5b6b4698388f5a1f81 | docs/zh/reference/configuration.md | eee9db238e1cee050fec5ee6eb87720b1ac8b905
+docs/en/reference/configuration.md | 4b116120cd7931b335442838b6349cd68893b1fb | docs/zh/reference/configuration.md | bf4ede598a1dfe6b010747dee962bfd72c17bf67
 docs/en/reference/feature-matrices.md | 3f544bd4a8c66ba9eac0310bed5817454e82a15e | docs/zh/reference/feature-matrices.md | 510989d84e24be72e44b570909c8cbb567fbfcad
 docs/en/reference/glossary.md | 372c102cacf0930bf08ff3e21261ff377fdc4d2a | docs/zh/reference/glossary.md | c5c3849a8a7faa4e5a0e800ff71e8843bcc07988
 docs/en/reference/logs.md | 6305e6b9ce756f4aebeba0646b1e8dbbc7f3cc7b | docs/zh/reference/logs.md | 094948a42b7ece3e0f77174c50183314b01fd349

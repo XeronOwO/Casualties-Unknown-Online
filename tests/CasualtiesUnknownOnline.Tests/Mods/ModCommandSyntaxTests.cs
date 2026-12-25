@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -22,6 +23,59 @@ public class ModCommandSyntaxTests
 
 	private static IModConsoleCommands ReaderCommands(TestNode node) =>
 		node.Services.GetRequiredService<ModService>().LoadedMods.OfType<TestReadGameStateMod>().Single().Context!.ConsoleCommands;
+
+	[Theory]
+	[InlineData("music")]
+	[InlineData("log")]
+	public void ModSlashCommandsDoNotRemoveNativeUtilitiesOrLetCustomAliasesOverrideThem(string name)
+	{
+		var (host, _) = CommandConsoleTestSession.CreateSession();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var native = new NativeConsoleInput();
+		native.Bind(console);
+		Assert.True(Commands(host).Register(new ConsoleCommandDefinition(name, "local mod", _ => ConsoleAnswer.Ok("mod reply"))));
+		Assert.True(native.ShouldRunNativeLocalCommand(name, false));
+		Assert.False(native.ShouldRunNativeLocalCommand(name, true));
+		Assert.True(console.TryExecute("/" + name));
+		Assert.Equal("player-1001: mod reply", console.Lines[^1].Text);
+	}
+
+	[Theory]
+	[InlineData(CommandScope.Local)]
+	[InlineData(CommandScope.HostRelayed)]
+	public void FrameworkAttributesOnlySuccessfulRepliesWithoutAnyCommandSpecificFormatting(CommandScope scope)
+	{
+		var (host, guest) = CommandConsoleTestSession.CreateSession();
+		_ = host.Services.GetRequiredService<ICommandControl>();
+		var console = guest.Services.GetRequiredService<ICommandControl>();
+		var definition = new ConsoleCommandDefinition("canswer", "Reply", invocation => invocation.Arguments[0] switch
+		{
+			"plain" => ConsoleAnswer.Ok("raw {1}"),
+			"unknown" => ConsoleAnswer.Ok("fallback", "test.missing"),
+			"parts" => ConsoleAnswer.Ok("fallback", [new ConsoleAnswerPart("players.answer.no_rtt"), new ConsoleAnswerPart("console.history.empty")]),
+			"refuse" => ConsoleAnswer.Refused("unchanged"),
+			_ => ConsoleAnswer.Silent,
+		}, scope: scope, syntax: [new(CommandArgument.Value("mode"))]);
+		Assert.True(Commands(host).Register(definition));
+		Assert.True(Commands(guest).Register(definition));
+		Assert.True(console.TryExecute("/canswer plain"));
+		Assert.Equal("player-2001: raw {1}", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/canswer unknown"));
+		Assert.Equal("player-2001: fallback", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/canswer parts"));
+		foreach (var line in console.Lines.TakeLast(2))
+		{
+			string Chinese(string key) => Runtime.Localization.LocalizationCatalog.Chinese[key];
+			Assert.Equal("player-2001：" + Chinese(line.Key!), line.Render(Chinese(line.Key!), Chinese));
+			Assert.Equal(line.Text, line.Render("{100}"));
+		}
+
+		Assert.True(console.TryExecute("/canswer refuse"));
+		Assert.Equal("unchanged", console.Lines[^1].Text);
+		var count = console.Lines.Count;
+		Assert.True(console.TryExecute("/canswer silent"));
+		Assert.Equal(count, console.Lines.Count);
+	}
 
 	[Fact]
 	public void RelayedSelectorsUseTheRequestersBodyAtInvocationAndNeverFallBackToTheHost()
@@ -181,9 +235,9 @@ public class ModCommandSyntaxTests
 		Assert.Contains(completion.Suggest("/copen select @"), suggestion => suggestion.Text == "@s");
 		Assert.Null(completion.GetHint("/copen color purple"));
 		Assert.True(console.TryExecute("/copen color purple"));
-		Assert.Equal("color|purple", console.Lines[^1].Text);
+		Assert.Equal("player-1001: color|purple", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/cping one two"));
-		Assert.Equal("console:one two", console.Lines[^1].Text);
+		Assert.Equal("player-1001: console:one two", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -209,7 +263,7 @@ public class ModCommandSyntaxTests
 		Assert.True(console.TryExecute("/cst surplus"));
 		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
 		Assert.True(console.TryExecute("/cst"));
-		Assert.Equal("ran", console.Lines[^1].Text);
+		Assert.Equal("player-1001: ran", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -233,7 +287,7 @@ public class ModCommandSyntaxTests
 		const string body = "hello   \"abc\" \\path   ";
 		editor.SetInput("/cnote set \"two words\"   " + body);
 		Assert.True(editor.Submit());
-		Assert.Equal("stored", console.Lines[^1].Text);
+		Assert.Equal("player-2001: stored", console.Lines[^1].Text);
 		Assert.Equal(GuestId, Assert.Single(calls).RequesterSteamId);
 		Assert.Equal(["set", "two words", body], calls[0].Arguments);
 

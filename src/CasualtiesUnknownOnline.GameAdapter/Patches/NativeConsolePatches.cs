@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -17,6 +19,41 @@ internal static class NativeConsolePatches
 		}
 	}
 
+	// CheckForCheats raises Alert, which otherwise opens the editor and submits a synthetic log command.
+	[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.Alert))]
+	internal static class Alert
+	{
+		private static bool Prefix()
+		{
+			if (CallContext.Current != CallContext.Origin.NativeGameplayCommand || PatchBridge.ConsoleInput is not { } input)
+			{
+				return true;
+			}
+
+			input.ShowAchievementWarning();
+			return false;
+		}
+	}
+
+	[HarmonyPatch(typeof(ConsoleScript), "LogToConsole")]
+	internal static class Output
+	{
+		private static bool Prefix(ref string text)
+		{
+			if (CallContext.Current == CallContext.Origin.NativeGameplayCommand)
+			{
+				return false;
+			}
+
+			if (CallContext.Current == CallContext.Origin.NativeConsoleUtility && !string.IsNullOrWhiteSpace(text))
+			{
+				text = PatchBridge.ConsoleInput?.FormatNativeReply(text) ?? text;
+			}
+
+			return true;
+		}
+	}
+
 	// ExecuteCommand, key binds and repeated commands all converge here.
 	[HarmonyPatch(typeof(ConsoleScript), "TryExecuteCommand")]
 	internal static class Execute
@@ -29,13 +66,51 @@ internal static class NativeConsolePatches
 				return true;
 			}
 
-			if (input.ShouldRunNativeLocalCommand(args[0], IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))))
+			if (ConsoleScript.SearchExact(args[0]) is { } native
+				&& (!native.custom || IsConfiguredNativeAlias(__instance, native))
+				&& input.ShouldRunNativeLocalCommand(args[0], native.custom))
 			{
 				return true;
 			}
 
 			input.RouteConsoleCommand(__instance, args, addToLog);
 			return false;
+		}
+
+		// Scope only the utility delegate. The native catch block emits failures after this scope
+		// has unwound, and nested CUO replies enter their own mirror scope.
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var invoke = AccessTools.Method(typeof(Command.Action), nameof(Command.Action.Invoke));
+			var calls = 0;
+			foreach (var instruction in instructions)
+			{
+				if (instruction.Calls(invoke))
+				{
+					instruction.opcode = OpCodes.Call;
+					instruction.operand = AccessTools.Method(typeof(Execute), nameof(InvokeUtility));
+					calls++;
+				}
+
+				yield return instruction;
+			}
+
+			if (calls != 1)
+			{
+				throw new InvalidOperationException("Expected a single native console action dispatch.");
+			}
+		}
+
+		private static void InvokeUtility(Command.Action action, string[] args)
+		{
+			if (PatchBridge.Impl is not { IsSessionActive: true })
+			{
+				action(args);
+				return;
+			}
+
+			using var scope = CallContext.Enter(CallContext.Origin.NativeConsoleUtility);
+			action(args);
 		}
 
 		private static bool IsConfiguredNativeAlias(ConsoleScript instance, Command? command)

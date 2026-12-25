@@ -82,13 +82,13 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 	{
 		if (parts is not { Count: > 0 })
 		{
-			lines.AddLine(fallback, kind, notifiable: true);
+			lines.AddReply(null, fallback, kind);
 			return;
 		}
 
 		foreach (var part in parts)
 		{
-			lines.AddKeyedLine(part.Key, fallback, kind, [.. part.Args]);
+			lines.AddReply(part.Key, fallback, kind, [.. part.Args]);
 		}
 	}
 
@@ -102,7 +102,7 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 
 		if (report.Captured && report.Write is { } write && report.Retention is { } retention)
 		{
-			lines.AddKeyedLine("save.report.written", $"cut written (world {report.WorldId} at revision {write.Revision}, layer {write.Layer})",
+			lines.AddReply("save.report.written", $"cut written (world {report.WorldId} at revision {write.Revision}, layer {write.Layer})",
 				ConsoleLineKind.Success, report.WorldId, write.Revision.ToString(CultureInfo.InvariantCulture), Count(write.Layer));
 			lines.AddKeyedHistoryLine("save.report.contents",
 				$"{write.Files} file(s), {write.BlockRows} world-block row(s), {write.TransientRows} transient row(s), backup {write.BackupPath}",
@@ -121,15 +121,15 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 		}
 		else if (!report.Captured && report.Refusal is { } refusal)
 		{
-			lines.AddKeyedLine(refusal.Key, $"cut refused ({report.Summary})", ConsoleLineKind.Error, [.. refusal.Args]);
+			lines.AddReply(refusal.Key, $"cut refused ({report.Summary})", ConsoleLineKind.Error, [.. refusal.Args]);
 		}
 		else if (report.Captured)
 		{
-			lines.AddKeyedLine("save.report.captured", $"cut written ({report.Summary})", ConsoleLineKind.Success, report.Summary);
+			lines.AddReply("save.report.captured", $"cut written ({report.Summary})", ConsoleLineKind.Success, report.Summary);
 		}
 		else
 		{
-			lines.AddKeyedLine("save.report.refused", $"cut refused ({report.Summary})", ConsoleLineKind.Error, report.Summary);
+			lines.AddReply("save.report.refused", $"cut refused ({report.Summary})", ConsoleLineKind.Error, report.Summary);
 		}
 
 		foreach (var state in report.DroppedStates)

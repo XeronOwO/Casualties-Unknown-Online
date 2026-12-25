@@ -32,6 +32,7 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		var first = $"{x} {y}";
 		var second = $"{x + 2} {y + 1}";
 		var start = context.MemberId;
+		var categoryItems = new HashSet<string>();
 		try
 		{
 			await Sample(host, "install", token);
@@ -61,6 +62,26 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 					s => Flag(s, "canGive"), "member permission", token);
 			}
 
+			var who = await fixture.ReadAsync(guest, "console-registry", token);
+			var speaker = Text(who, "speaker");
+			var before = await Native("read");
+			var hostBefore = await fixture.ReadAsync(host, "native-console-route", token, ("line", "read"));
+			await Native("addxp str 1");
+			var result = await UntilAsync(() => Native("read"),
+				s => Text(s, "lastKey") == "native.sent" && Number(s, "strengthXp") > Number(before, "strengthXp"), "guest owner XP", token);
+			var hostAfter = await fixture.ReadAsync(host, "native-console-route", token, ("line", "read"));
+			context.Read("native member XP before", before);
+			context.Read("native member XP and attributed result", result);
+			Require(!Flag(result, "active") && !Flag(result, "opened")
+				&& Int(result, "historyCount") == Int(before, "historyCount") + 1
+				&& Number(hostBefore, "strengthXp") == Number(hostAfter, "strengthXp")
+				&& speaker.Length > 1 && Text(result, "lastLine").StartsWith(speaker, StringComparison.Ordinal),
+				"native XP changed the wrong player, input focus, history or issuer");
+			await Command(guest, "/coagulate", token);
+			context.Read("member slash coagulate", await UntilAsync(() => Native("read"),
+				s => Text(s, "lastKey") == "native.sent" && Text(s, "lastLine").Contains("/coagulate", StringComparison.Ordinal)
+					&& Text(s, "lastLine").StartsWith(speaker, StringComparison.Ordinal), "member owner reply", token));
+
 			await Toggle(guest, true);
 			await Tab("first", first, "/fillbg " + first);
 			await Tab("second", second, $"/fillbg {first} {second}");
@@ -70,9 +91,9 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			await Toggle(guest, false);
 			await Command(guest, $"/setblockbg {first} casualties_unknown:air", token);
 			await UntilAsync(() => Sample(host, "read", token), s => IntAt(s, "back", 0) == 0, "background correction", token);
-			await Command(host, $"/clonebg {second} {second} {first}", token);
+			await Command(host, $"/clonebg {second} {second} {first} masked", token);
 			await Compare("single background clone", 0, 7);
-			await Command(host, $"/fill {second} {first} casualties_unknown:wood", token);
+			await Command(host, $"/fill {second} {first} casualties_unknown:wood keep", token);
 			await Compare("reverse foreground", 11, 7);
 			await Command(host, $"/setblock {first} casualties_unknown:air", token);
 			await UntilAsync(() => Sample(guest, "read", token), s => IntAt(s, "front", 0) == 0, "foreground correction", token);
@@ -93,6 +114,7 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			await UntilAsync(() => Sample(guest, "read", token),
 				s => Near(s, "px", px) && Near(s, "py", py), "return to original point", token);
 			await Command(guest, "/noclip off", token);
+			await Category();
 		}
 		finally
 		{
@@ -118,16 +140,20 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		await context.RejoinMemberAsync(token);
 		Require(context.MemberId == start, "rejoin changed identity");
 		await Compare("rejoin", 11, 7);
+		await FloatingItems("rejoin");
 		var cut = await SaveContinueCycle.LeaveWorldAsync(context, token);
 		CheckSave(context, cut, Int(area, "col"), Int(area, "row"));
 		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, start, token);
 		await SaveContinueCycle.ContinueOnlyAsync(context, token);
 		context.Note(await run.WaitForMemberToFollowContinueAsync(start, token));
 		await Compare("restored", 11, 7);
+		await FloatingItems("restored");
 
 		Task<JsonElement> Sample(string url, string mode, CancellationToken ct) =>
 			fixture.ReadAsync(url, "world-commands", ct, ("mode", mode),
 				("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)));
+
+		Task<JsonElement> Native(string line) => fixture.ReadAsync(guest, "native-console-route", token, ("line", line));
 
 		async Task<JsonElement> Command(string url, string line, CancellationToken ct)
 		{
@@ -135,6 +161,40 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			context.Read((url == host ? "host " : "guest ") + line, answer);
 			Require(Text(answer, "error").Length == 0, "command exception " + answer);
 			return answer;
+		}
+
+		async Task Category()
+		{
+			var before = await Sample(host, "pool", token);
+			var category = Text(before, "category");
+			var count = Int(before, "expected");
+			var existing = before.GetProperty("rows").EnumerateArray().Select(row => Text(row, "id")).ToHashSet();
+			IEnumerable<JsonElement> Added(JsonElement state) =>
+				state.GetProperty("rows").EnumerateArray().Where(row => !existing.Contains(Text(row, "id")));
+			await Command(guest, "/spawncategory " + category + " player", token);
+			var placed = await UntilAsync(() => Sample(host, "pool", token), s => Added(s).Count() == count, "host category items", token);
+			categoryItems.UnionWith(Added(placed).Select(row => Text(row, "id")));
+			context.Read("scattered category on host", placed);
+			Require(categoryItems.Count == count && Added(placed).All(row => Number(row, "gravity") == 0)
+				&& Added(placed).Select(row => (Number(row, "px"), Number(row, "py"))).Distinct().Count() > 1,
+				"category items did not have distinct identities, scattered positions and zero gravity");
+			await FloatingItems("spawn");
+		}
+
+		async Task FloatingItems(string stage)
+		{
+			bool Match(JsonElement state)
+			{
+				var rows = state.GetProperty("rows").EnumerateArray().Where(row => categoryItems.Contains(Text(row, "id"))).ToArray();
+				return rows.Length == categoryItems.Count && categoryItems.SetEquals(rows.Select(row => Text(row, "id")))
+					&& rows.All(row => Number(row, "gravity") == 0);
+			}
+
+			foreach (var url in new[] { host, guest })
+			{
+				var label = stage + (url == host ? " host" : " member") + " floating items";
+				context.Read(label, await UntilAsync(() => Sample(url, "pool", token), Match, label, token));
+			}
 		}
 
 		async Task Compare(string label, int foreground, int background)

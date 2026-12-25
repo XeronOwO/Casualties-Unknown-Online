@@ -138,6 +138,7 @@ public static class GameAdapterComposition
 		// gap instead of defaulting silently).
 		services.AddSingleton<NativeWorldFacts>();
 		services.AddSingleton<ILocalTravel, LocalTravel>();
+		services.AddSingleton<INativeGameplay, NativeGameplay>();
 		services.AddSingleton<IWorldCommandView, WorldCommandView>();
 		services.AddSingleton<ICommandBlockAccess, WorldBlockCatalog>();
 		services.AddSingleton<INativeWorldFacts>(p => p.GetRequiredService<NativeWorldFacts>());

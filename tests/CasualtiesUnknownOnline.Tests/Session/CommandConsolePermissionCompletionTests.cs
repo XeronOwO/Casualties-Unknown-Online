@@ -308,7 +308,7 @@ public class CommandConsolePermissionCompletionTests
 	{
 		var (_, guest) = CreateSession(switchOpen: false, grant: false);
 
-		var answer = Run(guest, "/gamerule remote_backpack_access deny");
+		var answer = Run(guest, "/gamerule remoteBackpackAccess deny");
 		var kick = guest.Services.GetRequiredService<ICommandControl>().TryExecute("/kick 1");
 
 		Assert.Contains("cheat switch", answer);

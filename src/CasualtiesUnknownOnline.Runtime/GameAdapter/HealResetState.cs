@@ -230,7 +230,7 @@ public static class HealResetState
 	/// the live body FIRST, so every field this method does not name keeps the live value; the
 	/// Game Adapter then applies the result through the same mapper the heal result uses.
 	/// </summary>
-	public static void ApplyTo(CharacterHealthMsg health, IReadOnlyList<CharacterLimbMsg> limbs)
+	public static void ApplyTo(CharacterHealthMsg health, IReadOnlyList<CharacterLimbMsg> limbs, bool keepMissingLimbs = false)
 	{
 		health.BrainHealth = BrainHealth;
 		health.BloodVolume = BloodVolume;
@@ -308,7 +308,10 @@ public static class HealResetState
 			limb.SkinHealAmount = LimbSkinHealAmount;
 			limb.BandageSlowAmount = LimbBandageSlowAmount;
 			limb.DisinfectionTime = LimbDisinfectionTime;
-			limb.Dismembered = LimbDismembered;
+			if (!keepMissingLimbs)
+			{
+				limb.Dismembered = LimbDismembered;
+			}
 			limb.Broken = LimbBroken;
 			limb.Dislocated = LimbDislocated;
 			limb.Splinted = LimbSplinted;

@@ -4,6 +4,64 @@
 - Priority: High
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
+## Reopened after comparing the original reports with the implementation, December 25
+
+- Reports 4 and 9. “保留原版的能力，只是会调度到 CUO 上，由 CUO 处理” and
+  “你需要对所有命令做一下联机适配” apply to the entire runtime table. The
+  previous inventory documented unknown-command refusals for real commands
+  such as coagulate, addxp and spawn. Restore the operations through CUO.
+  Scope each to its owner, the shared host world or the local utility.
+  Check the session and grants before execution, including aliases and binds.
+- Additional report 10. “命令回显没有主语，不知道是谁干的，只知道作用效果”
+  applies across commands. The capture happened to show gamerule. At
+  884a42f8c the /heal @a issuer could only see the targets and the /kill
+  response had the same omission. A separate recipient notice named the healer.
+- “谁命令执行成功了且有回显，在回显时就自动带上主语，而不是每个命令去加”
+  The host and a member read results while playing after Enter, in scrollback
+  on return, and in the native prompt. The framework gives successful replies the issuer's display
+  name in the reader's chat format. Keep the target distinct. Show dispatch
+  and application separately. Preserve refusals, silence and system notices.
+  Capture names at receipt so a disconnect or rename cannot rewrite history.
+  Preserve language changes, fade, scroll, cancellation, focus and the current
+  audience. A separate announcement would repeat text and expose private data.
+  Unsolicited reports, chat and recalled inputs have their own authorship.
+- Additional report 11. The previous ticket introduced compatibility aliases
+  despite “不要留任何兼容性历史债”. Keep camelCase as the only spelling.
+- Earlier results below apply only to the actions and revisions they name.
+
+## Java Edition command review, December 25
+
+The December 20 request said “找里面高价值的命令，不要仅限于我提出的这几条”.
+The owner clarified “应该查 Java 命令清单”. The initial [review](../done/world-commands.md)
+used Bedrock. The [Java release manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+identified 26.4.1. The [generated Java command report](https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/commands/data.json)
+has 94 root entries including aliases. Its SHA-256 is
+`c34623b4f4057da866a73f4af69ec8dd6269aa2b47e2b6dde7bd65631fe9f1f9`.
+
+| Java roots | Decision based on the task available in CUO |
+| --- | --- |
+| fill setblock clone | Extend both edit planes with empty-only placement, borders, hollow rectangles and copying non-air cells. Keep existing snapshots and bounds. |
+| locate experience xp loot place | Use the game's object search, skill XP and loot pools. Reuse the native names and add experience and xp for skill grants. |
+| give item data summon kill damage effect attribute enchant | Use existing custody, state, summon and body actions. CUO has limbs, wounds and skills rather than one damage or enchantment value. |
+| tp teleport spectate gamemode defaultgamemode ride rotate spreadplayers spawnpoint setworldspawn | Keep precise relocation and spectator controls. Native carry needs consent and valid bodies. Random placement or respawn overrides can strand a player inside terrain. |
+| op deop ban ban-ip banlist kick pardon pardon-ip whitelist fetchprofile | Use verified membership, grants, removals and bans. An address is not a character identity. |
+| gamerule difficulty tick time weather worldborder fillbiome forceload seed | Use host rules, speed policy and native layer modifiers. A generated finite layer has no live chunk loader, biome painting or reusable single public seed. |
+| help list msg tell w say me teammsg tm tellraw team title dialog waypoint bossbar particle playsound stopsound swing posteffect | Use team chat, private delivery, markers and native local effects. Keep interactive prompts and effects under the viewer's control. |
+| save-all save-on save-off clear | Keep host save and retention rules. Clear already means console output. Inventory removal must preserve custody. |
+| advancement recipe datapack reload scoreboard tag trigger execute function schedule return random compute test stopwatch | Leave automation to mods and unlocking to the game. No second script engine or progression store. |
+| debug jfr perf publish unpublish setidletimeout stop transfer version | Use the diagnostic display, session and log tools. These server operations do not match an owner-hosted game. |
+
+The first paired run showed a native warning opening the guest editor during a routed action and blocking F3.
+Keep the native achievement flag and send that warning through the existing non-modal notice path.
+A successful owner action may add one input history row. It must not change either editor’s open state.
+
+## Run sheet
+
+- [x] Attribute local, host-relayed and delayed replies. Preserve separate recipient notices.
+- [x] Use only canonical gamerule names across execution, help, tests and documentation.
+- [x] Reconcile the native runtime table with the dispatch, permission and target for each command.
+- [x] Compare the final paths with the original requests and record the affected checks.
+
 ## Reproduction and acceptance
 
 Use an isolated pair and the same build for compatible rows. These are expected results, not observations.
@@ -15,8 +73,8 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | 6 | visual + machine | Submit once with Enter. Close the overlay, release control and preserve history and feedback, including a refused command. |
 | 7 | visual + machine | Browse the full give catalogue beyond digits and A, navigate to the last match by keyboard and scroll, then execute. Limit the viewport, not the result set. |
 | 9 | machine + visual | Slash opens CUO. Backquote opens the native console with a localized hint to use slash, not a replacement window. Preserve native editing, history, binds and repeat. Dispatch native commands through CUO with the same permission check and feedback as slash. Cover unprivileged and granted members, host and offline controls. |
-| 10 | visual + multiplayer | A successful shared-rule change identifies who performed it, alongside the rule and value in force, so players can attribute the change. |
-| 11 | command surface + docs | Review gamerule spelling against the game's camelCase convention. If camelCase becomes canonical, retain a deliberate compatibility path for existing snake_case commands and update help, completion and both language docs. |
+| 10 | visual + multiplayer | Console replies identify the issuer, including host and member commands and delayed results. |
+| 11 | command surface + docs | Review gamerule spelling against the game's camelCase convention. Use one spelling in execution, help, completion and both languages. |
 
 ## Follow-up from December 20
 
@@ -37,20 +95,11 @@ into it only while it is open; command dispatch, permission checks and the
 CUO command buffer remain shared with slash commands. Keep native history and
 input clearing on the native path.
 
-## Follow-up from December 23
+## December 23 report
 
-The sleep acceptance capture showed `/gamerule allow_voluntary_wake` success
-messages that state the resulting value without naming the actor. Add actor
-attribution to the player-facing confirmation for both host and authorized
-member writes. The host log already records the actor, but that does not help
-players reading the console output.
-
-Before this batch, the public rule names were snake_case, including
-`allow_voluntary_wake` and `energy_recovery_rate`. That differed from the
-game's camelCase gamerule convention. The full rule set and compatibility
-impact were reviewed in this batch. The naming decision is recorded in the
-checkpoint below. The response path now carries the actor identity for
-successful writes.
+The sleep capture showed the actor missing from a rule write. The requirement applied to command
+feedback generally. The log already had the identity, while the on-screen reply lacked it.
+The December 23 example and the two-spelling policy below describe the earlier build only.
 
 ## Report 9 focused acceptance plan
 
@@ -70,17 +119,9 @@ world state. Run the patch-contract checks, build and deploy the exact commit
 before driving clients. A visual pass uses a captured native window from each
 peer, not an evaluator claim that the console is merely active.
 
-Naming review checkpoint, 2026-12-23:
-
-- The command-facing spelling is owned by `HostRuleCensus.Row.Name`. Completion,
-  the unknown-rule list, value completion and player-facing rule answers all
-  derive from that field. Config entries, the replicated `HostRuleId` enum and
-  the wire request do not carry the text spelling.
-- The selected contract is camelCase canonical names, with one explicit
-  snake_case alias wherever the old spelling differs. Completion and help expose
-  canonical names only. Both spellings are accepted as input, while query and
-  write answers use the canonical name. This preserves existing scripts while
-  making the Minecraft-shaped spelling the visible contract.
+The December 23 build kept snake_case aliases. The December 25 correction removed them.
+`HostRuleCensus.Row.Name` supplies completion, unknown-rule lists, values and replies.
+Config entries and the replicated `HostRuleId` still have their own identifiers.
 
 Give player-directed commands a selector slot, completion and help even
 when the original only addressed the single local player. An omitted
@@ -113,21 +154,10 @@ Targeted travel-command checkpoint, 2026-12-23:
 
 ## Verification
 
-2026-12-21, build `0.1.0+314ca980de2a4dca73469a81b662f85cefbcd7de-dirty`:
-
-- Root cause confirmed in the running build: native command history and input
-  clearing worked, but CUO replies were only appended to the CUO command buffer
-  and were invisible in the still-open native console.
-- Full solution tests passed: 898 normative gates and 7,948 runtime tests.
-- Debug/Pinyin/Acceptance deployment hashes matched in both isolated IP-direct
-  clients. Both reported the Game Adapter patch self-check as installed.
-- Host executed read-only `help tp` through the native console: history count
-  increased, input cleared, and `/tp` help appeared in the CUO buffer and the
-  native log. A complete 1280x770 Win32 `PrintWindow` capture showed the reply
-  in the native console without bringing the game window forward.
-- Guest executed `/noclip` while the host cheat switch was off: the command was
-  refused, noclip stayed false, and the refusal appeared in both logs and in a
-  complete guest-window capture.
+On December 21, `0.1.0+314ca980de2a4dca73469a81b662f85cefbcd7de-dirty` exposed the missing native
+mirror. After the fix, the verified pair showed host `help tp` and the guest's denied `/noclip` in both
+buffers. Native input cleared and history advanced. Both window captures confirmed the replies.
+The build passed 898 gates and 7,948 runtime tests.
 
 ### Native route and permissions
 
@@ -325,10 +355,43 @@ those handlers. Foreground OS events remain unverified.
   solution build passed with 0 warnings and 0 errors. Formatting verification
   passed for the changed C# files and `git diff --check` passed. The initial
   solution check flagged `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs`.
-- Reports 4, 4a, 6, 7, 9, 10 and 11 now meet their recorded acceptance scope.
+- The old closeout covered the recorded examples only. See the reopened scope above.
   Report 7's remaining limit is explicit: this run exercised the production
-  Unity event handlers, not foreground OS input. Report 9 is complete after
-  the granted native repeat success path passed.
+  Unity event handlers, not foreground OS input. The granted repeat check exercised help only.
 - On 2026-12-24 the unused import was removed, control-flow braces were
   enforced and automatic conversion of multiline bodies was disabled.
   The formatter regression sample and whole-solution check both passed.
+
+## December 25 scope correction and paired results
+
+The [report review](../../evidence/acceptance/private-playtest-20261220.md) compares the original requests with the owning code.
+The earlier help and gamerule examples left gaps in reports 4 and 9 and additions 10 and 11.
+The [runtime table](../../design/mechanics/console.md) now accounts for all 48 fixed names in the live registry.
+CUO dispatches 31. The 17 local utilities retain native behavior. Native `music` and the mod’s `/music` coexist.
+Expanded commands return to dispatch. Grants, targets and host-only operations follow the same policy there.
+Only camelCase rules remain. Local preference deletion requires a cheat grant and explicit confirmation.
+The deletion tests used a fake. No live preferences were deleted.
+
+`CommandConsoleService.AddReply` captures the issuer for success. `ConsoleLine.Attribute` uses the chat format.
+Local, relayed, mod, multipart, delayed and native replies share the formatting rule. No command supplies a prefix.
+Refusals, silence, target notices and unsolicited messages keep their behavior and audience.
+Tests include arbitrary mod names, localized replies, language changes and duplicate names.
+
+Local evidence is under `.acceptance/scope-20261225-0216z`. Both pairs used game `27388784` and
+`0.1.0+884a42f8c654a954249749374c3087d0a499e4a7-dirty`. Both installs matched 54/54 files per build.
+The last pair includes the native utility and mod name collision fix. SHA-256 distinguishes these builds.
+
+| Pair and case (UTC) | Host and member results | Plugin / Runtime / Game Adapter SHA-256 |
+| --- | --- | --- |
+| `gravity`, `world-commands` 03:38:47 | Pass in 90.2 s. Host 6 warnings, member 5, zero errors each. | `C302F8D2EE23DD31B447AACC8CB80027FEF302E953E27BF9D107E7996A1A91BE` / `410F9CD495F8A7EF5B3E2D97F35402810ECC96569301D142FD037DCAAEF24A18` / `D7EE04DFBA94C0793EFE1106BF955606F94A17C8D1B8A2DB3579C4114247279D` |
+| `utilities`, `console-completion` 03:47:23 | Pass in 20.7 s. Zero warnings and errors on both. | `DCF5950790DB006661A68C660820E72FA7E0D34CEDABE3351B1616561B817109` / `5593427667AC92D5B8F52AD90EC23446B0EDEC626A3F9BA3E46A07F35BE66933` / `013382716A7DBDD60C0234B7C0E650C5E56654B04A1AB68A55C3FBFB10A96C5A` |
+
+- Native warnings no longer open the editor on owner actions. Member strength XP changed from 540 to 541.25,
+  one input was recorded, both editors stayed closed and host XP was unchanged. F3+C, grants, refusal,
+  `coagulate`, `fill keep` and `clonebg masked` passed. A prior member gravity mismatch prompted a codec fix.
+  Both peers saw zero gravity for the same two category drops at spawn, after rejoin and after Continue.
+- Native `log`, slash and repeated alias results displayed one issuer. Wheel and keyboard reached row 302 of 302.
+  See `commands.tsv`, `java-roots.txt`, both pair reports and `final-proof.png`. The native census checks routing.
+  The selected live actions do not exercise every effect or the original network.
+- The Debug build had zero warnings and errors. All 8,236 main tests and 924 normative checks passed.
+  Format reported zero changes in 3,990 files and retained the known workspace metadata diagnostics.

@@ -91,7 +91,7 @@ public class ConsoleCommandRelayTests
 		Assert.Equal("echo", call.Name);
 		Assert.Equal("SayEcho", call.Alias);
 		Assert.Equal("hello   \"there\"", Assert.Single(call.Arguments));
-		Assert.Equal("from console", console.Lines[^1].Text);
+		Assert.Equal("player-76561198000000002: from console", console.Lines[^1].Text);
 		Assert.Empty(guestMod.ConsoleExecutions);
 		Assert.Empty(hostMod.Executions);
 		IModCommandResult? apiResult = null;

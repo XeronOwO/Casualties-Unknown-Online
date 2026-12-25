@@ -73,8 +73,7 @@ entry (it is not a host rule and is not announced).
 
 The host-rule surface that is not already owned by `[Respawn]`. Read at decision time. The console's
 `/gamerule <rule name> [<value>]` reads or sets one host rule by name — the camelCase
-name the rule carries (`remoteBackpackAccess`, `saveInventory`; the former snake_case spelling remains
-accepted as an input alias, and an unknown name lists every canonical rule) — and
+name shown by completion (such as `remoteBackpackAccess` or `saveInventory`). An unknown name lists all rules and
 omitting the value queries it. It is a cheat verb: the host uses it directly, and a member the host granted
 (the cheat switch plus the `/op` roster) changes the HOST's entry through a host round trip — the member's
 own config is never written, because the announced set would override it. The four `[Respawn]` rules that

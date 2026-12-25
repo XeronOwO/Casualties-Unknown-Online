@@ -27,23 +27,26 @@ public class CommandConsoleCommandTests
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule remote_backpack_access"));
+		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is currently set to: allow."));
 	}
 
 	[Fact]
-	public void GameRule_CamelCaseIsCanonical_AndSnakeCaseRemainsAnInputAlias()
+	public void GameRule_OnlyCanonicalCamelCaseIsAccepted()
 	{
 		var (host, editor, _) = HostWithRuleEntries();
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
 		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess unconscious_or_dead"));
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), editor.Applied);
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is now set to: unconscious_or_dead."));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Set game rule remoteBackpackAccess to unconscious_or_dead."));
 
-		Assert.True(console.TryExecute("/gamerule remote_backpack_access"));
+		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess"));
 		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is currently set to: unconscious_or_dead."));
+		Assert.True(console.TryExecute("/gamerule remote_backpack_access allow"));
+		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
+		Assert.Single(editor.Applied);
 	}
 
 	[Fact]
@@ -52,10 +55,10 @@ public class CommandConsoleCommandTests
 		var (host, editor, _) = HostWithRuleEntries();
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule remote_backpack_access unconscious_or_dead"));
+		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess unconscious_or_dead"));
 
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), editor.Applied);
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is now set to: unconscious_or_dead."));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Set game rule remoteBackpackAccess to unconscious_or_dead."));
 		Assert.Equal(RemoteBackpackAccess.UnconsciousOrDeadOnly, host.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
 	}
 
@@ -65,7 +68,7 @@ public class CommandConsoleCommandTests
 		var (host, editor, rules) = HostWithRuleEntries();
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule piggyback_weight_multiplier 0.50"));
+		Assert.True(console.TryExecute("/gamerule piggybackWeightMultiplier 0.50"));
 
 		Assert.Contains((HostRuleId.PiggybackWeightMultiplier, "0.5"), editor.Applied);
 		Assert.Equal(0.5f, rules.CurrentValue.PiggybackWeightMultiplier);
@@ -79,7 +82,7 @@ public class CommandConsoleCommandTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(editor)));
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule remote_backpack_access maybe"));
+		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess maybe"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("'maybe' is not one of allow, unconscious_or_dead, deny."));
 		Assert.Empty(editor.Applied);
@@ -93,7 +96,7 @@ public class CommandConsoleCommandTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(editor)));
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule piggyback_weight_multiplier 5"));
+		Assert.True(console.TryExecute("/gamerule piggybackWeightMultiplier 5"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("'5' is not a number between 0 and 3."));
 		Assert.Empty(editor.Applied);
@@ -130,7 +133,7 @@ public class CommandConsoleCommandTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(editor)));
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule pvp_enabled true junk"));
+		Assert.True(console.TryExecute("/gamerule pvpEnabled true junk"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("Usage: /gamerule <rule name> [<value>]"));
 		Assert.Empty(editor.Applied);
@@ -142,7 +145,7 @@ public class CommandConsoleCommandTests
 		var (host, _, _) = HostWithRuleEntries(refusal: "the configuration could not be saved");
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule pvp_enabled true"));
+		Assert.True(console.TryExecute("/gamerule pvpEnabled true"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule pvpEnabled was not changed: the configuration could not be saved"));
 	}

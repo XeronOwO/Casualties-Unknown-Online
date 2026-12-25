@@ -11,6 +11,7 @@ namespace CasualtiesUnknownOnline.Tests.Fakes;
 /// </summary>
 internal sealed class FakeLocalBodyReset : ILocalBodyReset
 {
+	internal bool KeepMissingLimbs { get; private set; }
 	internal int Resets { get; private set; }
 
 	/// <summary>The instruction id the last reset was asked to answer (null = the local console triggered it).</summary>
@@ -19,8 +20,9 @@ internal sealed class FakeLocalBodyReset : ILocalBodyReset
 	/// <summary>The outcome the next reset answers with (default: an applied, alive, whole reset).</summary>
 	internal LocalBodyResetOutcome Outcome { get; set; } = LocalBodyResetOutcome.AppliedNow(wasDead: false, restoredLimbs: 0, hollowCleared: false);
 
-	public LocalBodyResetOutcome Reset(ulong? instructionId)
+	public LocalBodyResetOutcome Reset(ulong? instructionId, bool keepMissingLimbs = false)
 	{
+		KeepMissingLimbs = keepMissingLimbs;
 		Resets++;
 		LastInstructionId = instructionId;
 		return Outcome;

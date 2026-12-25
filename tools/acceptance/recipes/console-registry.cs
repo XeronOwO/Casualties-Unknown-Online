@@ -1,12 +1,14 @@
 // recipe: console-registry
 // args: none
-// returns: ok, commands, lines, names, language, description, help, expectedRefusal, nbt, canGive, examples
+// returns: ok, commands, lines, names, language, description, help, expectedRefusal, nbt, canGive, examples, speaker, last, key
 // Check the permission-filtered service used by the overlay, including an actual item-state completion.
 ((System.Func<string>)(() => {
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var source = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandCompletionSource)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandCompletionSource;
 	var console = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandControl)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandControl;
 	var locale = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)) as CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService;
+	var session = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
+	var last = console.Lines.Count == 0 ? null : console.Lines[console.Lines.Count - 1];
 	var names = new System.Collections.Generic.List<string>();
 	foreach (var command in source.Commands) names.Add(command.Name);
 	var examples = new System.Collections.Generic.List<string>();
@@ -28,6 +30,7 @@
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, commands = names.Count, lines = console.Lines.Count, names = string.Join(",", names), language = locale.Language,
+		speaker = locale.Format("console.chat.public", session.LocalDisplayName, ""), last = last?.Text ?? "", key = last?.Key ?? "",
 		description, help = locale.T("console.cmd.help.desc"), expectedRefusal = locale.Format("console.command.unknown", "zzz-not-a-command"),
 		nbt, canGive = names.Contains("give"), examples });
 }))()

@@ -72,7 +72,7 @@ public class CommandConsoleMemberWorldSummonTests
 
 		var answer = Run(guest, "/summon beartrap player");
 
-		Assert.Equal("Summoned beartrap at (1.0, 2.0).", answer);
+		Assert.Equal("player-2001: Summoned beartrap at (1.0, 2.0).", answer);
 		// The member's own scene answered the position word; the HOST's seam created the object.
 		Assert.Equal(WorldSummonAnchor.Player, summons.Member.LastAnchor);
 		Assert.Empty(summons.Member.Attempts);
@@ -89,7 +89,7 @@ public class CommandConsoleMemberWorldSummonTests
 		var answer = Run(guest, "/summon item bandage");
 
 		var item = Assert.Single(summons.Host.CreatedItems);
-		Assert.Equal($"Summoned bandage (#{item.InstanceId}) at (10.0, 20.0).", answer);
+		Assert.Equal($"player-2001: Summoned bandage (#{item.InstanceId}) at (10.0, 20.0).", answer);
 		Assert.Equal(ItemLocationKind.World, Kernel(host).FindItem(item.InstanceId)!.Value.Location.Kind);
 	}
 

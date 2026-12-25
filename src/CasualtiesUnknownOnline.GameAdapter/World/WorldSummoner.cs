@@ -1,6 +1,7 @@
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Data;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -158,8 +159,12 @@ internal sealed class WorldSummoner(
 		return SummonEntity(prefabId, x, y);
 	}
 
+	internal bool TryPlaceCategoryItem(string name, NetVector2 point) =>
+		IsInWorld(out _) && Item.GlobalItems?.ContainsKey(name) == true
+		&& SummonItem(name, null, point.X, point.Y, floating: true).Created;
+
 	/// <summary>One loose item entity: the fact (id + bound state) from the creation port, then the world object and its report.</summary>
-	private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y)
+	private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y, bool floating = false)
 	{
 		if (!_grant.TryCreate(prefabId, state, out var item, out var refusal) || item is null)
 		{
@@ -171,7 +176,7 @@ internal sealed class WorldSummoner(
 					prefabId));
 		}
 
-		if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, "Summon", out var createRefusal))
+		if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, "Summon", out var createRefusal, floating))
 		{
 			return Refused(new GrantRefusal(
 				createRefusal ?? $"the item '{prefabId}' could not be materialized at the position.",

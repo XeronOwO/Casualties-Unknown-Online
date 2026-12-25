@@ -43,7 +43,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon beartrap player");
 
-		Assert.Equal("Summoned beartrap at (1.0, 2.0).", answer);
+		Assert.Equal("player-1001: Summoned beartrap at (1.0, 2.0).", answer);
 		var creation = Assert.Single(Registry(host).Entries);
 		Assert.Equal("beartrap", creation.Id);
 		Assert.Equal(1f, creation.Position.X);
@@ -59,7 +59,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon medcrate");
 
-		Assert.Equal("Summoned medcrate at (10.0, 20.0).", answer);
+		Assert.Equal("player-1001: Summoned medcrate at (10.0, 20.0).", answer);
 		Assert.Equal(WorldSummonAnchor.Cursor, summon.LastAnchor);
 	}
 
@@ -70,7 +70,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon medcrate 12.5,-3");
 
-		Assert.Equal("Summoned medcrate at (12.5, -3.0).", answer);
+		Assert.Equal("player-1001: Summoned medcrate at (12.5, -3.0).", answer);
 		Assert.Null(summon.LastAnchor); // a typed point is not a keyword
 	}
 
@@ -83,7 +83,7 @@ public class CommandConsoleWorldSummonTests
 		var answer = Run(host, "/summon item bandage player");
 
 		var item = Assert.Single(summon.CreatedItems);
-		Assert.Equal($"Summoned bandage (#{item.InstanceId}) at (1.0, 2.0).", answer);
+		Assert.Equal($"player-1001: Summoned bandage (#{item.InstanceId}) at (1.0, 2.0).", answer);
 		Assert.True(WorldItems(host).IsWorldItemRegistered(item.InstanceId));
 		var row = Kernel(host).FindItem(item.InstanceId);
 		Assert.NotNull(row);
@@ -217,7 +217,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon spider player");
 
-		Assert.Equal("Summoned spider at (1.0, 2.0).", answer);
+		Assert.Equal("player-1001: Summoned spider at (1.0, 2.0).", answer);
 		Assert.Equal(0, Registry(host).Count);
 		Assert.Equal(1, Registry(host).AnimalCount);
 	}
@@ -298,7 +298,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon beartrap player");
 
-		Assert.StartsWith("Summoned beartrap", answer);
+		Assert.StartsWith("player-1001: Summoned beartrap", answer);
 		Assert.Equal(1, Registry(host).Count);
 	}
 

@@ -37,14 +37,19 @@ internal sealed class HealResetCommands(
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
 	private readonly ISessionControl _session = session;
 	private readonly IEntitySyncControl _entities = entities;
-	private static IReadOnlyList<CommandSyntax> HealSyntax { get; } = [new(CommandArgument.Value("target", CommandArgumentKind.Selector).Optional())];
+	private static readonly CommandArgument IgnoreDismember = CommandArgument.Choice("ignoreDismember", "true", "false");
+	private static IReadOnlyList<CommandSyntax> HealSyntax { get; } =
+	[
+		new(IgnoreDismember.Optional()),
+		new(CommandArgument.Value("target", CommandArgumentKind.Selector), IgnoreDismember.Optional()),
+	];
 
-	[ConsoleCommand("heal", "Immediately fully reset the selected player(s): health, limbs, severed limbs and the hollow debuff (a cheat verb).", CommandPermission.Anyone, "/heal [<selector>]", Gate = ConsoleCommandGate.Cheat, Syntax = nameof(HealSyntax))]
+	[ConsoleCommand("heal", "Immediately fully reset the selected player(s): health, limbs, severed limbs and the hollow debuff (a cheat verb).", CommandPermission.Anyone, "/heal [<selector>] [true|false]", Gate = ConsoleCommandGate.Cheat, Syntax = nameof(HealSyntax))]
 	internal ConsoleAnswer Heal(IReadOnlyList<string> args)
 	{
-		if (args.Count > 2)
+		if (args.Count > 3 || (args.Count == 3 && args[2] is not ("true" or "false")))
 		{
-			return ConsoleAnswer.Refused("Usage: /heal [<selector>]", "console.hint.usage");
+			return ConsoleAnswer.Refused("Usage: /heal [<selector>] [true|false]", "console.hint.usage");
 		}
 
 		if (_cheatVerbs.TryRefuse("heal", out var refusal))
@@ -52,13 +57,15 @@ internal sealed class HealResetCommands(
 			return refusal;
 		}
 
-		var selector = args.Count == 2 ? args[1] : "@s";
+		var hasFlag = args.Count > 1 && args[^1] is "true" or "false";
+		var operation = hasFlag && args[^1] == "true" ? BodyOperation.HealWithoutReattachment : BodyOperation.Heal;
+		var selector = args.Count > (hasFlag ? 2 : 1) ? args[1] : "@s";
 		var targets = CommandPlayerTargets.Resolve(_session, _entities, selector, out var ambiguous);
 		if (targets.Count == 0)
 		{
 			return ambiguous ? CommandMemberTargets.Ambiguous() : ConsoleAnswer.Refused($"No players match selector '{selector}'.", "selector.answer.no_match", selector);
 		}
 
-		return _healReset.Apply(targets, BodyOperation.Heal);
+		return _healReset.Apply(targets, operation);
 	}
 }

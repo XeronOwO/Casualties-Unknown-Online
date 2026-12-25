@@ -22,9 +22,9 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "clear")).ConfigureAwait(false);
 			await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "clear")).ConfigureAwait(false);
 			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
-			await SetRuleAsync(context, "manual_world_speed_permission", "disabled", cancellationToken).ConfigureAwait(false);
-			await SetRuleAsync(context, "energy_recovery_rate", "1", cancellationToken).ConfigureAwait(false);
-			await SetRuleAsync(context, "allow_voluntary_wake", "false", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "manualWorldSpeedPermission", "disabled", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "energyRecoveryRate", "1", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "allowVoluntaryWake", "false", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 
 			// The retail native console can remain open when the acceptance session enters this case.
@@ -39,19 +39,19 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the native game console remained open before ordinary-play sleep HUD checks: host "
 				+ Raw(hostForeground) + "; member " + Raw(memberForeground));
 
-			await SetRuleAsync(context, "energy_recovery_rate", "2.5", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "energyRecoveryRate", "2.5", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "2.5", false, cancellationToken).ConfigureAwait(false);
 			await VerifyRecoveryAsync(context, "2.5", cancellationToken).ConfigureAwait(false);
 
-			await SetRuleAsync(context, "energy_recovery_rate", "1", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "energyRecoveryRate", "1", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 			await VerifyRecoveryAsync(context, "1", cancellationToken).ConfigureAwait(false);
 			foreach (var invalid in new[] { "0", "-1", "10.1", "NaN", "Infinity" })
 			{
 				var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken,
-					("-Text", "/gamerule energy_recovery_rate " + invalid)).ConfigureAwait(false);
+					("-Text", "/gamerule energyRecoveryRate " + invalid)).ConfigureAwait(false);
 				Require(StringValue(answer, "lastKey").Contains("refused", StringComparison.Ordinal),
-					"invalid energy_recovery_rate " + invalid + " did not receive an explicit refusal: " + Raw(answer));
+					"invalid energyRecoveryRate " + invalid + " did not receive an explicit refusal: " + Raw(answer));
 				await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 			}
 
@@ -105,7 +105,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			Require(StringValue(deniedHostWake, "wakeResult") == "HostDisabled" && Boolean(deniedHostWake, "sleeping"),
 				"the disabled host wake did not leave the local player asleep: " + Raw(deniedHostWake));
 
-			await SetRuleAsync(context, "allow_voluntary_wake", "true", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "allowVoluntaryWake", "true", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", true, cancellationToken).ConfigureAwait(false);
 			var memberNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "voluntary")).ConfigureAwait(false);
 			Require(StringValue(memberNap, "readiness") == "Available", "the member did not receive permission for a voluntary wake: " + Raw(memberNap));
@@ -128,7 +128,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			Require(!Boolean(memberWake, "sleeping"),
 				"the member's permitted voluntary wake did not call the native wake transition: " + Raw(memberWake));
 
-			await SetRuleAsync(context, "allow_voluntary_wake", "false", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "allowVoluntaryWake", "false", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 			var disabledNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "voluntary")).ConfigureAwait(false);
 			memberPlayers = await ShowPlayersAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
@@ -142,7 +142,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the member's denied voluntary wake did not remain asleep: " + Raw(disabledWake));
 			Require(StringValue(disabledNap, "readiness") == "HostDisabled", "the member did not observe the disabled host rule: " + Raw(disabledNap));
 
-			await SetRuleAsync(context, "allow_voluntary_wake", "true", cancellationToken).ConfigureAwait(false);
+			await SetRuleAsync(context, "allowVoluntaryWake", "true", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", true, cancellationToken).ConfigureAwait(false);
 			var forcedNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "forced")).ConfigureAwait(false);
 			var forcedHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
@@ -241,9 +241,9 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		{
 			try
 			{
-				await SetRuleAsync(context, "manual_world_speed_permission", "disabled", CancellationToken.None).ConfigureAwait(false);
-				await SetRuleAsync(context, "energy_recovery_rate", "1", CancellationToken.None).ConfigureAwait(false);
-				await SetRuleAsync(context, "allow_voluntary_wake", "false", CancellationToken.None).ConfigureAwait(false);
+				await SetRuleAsync(context, "manualWorldSpeedPermission", "disabled", CancellationToken.None).ConfigureAwait(false);
+				await SetRuleAsync(context, "energyRecoveryRate", "1", CancellationToken.None).ConfigureAwait(false);
+				await SetRuleAsync(context, "allowVoluntaryWake", "false", CancellationToken.None).ConfigureAwait(false);
 				await context.RecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
 				await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
 				foreach (var instanceId in new[] { sleepingPillsInstanceId, mushtailInstanceId })

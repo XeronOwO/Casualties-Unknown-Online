@@ -35,7 +35,7 @@ internal sealed class ConsoleCommandRelay(
 		var arguments = ArgumentsAfter(tokens);
 		if (!ModCommandPolicy.AreArgumentsValid(arguments))
 		{
-			lines.AddKeyedLine("console.command.relay_arguments", "Too many or oversized arguments for a host command.", ConsoleLineKind.Error,
+			lines.AddReply("console.command.relay_arguments", "Too many or oversized arguments for a host command.", ConsoleLineKind.Error,
 				ModCommandPolicy.MaxArgumentCount.ToString(CultureInfo.InvariantCulture), ModCommandPolicy.MaxArgumentLength.ToString(CultureInfo.InvariantCulture));
 			return true;
 		}
@@ -43,7 +43,7 @@ internal sealed class ConsoleCommandRelay(
 		var alias = string.Equals(tokens[0], command.Name, StringComparison.OrdinalIgnoreCase) ? null : tokens[0];
 		if (!hub.Submit(new(owner, command.Name, alias), arguments))
 		{
-			lines.AddKeyedLine("console.command.relay_unavailable", "cannot reach the host", ConsoleLineKind.Error);
+			lines.AddReply("console.command.relay_unavailable", "cannot reach the host", ConsoleLineKind.Error);
 		}
 
 		return true;
@@ -125,7 +125,7 @@ internal sealed class ConsoleCommandRelay(
 		{
 			if (!string.IsNullOrWhiteSpace(outcome.Text))
 			{
-				lines.AddLine(outcome.Text!, kind, notifiable: true);
+				lines.AddReply(null, outcome.Text!, kind);
 			}
 
 			return;
@@ -139,7 +139,7 @@ internal sealed class ConsoleCommandRelay(
 				args[index] = part.Args[index];
 			}
 
-			lines.AddKeyedLine(part.Key, outcome.Text, kind, args);
+			lines.AddReply(part.Key, outcome.Text, kind, args);
 		}
 	}
 }

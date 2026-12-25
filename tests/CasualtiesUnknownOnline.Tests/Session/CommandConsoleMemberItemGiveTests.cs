@@ -60,7 +60,7 @@ public class CommandConsoleMemberItemGiveTests
 		Assert.Equal("12", Assert.Single(line.Args!));
 		var reader = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" }));
 		Assert.Equal("The state is not SNBT: at 12, expected a value.", line.Text);
-		Assert.Equal("SNBT 第 12 个字符处缺少值。", line.Render(reader.T(line.Key!)));
+		Assert.Equal("SNBT 第 12 个字符处缺少值。", line.Render(reader.T(line.Key!), reader.T));
 		Assert.Empty(creation.Attempts);
 	}
 
@@ -72,7 +72,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
+		Assert.Equal($"player-2001: Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
 		var landed = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 		Assert.Equal(ItemLocationKind.Carried, Kernel(host).FindItem(item.InstanceId)!.Value.Location.Kind);

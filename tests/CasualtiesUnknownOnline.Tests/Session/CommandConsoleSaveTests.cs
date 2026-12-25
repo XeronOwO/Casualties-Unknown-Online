@@ -106,7 +106,7 @@ public class CommandConsoleSaveTests
 		var output = console.Lines.Skip(before).ToArray();
 		var notice = Assert.Single(output, line => line.Notifiable);
 		Assert.Equal(ConsoleLineKind.Success, notice.Kind);
-		Assert.Equal($"已保存世界 {fixture.WorldId}（版本 {write.Revision}，层级 3）。", notice.Text);
+		Assert.Equal($"player-1001：已保存世界 {fixture.WorldId}（版本 {write.Revision}，层级 3）。", notice.Text);
 		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains($"备份路径：{write.BackupPath}", StringComparison.Ordinal));
 		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains("已保留 1 份备份", StringComparison.Ordinal));
 		Assert.All(report.DroppedStates, state => Assert.Contains(output, line => !line.Notifiable && line.Text == $"未写入存档：{state}"));

@@ -149,7 +149,7 @@ internal sealed class LayerPanelCase : AcceptanceCase
 
 	private static async Task SetShareAsync(CaseContext context, double share, CancellationToken token)
 	{
-		var line = "/gamerule layer_complete_living_share " + share.ToString("R", CultureInfo.InvariantCulture);
+		var line = "/gamerule layerCompleteLivingShare " + share.ToString("R", CultureInfo.InvariantCulture);
 		var answer = await context.RecipeAsync("console-run", token, ("line", line)).ConfigureAwait(false);
 		Require(Boolean(answer, "accepted") == true, "the host refused " + line + ": " + Raw(answer));
 		await WaitForAsync(context, member: false, state => Number(state, "requiredShare") == share,

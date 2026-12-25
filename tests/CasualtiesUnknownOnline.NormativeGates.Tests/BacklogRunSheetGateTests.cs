@@ -7,17 +7,9 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
-/// The run sheet is the execution contract (root <c>AGENTS.md</c>, Development Workflow rule 10): a cycle writes the
-/// numbered steps into the ticket before acting, and a ticket may only be closed when every step is checked. This gate is
-/// the mechanical half of that rule — the rule itself cannot see whether a cycle stopped early, but it can refuse a
-/// ticket that claims Done while its own sheet still has an open box, which is the shape the failure always took
-/// (a status message in place of the remaining steps).
-///
-/// <para>
-/// Shape: a ticket that declares <c>## Run sheet</c> must carry at least one checkbox under it; a ticket in <c>done/</c>
-/// (or whose Status begins with <c>Done</c>) must have no unchecked box left anywhere in the file. A ticket without a run
-/// sheet is untouched by this gate: the sheet is required for work in flight, not for the historical record.
-/// </para>
+/// Active work needs a run sheet. Older tickets without a sheet keep their original record.
+/// Check the shape of the sheet and the status of its steps. Only comparing the original request
+/// with the implementation can establish whether the steps cover the work.
 /// </summary>
 [Trait("Category", "NormativeGate")]
 public sealed class BacklogRunSheetGateTests
@@ -30,18 +22,20 @@ public sealed class BacklogRunSheetGateTests
 		var violations = new List<string>();
 		foreach (var (path, text) in ReadTickets())
 		{
-			if (!text.Contains(SheetHeading, StringComparison.Ordinal))
+			var lines = text.Split('\n').Select(line => line.Trim()).ToArray();
+			var heading = Array.IndexOf(lines, SheetHeading);
+			if (heading < 0)
 			{
+				if (path.StartsWith("docs/backlog/in-progress/", StringComparison.Ordinal))
+				{
+					violations.Add($"{path}: active work needs a run sheet");
+				}
 				continue;
 			}
 
-			var boxes = text.Split('\n')
-				.Where(line => line.TrimStart().StartsWith("- [", StringComparison.Ordinal))
-				.ToList();
-			if (boxes.Count == 0)
+			if (!HasStep(lines.Skip(heading + 1)))
 			{
 				violations.Add($"{path}: declares a run sheet but carries no checkbox step");
-				continue;
 			}
 
 			var closed = path.StartsWith("docs/backlog/done/", StringComparison.Ordinal)
@@ -51,7 +45,7 @@ public sealed class BacklogRunSheetGateTests
 				continue;
 			}
 
-			var open = boxes.Count(line => line.TrimStart().StartsWith("- [ ]", StringComparison.Ordinal));
+			var open = lines.Count(line => line.StartsWith("- [ ]", StringComparison.Ordinal));
 			if (open > 0)
 			{
 				violations.Add($"{path}: closed while {open} run-sheet step(s) are still open");
@@ -62,10 +56,23 @@ public sealed class BacklogRunSheetGateTests
 			"run sheets disagree with their tickets' closure:" + Environment.NewLine + string.Join(Environment.NewLine, violations));
 	}
 
+	[Fact]
+	public void LinksAndStepsOutsideTheSheetCannotStandInForThePlannedWork()
+	{
+		Assert.False(HasStep(["- [source](file.md)", "## Results", "- [x] checked later"]));
+		Assert.True(HasStep(["- [ ] check both players"]));
+		Assert.True(HasStep(["- [x] checked both players"]));
+	}
+
+	private static bool HasStep(IEnumerable<string> lines) =>
+		lines.TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal))
+			.Any(line => line.StartsWith("- [ ] ", StringComparison.Ordinal)
+				|| line.StartsWith("- [x] ", StringComparison.OrdinalIgnoreCase));
+
 	private static IEnumerable<(string Path, string Text)> ReadTickets()
 	{
 		var root = FindRepositoryRoot();
-		foreach (var folder in new[] { "todo", "review", "done" })
+		foreach (var folder in new[] { "todo", "in-progress", "review", "done" })
 		{
 			var directory = Path.Combine(root, "docs", "backlog", folder);
 			if (!Directory.Exists(directory))

@@ -17,4 +17,7 @@ public enum BodyOperation
 
 	/// <summary>Zero brain health (<see cref="GameAdapter.ILocalBodyKill"/>) — the game's own <c>kill</c> verb.</summary>
 	Kill = 2,
+
+	/// <summary>Native heal true keeps dismembered limbs missing.</summary>
+	HealWithoutReattachment = 3,
 }

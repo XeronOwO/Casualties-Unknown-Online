@@ -94,7 +94,10 @@ game before choosing a key.
 
 ## Command review and edit flow
 
-I compared the native inventory in [console mechanics](../../design/mechanics/console.md)
+The December 25 [Java Edition review](../done/direct-commands.md#java-edition-command-review-december-25)
+supersedes the following initial comparison. It added edit modes on both planes and evaluated the full Java command list.
+
+The initial review compared the native inventory in [console mechanics](../../design/mechanics/console.md)
 with the [Bedrock stable command reference](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands?view=minecraft-bedrock-stable).
 The edition and documentation version used here are Bedrock, `minecraft-bedrock-stable`,
 Microsoft Learn source revision `78d8ec804403f71fa1001a71bec40ad75853e06e`,
@@ -130,7 +133,7 @@ protects the foreground. The same cell can carry independent edits in both plane
 The coordinate math, issuer-side expansion, group validation, live Tab,
 F3 display, craft-key filter and both tile planes are implemented. Focused
 travel, console, block and persistence tests passed (677). The original
-[command checks](../done/direct-commands.md) cover rule attribution and aliases.
+[command checks](../done/direct-commands.md) record the earlier aliases and their subsequent removal.
 
 The owned direct pair on the e9c99f3bc development build passed the
 `world-commands` case on 2026-12-25. All 54 deployed files matched the

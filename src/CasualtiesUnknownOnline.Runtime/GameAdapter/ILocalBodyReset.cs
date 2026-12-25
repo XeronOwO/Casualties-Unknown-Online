@@ -34,5 +34,5 @@ public interface ILocalBodyReset
 	/// <see cref="LocalBodyResetOutcome.Refusal"/> naming the ground when this client has no local
 	/// body to reset (no world, still loading).
 	/// </summary>
-	LocalBodyResetOutcome Reset(ulong? instructionId);
+	LocalBodyResetOutcome Reset(ulong? instructionId, bool keepMissingLimbs = false);
 }

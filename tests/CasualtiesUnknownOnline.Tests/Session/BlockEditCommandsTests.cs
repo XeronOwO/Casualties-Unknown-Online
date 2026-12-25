@@ -95,7 +95,8 @@ public sealed class BlockEditCommandsTests
 		Assert.Equal(9, received.Count);
 		var answer = Control(guest).Lines[^1];
 		Assert.Equal("edit.changed", answer.Key);
-		Assert.Equal(["fillbg", "9", $"player-{GuestId}"], answer.Args);
+		Assert.Equal(["fillbg", "9"], answer.Args);
+		Assert.Equal($"player-{GuestId}: Changed 9 cells with /fillbg.", answer.Text);
 		Assert.All(received, cell => Assert.True(cell.Background && cell.Block == 43));
 		Assert.Equal(43, Map(host).Read(48, 49, true));
 		Assert.Equal(43, Map(host).Read(50, 51, true));
@@ -175,6 +176,34 @@ public sealed class BlockEditCommandsTests
 		editor.InsertText(" paint:");
 		Assert.True(editor.CycleCompletion());
 		Assert.Equal("/fill -4 -3 1 4 paint:glass", editor.Input);
+	}
+
+	[Theory]
+	[InlineData("", false)]
+	[InlineData("bg", true)]
+	public void BlockModesRespectAirAndProtectTheOtherPlane(string suffix, bool background)
+	{
+		var (host, guest) = Pair();
+		var board = Map(host);
+		var console = Control(guest);
+		Assert.True(console.TryExecute($"/setblock{suffix} 0 0 paint:glass"));
+		Assert.True(console.TryExecute($"/setblock{suffix} 0 0 glass keep"));
+		Assert.Equal(43, board.Read(50, 50, background));
+		Assert.True(console.TryExecute($"/fill{suffix} -1 -1 1 1 glass outline"));
+		Assert.Equal(43, board.Read(50, 50, background));
+		Assert.Equal(7, board.Read(49, 49, background));
+		Assert.True(console.TryExecute($"/fill{suffix} -1 -1 1 1 glass hollow"));
+		Assert.Equal(0, board.Read(50, 50, background));
+		Assert.True(console.TryExecute($"/fill{suffix} 3 -1 5 1 paint:glass keep"));
+		Assert.True(console.TryExecute($"/clone{suffix} -1 -1 1 1 3 -1 masked"));
+		Assert.Equal(43, board.Read(54, 50, background));
+		Assert.Equal(7, board.Read(53, 49, background));
+		Assert.All(board.Cells.Keys, key => Assert.Equal(background, key.Item3));
+		var editor = guest.Services.GetRequiredService<ConsoleInputSession>();
+		editor.Open();
+		editor.SetInput($"/fill{suffix} -1 -1 1 1 glass ho");
+		Assert.True(editor.CycleCompletion());
+		Assert.EndsWith(" glass hollow", editor.Input);
 	}
 
 	[Fact]

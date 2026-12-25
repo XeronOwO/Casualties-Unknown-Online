@@ -5,7 +5,6 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -31,9 +30,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// The answer is the value IN FORCE, read back from <see cref="IHostRules"/> after the
 /// write: the config layer may clamp or refuse a write underneath the editor, and an
 /// answer that repeated the requested value would then claim a change the config does not
-/// hold. The log line and the console sentence carry the same facts (the actor, the rule,
-/// the value written and the value in force). The actor crosses the answer boundary as an
-/// identity argument, so each reading client resolves it using its own roster and language.
+/// hold. The audit log keeps the actor ID. The console attributes every successful reply.
 /// </para>
 /// </summary>
 internal sealed class HostRuleChangeService(
@@ -176,9 +173,7 @@ internal sealed class HostRuleChangeService(
 		}
 
 		_log.LogInformation("[Rules] {Actor} set {Rule} = {Written}; the entry now holds {InForce}.", actor, row.Name, canonical, inForce);
-		var actorName = ConsolePlayerName.Capture(_session, actor).Label(_localization);
-		return ConsoleAnswer.Ok($"Game rule {row.Name} is now set to: {inForce}. (by {actorName})", "rules.answer.now", row.Name, inForce,
-			actor.ToString(CultureInfo.InvariantCulture));
+		return ConsoleAnswer.Ok($"Set game rule {row.Name} to {inForce}.", "rules.answer.now", row.Name, inForce);
 	}
 
 	/// <summary>

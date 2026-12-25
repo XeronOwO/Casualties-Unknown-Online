@@ -105,6 +105,11 @@ internal sealed class CommandConsoleCompletion(
 			return [];
 		}
 
+		if (worldInput.Native(command.Name, argumentIndex, tokens, current, selectors) is { } native)
+		{
+			return native;
+		}
+
 		var pairs = BlockEditPlan.CoordinatePairs(command.Name);
 		if (pairs > 0)
 		{

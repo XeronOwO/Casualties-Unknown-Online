@@ -6,6 +6,9 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal interface IConsoleLineSink
 {
+	// Replies go only to the player who submitted the command, including after a host round trip.
+	void AddReply(string? key, string text, ConsoleLineKind kind, params string[] args);
+
 	/// <summary>One line whose sentence comes from the catalogue: the client renders the key in its own language, falling back to the text.</summary>
 	void AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args);
 	void AddKeyedLine(string key, string text, ConsoleLineKind kind, ConsoleLineArguments arguments);

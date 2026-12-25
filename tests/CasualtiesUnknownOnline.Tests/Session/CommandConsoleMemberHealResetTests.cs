@@ -39,7 +39,7 @@ public class CommandConsoleMemberHealResetTests
 
 		var answer = Run(guest, "/heal @a[id=1001]");
 
-		Assert.Equal("Fully healed player-1001.", answer);
+		Assert.Equal("player-2001: Fully healed player-1001.", answer);
 		Assert.Equal(1, reset.Resets);
 	}
 
@@ -56,7 +56,7 @@ public class CommandConsoleMemberHealResetTests
 		Assert.Equal(1, reset.Resets);
 		var newLines = console.Lines.Skip(before).Select(line => line.Text).ToArray();
 		Assert.Contains(newLines, text => text.StartsWith("player-2001 fully healed you.", StringComparison.Ordinal));
-		Assert.Contains(newLines, text => text.StartsWith("Sent the heal command to player-2001.", StringComparison.Ordinal));
+		Assert.Contains(newLines, text => text.StartsWith("player-2001: Sent the heal command to player-2001.", StringComparison.Ordinal));
 	}
 
 	[Fact]

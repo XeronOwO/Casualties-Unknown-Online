@@ -5,7 +5,7 @@ docs/acceptance/lessons.md 540
 docs/acceptance/workflow.md 453
 docs/architecture/current.md 572
 docs/architecture/save-archive-format.md 731
-docs/backlog/README.md 575
+docs/backlog/README.md 574
 docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 641
 docs/backlog/done/1.0-acceptance-suite.md 561
 docs/backlog/done/container-move-snapshot-only-sync.md 480

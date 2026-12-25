@@ -60,7 +60,7 @@ A malformed address must give an example in the reader's language so the
 player can correct the command without changing the world.
 
 The existing overlay, input renderer, selector menu and prior
-[command checks](direct-commands.md) establish the flow. In four
+[command checks](../done/direct-commands.md) establish the flow. In four
 constrained-width tests, `LabelWithin` returned the entire resource ID
 and the overlay clipped its right end. First shorten the namespace with an
 ellipsis. Only if the path itself cannot fit, show both ends of the path.

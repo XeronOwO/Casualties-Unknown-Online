@@ -31,6 +31,18 @@ public sealed class ItemInstanceId : MonoBehaviour
 	internal int? RemoteSpawnFrame { get; set; }
 	internal Vector2? PickupOrigin { get; set; }
 
+	// spawncategory changes the physical item, including copies materialized after a rejoin.
+	internal bool ZeroGravity { get; private set; }
+
+	internal void SuspendGravity()
+	{
+		if (TryGetComponent<Rigidbody2D>(out var body))
+		{
+			body.gravityScale = 0f;
+			ZeroGravity = true;
+		}
+	}
+
 	/// <summary>
 	/// Zero the instance ids of an item object and everything it carries, so the DEFERRED
 	/// <c>Object.Destroy</c> that follows cannot be reported as a player destroy. The object goes;

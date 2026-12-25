@@ -108,6 +108,9 @@ internal static class CallContext
 
 		/// <summary>A native speed hotkey or speed button, not a scripted reset with identical arguments.</summary>
 		WorldTimeControl,
+		NativeConsoleUtility,
+		NativeGameplayCommand,
+		ConsoleMirror,
 
 		/// <summary>A game-owned scene sequence resets the local clock as part of its presentation.</summary>
 		WorldTimeScriptedReset,

@@ -101,13 +101,14 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		ISpectatorControl? spectator = null,
 		ILocalizationService? localization = null,
 		IWorldCommandView? worldView = null,
-		ICommandBlockAccess? blockAccess = null)
+		ICommandBlockAccess? blockAccess = null,
+		IWorldSummon? anchors = null,
+		INativeGameplay? gameplay = null)
 	{
 		_chat = chat;
 		_history = history;
 		_activity = activity;
 		_session = session;
-		// The member↔host seam: this side answers what it can run and prints what comes back; the mod domain owns the frames.
 		_consoleRelay = new ConsoleCommandRelay(relayHub, commandRegistry, this, RefuseCheatFor, log);
 		_reports = new ConsoleReportWriter(this, session);
 		relayHub.RunOnHost = _consoleRelay.AnswerOnHost;
@@ -133,22 +134,14 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_session.SessionEnded += ResetSessionState;
 		_reports.Attach(_saves, _restoreAudit, _startingSupplies, _itemStateSettlement, _playerInteraction, _worldSummon, _healReset, _hostRuleChanges);
 
-		// This class's own verbs plus every group the container hands over: the attribute scan is the
-		// registry's, and the LIST lives in ConsoleComposition, so a new verb family is one registration
-		// there and never an edit here.
 		_commands.AddBuiltIns(this);
 		foreach (var group in groups)
 		{
 			_commands.AddBuiltIns(group);
 		}
-		// The item-data family's two verb groups share one gate and one target
-		// resolver: /data writes this client's own item, /give makes a new one, and
-		// both answer the same cheat rulings and the same selector verdict.
 		_authority = authority;
 		var targets = itemTargets;
-		// The completion side is its own collaborator (this class is at the aggregate-size gate): it owns
-		// the contextual sources and asks the same authority predicate the dispatcher and /help use.
-		_worldInput = new WorldCommandCompletion(worldView, blockAccess);
+		_worldInput = new WorldCommandCompletion(worldView, blockAccess, anchors, gameplay);
 		_completion = new CommandConsoleCompletion(
 			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
 			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization, _worldInput);
@@ -167,7 +160,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	public IReadOnlyList<CommandSpec> Commands => [.. _commands.All.Where(_authority.MayRun).Select(command => command.ToSpec(_localization))];
 
 	/// <summary>Whether CUO owns a command word, including aliases hidden from this caller by permission.</summary>
-	internal bool OwnsCommandName(string name) => _commands.Find(name) is not null;
+	internal bool OwnsCommandName(string name, bool includeMods = true) =>
+		_commands.Find(name) is { } command && (includeMods || command.OwnerModId is null);
 
 	public IReadOnlyList<CommandSuggestion> Suggest(string input) => _completion.Suggest(input);
 
@@ -231,7 +225,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		var spans = CommandLineTokenizer.Tokenize(commandLine);
 		if (spans.Count == 0)
 		{
-			AddKeyedLine("console.command.empty", "Empty command.", ConsoleLineKind.Error);
+			AddReply("console.command.empty", "Empty command.", ConsoleLineKind.Error);
 			return false;
 		}
 
@@ -239,17 +233,13 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		var command = FindCommand(name);
 		if (command is null)
 		{
-			AddKeyedLine("console.command.unknown", $"Unknown command '{name}'. Type /help for available commands.", ConsoleLineKind.Error, name);
+			AddReply("console.command.unknown", $"Unknown command '{name}'. Type /help for available commands.", ConsoleLineKind.Error, name);
 			return false;
 		}
 
-		// The declaration half of the authority is enforced here, before the handler runs. The cheat half
-		// deliberately is NOT: a gated verb must reach its handler, which runs its own grammar and then the
-		// gate, so the refusal it prints is the family's own (and typing a hidden command is still refused
-		// by name rather than as unknown).
 		if (command.Permission == CommandPermission.HostOnly && _session.Role != SessionRole.Host)
 		{
-			AddKeyedLine("console.command.host_only", ConsoleCommandAuthority.HostOnlyRefusal, ConsoleLineKind.Error);
+			AddReply("console.command.host_only", ConsoleCommandAuthority.HostOnlyRefusal, ConsoleLineKind.Error);
 			return false;
 		}
 
@@ -264,7 +254,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		if (!command.TryBind(commandLine, spans, out var tokens))
 		{
 			var usage = CommandDescriptions.UsageOf(_localization, command);
-			AddKeyedLine("console.hint.usage", $"Usage: {usage}", ConsoleLineKind.Error, usage);
+			AddReply("console.hint.usage", $"Usage: {usage}", ConsoleLineKind.Error, usage);
 			return command.Name != "msg";
 		}
 
@@ -272,7 +262,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		// a declared non-local command is declared, gated and run by the host, never silently run locally).
 		if (!_worldInput.ExpandCursor(command.Name, ref tokens))
 		{
-			AddKeyedLine("travel.cursor_unavailable", "Point to a cell inside the current layer.", ConsoleLineKind.Error);
+			AddReply("travel.cursor_unavailable", "Point to a cell inside the current layer.", ConsoleLineKind.Error);
 			return true;
 		}
 
@@ -295,7 +285,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 				{
 					foreach (var part in answer.Parts!)
 					{
-						AddKeyedLine(part.Key, answer.Text!, kind, [.. part.Args]);
+						AddReply(part.Key, answer.Text!, kind, [.. part.Args]);
 					}
 
 					return true;
@@ -309,11 +299,11 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 						args = [CommandDescriptions.UsageOf(_localization, command)];
 					}
 
-					AddKeyedLine(key, answer.Text!, kind, [.. args]);
+					AddReply(key, answer.Text!, kind, [.. args]);
 				}
 				else
 				{
-					AddLine(answer.Text!, kind);
+					AddReply(null, answer.Text!, kind);
 				}
 			}
 
@@ -323,7 +313,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		catch (Exception ex)
 		{
 			_log.LogError(ex, "[Command] {Name} threw while executing.", command.Name);
-			AddKeyedLine("console.command.failed", $"Command /{command.Name} failed. See the log for details.", ConsoleLineKind.Error, command.Name);
+			AddReply("console.command.failed", $"Command /{command.Name} failed. See the log for details.", ConsoleLineKind.Error, command.Name);
 			return command.Name != "msg";
 		}
 	}
@@ -491,23 +481,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	}
 
 	/// <summary>Prints a keyed refusal in the error colour: the cheat family's grounds reach the operator as the family's own sentences.</summary>
-	private void PrintRefusal(ConsoleAnswer answer)
-	{
-		var args = new string[answer.Args?.Count ?? 0];
-		for (var index = 0; index < args.Length; index++)
-		{
-			args[index] = answer.Args![index];
-		}
-
-		if (answer.Key is not { } key)
-		{
-			// An answer with no key is still printed: the cheat family always keys its grounds, and this branch keeps a future one from blanking the line.
-			AddLine(answer.Text ?? string.Empty, ConsoleLineKind.Error, notifiable: true);
-			return;
-		}
-
-		AddKeyedLine(key, answer.Text ?? string.Empty, ConsoleLineKind.Error, args);
-	}
+	private void PrintRefusal(ConsoleAnswer answer) =>
+		AddReply(answer.Key, answer.Text ?? string.Empty, ConsoleLineKind.Error, [.. answer.Args ?? []]);
 
 	private CommandDefinition? FindCommand(string name)
 	{
@@ -525,7 +500,31 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		AddKeyedLine("console.session_ended", "Session ended.", ConsoleLineKind.Info);
 	}
 
-	private void AddLine(string text, ConsoleLineKind kind) => AddLine(text, kind, notifiable: true);
+	public void AddReply(string? key, string text, ConsoleLineKind kind, params string[] args)
+	{
+		var issuer = ReplyIssuer(kind);
+		if (key is null)
+		{
+			var line = new ConsoleLine(kind, text, _time.UtcNowTicks) { Issuer = issuer };
+			Append(line with { Text = line.Attribute(text, Lookup) });
+			return;
+		}
+
+		AppendKeyed(key, text, kind, true, args, issuer: issuer);
+	}
+
+	// Both local results and host replies terminate at the requesting player's console.
+	private ConsolePlayerName? ReplyIssuer(ConsoleLineKind kind) =>
+		kind == ConsoleLineKind.Success && _session.LocalSteamId != 0 ? ConsolePlayerName.Capture(_session, _session.LocalSteamId) : null;
+
+	internal void ShowAchievementWarning() =>
+		AddKeyedLine("cheat.achievements_disabled", "Cheats disabled achievements until you restart the game.", ConsoleLineKind.Info);
+
+	internal string FormatNativeReply(string text) =>
+		new ConsoleLine(ConsoleLineKind.Success, text, _time.UtcNowTicks) { Issuer = ReplyIssuer(ConsoleLineKind.Success) }.Attribute(text, Lookup);
+
+	private string Lookup(string term) => _localization?.T(term) ??
+		(LocalizationCatalog.English.TryGetValue(term, out var value) ? value : term);
 
 	/// <summary>Keep both the catalogue key and the fallback for a client missing the entry.</summary>
 	void IConsoleLineSink.AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
@@ -541,11 +540,11 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		AppendKeyed(key, text, kind, true, args);
 
 	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args,
-		ConsoleLineArguments? arguments = null)
+		ConsoleLineArguments? arguments = null, ConsolePlayerName? issuer = null)
 	{
 		arguments ??= ConsolePlayerName.Bind(_session, key, ref args);
-		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args) { LocalizedArgs = arguments };
-		string Lookup(string term) => _localization?.T(term) ?? (LocalizationCatalog.English.TryGetValue(term, out var value) ? value : term);
+		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args) { LocalizedArgs = arguments, Issuer = issuer };
+		line = line with { Text = line.Attribute(text, Lookup) };
 		Append(line with { Text = line.Render(Lookup(key), Lookup) });
 	}
 

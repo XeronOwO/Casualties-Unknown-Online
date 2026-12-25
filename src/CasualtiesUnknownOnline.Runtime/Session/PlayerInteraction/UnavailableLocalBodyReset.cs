@@ -9,6 +9,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// </summary>
 internal sealed class UnavailableLocalBodyReset : ILocalBodyReset
 {
-	public LocalBodyResetOutcome Reset(ulong? instructionId) =>
+	public LocalBodyResetOutcome Reset(ulong? instructionId, bool keepMissingLimbs = false) =>
 		LocalBodyResetOutcome.Refused(LocalBodyResetOutcome.RefusalReason.NoScene);
 }

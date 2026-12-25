@@ -1,6 +1,6 @@
 // recipe: native-console-route
 // args: line=s
-// returns: ok, active, opened, noclip, error, historyCount, lastHistory, historyDelta, inputCleared, lineCount, lineDelta, lastKey, lastLine, nativeLogCount, nativeLogDelta, nativeLastLog, bindCount, testBindKey, customCommandCount, configDigest
+// returns: ok, strengthXp, active, opened, noclip, error, historyCount, lastHistory, historyDelta, inputCleared, lineCount, lineDelta, lastKey, lastLine, nativeLogCount, nativeLogDelta, nativeLastLog, bindCount, testBindKey, customCommandCount, configDigest
 // serves: direct-commands
 // Exercise the game's own entry point with a small allowlist of read-only or temporary test commands.
 ((System.Func<string>)(() => {
@@ -49,7 +49,7 @@
 		}
 		if (!owned) { return "{\"ok\":false,\"error\":\"test-alias-not-owned\"}"; }
 	}
-	else if (line == "help" || line == "help tp" || line == "?" || line == "list" || line == "clip" || line == "noclip" || line == "heal" || line == "skiplayer" || line == "bind list" || line == "repeat 1 0 help_tp" || line == "clear" || line == "kick no-such-player" || line == "addcustomcommand help_tp CUO_test_alias help_tp" || line == "addcustomcommand kick CUO_test_alias help") { }
+	else if (line == "log CUO_local_check" || line == "help" || line == "help tp" || line == "?" || line == "list" || line == "clip" || line == "noclip" || line == "heal" || line == "addxp str 1" || line == "coagulate" || line == "skiplayer" || line == "bind list" || line == "repeat 1 0 help_tp" || line == "clear" || line == "kick no-such-player" || line == "addcustomcommand help_tp CUO_test_alias help_tp" || line == "addcustomcommand kick CUO_test_alias help") { }
 	else { return "{\"ok\":false,\"error\":\"bad-line\"}"; }
 	if (perform) { native.input.text = actualLine; native.ExecuteCommand(actualLine); }
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
@@ -58,10 +58,12 @@
 	var last = control != null && control.Lines.Count > 0 ? control.Lines[control.Lines.Count - 1] : null;
 	var history = native.executedCommands.Count > 0 ? native.executedCommands[native.executedCommands.Count - 1] : "";
 	var nativeLast = native.logs.Count > 0 ? native.logs[native.logs.Count - 1] : "";
+	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
+	var strengthXp = body != null && body.skills != null ? body.skills.expSTR : -1f;
 	var digest = "missing";
 	if (System.IO.File.Exists(ConsoleScript.configPath)) { using (var sha = System.Security.Cryptography.SHA256.Create()) { digest = System.BitConverter.ToString(sha.ComputeHash(System.IO.File.ReadAllBytes(ConsoleScript.configPath))).Replace("-", ""); } }
 	System.Func<string, string> escape = value => (value ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t");
-	return "{\"ok\":true,\"active\":" + (native.active ? "true" : "false") + ",\"opened\":" + (editor != null && editor.IsOpen ? "true" : "false")
+	return "{\"ok\":true,\"strengthXp\":" + strengthXp.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",\"active\":" + (native.active ? "true" : "false") + ",\"opened\":" + (editor != null && editor.IsOpen ? "true" : "false")
 		+ ",\"noclip\":" + (native.noClip ? "true" : "false") + ",\"historyCount\":" + native.executedCommands.Count
 		+ ",\"lastHistory\":\"" + escape(history) + "\",\"historyDelta\":" + (native.executedCommands.Count - beforeHistoryCount)
 		+ ",\"inputCleared\":" + (native.input.text == "" ? "true" : "false") + ",\"lineCount\":" + (control != null ? control.Lines.Count : 0)

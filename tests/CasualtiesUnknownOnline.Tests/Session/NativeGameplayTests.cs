@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Xunit;
+using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
+
+namespace CasualtiesUnknownOnline.Tests.Session;
+
+public sealed class NativeGameplayTests
+{
+	private sealed class Local : INativeGameplay, IWorldCommandView
+	{
+		internal List<string> Actions { get; } = [];
+		public bool IsItem(string name) => name is "bandage" or "plushie";
+		public IReadOnlyList<string> Category(string category) => category == "medical" ? ["bandage", "syringe"] : [];
+		public IReadOnlyList<string> ArgumentWords(string name, int index) => (name, index) switch
+		{
+			("spawncategory", 0) => ["medical"],
+			("setlimbfield", 0) => ["head"],
+			("setlimbfield", 1) => ["health"],
+			_ => [],
+		};
+		public bool TryPlaceCategoryItem(string name, NetVector2 center)
+		{
+			Actions.Add(name + " " + NativeGameplayPolicy.Coordinates(center));
+			return true;
+		}
+		public int? MagazineCapacity(string prefab) => null;
+		public int PlushieCount => 2;
+		internal NetVector2? Pointer { get; set; }
+		public int LayerIndex => 0;
+		public bool DebugKeyAvailable => true;
+
+		public bool TryRead(out WorldCoordinates grid, out NetVector2 player, out NetVector2? cursor)
+		{
+			grid = new WorldCoordinates(100, 80);
+			player = default;
+			cursor = Pointer;
+			return true;
+		}
+
+		public bool TryApply(string name, IReadOnlyList<string> arguments)
+		{
+			Actions.Add(string.Join(" ", new[] { name }.Concat(arguments)));
+			return true;
+		}
+	}
+
+	private static (TestNode Host, TestNode Guest, FakeNetwork Network) Pair(bool grant = true)
+	{
+		var rules = new MutableOptionsMonitor<HostRulesOptions>(new() { AllowMemberCheatVerbs = true });
+		var pair = TestNode.CreatePairWithNetwork(HostId, GuestId, LobbyId, services =>
+		{
+			services.Replace(ServiceDescriptor.Singleton<IWorldSummon>(p => new FakeWorldSummon(
+				p.GetRequiredService<IItemControl>(),
+				p.GetRequiredService<IWorldControl>(),
+				p.GetRequiredService<ISessionControl>())));
+			services.AddSingleton<INativeGameplay>(_ => new Local());
+			services.AddSingleton<IWorldCommandView>(s => (Local)s.GetRequiredService<INativeGameplay>());
+			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(rules));
+		});
+		MarkInWorld(pair.Host);
+		MarkInWorld(pair.Guest);
+		WorldGenerationReports.CommitRun(pair.Host, 0);
+		WorldGenerationReports.CommitRun(pair.Guest, 0);
+		SeedHostEntities(pair.Host, GuestId, 5, 4);
+		_ = Console(pair.Host);
+		_ = Console(pair.Guest);
+		if (grant)
+		{
+			GrantAndAnnounceCheatVerbs(pair.Host, pair.Guest);
+		}
+
+		return pair;
+	}
+
+	private static Local Port(TestNode node) => (Local)node.Services.GetRequiredService<INativeGameplay>();
+	private static ICommandControl Console(TestNode node) => node.Services.GetRequiredService<ICommandControl>();
+
+	[Fact]
+	public void NativeUtilityRepliesUseTheSamePlayerButTheFirstCheatWarningIsASystemNotice()
+	{
+		var (_, guest, _) = Pair();
+		var native = new NativeConsoleInput();
+		native.Bind(Console(guest));
+		Assert.Equal($"player-{GuestId}: a local log", native.FormatNativeReply("a local log"));
+		native.ShowAchievementWarning();
+		var warning = Console(guest).Lines[^1];
+		Assert.Equal(ConsoleLineKind.Info, warning.Kind);
+		Assert.Equal("cheat.achievements_disabled", warning.Key);
+		Assert.Null(warning.Issuer);
+	}
+
+	[Fact]
+	public void EveryNativeRuntimeCommandHasAnExplicitSessionRoute()
+	{
+		var (host, _, _) = Pair();
+		var console = (CommandConsoleService)Console(host);
+		var native = new NativeConsoleInput();
+		native.Bind(console);
+		var root = new DirectoryInfo(AppContext.BaseDirectory);
+		while (root is not null && !File.Exists(Path.Combine(root.FullName, "CasualtiesUnknownOnline.slnx")))
+		{
+			root = root.Parent;
+		}
+
+		var census = File.ReadAllText(Path.Combine(root!.FullName, "docs", "design", "mechanics", "console.md"));
+		var rows = Regex.Matches(census, @"^\| `([a-z0-9]+)` \(ConsoleScript.cs:.*$", RegexOptions.Multiline);
+		Assert.Equal(48, rows.Select(row => row.Groups[1].Value).Distinct().Count());
+		foreach (Match row in rows)
+		{
+			var name = row.Groups[1].Value;
+			var local = native.ShouldRunNativeLocalCommand(name, false);
+			Assert.True(local ^ console.OwnsCommandName(name), name);
+			Assert.DoesNotContain("Unknown-command", row.Value);
+			Assert.Equal(local, row.Value.Contains("Native local", StringComparison.Ordinal));
+		}
+	}
+
+	[Theory]
+	[InlineData("coagulate")]
+	[InlineData("amputate head")]
+	[InlineData("reattach leftarm")]
+	[InlineData("resetskills")]
+	[InlineData("addxp str 25")]
+	[InlineData("setbodyfield thirst 5")]
+	[InlineData("setlimbfield head health 12")]
+	[InlineData("addliquid water 30")]
+	[InlineData("starterkit")]
+	[InlineData("talk two words")]
+	[InlineData("locate wall 1")]
+	[InlineData("fullbright")]
+	public void ImplicitOwnerIsTheGuestEvenThroughANativeBind(string command)
+	{
+		var (host, guest, _) = Pair();
+		var native = new NativeConsoleInput();
+		native.Bind(Console(guest));
+		Assert.True(native.Execute(command.Split(' ')));
+		Assert.Equal([command], Port(guest).Actions);
+		Assert.Empty(Port(host).Actions);
+		Assert.StartsWith($"player-{GuestId}: ", Console(guest).Lines[^1].Text);
+	}
+
+	[Fact]
+	public void SelectorsAndAliasesUseOnePermissionAndOneIssuer()
+	{
+		var (host, guest, _) = Pair();
+		Assert.True(Console(guest).TryExecute($"/xp player-{HostId} str 10"));
+		Assert.Equal(["addxp str 10"], Port(host).Actions);
+		Assert.Equal($"player-{GuestId}: Applied /addxp to player-{HostId}.", Console(guest).Lines[^1].Text);
+		Assert.True(Console(host).TryExecute("/coagulate @a"));
+		Assert.Equal(["addxp str 10", "coagulate"], Port(host).Actions);
+		Assert.Equal(["coagulate"], Port(guest).Actions);
+		Assert.True(Console(guest).TryExecute("/dunemode"));
+		Assert.Equal("dunemode", Port(guest).Actions[^1]);
+		Assert.False(Console(guest).TryExecute("/saveandquit"));
+		Assert.True(Console(host).TryExecute("/nukeplayerprefs"));
+		Assert.Equal(2, Port(host).Actions.Count);
+	}
+
+	[Fact]
+	public void DestructiveLocalActionRequiresConfirmationAndCannotBeSentToAnotherPlayer()
+	{
+		// Only the in-memory recording port is installed. No game preferences are accessed.
+		var (host, guest, _) = Pair();
+		foreach (var line in new[] { "/nukeplayerprefs", "/nukeplayerprefs *", "/nukeplayerprefs key", "/nukeplayerprefs @a key --confirm" })
+		{
+			Assert.True(Console(guest).TryExecute(line));
+			Assert.Equal("native.confirm_preferences", Console(guest).Lines[^1].Key);
+		}
+
+		Assert.Empty(Port(guest).Actions);
+		Assert.True(Console(guest).TryExecute("/nukeplayerprefs key --confirm"));
+		Assert.True(Console(guest).TryExecute("/nukeplayerprefs * --confirm"));
+		Assert.Equal(["nukeplayerprefs key", "nukeplayerprefs"], Port(guest).Actions);
+		Assert.Empty(Port(host).Actions);
+		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", []));
+		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", ["key"]));
+	}
+
+	[Fact]
+	public void UngrantedSpeakerCannotChangeAnybodyElsesState()
+	{
+		var (host, guest, _) = Pair(grant: false);
+		foreach (var line in new[] { "/xp @a int 1", "/coagulate", "/talk @a message", "/dunemode", "/nukeplayerprefs * --confirm", "/explode 0,1" })
+		{
+			Assert.Equal(line.StartsWith("/talk", StringComparison.Ordinal), Console(guest).TryExecute(line));
+			Assert.Equal(ConsoleLineKind.Error, Console(guest).Lines[^1].Kind);
+		}
+
+		Assert.True(Console(guest).TryExecute("/talk greetings"));
+		Assert.Equal(["talk greetings"], Port(guest).Actions);
+		Assert.Empty(Port(host).Actions);
+	}
+
+	[Theory]
+	[InlineData("/spawncategory med", "medical")]
+	[InlineData("/spawncategory medical cu", "cursor")]
+	[InlineData("/spawn bandage r", "random")]
+	[InlineData("/explode p", "player")]
+	[InlineData("/xp st", "str")]
+	[InlineData("/experience @s re", "res")]
+	[InlineData("/addxp @", "@a")]
+	[InlineData("/timescale 2", "20")]
+	[InlineData("/spawncharacter ", "2")]
+	[InlineData("/setlimbfield head h", "health")]
+	[InlineData("/setlimbfield @s head h", "health")]
+	public void NativeArgumentsCompleteInTheirOwnSlot(string line, string word)
+	{
+		var (_, guest, _) = Pair();
+		var source = (CommandConsoleService)Console(guest);
+		Assert.Contains(source.Suggest(line), match => match.Text == word);
+	}
+
+	[Fact]
+	public void CategoriesUseTheMemberPointerAndLooseSpawnsUseTypedItemState()
+	{
+		var (host, guest, _) = Pair();
+		Port(guest).Pointer = new(12f, 19f);
+		Assert.True(Console(guest).TryExecute("/spawncategory medical"));
+		Assert.Equal(["bandage 12.0,19.0", "syringe 12.0,19.0"], Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+		Assert.True(Console(guest).TryExecute("/spawncategory missing"));
+		Assert.Equal(ConsoleLineKind.Error, Console(guest).Lines[^1].Kind);
+		Assert.True(Console(guest).TryExecute("/spawn bandage cursor 0.5 2"));
+		var scene = (FakeWorldSummon)host.Services.GetRequiredService<IWorldSummon>();
+		Assert.Equal(2, scene.CreatedItems.Count);
+		Assert.All(scene.CreatedItems, item => Assert.Equal(0.5f, item.Condition));
+		Assert.True(Console(guest).TryExecute("/plushies"));
+		var plush = scene.Attempts[^1];
+		Assert.Equal("plushie", plush.PrefabId);
+		Assert.Contains("PlushScript", plush.State);
+	}
+
+	[Fact]
+	public void TimeScaleObeysTheManualSpeedRuleEvenForTheHost()
+	{
+		var (host, guest, _) = Pair();
+		foreach (var node in new[] { host, guest })
+		{
+			Assert.True(Console(node).TryExecute("/timescale 5"));
+			Assert.Equal("native.speed", Console(node).Lines[^1].Key);
+			Assert.Empty(Port(node).Actions);
+		}
+	}
+
+	[Fact]
+	public void GuestPointerIsResolvedBeforeSharedEditsAndOwnerInstructions()
+	{
+		var (host, guest, _) = Pair();
+		Port(guest).Pointer = new(2.25f, -5f);
+		Assert.True(Console(guest).TryExecute("/explode cursor 1-2"));
+		Assert.True(Console(guest).TryExecute("/floodfill cursor 4"));
+		Assert.True(Console(guest).TryExecute("/spawncharacter 2 cursor"));
+		Assert.True(Console(guest).TryExecute("/applylayermodifier 1"));
+		Assert.Equal(["explode 2.25,-5.0 1-2", "floodfill 2.25,-5.0 4", "spawncharacter 2 2.25,-5.0", "applylayermodifier 1"], Port(host).Actions);
+		Assert.Equal(["spawncharacter 2 2.25,-5.0", "applylayermodifier 1"], Port(guest).Actions);
+	}
+
+	[Fact]
+	public void OnlyRecognizedActionsFromTheCurrentHostAndGenerationCanReachOwners()
+	{
+		var (host, guest, network) = Pair();
+		var msg = new GameplayInstructionMsg { Name = "coagulate", Generation = WorldGenerationReports.StampOf(host, layerOverride: 3), Issuer = HostId };
+		void Deliver() => network.Deliver(HostId, GuestId, NetPacket.Encode(NetMsg.GameplayInstruction, msg));
+		Deliver();
+		msg.Generation = WorldGenerationReports.StampOf(host);
+		network.Deliver(GuestId, HostId, NetPacket.Encode(NetMsg.GameplayInstruction, msg));
+		msg.Name = "saveandquit";
+		Deliver();
+		msg.Name = "addxp";
+		msg.Arguments = ["int", "NaN"];
+		Deliver();
+		msg.Arguments = ["int", "5"];
+		msg.Issuer = 0;
+		Deliver();
+		Assert.Empty(Port(guest).Actions);
+		Assert.Empty(Port(host).Actions);
+		msg.Issuer = HostId;
+		Deliver();
+		Assert.Equal(["addxp int 5"], Port(guest).Actions);
+	}
+}

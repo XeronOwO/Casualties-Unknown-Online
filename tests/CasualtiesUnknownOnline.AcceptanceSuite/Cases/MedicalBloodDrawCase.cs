@@ -133,7 +133,7 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 
 		async Task SetRule(string value, CancellationToken token)
 		{
-			var result = await Recipe(host, "console-run", token, ("line", "/gamerule remote_backpack_access " + value)).ConfigureAwait(false);
+			var result = await Recipe(host, "console-run", token, ("line", "/gamerule remoteBackpackAccess " + value)).ConfigureAwait(false);
 			Require(True(result, "accepted"), "backpack rule command failed: " + result);
 			await Await(() => Recipe(member, "host-rules-read", token), row => True(row, "announced") && Text(row, "remoteBackpackAccess") == value,
 				"member backpack rule " + value, token).ConfigureAwait(false);

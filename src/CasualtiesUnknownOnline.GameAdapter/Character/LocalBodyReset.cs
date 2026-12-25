@@ -38,7 +38,7 @@ internal sealed class LocalBodyReset(
 	private readonly CharacterDataSync _characterDataSync = characterDataSync;
 
 	/// <inheritdoc />
-	public LocalBodyResetOutcome Reset(ulong? instructionId)
+	public LocalBodyResetOutcome Reset(ulong? instructionId, bool keepMissingLimbs = false)
 	{
 		var camera = PlayerCamera.main;
 		var body = camera == null ? null : camera.body; // Unity objects — ==
@@ -59,10 +59,10 @@ internal sealed class LocalBodyReset(
 			return LocalBodyResetOutcome.Refused(LocalBodyResetOutcome.RefusalReason.RestorePending);
 		}
 
-		var restoredLimbs = LimbRestore.CountMissing(body);
+		var restoredLimbs = keepMissingLimbs ? 0 : LimbRestore.CountMissing(body);
 		var health = _characterDataSync.CaptureHealth(body);
 		var limbs = _characterDataSync.CaptureLimbs(body);
-		HealResetState.ApplyTo(health, limbs);
+		HealResetState.ApplyTo(health, limbs, keepMissingLimbs);
 
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
@@ -94,7 +94,10 @@ internal sealed class LocalBodyReset(
 
 			// Before the mapping: LimbRestore reads the real dismembered flags, which the applied
 			// message would clear first (and then have nothing to reactivate).
-			LimbRestore.Apply(body);
+			if (!keepMissingLimbs)
+			{
+				LimbRestore.Apply(body);
+			}
 			_characterDataSync.ApplyHealState(body, health, limbs);
 			LimbBloodDisplay.Clear(body);
 

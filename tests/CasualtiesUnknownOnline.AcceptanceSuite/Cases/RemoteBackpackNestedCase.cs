@@ -208,11 +208,11 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 		async Task SetRuleAsync(string value, CancellationToken token)
 		{
-			var written = await RecipeAsync(host, "console-run", token, ("line", "/gamerule remote_backpack_access " + value)).ConfigureAwait(false);
+			var written = await RecipeAsync(host, "console-run", token, ("line", "/gamerule remoteBackpackAccess " + value)).ConfigureAwait(false);
 			Require(True(written, "accepted"), "the host rule command failed: " + Raw(written));
 			await AwaitAsync(() => RecipeAsync(member, "host-rules-read", token),
 				state => True(state, "announced") && Text(state, "remoteBackpackAccess") == value,
-				"the member did not receive remote_backpack_access=" + value, token).ConfigureAwait(false);
+				"the member did not receive remoteBackpackAccess=" + value, token).ConfigureAwait(false);
 		}
 
 		async Task CloseViewAsync(string url, Items items, CancellationToken token)

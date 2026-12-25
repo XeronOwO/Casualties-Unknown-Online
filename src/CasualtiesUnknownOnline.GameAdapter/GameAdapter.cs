@@ -152,6 +152,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 			try
 			{
+				using var mirror = CallContext.Enter(CallContext.Origin.ConsoleMirror);
 				Traverse.Create(native).Method("LogToConsole", text).GetValue();
 			}
 			catch (Exception exception)
@@ -190,7 +191,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	/// with its severed-limb restore, hollow clear and re-report. The host instructs (with the
 	/// instruction id the applied event echoes), this client applies — the body is its owner's.
 	/// </summary>
-	LocalBodyResetOutcome ILocalBodyReset.Reset(ulong? instructionId) => _domains.LocalBodyReset.Reset(instructionId);
+	LocalBodyResetOutcome ILocalBodyReset.Reset(ulong? instructionId, bool keepMissingLimbs) => _domains.LocalBodyReset.Reset(instructionId, keepMissingLimbs);
 
 	LocalBodyKillOutcome ILocalBodyKill.Kill() => _domains.LocalBodyKill.Kill();
 

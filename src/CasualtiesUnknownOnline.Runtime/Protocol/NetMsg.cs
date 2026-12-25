@@ -515,4 +515,5 @@ public enum NetMsg : byte
 	TravelInstruction = 173, // host to body owner: teleport, flight or chip state
 	StoryProgress = 174, // member to host: local dialogue and reading progress
 	StoryDecision = 175, // host to members: party branch and release
+	GameplayInstruction = 176, // host to the selected owner or each participant in this layer
 }

@@ -1,11 +1,10 @@
 # CUO Backlog
 
 ## Workflow
-- Each ticket has one file. Its folder sets the status. Repeat it in the file.
-- Each index row links a ticket, repeats its priority and names the work in one clause; use the first token of `- Priority:` (omit it when absent). `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
-- Keep decisions, dates, expected results, evidence and open work in the ticket; finish its run sheet before marking it done.
-- Choose verification by scope using the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md) for game outcomes; compatible cases can share a session.
-- Move accepted work to `done/`; return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`. Keep missing dependencies in `review/` and name the blocker.
+- Use one ticket per file. Repeat the folder status in the ticket. Keep decisions, dates, expected results, evidence and remaining work together. Active work needs a `## Run sheet` with checkboxes. Finish it before closure.
+- Each index row links the file, repeats the first priority token when present and names the work in one clause. `BacklogIntegrityGateTests` checks placement, priority, coverage and length.
+- Keep the owner’s words and later corrections. Examples illustrate a request. Enumerate applicable cases from their owning source. Before closing a ticket or batch, compare every requested outcome with actual behavior across roles, states and entry points. Record the comparison and keep omissions open unless the owner changes scope. Refusals, inventories and passing examples alone cannot establish full implementation.
+- Choose checks by impact under the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md). Compatible cases can share a session. Move accepted work to `done/`, rejected work to `todo/` with `- Status: Todo — Rejected (…)`, and missing dependencies to `review/` with the blocker. Keep pending checks open. Keep implementation gaps distinct from missing evidence.
 
 ## Status folders
 | Folder | Meaning |

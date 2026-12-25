@@ -38,7 +38,7 @@ internal sealed class WorldItemCreation(IItemControl items, ILogger log)
 	/// client cannot materialize the prefab; nothing is created in that case.
 	/// <paramref name="context"/> names the caller in the log (<c>Give</c>, <c>Summon</c>).
 	/// </summary>
-	internal bool TryCreateAt(Vector3 position, CharacterItemMsg item, string context, out string? refusal)
+	internal bool TryCreateAt(Vector3 position, CharacterItemMsg item, string context, out string? refusal, bool floating = false)
 	{
 		refusal = null;
 		var prefab = ItemPrefabResolver.Load(item.ItemId);
@@ -65,11 +65,17 @@ internal sealed class WorldItemCreation(IItemControl items, ILogger log)
 		// as a runtime spawn with a NEW id, and this fact's row would name an item nothing carries.
 		if (item.InstanceId != 0)
 		{
-			created.gameObject.AddComponent<ItemInstanceId>().Id = item.InstanceId;
+			var identity = created.gameObject.AddComponent<ItemInstanceId>();
+			identity.Id = item.InstanceId;
+			if (floating)
+			{
+				identity.SuspendGravity();
+			}
 		}
 
 		ItemStateCodec.RestoreTopLevel(created, item);
 		ItemStateCodec.RestoreContents(created, item.Contents);
+
 
 		// The report is the row: the same report the native world-item hook makes.
 		_items.SendItemSpawned(

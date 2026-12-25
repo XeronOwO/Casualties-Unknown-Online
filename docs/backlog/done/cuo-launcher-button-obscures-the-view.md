@@ -1,7 +1,7 @@
 # The CUO Online launcher button covers the play area
 
 - Status: Done
-- Acceptance (20261001-j): rows 1, 3, 4 and 5 pass; row 2 is a residual (hover needs a real pointer) — record `docs/evidence/acceptance/cuo-launcher-button-obscures-the-view-20261001.md`
+- Acceptance (20261001-j): rows 1, 3, 4 and 5 pass; row 2 is a residual (hover needs a real pointer)
 - Priority: Medium
 - Category: Online UI / presentation
 - Finding (2026-09-21): The CUO launcher in the top-right corner obscures the game. Fading it after a period of inactivity was one suggested remedy.
@@ -71,3 +71,7 @@ acceptance run is the judge): `docs/evidence/selfchecks/ui/cuo-launcher-idle-fad
 ## Non-goals
 
 - Not replacing the Online UI window framework and not moving the window itself.
+
+## Verification by build
+
+- **2026-10-01, build `cdc604cdf`**. Cases — 4 passed, 1 reserved for judgment. Three live reads of the launcher's `CanvasGroup` alpha, all `0.12`, about a second apart; (the launcher at its idle floor leaves the corner to the world). Judgment reserved — The cursor moves over it: full opacity, immediately. The surface polls the OS pointer, which this run may not move. With the launcher at its idle alpha, `window.close` applied (window hidden) and the driver's `open-window` — the launcher click's own action — returned `visible=true`. Three alpha reads over ~3 s with the window open, all `0.12`, no flip; the label pair is cached in the window state (the allocation half is a source fact, not re-measured). This whole run is the title screen with no session (`role=None`), and the idle reads and click toggles above are from it.

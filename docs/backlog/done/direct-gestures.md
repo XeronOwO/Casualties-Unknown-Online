@@ -89,7 +89,7 @@ three lines at its existing width.
 
 ### Paired reading
 
-`.acceptance/gestures-20261224-1742z/focused` ran
+`gestures-20261224-1742z` ran
 `0.1.0+5779d562120f2a5928aca3c7e11a419d4f6d6ffd-dirty`. Both clients verified
 366 patches and the same adapter SHA-256
 `2E872C4305FDE676DB4F67583C5DA892862BB74397F619DE11618CE16D20CE90`.
@@ -118,9 +118,7 @@ created one normal `Circle`; the probe observed it expire at about five
 seconds. A double-click upgraded that marker to exactly one
 `Exclamation`. The host window showed the pulsing ring, exclamation and
 direction pointer; the guest's separate full-window capture showed the
-off-screen direction arrow and the sender's name. Captures use the repository's
-Win32 window-capture script: `../../.acceptance/direct-20261220-journey3/host-marker-double.png`
-and `../../.acceptance/direct-20261220-journey3/guest-marker-double.png`.
+off-screen direction arrow and the sender's name. The capture used both game windows.
 The same paired build then spawned a native bandage through the game factory.
 The guest middle-clicked it with a clear world hit, no CUO overlay and no
 radial menu; the guest body gained one bandage and both clients' world-item

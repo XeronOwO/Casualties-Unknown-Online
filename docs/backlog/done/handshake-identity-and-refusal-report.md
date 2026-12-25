@@ -1,6 +1,6 @@
 # Handshake identity and structured refusal reasons
 
-- Status: Done — the handshake declares the game build, the CUO build and the save schema, and a mismatch is refused by name (batch 20261107-s): the host logged `Handshake from guest refused: GameBuild (7.0.1 vs 0.0.0-crafted); .`, Guest A rendered its own catalogue's line on the status line (translated: "the host runs game version 7.0.1; this client runs 0.0.0-crafted…") and ended its session one frame later, while the ordinary three-client join completed on the same artifact (`0.1.0+e36fc046`). The mod policy moved to a value with the same rules; the wire surface was regenerated (`HandshakeRefused = 166`) and indexed in matrix row R4. The capability negotiation stays deferred to the adapter capability catalog's stages 2-3. Readings: `docs/evidence/acceptance/handshake-identity-and-refusal-report-20261107-s.md`.
+- Status: Done — the handshake declares the game build, the CUO build and the save schema, and a mismatch is refused by name (batch 20261107-s): the host logged `Handshake from guest refused: GameBuild (7.0.1 vs 0.0.0-crafted); .`, Guest A rendered its own catalogue's line on the status line (translated: "the host runs game version 7.0.1; this client runs 0.0.0-crafted…") and ended its session one frame later, while the ordinary three-client join completed on the same artifact (`0.1.0+e36fc046`). The mod policy moved to a value with the same rules; the wire surface was regenerated (`HandshakeRefused = 166`) and indexed in matrix row R4. The capability negotiation stays deferred to the adapter capability catalog's stages 2-3.
 - Priority: Medium
 - Category: Protocol / mod compatibility
 - Source: Loomi architecture review (2026-09-20), item 10
@@ -129,3 +129,7 @@ host's log line names the same dimension and values.
 - [x] 11. Commit — `006ea173`, then the rendered-line log and the driving tooling in `e36fc046`; pushed.
 - [x] 12. Close — status with the readings, README, census, matrix, evidence file, checklist.
 - [x] 13. Acceptance — the crafted wrong-build refusal (batch 20261107-s: host line, guest status line, session ended, no retries) and the ordinary join.
+
+## Verification by build
+
+- **2026-11-07, build `e36fc0469`**. Three matching clients joined successfully. A crafted game-build mismatch produced a refusal naming the differing dimension. The crafted message was sent after joining, so it did not test a genuinely stale installation entering the session.

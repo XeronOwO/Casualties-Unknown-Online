@@ -2,7 +2,7 @@
 
 - Status: Done — closed 2026-10-25; every row is judged. Batch `20261002-e` read row 5. Batch `20261025-an` read rows 1-4
   the way they ask to be read — a FRESH member entering a world where the drops already exist — instead of chasing frames: the
-  clients were relaunched with `-NoJoin`, the host created its own lobby (`109775242161957411`) and started the run
+  clients were relaunched with `-NoJoin`, the host created its own lobby (`session`) and started the run
   (`inWorld=true`), the host teleported to the layer's own support cell `(295,151)` and broke it (`blockBefore=2, blockAfter=0`,
   `item-world-read` 0 → **5**), and ONLY THEN did the guest join (`join-lobby` → `inWorld=true`). Against that cell the fresh guest
   answered **5 items with the identical set the host holds** — `blobflesh` plus four `stonefruitclosed`, compared as sorted id
@@ -10,7 +10,7 @@
   also explained by this batch: the projection problem the last status records was a COORDINATE-SPACE mismatch between
   `item-world-read` (items reported around `-217,-360` for cell `295,151`) and `block-break-at`'s block cells, not a rendering
   defect. The ticket's own move to `done/` needs its citing documents re-pointed, so it lands next cycle in one pass.
-- Acceptance records: `docs/evidence/acceptance/entity-destruction-drop-guest-fresh-state-loss-20261001-x.md`, `docs/evidence/acceptance/entity-destruction-drop-guest-fresh-state-loss-20261001-y.md`, `docs/evidence/acceptance/entity-destruction-drop-guest-fresh-state-loss-20261002-e.md` (batch scope: `docs/evidence/acceptance/20261002-e-scope.md`)
+  (batch
 - Priority: Medium
 - Category: Item sync / entity destruction presentation
 - Source: User report (2026-09-04); rejected by user (2026-09-05) with a jump-pad trap destruction reproduction.
@@ -166,7 +166,7 @@ Evidence:
 
 ## Batch `20261025-y` — the destruction ran, the drops did not exist
 
-A fresh session (relaunched after the deployment correction, lobby `109775242158345492`, all three clients in world) drove the
+A fresh session (relaunched after the deployment correction, lobby `session`, all three clients in world) drove the
 first half of the fixture: `building-destroy-at x=0,y=507` reported **`ok=true, healthBefore=300`**, so a real building died on this
 client through the game's own death branch. The drop side then came up EMPTY: `item-world-read` around that cell answered
 **`count=0` at radius 5 and at radius 15**, and the wider reads returned only two unrelated items ~500 units away (the same two
@@ -199,7 +199,7 @@ question an earlier batch chased, and it is answered here: the two probes speak 
 ticket's rows is the FRESH guest: a member who enters after these five drops exist must see the same ids at the same places.
 
 **Batch `20261025-ah` — the fresh member was made, and the first read is INCONCLUSIVE, not a pass or a fail.** The `alt` client
-left the world (`leave-world` → `ok=true`) and rejoined the same lobby (`join-lobby 109775242158345492` → `ok=true`); eight seconds
+left the world (`leave-world` → `ok=true`) and rejoined the same lobby (`join-lobby session` → `ok=true`); eight seconds
 later it reported `sessionActive=true, role=Guest, host=host`. Against the same cell the host read **5 items** and the
 alt read **0** — but the alt's own body was not there to see anything: `body-read` returned no position and `body-place x=508,y=412`
 answered with empty fields, i.e. that client had not finished materialising its body. So this read cannot be scored: an entry
@@ -236,3 +236,22 @@ hostId="0"` and `gateText: "Waiting for the host to load… The host is not in t
 while the host stayed in the world. No row was judged by this batch, its root cause is the capability named above (the rejoin path
 loses the session when a member then drives `continue-run`), and the next attempt starts by establishing ONE member's fresh entry
 against a host that is in world, rather than driving both men's entry from a menu they reached through a leave/rejoin.
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**. Cases — 5 unverified.
+  - Unverified — Host destroys an entity: the guest view shows the same fresh-drop highlight/floating presentation. The guest window was captured before and after the pad's destruction and shows the destroyed pad's crater and the HUD, but at the game's own zoom the drops themselves are not resolvable enough to judge a highlight — the independent review read the same frame and reported the same limit; the fresh-drop component was not caught live either (row 4).
+  - Unverified — Guest destroys an entity: the host view shows the same. The second pad was broken by the guest, but by then the host had performed a leave→continue recovery and the item set differed; no host frame was captured for that half.
+  - Unverified — Third party view. The third client's frame after the first destruction has the same resolution limit as row 1.
+  - Unverified — The drops do not fall-then-pull-back; they start at the host's phase.
+  - Unverified — The regression half (existing sync tests and gates stay green). The engine-side regression half of this row is not read here.
+- **2026-10-01, build `4b28a64dd`**. Cases — 4 unverified, 1 passed.
+  - Unverified — Host destroys an entity: the guest view shows the same fresh-drop highlight/floating presentation. The guest's own copies carried the component inside the window (guest probe: `fresh: 3`, e.g. `circuitboard` world (-204.44,357.099) → screen (819,439.6) → bitmap (662,254)), and was captured then and crop-zoomed at that point. The control (+zoom) is the same crop after the 10 s window (probe: `fresh: 0`).
+  - Unverified — Guest destroys an entity: the host view shows the same.
+  - Unverified — Third party view.
+  - Unverified — The drops do not fall-then-pull-back; they start at the host's phase. The visual half (no visible yank) needs a settled frame sequence inside the window, which this run's bursts did not resolve. The change set under acceptance adds acceptance recipes only; this cycle ran focus 4/4, the gate project 300/300, `dotnet format` exit 0 and the full suite with build 4573 + 300.
+- **2026-10-02, build `83ab1272e`**. Repeat with `body-place`. Cases — 4 unverified, 1 passed.
+  - Unverified — Host destroys an entity: the guest view shows the same fresh-drop highlight/floating presentation. Machine half passes: host break at 09:23:32.8 (pad cell (302,154), destroyer 6.91 units, support 2 → 0) produced `[ItemBuildingDeathDrop] local scrapmetal/scrapmetal/circuitboard …` + `Committed(0+3) events=[Break, Drop, BuildingDrop]`.
+  - Unverified — Guest destroys an entity: the host view shows the same. Machine half passes: the guest broke the support of pad cell (918,624) at 09:27:01.4 (destroyer 5.99 units, support 1 → 0) and captured `[ItemBuildingDeathDrop] local scrapmetal (id third-client-item-2) at (406.7,112.0) …` + `Committed(0+1) events=[Break, Drop, BuildingDrop]`.
+  - Unverified — Third party view. Machine half passes in both directions: the alt's censuses read `fresh:3` (09:23:40.12, the host's three ids) and `fresh:1` (09:27:10.40, the guest's id), and its log carries the matching `[ItemSpawn] materializing …` lines at 09:23:32.902-.912 and 09:27:01.492; frames and were captured inside the window, the pixels are not resolvable.
+  - Unverified — The drops do not fall-then-pull-back; they start at the host's phase. Machine half passes: each peer materializes from the breaker's own state with its velocity (log pair above), the censused velocity stays ~0 through the window (host `av` 0.164/0.029/-0.031, `vy` 0/0.001/0) and the fall appears only after it (alt `vy=-5.299` at 09:27:10.40, past `FreshItemDrop`'s 8 s gravity ramp). The visual half needs a frame burst that resolves the item.

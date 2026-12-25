@@ -40,7 +40,7 @@ treated an EMPTY prefix as "not a selector" (an empty prefix is the request for 
 `Text` arguments so the engine had no vocabulary at all.
 
 **After `a0600135`:** `/heal ` → 5 selectors, `/give ` → 5, `/summon ` → 12 content ids, `/give @p band` → 2, and both accept paths
-insert the id (frame `host-argument-band.png`).
+insert the id (the frame).
 
 **After `7b1f53da` and `84ea4c76` (this cycle's extension):** every position with a vocabulary answers, and the id form is the one the
 verb takes —
@@ -51,7 +51,7 @@ verb takes —
 [/summon item aed ]       -> 3 :: cursor|player|random
 [/give @p cu:aed ]        -> 1 :: slot
 [/give @p band]           -> 2 :: bandage|bandolier          (bare ids — see below)
-[/give @p bandage{C]      -> 2 :: bandage{Condition:|bandage{Components:      (frame host-snbt.png)
+[/give @p bandage{C]      -> 2 :: bandage{Condition:|bandage{Components:      (the frame)
 [/data merge id <live> {] -> 4 :: {Condition:|{Favourited:|{Liquids:|{Components:
 [/data set id <live> {Cond] -> 1 :: {Condition:
 ```

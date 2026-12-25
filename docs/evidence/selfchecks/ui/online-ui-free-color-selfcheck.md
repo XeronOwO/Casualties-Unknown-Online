@@ -111,10 +111,9 @@ around it, and what only a game run can judge.
   anchor — the pin set fails loudly rather than vacuously. The drawer's dropdown call sites are the
   witness in the same direction: three at HEAD (log level, language, colour), two now.
 - **The ladder** (re-run after the review's findings landed; these are the post-fix numbers). build 0
-  warnings / 0 errors (`%TEMP%/cuo-s3-build5.txt`); the focused filter
-  `FullyQualifiedName~OnlineUi|~AdapterCapabilityPortShape|~PlayerColor|~ConfigurationProfile` 285/285
-  (`cuo-s3-focus4.txt`); `dotnet format` exit 0 (`cuo-s3-format3.txt`); the full suite WITH build
-  4286 + 287 exit 0 (`cuo-s3-full4.txt`); the normative gates 288/288 (`cuo-s3-gates6.txt`). The full
+  warnings / 0 errors; the focused filter
+  `FullyQualifiedName~OnlineUi|~AdapterCapabilityPortShape|~PlayerColor|~ConfigurationProfile` 285/285; `dotnet format` exit 0; the full suite WITH build
+  4286 + 287 exit 0; the normative gates 288/288. The full
   evidence run carries the documented `FullyQualifiedName!~DeliveryChecklist` filter, and the gate run
   that followed the checklist's last box is what shows 288/288 — the case is excluded from that run, not
   waived inside it.

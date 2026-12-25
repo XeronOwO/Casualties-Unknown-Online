@@ -3,8 +3,7 @@
 - Status: Done 2026-10-24 — both answering sites landed and every row has a reading: row 2 on the machine
   (2026-10-18), rows 1 and 4 on `0.1.0+1ae6b691` (2026-10-24 batch, the actor's own client printed the
   refusal for a denied open and nothing at all for an accepted one, with no host-side traffic), row 3 through
-  the service's answered invalid-operand refusal and its test. Record:
-  `docs/evidence/acceptance/intent-refusal-never-reaches-the-actor-20261024-a.md`.
+  the service's answered invalid-operand refusal and its test.
 - Priority: Medium
 - Category: Remote inventory / player interaction / observability of refusals
 - Source: the give ticket's acceptance readings (2026-10-18). Row 3 and row 6 both refused correctly, and both
@@ -106,3 +105,7 @@ false negative, and this one was recorded as a defect before the guest's log was
 
 **So row 2 PASSES.** The remaining rows are readings, not code: row 1 (a refusal the actor's own client makes —
 printed locally, no round trip) and row 4 (an ACCEPTED gesture prints no refusal line anywhere).
+
+## Verification by build
+
+- **2026-10-24, build `1ae6b691`**. With remote backpack access denied, the member saw a refusal and the view stayed closed. The host logged no backpack action. The malformed-request case came from the service test.

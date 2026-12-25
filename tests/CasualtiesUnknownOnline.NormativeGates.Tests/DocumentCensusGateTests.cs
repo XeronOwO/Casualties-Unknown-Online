@@ -30,9 +30,9 @@ public sealed class DocumentCensusGateTests
 	/// </summary>
 	private const int DocumentBudgetBytes = 114688;
 
-	/// <summary>Skip build output, local or generated areas, the decompiled tree and historical checklist records.</summary>
+	/// <summary>Skip build output, local or generated areas, and the decompiled tree.</summary>
 	private static readonly string[] SkippedDirectories =
-		["bin", "obj", ".git", ".vs", "reversing", "node_modules", "artifacts", ".agent-local", ".acceptance", ".build-temp", "checklists"];
+		["bin", "obj", ".git", ".vs", "reversing", "node_modules", "artifacts", ".agent-local", ".acceptance", ".build-temp"];
 
 	private static readonly string[] Dispositions = ["keep", "rework", "delete"];
 	private static readonly string[] Readers = ["loaded", "index", "spec", "claim", "attribution", "none"];

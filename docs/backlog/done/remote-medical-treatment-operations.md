@@ -320,3 +320,7 @@ Two readings decide the next move, and both are cheap: (a) the client's own fram
 Every run that reached real progress (`0.088`, `0.4`, `0.449`, `1.0`) started from a **freshly launched** client whose slots were free: `/give @s bandage` then answers "placed in slot 0" and the release has something the hand can drag. Once the slots fill up — this batch gave a dozen bandages — the same command answers "packed into its carried container trashbag", the hand has nothing, and `remote-medical-release` is refused at the start (`[MedicalOps3] refused start`) with the minigame never appearing. That refusal is the fixture, not the feature.
 
 So the rule for the next batch is one line: **one treatment per fresh launch, or clear the containers first** — and read the give line before the release, because "placed in slot 0" and "packed into its carried container" are two different states that look the same afterwards.
+
+## Verification by build
+
+- **2026-11-06, build `0a1764f04`**. Exhaust the last of a bandage during remote treatment. The item was destroyed and the minigame closed automatically with the operation marked Completed. A second destroy was rejected for the same terminal item.

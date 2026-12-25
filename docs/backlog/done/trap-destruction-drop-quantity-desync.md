@@ -1,7 +1,6 @@
 # Trap destruction drops desync in item quantity between host and guest
 
 - Status: Done (batch `20261001-y`: all three rows pass — the same drop ids on host, guest and the third client; the peers materialized 72–80 ms after the host's own capture; and with the game's own fresh-drop setting armed the drops read `fresh=true` on all three clients)
-- Acceptance records: `docs/evidence/acceptance/trap-destruction-drop-quantity-desync-20261001-x.md`, `docs/evidence/acceptance/trap-destruction-drop-quantity-desync-20261001-y.md`
 - Priority: Medium
 - Category: Item sync / entity destruction drops
 - Source: User report (2026-09-05) — host destroys the support block under a jump-pad trap; the two sides see different drop sets for a while, then periodic sync restores the count.
@@ -66,3 +65,11 @@ Evidence: `docs/evidence/selfchecks/items/building-support-drop-sync-selfcheck.m
 - Not accepting "periodic sync eventually fixes it" as a completed fix.
 - Not treating the missing item as purely cosmetic if the guest materialization
   path is the cause.
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**. Cases — 1 passed, 2 unverified. The pad at cell (407,668) with support (407,667): the host broke the support block at 21:15:21 (attrition: a live census found 111 jump pads and the map probe chose this one).
+  - Unverified — The guest's view catches up immediately, not through the periodic keyframe. The confirming census was taken ≈20 s after the break — inside the item keyframe's 5–30 s band — so this run cannot separate "delivered by the break message" from "delivered by the periodic keyframe".
+  - Unverified — The drops carry their fresh initial state. The flag was never observed as `true`.
+- **2026-10-01, build `4b28a64dd`**. Cases — 3 passed. Three pads destroyed this run. Pad cell (478,901): the same three ids on all three clients — `circuitboard host-item-301`, `scrapmetal host-item-300`, `scrapmetal host-item-299`. Host capture 22:18:26.331.332 and `FlushPendingBlockBreak` 22:18:26.353 vs guest `[ItemSpawn] materializing …` 22:18:26.403.409.413 and alt 22:18:26.404.409.413.
+  - Passed — The drops carry their fresh initial state.

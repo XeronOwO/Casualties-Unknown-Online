@@ -2,7 +2,6 @@
 
 - Status: Done — batch `20261020-a` (2026-10-19) captured the four edge frames and the corner case on the
   deployed `0.1.0+c9769177`: the label's outer edge sits on the guarded margin on every edge.
-  Record: `docs/evidence/acceptance/offscreen-arrow-label-clipping-20261020-a.md`.
 - Priority: Low
 - Category: Online UI / world overlay
 - Source: the user's 2026-10-07 backlog request — on the host's view, a member off the right edge is marked by
@@ -64,7 +63,7 @@ top and bottom edges, where the label has less room than the arrow itself.
   rectangle, and clamping it moved a nameplate down onto its own head (found in review, before the commit).
 - **Item 4 was a run's, and batch `20261020-a` ran it**: four edge frames with a three-digit distance
   (105 m) and a long name, captured per client window, plus the corner case where the arrow lands on two
-  borders at once (`docs/evidence/acceptance/offscreen-arrow-label-clipping-20261020-a.md`). The label's outer
+  borders at once. The label's outer
   edge sat exactly on the 52-unit guard on the two side edges, the bottom-edge label went above its arrow, and
   no frame showed any part of a label past the border.
 
@@ -77,3 +76,7 @@ top and bottom edges, where the label has less room than the arrow itself.
 - The view was 633 lines after the first cut and its construction helpers moved out to
   `OnlineUiWorldOverlayParts` (580 + 70). It is still the largest file in that folder, and the next addition
   there should plan a split rather than spend the last 20 lines.
+
+## Verification by build
+
+- **2026-10-20, build `c9769177d`**. Cases — 5 passed. Member at `(105.000, 499.616)`, distance `105.000`. The camera projected it to screen `(2288.000, 521.856)`, off the right edge. Member at `(-105.000, 499.616)`, distance `105.000`, projected to `(-1072.000, 521.857)`. Member at `(0.000, 604.616)`, distance `105.001`, projected to `(608.000, 2201.856)`. Member at `(0.000, 394.616)`, distance `105.000`, projected to `(608.000, -1158.144)`. Projected to `(3936.000, 2121.856)`. The arrow `>` landed at `(1868.000, 52.176)` — the right margin and the top margin at the same time, within 0.18 units of the corner, with the label below it (`right 1868.000`, `top 72.176`).

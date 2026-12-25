@@ -4,8 +4,7 @@
   continue resumed the host allocator at 241 → 242 and the next allocation took counter 242 with no
   duplicate-id refusal; the present member's grant arrived at the restore with no reconnect; the absent
   member's handshake grant carried the restored mark (1, not 0); and a layer change published ids up to
-  counter 503 with no duplicate. Record:
-  `docs/evidence/acceptance/item-id-counter-is-not-resumed-by-a-restore-20261021-a.md`.
+  counter 503 with no duplicate.
 - Priority: High
 - Category: Remote inventory / item identity / persistence
 - Source: found by reading during the `favourite-marks-are-local-and-saved` cycle (2026-10-11), which
@@ -41,9 +40,8 @@ id the restored world already held:
 ```
 
 One live id, two live objects: the kernel refused the duplicate spawn, and the scene index resolved the
-id to whichever object registered last. The probe, its artifacts and the same claim as failing
-regression tests are recorded in the cycle's local artifact directory (`probe-prefix-red.md` in it); the
-tests that failed on the unfixed tree pass now. (Those cases were driven through a synthetic
+id to whichever object registered last. The regression cases failed before the fix and passed afterwards.
+(Those cases were first driven through a synthetic
 `kernel.Restore` when this landing made them; `review/id-resume-sources-still-unseeded.md` moved the seed
 out of the kernel event, so they now play a world, cut it and continue it in a second process — the same
 claim through the seam the game uses.)
@@ -99,3 +97,7 @@ adversarial review caught it, and the tests now use account-sized ids so the mis
   continue; a mid-session crash does not.
 - The `review/` rows are code-complete and judged by the agent-run acceptance in `docs/acceptance/`; the
   probe above is development evidence against the pre-fix artifact, not that acceptance.
+
+## Verification by build
+
+- **2026-10-21, build `c9769177d`**. Cases — 4 passed. Carries `[ItemTrace] op=2 item=host-item-242 origin=OnItemPickedUp result=Committed(3) events=[Pickup, GenerationItem]`, and neither that window nor the continue window carries an `already exists` or `Conflict` refusal. The member was `active: true`, `inWorld: false`, in the host's new lobby before the continue, and still in the lobby after it; the host logged `[IdWatermark] granted 1 to <member>` at 20:20:38.017 and the member's own log `[IdWatermark] set counter 1 (resuming at 2)` at 20:20:38.023 — the restore edge, with no reconnect. A guest that was away when the world was restored rejoins. The member quit before the second cut. Before the layer change: 245 live item objects, 244 distinct ids, no duplicate, max counter 242. The game's own `skiplayer` applied. The host logged `[LayerReset] dropped the previous layer's world-rooted items; 4 item (s) remain` and the generation's `[GenStream] segment 2…6` lines.

@@ -1,24 +1,21 @@
 # Remote medical parity — Stage 1: medical operation session + real-time injection
 
-- Status: Done — every row is read on the deployed artifact; row 20 now reads from the handshake the host rejects (batch 20261106-o on `0.1.0+e0727f8f`, record `remote-medical-stage-1-injection-session-20261106-o.md`), and a real old build launched in a box is refused by a named dimension (batch 20261107-w, record `remote-medical-mixed-version-20261107-w.md`)
+- Status: Done — every row is read on the deployed artifact; row 20 now reads from the handshake the host rejects (batch 20261106-o on `0.1.0+e0727f8f`, and a real old build launched in a box is refused by a named dimension (batch 20261107-w
 - Acceptance (20261023-b): rows 1-7, 9, 12-19, 21 and 23 pass on the deployed artifact
   (`0.1.0+d960f05f…`); rows 8 (operator disconnect), 10 (target disconnect), 20 (mixed CUO versions) and
   22 (lobby close with a session in flight) stay `unproven` — the live staging was not reached, and the
   batch's focused suite (`MedicalOperationSessionServiceTests`, 9/9) is the behavioural evidence for the
-  two disconnect shapes. Record:
-  `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261023-b.md`.
+  two disconnect shapes.
 - Acceptance (20261024-a): rows 8, 10 and 22 PASS on the deployed `0.1.0+9c350df3…` — the operator quit
   mid-injection (`terminal Disconnected: committed 5.00 ml`, claims released), the target quit
   (`terminal Disconnected: committed 3.00 ml`, no further dose applied), and the host left with a session in
   flight (`Session ended`, registry cleared). Row 20 (mixed CUO versions) remains `unproven`: no old-version
-  artifact exists on this machine to launch. Record:
-  `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261024-a.md`.
+  artifact exists on this machine to launch.
 - Acceptance (20261107-w): row 20 PASSES with a REAL old build — commit `3005409c` exported and built in a scratch
   tree, launched in the alternate sandbox against the deployed `0.1.0+544bd87f…`. The host refused it on the first absent
   identity dimension (`refused: GameBuild (7.0.1 vs );` once per retry from 23:33:10) and it never entered the world,
   while the host and Guest A did; the CUO-build dimension itself read `refused: CuoBuild (0.1.0+544bd87f… vs
-  0.0.0-crafted)` with the same line rendered on the guest's own status line in Chinese. Record:
-  `docs/evidence/acceptance/remote-medical-mixed-version-20261107-w.md`.
+  0.0.0-crafted)` with the same line rendered on the guest's own status line in Chinese.
 - Priority: High
 - Category: Remote medical / medical operation session / real-time syringe
 - Parent: `remote-medical-native-minigame-parity.md`
@@ -202,4 +199,13 @@ Limits: the frame travels over the guest's established transport, not a fresh co
 it lives (the handshake body) rather than a transport-level refusal at connection setup; and only the host side of the
 check was driven, though the guest-side mirror `HandshakeAckHandler` carries the same equality test.
 
-Record: `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261106-o.md`.
+## Verification by build
+
+- **2026-10-23, build `d960f05f8`**. Checks included `MedicalOperationSessionServiceTests`. Cases — 19 passed, 4 unverified. Session op 7: alt local opiate 12.487/24.909/37.291, host saved copy 12.459/24.882/37.303, operator display 12.459/24.882/37.245; terminal 9.00.
+  - Unverified — Operator disconnects mid-injection: host commits reported ml, releases reservations, EndCommitted(Disconnected). Not staged: the guest-quit step was skipped when the re-lobby step failed; the suite's `OperatorDisconnect_MidInjection_KeepsCommittedAndReleases` passed in this batch.
+  - Unverified — Target disconnects mid-injection: committed ml preserved, reservations released, no application on a missing snapshot. Not staged: the alt quit happened with no active session (the host had already left the lobby, `localInWorld:false`); the suite's disconnect case passed.
+  - Unverified — Mixed CUO versions: strict handshake rejection. No old-version artifact exists on this machine to launch; the compare is in `HandshakeHandler`/`HandshakeAckHandler` (`protocol != ProtocolVersion.Current`), not re-run live.
+  - Unverified — Host session ends/lobby closes: in-flight sessions cleared, no stale block. `home.leave` ended the session (`Session ended (role Host kept)`), host state `active=false`, registry 0 and claims empty (`x10-A-*`), but no session was active at the moment of the leave (the release's start had not opened), so "in-flight sessions cleared" is not proven; the re-lobby/continue step answered `lobby=missing`.
+- **2026-10-24, build `9c350df3`**. Injection checks passed for rows 8, 10 and 22, including the host leaving during a live operation after 2.00 ml. The older installation was unavailable in this session.
+- **2026-11-06, build `e0727f8f`**. A member sent a handshake declaring protocol 45. The host refused it at the version gate and the existing session survived. This checked the message handler after connection.
+- **2026-11-07, build `544bd87fd`**. An actual client built from 3005409c was refused by the newer host for a CUO build mismatch. The matching pair remained connected.

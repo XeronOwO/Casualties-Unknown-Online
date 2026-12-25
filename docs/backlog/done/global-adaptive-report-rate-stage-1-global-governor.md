@@ -1,7 +1,7 @@
 # Global adaptive report-rate flow control — Stage 1: stream taxonomy + health-driven overwrite governor
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/global-adaptive-report-rate-stage-1-global-governor-20261012-c.md`): every row passes — the governor's six rows are green in this run.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the governor's six rows are green in this run.
 - Priority: Medium
 - Category: Network / adaptive sync / flow control
 - Parent: `global-adaptive-report-rate-flow-control.md`
@@ -66,3 +66,7 @@ Lay the global foundation for adaptive report/sync frequency:
 ## Remaining before final unified acceptance
 
 - Real dual-client acceptance remains the user's final unified acceptance pass.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `AdaptiveStreamCatalogTests`, `AdaptiveRatePolicyTests`, `AdaptivePressureClassifierTests`, `AdaptiveStreamRateServiceTests`, `AdaptiveStreamRateIntegrationTests`. Cases — 6 passed. `AdaptivePressureClassifierTests.RttThresholds_AreExact(averageRttMs: 400, expected: Critical)` — `Passed`; `AdaptivePressureClassifierTests.LossThresholds_AreExact(lossPercent: 40, expected: Critical)` — `Passed` (the boundary cases at 99/100/200/400 ms, 29/30/60/100 ms jitter and 7.9/8/20/40 percent loss are green in the same run).

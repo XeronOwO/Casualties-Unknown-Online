@@ -8,7 +8,7 @@
   A1d from `20261006-a`. The "unexplained native refusal" `20261006-c` handed over is attributed to that batch's
   own staging: the button its local control cast at resolved to the GUEST's display proxy — a gesture this batch
   reproduced by intent, and the load it produces LANDS in the proxy, so the log shape it read was never evidence
-  of a refusal). Record `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-d.md`. History: the
+  of a refusal). History: the
   carrier was fixed on 2026-10-06 by the container-move pair and read in both owner directions by batch
   `20261006-c`, which rejected this ticket on row A1g′ (unproven) and A1z (one warning per viewer, entirely
   inside that window); batch `20261006-b` drove row A1g for the first time and FAILED on the carrier, batch
@@ -21,9 +21,8 @@
   repository's own history introduced is fixed or ticketed.
 - Related: `done/remote-inventory-native-parity-rework` (the path that produced the warnings),
   `done/carried-inventory-registration-re-report.md`, `docs/architecture/remote-inventory-native-parity.md`
-- Acceptance record: `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-b.md`
-  (rejected on row A1g); `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-a.md` (accepted except the then-blocked row); `docs/evidence/acceptance/container-move-snapshot-only-sync-20261005-e.md`
-  (rejected) and `docs/evidence/acceptance/container-move-snapshot-only-sync-20261005-d.md` stand as history
+  (rejected on row A1g); [recorded checks](#verification-by-build) (accepted except the then-blocked row); [recorded checks](#verification-by-build)
+  (rejected) and [recorded checks](#verification-by-build) stand as history
 
 ## Read by batch `20261006-d` (2026-10-06)
 
@@ -58,7 +57,6 @@ TARGET container's carried-root contents fact (`result=Committed events=[Contain
 `[ContainerLoad] … root content event up to trashbag (id <target>)`) — where the rejected batch read a pickup of the
 child. Both viewers applied exactly that fact and neither materialized a world copy, and `[CharSync] divergence`
 read **ZERO on all three clients** in both directions over the gesture plus a quiet cycle. Record:
-`docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-c.md`.
 
 The LOCAL control (row A1g′) could NOT be staged, and that is the finding this batch hands over. Four attempts with
 batch `20261006-b`'s own fixture, the `expanddesc` key verified held and the target resolved by the game itself
@@ -107,9 +105,7 @@ the pair itself opened.
 
 ## Symptom (evidence)
 
-Batch `20261005-c` drove remote container moves through the native intent path
-(`MoveIntoContainer`, `TakeOutOfContainer`) in both directions, in a three-client session. Every one of
-them made the OPERATOR's clone fact table warn, once per move plus once for the container:
+Batch `20261005-c` drove remote container moves through the native intent path (`MoveIntoContainer`, `TakeOutOfContainer`) in both directions, in a three-client session. Every one of them made the OPERATOR's clone fact table warn, once per move plus once for the container:
 
 ```text
 [WRN] [CharSync] divergence for <owner>'s trashbag (id host-item-267): nested container contents changed
@@ -118,10 +114,7 @@ them made the OPERATOR's clone fact table warn, once per move plus once for the 
       sync (the 1 Hz snapshot carried it).
 ```
 
-The counts and the wordings are read from the batch's artifact directory (`acceptance-artifacts-dir`),
-whose log excerpts are `r1-guest-log.txt`, `r1-host-log.txt` and `r1-alt-log.txt` — there is no `r4-*`
-log. Operated by the guest: **8** warnings. Operated by the host: **7**. Third peer: **15**. Both
-directions warned, and all four of the monitor's item wordings appear, not only the container one:
+Operated by the guest: **8** warnings. Operated by the host: **7**. Third peer: **15**. Both directions warned, and all four of the monitor's item wordings appear, not only the container one:
 
 - `nested container contents changed without an event sync` — rows 3, 4 and 14, the trashbag;
 - `left the inventory without an event sync` — the dogfood, waterbottle, lantern and soup each leaving
@@ -131,8 +124,7 @@ directions warned, and all four of the monitor's item wordings appear, not only 
 - `a new carried item the fact table never saw — a pickup without an event sync` — row 2's insert, read
   on the host-operator side.
 
-Neither client ever warned about its OWN items (the fact table is per remote owner), so the state always
-converged; only the carrier differed.
+Neither client ever warned about its OWN items (the fact table is per remote owner), so the state always converged; only the carrier differed.
 
 ## What the attribution found (2026-10-06)
 
@@ -169,9 +161,7 @@ The three questions this ticket opened, answered from the code rather than from 
    warned and why converting the pickup hook is what removes it. `ItemUseSync.OnItemUsed` likewise carries
    no guard, but the batch left row 7 `unproven`, so that half is read from the code and not from the run.
 
-Ownership is unchanged from what this ticket recorded: the monitor is `CloneFactTable`'s
-(`cddab4fa`), the container wording is `6503abfc`'s, the replay is `RemoteIntentApplier`'s, and the call
-identity is `CallContext`'s — all this repository.
+Ownership is unchanged from what this ticket recorded: the monitor is `CloneFactTable`'s (`cddab4fa`), the container wording is `6503abfc`'s, the replay is `RemoteIntentApplier`'s, and the call identity is `CallContext`'s — all this repository.
 
 ## What landed
 
@@ -194,14 +184,7 @@ that fact already travels through the intent's own authoritative re-report and a
 one intent is what the rework's design forbids — and the divergence monitor does not compare the
 ammo/charge state a combine moves, so no monitor symptom follows from it.
 
-One consequence of the drop half is worth a session, and it is wider than the direction the batch ran: a
-remote-driven `DropItem` now sends the drop report from the owner's own hook, and that report is the only
-carrier either direction had. The peers materialize the item from it (`ItemApplication.OnRemoteItemDropped`),
-and it is also what creates the host's world-table row (`ItemProjection.ApplyDrop` / `ApplySpawn`); the
-keyframe's `RefreshWorldItemStates` early-returns for an id the table does not already hold, and the 10 Hz
-follow stream only moves copies that already exist (`ItemPositionFollow` on a missing copy). The batch's row
-5 read the OWNER's own pickup of the dropped item (`r5-host-pickup-soup.json`) with the host as the owner,
-so a peer-side copy that never appeared was exactly what that row could not see.
+One consequence of the drop half is worth a session, and it is wider than the direction the batch ran: a remote-driven `DropItem` now sends the drop report from the owner's own hook, and that report is the only carrier either direction had. The peers materialize the item from it (`ItemApplication.OnRemoteItemDropped`), and it is also what creates the host's world-table row (`ItemProjection.ApplyDrop` / `ApplySpawn`); the keyframe's `RefreshWorldItemStates` early-returns for an id the table does not already hold, and the 10 Hz follow stream only moves copies that already exist (`ItemPositionFollow` on a missing copy). The batch's row 5 read the OWNER's own pickup of the dropped item with the host as the owner, so a peer-side copy that never appeared was exactly what that row could not see.
 
 ## Read by batch `20261006-a` (2026-10-06)
 
@@ -214,7 +197,6 @@ pending and announces it on the next frame, so no immediate re-report.` followed
 `origin=FlushPendingDrop result=Committed(1) events=[Drop, Flush]` — while the container and slot kinds
 keep their immediate re-report inside the same window, so the polarity is visible in one log. The third
 peer's own world read returns every dropped id, both owner directions. Record:
-`docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-a.md`.
 
 Rows 3, 4 and 14 of `done/remote-inventory-native-parity-rework` are still the ones this change's own
 evidence must be read beside, because their verdicts came from owner-side probes.
@@ -223,7 +205,7 @@ evidence must be read beside, because their verdicts came from owner-side probes
   and for a guest owner. Row 5 of `20261005-c` read only the owner's own pickup of its own dropped item,
   which is exactly the half that stays true while a peer's copy never appears. **Read by batch
   `20261005-e` and it passes**: the third peer's own world read returns the dropped id at the drop cell in
-  both owner directions (`cm17-alt-world-after-drop.json`, `scrapmetal` beside the guest-owned
+  both owner directions ( `scrapmetal` beside the guest-owned
   `waterbottle`). What is left of this row is the monitor half, which that same batch read as a failure and
   which the ordering fix below answers.
 - **The drop row's own reading after the ordering fix** (decision 236) — **read by `20261006-a` and it
@@ -276,8 +258,7 @@ evidence must be read beside, because their verdicts came from owner-side probes
   takes its world→body pickup branch. The contrast sits in the same log: `container-fill`'s single load
   (no preceding unload) reports `events=[ContainerContent]` and warns nowhere. The fix direction is for
   the expansion's child load to announce the TARGET container's fact — the same
-  `SyncContainerItemsCommand` the other container kinds commit. Record:
-  `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-b.md`.
+  `SyncContainerItemsCommand` the other container kinds commit.
 - The same batch tried the other route first and it did not land: the game's own radial-centre gesture as
   a way to dress a body in process. `mode=hover` does set `camera.radialOpen = true`, but
   `HandleWhileDragging` re-closes the ring on the game's own next frame when
@@ -294,12 +275,7 @@ evidence must be read beside, because their verdicts came from owner-side probes
 
 ## Rejected by batch `20261006-b` (2026-10-06)
 
-The three-client run that carried the held-key capability drove the expansion kind for the first time — the
-operator's release of a child-carrying container onto a second container, in both owner directions, plus
-the same gesture driven locally on the owner as a control. The gesture works: the intent is captured
-(`[RemoteIntent] MoveContainerChildren captured for item … of … (container …)`), the owner's loop runs
-(`container expansion of item trashbag into container …: 1 of 1 direct child item(s) entered the
-container`) and its scene shows the child in the target bag afterwards. The row fails on the carrier.
+The three-client run that carried the held-key capability drove the expansion kind for the first time — the operator's release of a child-carrying container onto a second container, in both owner directions, plus the same gesture driven locally on the owner as a control. The gesture works: the intent is captured (`[RemoteIntent] MoveContainerChildren captured for item … of … (container …)`), the owner's loop runs (`container expansion of item trashbag into container …: 1 of 1 direct child item(s) entered the container`) and its scene shows the child in the target bag afterwards. The row fails on the carrier.
 
 The owner's two hooks report that child's calls as `origin=OnItemUnloadedFromContainer … events=[Unload]`
 and `[ContainerLoad] … left the world into a body container — pickup report.` /
@@ -319,8 +295,7 @@ prefix, and the expansion's own native pair (`source.UnloadItem(child, null)` th
 `container-fill` load (no preceding unload) reports `events=[ContainerContent]` and warns nowhere. The fix
 is for the expansion's child load to announce the TARGET container's fact — the same
 `SyncContainerItemsCommand` the other container kinds commit.
-
-Evidence: `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-b.md`. Two observations sit
+ . Two observations sit
 beside the row rather than in it: a fixture created while the owner's remote view was already open warns
 `a new carried item the fact table never saw — a pickup without an event sync` after
 `[CarriedSync] … not in …'s snapshot and slot unknown` (the host's own creations, staged before any view
@@ -328,40 +303,17 @@ was open, did not), and a visible Online UI window swallows the game's own toggl
 
 ## Rejected by batch `20261005-d` (2026-10-05)
 
-The three-client run judged this ticket's four prose rows. Three passed: the owner's event now reaches
-the peers and is applied (both the operator and the third peer log `[CarriedSync] applied trashbag (id …)
-to …'s snapshot — re-rendering the clone.`); a dropped item is found in the world by a third client in
-BOTH owner directions (`item-world-read` returned the instance id the owner had dropped, host-owned and
-guest-owned); and `PickUpToSlot` stayed silent on the operator's monitor — the one kind whose event
-carries the item itself.
+The three-client run judged this ticket's four prose rows. Three passed: the owner's event now reaches the peers and is applied (both the operator and the third peer log `[CarriedSync] applied trashbag (id …) to …'s snapshot — re-rendering the clone.`); a dropped item is found in the world by a third client in BOTH owner directions (`item-world-read` returned the instance id the owner had dropped, host-owned and guest-owned); and `PickUpToSlot` stayed silent on the operator's monitor — the one kind whose event carries the item itself.
 
-Row A1 failed: one millisecond after the `applied` line the same monitor still logs `nested container
-contents changed without an event sync` for the container and `left the inventory without an event sync`
-for the item that entered it, on the operator and on the third peer, for every container move the run
-drove.
+Row A1 failed: one millisecond after the `applied` line the same monitor still logs `nested container contents changed without an event sync` for the container and `left the inventory without an event sync` for the item that entered it, on the operator and on the third peer, for every container move the run drove.
 
-Where the run's reading points (not a fix): `CloneFactTable.WarnOnDivergence` compares the PREVIOUS
-SNAPSHOT with the incoming one, and `ApplyCarriedSync`'s nested branch replaces the ROOT container's
-contents without removing the moved child from the top-level list. A report that moves an item INTO a
-container therefore still leaves two facts for the next snapshot to carry uncovered: the child's
-departure from the top level and the container's new contents. The slot-release path carries the item
-itself and writes its slot, which is why that gesture stayed silent — the contrast is in the record.
-
-Evidence: `docs/evidence/acceptance/container-move-snapshot-only-sync-20261005-d.md`.
+Where the run's reading points (not a fix): `CloneFactTable.WarnOnDivergence` compares the PREVIOUS SNAPSHOT with the incoming one, and `ApplyCarriedSync`'s nested branch replaces the ROOT container's contents without removing the moved child from the top-level list. A report that moves an item INTO a container therefore still leaves two facts for the next snapshot to carry uncovered: the child's departure from the top level and the container's new contents. The slot-release path carries the item itself and writes its slot, which is why that gesture stayed silent — the contrast is in the record.
 
 ## Fixed by the kernel-side report (2026-10-06)
 
-The rejected batch read the failure site correctly and the fix follows that reading exactly. The peers
-never apply the owner's message: the committed batch is projected, and a container's contents are listed
-from the KERNEL's contained children (`KernelBatchItemProjection.BuildContents`), so a report committed
-as a bare state update reached them as an EMPTY container while the moved child kept its previous kernel
-location — precisely the pair the monitor printed, one millisecond after `applied`.
+The rejected batch read the failure site correctly and the fix follows that reading exactly. The peers never apply the owner's message: the committed batch is projected, and a container's contents are listed from the KERNEL's contained children (`KernelBatchItemProjection.BuildContents`), so a report committed as a bare state update reached them as an EMPTY container while the moved child kept its previous kernel location — precisely the pair the monitor printed, one millisecond after `applied`.
 
-One container report is now ONE command on both sides: `ItemKernelAuthority.TrySyncContainerFacts` builds
-the `SyncContainerItemsCommand` (the parent's fact plus the flattened child facts, one atomic batch) that
-the guest's `ItemContainerSync` wire kind already mapped to, and `ItemService.SendItemCarriedSync`
-commits a contents-carrying report through it. The host's own container move — a local drag or a peer's
-intent replayed on its items — therefore writes the child's place, not only the parent's data.
+One container report is now ONE command on both sides: `ItemKernelAuthority.TrySyncContainerFacts` builds the `SyncContainerItemsCommand` (the parent's fact plus the flattened child facts, one atomic batch) that the guest's `ItemContainerSync` wire kind already mapped to, and `ItemService.SendItemCarriedSync` commits a contents-carrying report through it. The host's own container move — a local drag or a peer's intent replayed on its items — therefore writes the child's place, not only the parent's data.
 
 The job had two implementations, and the wrong one is gone rather than fixed twice:
 `ItemContainerSyncWriter`/`SyncContainerContents` was dead in production and relocation-blind (it updated
@@ -374,28 +326,11 @@ refused) — so neither carries the next item-domain change over the gate. All c
 moved command entry points are unchanged; twelve test files needed one namespace import for the extension
 surface.
 
-One consequence of committing the report as the wire path's command is recorded rather than left implicit:
-the host's own pickup/slot/use carriers now reach `DecideSyncContainer`, whose stale-children branch takes
-a child the report does not name to `Terminal` — a one-way door that rejects the whole container sync from
-then on. That verdict is right for a container that really is empty (the paths that empty one report the
-LEAVING child, whose own drop/pickup command relocates it in the kernel first), and wrong for a child that
-moved without its own relocation fact. One path could not be excluded by reading: `PickupSync.OnPickedUp`'s
-pending-drop early return reports only a slot re-home (`_slotSync.OnItemRehomed`) and would leave a
-contained record behind if that gesture ever sees a contained item — its own ticket records the mechanism.
-The branch is no longer silent: `TrySyncContainerFacts` warns with the dropped ids when the command it
-just committed makes children Terminal, and `ItemContainerSyncTests` pins both the warning and its
-absence.
+One consequence of committing the report as the wire path's command is recorded rather than left implicit: the host's own pickup/slot/use carriers now reach `DecideSyncContainer`, whose stale-children branch takes a child the report does not name to `Terminal` — a one-way door that rejects the whole container sync from then on. That verdict is right for a container that really is empty (the paths that empty one report the LEAVING child, whose own drop/pickup command relocates it in the kernel first), and wrong for a child that moved without its own relocation fact. One path could not be excluded by reading: `PickupSync.OnPickedUp`'s pending-drop early return reports only a slot re-home (`_slotSync.OnItemRehomed`) and would leave a contained record behind if that gesture ever sees a contained item — its own ticket records the mechanism. The branch is no longer silent: `TrySyncContainerFacts` warns with the dropped ids when the command it just committed makes children Terminal, and `ItemContainerSyncTests` pins both the warning and its absence.
 
-Proof in the tree: `ContainerSyncProtocolTests.HostCarriedContainerReport_ProjectsTheMovedChildInsideTheContainer`
-was RED before the change (`Expected: Contained, Actual: Carried` for the moved child) and now reads the
-host's own report through the committed batch into the guest's carried fact, which contains the child.
-Behavioural suite 4621/4621, gate project 346/346, `dotnet format` clean, no wire member added.
+Proof in the tree: `ContainerSyncProtocolTests.HostCarriedContainerReport_ProjectsTheMovedChildInsideTheContainer` was RED before the change (`Expected: Contained, Actual: Carried` for the moved child) and now reads the host's own report through the committed batch into the guest's carried fact, which contains the child. Behavioural suite 4621/4621, gate project 346/346, `dotnet format` clean, no wire member added.
 
-What row A1 still needs is its own reading: the operator's and the third peer's monitor at ZERO over at
-least one full periodic cycle, on a three-client batch against the deployed artifact, over the gesture set
-the rejected batch drove (insert, take-out, slot release, drop, container expansion, battery load/unload)
-— with the guest-owner container move included, since the wire path and the host-local path are now the
-same command and both are claimed silent.
+What row A1 still needs is its own reading: the operator's and the third peer's monitor at ZERO over at least one full periodic cycle, on a three-client batch against the deployed artifact, over the gesture set the rejected batch drove (insert, take-out, slot release, drop, container expansion, battery load/unload) — with the guest-owner container move included, since the wire path and the host-local path are now the same command and both are claimed silent.
 
 ## Rejected by batch `20261005-e` (2026-10-05)
 
@@ -416,22 +351,13 @@ The peers apply the snapshot first, see an item vanish while its event is still 
 the wording `left the inventory without an event sync`, on the operator and on the third peer, in both
 owner directions (`scrapmetal` at 22:50:37, `waterbottle` at 22:53:21).
 
-Two controls in the same run attribute it to that re-report rather than to the drop carrier: a **local**
-drop of the owner's own item produces no immediate re-report and no warning at all, and a world-driven
-burst that dropped three of the host's items inside 2 ms warned only about the two whose reports were
-still pending — the one already flushed at 22:56:12.448 was silent. So the carriers this ticket fixed are
-not the remaining gap; the re-report `RemoteIntentApplier` sends for a `DropItem` intent is, because it
-reaches the peers ahead of the drop report it announces. (The peers do materialize the dropped item from
-that report: `[ItemDrop] scrapmetal … not present — requesting materialization at (1.1,483.2)`, and the
-third peer's own world read returns the id at the drop cell.)
+Two controls in the same run attribute it to that re-report rather than to the drop carrier: a **local** drop of the owner's own item produces no immediate re-report and no warning at all, and a world-driven burst that dropped three of the host's items inside 2 ms warned only about the two whose reports were still pending — the one already flushed at 22:56:12.448 was silent. So the carriers this ticket fixed are not the remaining gap; the re-report `RemoteIntentApplier` sends for a `DropItem` intent is, because it reaches the peers ahead of the drop report it announces. (The peers do materialize the dropped item from that report: `[ItemDrop] scrapmetal … not present — requesting materialization at (1.1,483.2)`, and the third peer's own world read returns the id at the drop cell.)
 
 The one kind this run could not put in front of the monitor is container expansion
 (`MoveContainerChildren`): the native branch that produces it needs
 `Input.GetKey(KeyBinds.GetBind("expanddesc"))`, which reads `LeftShift` and `false` on the live client,
 and this run's driver is in-process only — by its own contract it never synthesises OS-level key state.
 That row is `blocked` on that capability, named rather than guessed.
-
-Evidence: `docs/evidence/acceptance/container-move-snapshot-only-sync-20261005-e.md`.
 
 ## Fixed by the drop report order (2026-10-05)
 
@@ -462,9 +388,7 @@ the apply scope and the snapshot then only speeds convergence; the two kinds who
 suppressed keep it as well and must not be "aligned" away — a remote-driven `CombineItems` (decision 234) and
 `GiveToTrader`.
 
-Both rejected alternatives are recorded rather than left implicit: forcing the flush inside the apply would
-report the drop without its throw velocity (the ghost the pending state exists to prevent), and deferring the
-re-report behind the flush would put two messages on one fact.
+Both rejected alternatives are recorded rather than left implicit: forcing the flush inside the apply would report the drop without its throw velocity (the ghost the pending state exists to prevent), and deferring the re-report behind the flush would put two messages on one fact.
 
 Proof in the tree: `RemoteIntentReportOrderGateTests` was RED on the pre-fix tree ("never asks
 `HasPendingDropReport`") and now pins BOTH entry points' guards, their polarity and the query's own state; the
@@ -478,3 +402,12 @@ rule.
 - Not quieting or re-scoping the divergence monitor: it reported a real gap and stays loud.
 - Not adding a wire member: every carrier this change lights up already existed and already had its
   event kind; the missing half was who was allowed to send it.
+
+## Verification by build
+
+- **2026-10-05, build `77139b170`**. Repeat with `remote-gesture`. Cases — 1 failed, 3 passed. Failed — Every remote-driven kind reports its own fact: insert, take-out, slot release, drop, container expansion, battery load/unload. After `MoveIntoContainer` (guest → host's trashbag), the operator logged `[CarriedSync] applied trashbag (id host-item-281) to <host>'s snapshot — re-rendering the clone.` and **one millisecond later** `[CharSync] divergence … nested container contents changed without an event sync` plus `[CharSync] divergence … dogfood … left the inventory without an event sync`. Guest dropped the host's lantern: `DropItem captured for item host-item-280` → host `replayed native DropItem on item host-item-280` (`cm19`); the third peer's own world read at cell (510,941) returned `id=host-item-280 type=lantern hasId=true x=1.514 y=443.594` and the host's read returned the same id at `(1.514, 443.64)`. Host dropped the guest's dogfood (`guest-item-2`): owner log `replayed native DropItem on item guest-item-2`; the third peer's world read then returned `id=guest-item-2 type=dogfood x=2.734 y=441.734` beside the lantern.
+- **2026-10-05, build `cdd93044b`**. Cases — 5 passed, 1 failed, 1 blocked. Guest `[RemoteIntent] MoveIntoContainer captured for item host-item-273 of <host> (container host-item-272)` → host `[ItemTrace] op=12 … origin=OnItemLoadedIntoContainer result=Committed events=[ContainerContent]` + `[ContainerLoad] dogfood (id host-item-273) moved inside body container trashbag — root content event up to trashbag` + `replayed native MoveIntoContainer`. Both viewers silent. Failed — Drop (`DropItem`), **both owner directions**, plus the third peer's own world read. Host-owned metal scrap dropped by the guest at 22:50:37: owner `[ItemTrace] op=18 begin … origin=OnItemDropped event=Drop` → `[CloneRender] inventory changed — immediate re-report.` → `[ItemDropped] scrapmetal (id host-item-276) at (1.1,483.2) …` (committed 22:50:37.189). Guest `UnloadBattery captured for item host-item-239` → host `[PickUpResult] mediumbattery → slot (slot 1)` + `the native unload ejected item aed's battery onto the owner's body.` + `replayed native UnloadBattery`. Both viewers log `[CarriedSync] added mediumbattery (id host-item-281) to …'s snapshot — re-rendering the clone.` and no divergence. Blocked — Container expansion (`MoveContainerChildren`). The native branch that produces this kind is gated by `Input.GetKey(KeyBinds.GetBind("expanddesc"))` in the game's own `TryPerformInventoryAction` (`reversing/…/PlayerCamera.cs`, the `expanddesc` arm of the container branch).
+- **2026-10-06, build `ad6f73ee1`**. Repeat with `item-world-read`, `remote-gesture`. Cases — 6 passed, 1 unverified, 1 blocked. Guest `TakeOutOfContainer captured for item host-item-277 …` 09:54:20.485 → host `op=16 … origin=OnItemUnloadedFromContainer result=Committed(1) events=[Unload]` + `replayed native TakeOutOfContainer` 09:54:20.499.500; both viewers then only materialize the item (`[ItemDrop] dogfood … not present — requesting materialization at (-0.9,485.6)`); no divergence. Guest owner 09:55:53: host `DropItem captured for item guest-item-4`, guest `replayed native DropItem … so no immediate re-report.` → `[ItemDropped] waterbottle … at (-1.3,484.7)` → `FlushPendingDrop result=Committed(1)`. Operator 09:55:53.495, third peer `[ItemSpawn] materializing waterbottle (id guest-item-4) at (-1.3,484.7)` 09:55:53.569. Unverified — Battery unload (`UnloadBattery`). **Not staged.** The run's fixture set carried no installed-battery receiver. `20261005-e`'s own lesson is that a `Utils.Create`d copy is refused by the native guard (`item.battery.hasBattery == false`), so the row needs a world-generated carrier this session did not bring. Blocked — Container expansion (`MoveContainerChildren`). The native branch that produces the kind is gated by `Input.GetKey(KeyBinds.GetBind("expanddesc"))` in the game's own `TryPerformInventoryAction` (`reversing/…/PlayerCamera.cs`, the `expanddesc` arm of the container branch), read live as `expandBind: "LeftShift"`, `expandHeld: false` by `20261005-e`.
+- **2026-10-06, build `0b6fcf352`**. Repeat with `container-fill`, `item-provide`. Cases — 3 failed, 1 passed. Failed — Container expansion (`MoveContainerChildren`), remote-driven, BOTH owner directions. Full readings below. Failed — The same gesture driven LOCALLY (the owner's own release, no intent, no operator). Host 11:09:07: the same hook pair (`OnItemUnloadedFromContainer` → `OnItemLoadedIntoContainer events=[Pickup]`) and the same warning on both peers — this is what attributes the row's failure to the hook's classification rather than to the remote-intent path. Passed — The driver capability the row needed: `declare` + a held key, read back per step. Failed — Zero warnings on both viewers across the gesture window. `[CharSync] divergence` counts over: direction 1 — operator guest 1, third peer alt 1; direction 2 — operator host 2, third peer alt 2; local control — guest 1, alt 1 (the window also carries the unrelated `[Enemy] generation spawn pairing failed` notice, once per client per minute, and three fixture-path warnings named under Limits).
+- **2026-10-06, build `8da00be32`**. Repeat with `item-provide`, `container-fill`. Direction 1 (host owner, guest operator) 12:15:33 and direction 2 (guest owner, host operator) 12:16:49 — both named below. Unverified — The same gesture driven LOCALLY (the owner's own release, key held, no operator). Four attempts (12:17:42, 12:19:21, 12:20:47 and one discarded fixture): the native expansion's first half ran and its second half did not, so the world never reached the state this row needs. The driver capability the row needs: `declare` + a held key, read back per step. The Online UI window was closed first on both. Failed — Zero warnings on both viewers across the gesture window. The remote-driven windows read ZERO on all three clients over the gesture plus a quiet cycle; the warning the row fails on belongs entirely to the A1g′ window (guest + third peer, once each). Container insert, take-out, slot release and the drop kinds in both owner directions (the batch-`20261006-a` row set). This batch exists for A1g and the new departure machine; their `20261006-a` verdicts stand and are not re-claimed here.
+- **2026-10-06, build `a10abcf1a`**. Repeat with `item-provide`, `container-fill`. Passed — The container expansion driven LOCALLY: the owner's own release, the expansion key held, no operator — the owner's child load announces the TARGET container's fact and no viewer warns. On `guest` and `alt` (no `divergence`, no warning at all), and the same window on `host`. The same gesture driven REMOTELY, both owner directions. Container insert, take-out, slot release and the drop kinds, both owner directions. Not re-driven by `20261006-c` or by this batch.

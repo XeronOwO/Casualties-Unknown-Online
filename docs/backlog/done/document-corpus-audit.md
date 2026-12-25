@@ -1,7 +1,6 @@
 # The document corpus audit: every page earns its place
 
-- Status: Done — accepted 2026-10-24: all five rows judged on the tree (record
-  `docs/evidence/acceptance/document-corpus-audit-20261024-a.md`; 1,135 tracked documents = 1,135 census lines,
+- Status: Done — accepted 2026-10-24: all five rows judged on the tree (the [recorded checks](#verification-by-build); 1,135 tracked documents = 1,135 census lines,
   both document gates green, the three deleted records uncited outside this ticket, every keep line carrying a
   reader kind and a reach page).
 - Priority: Critical
@@ -50,7 +49,7 @@ document whose only access path is "read all of it" is not a document; it is a l
   - **Two were restored by the adversarial review**:
     `remote-inventory-native-parity-rework-20261005-c` and `-20261005-e` are the row-by-row evidence for
     rows 2, 4, 5, 10, 11, 12, 14 and 15 of the umbrella ticket, cited by the live record
-    `remote-inventory-native-parity-rework-20261011-f.md` as `…-20261005-c.md` — an ellipsis that ate the
+    `docs/backlog/done/remote-inventory-native-parity-rework.md` as `…-20261005-c.md` — an ellipsis that ate the
     *family prefix*, leaving a batch suffix no name or stem search can resolve.
   - **One was kept** for the same reason in its milder form: `drop-pending-single-slot-overwrite-20261006-c`
     is cited by a self-check as `…-drop-pending-…`, an ellipsis that ate the directory.
@@ -272,7 +271,7 @@ sentence. Measured after: **70,650 bytes**, the same 329 rows, the largest note 
 - The census moved twice. `docs/evidence/selfchecks/MANIFEST.md` left `rework` for `keep` with
   `docs/evidence/selfchecks/README.md` as its reach, the document that routes readers to it. And the
   census gate caught a **false reach** the rewrite exposed:
-  `docs/evidence/acceptance/mod-data-sync-model-20260927.md` was reached by a passing mention inside
+  `docs/backlog/done/mod-data-sync-model.md` was reached by a passing mention inside
   one of the narrative notes, so its row now names the `done/` ticket that cites it for real.
   **Measured now: 969 keep, 0 rework, 0 delete.**
 
@@ -347,7 +346,7 @@ opens, and the file is not created.
    `sync-coverage-matrix.md`), so distilling a log has to re-point those rows in the same change or the
    census gate fails — which is the gate doing its job. — **The register's rewrite re-pointed 40 more**: every
    backlog path the self-check sheets cite was resolved against the backlog tree, and the census gate
-   caught one **false reach** the rewrite exposed (`mod-data-sync-model-20260927.md` was reached by a
+   caught one **false reach** the rewrite exposed (`docs/backlog/done/mod-data-sync-model.md` was reached by a
    passing mention inside a narrative note, not by a citation).
 
 ## Acceptance
@@ -367,3 +366,7 @@ opens, and the file is not created.
   it stays cited by path.
 - Not a new documentation framework: the standard already says "delete the log, keep the distilled
   conclusion". This ticket executes it, and adds only the gates that keep it executed.
+
+## Verification by build
+
+- **2026-10-24, offline review**. At the audit revision the tracked document list and the census each had 1,135 distinct paths with no missing or extra entries. Gate checks also covered malformed entries. These counts describe that revision only.

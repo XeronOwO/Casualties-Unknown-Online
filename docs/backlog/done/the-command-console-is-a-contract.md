@@ -26,6 +26,9 @@ language, and a refusal that a host decides arrives in the member's language.
 
 `src/CasualtiesUnknownOnline.Runtime/.../CommandConsoleService.cs` and the registry/completion services beside it, the
 `Abstractions` mod surface, and `docs/design/surfaces/command-overlay.md` +
-`docs/design/cross-cutting/localization.md`. Evidence:
-`docs/evidence/acceptance/the-command-console-is-a-contract-20261107-r.md`. The row tables this ticket used to carry are in
+`docs/design/cross-cutting/localization.md`. The row tables this ticket used to carry are in
 its git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-11-07, build `8a4405990`**. Trigger a host refusal and read the member's console. The same key and substitution produced equivalent Chinese and English messages on the two clients.

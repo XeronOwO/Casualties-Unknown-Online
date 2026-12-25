@@ -5,13 +5,11 @@
   place its own placement used, the host compares it with the row it wrote and refuses anything else by name); the
   NOT-APPLIED arm — the failure claim this ticket was filed for — still reverses custody on the receiver's word, and
   per decision 265 it stays named rather than given a behavioural bound. Row 1's machine reading was attempted in
-  batch `20261023-d` (the drag could not be started; record
-  `docs/evidence/acceptance/placement-failure-report-anchor-20261023-d.md`) and `20261023-e` (the give ran and the
+  batch `20261023-d` (the drag could not be started) and `20261023-e` (the give ran and the
   receiver placed the item, but no outcome reached the host: the kernel wire dropped the two flags, fixed with this
   ticket's commit). **Row 1 reads on the fixed artifact**: batch `20261023-f` saw the receiver's `[Placement] item …:
   placed it at slot 1 — reporting it to the host.` and the host's `[Placement] item … is where this host wrote it
-  (slot 1): the placement outcome matches, nothing moved.` (record
-  `docs/evidence/acceptance/placement-failure-report-anchor-20261023-f.md`).
+  (slot 1): the placement outcome matches, nothing moved.`.
 - Priority: Low-Medium
 - Category: Cross-player custody / member-report bounds / anti-duplication
 - Blocked by: nothing external. The remaining half needs an anchor for a NEGATIVE claim ("my live body placed
@@ -140,13 +138,13 @@ recorded here with the code it cites; all of them were fixed in the same commit.
 - **MAJOR — the batch this ticket named was an existing, closed one.** `20261023-a` is the cross-player item-use
   batch on `0.1.0+44e263cc…`; no deployed artifact could carry this message before the commit, so the "scheduled
   for batch 20261023-a" claim was false. Fixed: row 1 is stated OUTSTANDING, the attempt is recorded in
-  `docs/evidence/acceptance/placement-failure-report-anchor-20261023-d.md`, and the checklist's L1 line says the
+  [recorded checks](#verification-by-build), and the checklist's L1 line says the
   same.
 - **Minors taken.** The message doc's "capped before it is logged" claim is true now that the host clamps; the
   outcome is keyed by the item id because the transfer the receiver applies does not carry the query id (recorded
   as a limit above, not fixed); the receiver half is shape-pinned and stated as such; row 3's reading is stated in
   its verdict; P14's loss cell and the "nothing diverges" line were corrected for the not-placed arm;
-  `20261022-h-scope.md` now says the tickets were under `todo/` at that time (the paths were re-pointed, the
+  [recorded checks](#verification-by-build) now says the tickets were under `todo/` at that time (the paths were re-pointed, the
   readings unchanged); the container-fallback doc names which ruling governs the race arm (the 2026-10-22 one);
   the checklist says "no NEW surface" rather than "no change"; and the applied-but-place-less arm has its own
   test (`AnAppliedOutcomeThatNamesNoPlace_IsRefusedAndReturned`).
@@ -162,13 +160,12 @@ recorded here with the code it cites; all of them were fixed in the same commit.
    **PASS by test**: `AMatchingPlacementOutcome_SettlesTheGiveAndMovesNothing` (and the container half,
    `AContainerGiveThatStayedInTheContainer_SettlesTheGive`). The MACHINE reading is **outstanding**: batch
    `20261023-d` attempted it on `0.1.0+1bf7104c…` and could not start the give drag (the created item sat in a HUD
-   cell the press path does not reach; record `docs/evidence/acceptance/placement-failure-report-anchor-20261023-d.md`).
+   cell the press path does not reach.
    Batch `20261023-e` performed the give on `0.1.0+aaf89655…`: the receiver answered `slot 1` and placed the bandage
    there, but no outcome line appeared on either client; the cause was the kernel wire dropping the two flags, fixed
    with this ticket's commit. **The re-read on the fixed artifact is `PASS`**: batch `20261023-f` repeated the
    gesture on `0.1.0+9226c020…` and read the receiver's own `placed it at slot 1 — reporting it to the host.` beside
-   the host's `is where this host wrote it (slot 1): the placement outcome matches, nothing moved.` (record
-   `docs/evidence/acceptance/placement-failure-report-anchor-20261023-f.md`).
+   the host's `is where this host wrote it (slot 1): the placement outcome matches, nothing moved.`.
 2. A receiving client that changed its body reports a different place or a refusal; the host refuses the outcome
    by name, returns the row, and the giver sees the return. — **PASS by test**:
    `APlacementThatLandedSomewhereElse_IsRefusedAndReturned` (a container that refused on the receiver, so the
@@ -189,10 +186,8 @@ recorded here with the code it cites; all of them were fixed in the same commit.
   host has no Unity body, so the adapter's reporting of the place is a source-shape assertion, and batch
   `20261023-d` could not produce the machine half either (its record says why).
 - The kernel wire carried the transfer without the give's two flags until this commit, so no real receiver could
-  report at all; batch `20261023-e` is the attempt that found it (record
-  `docs/evidence/acceptance/placement-failure-report-anchor-20261023-e.md`), and batch `20261023-f` read both
-  clients' lines on the fixed artifact (record
-  `docs/evidence/acceptance/placement-failure-report-anchor-20261023-f.md`).
+  report at all; batch `20261023-e` is the attempt that found it, and batch `20261023-f` read both
+  clients' lines on the fixed artifact.
 - A return the host cannot make (the item is no longer in the receiver's snapshot, or the giver has no free slot)
   is logged at Error and the reporter is not answered — the limit `done/placement-outcome-never-returns.md`
   already records.
@@ -220,3 +215,9 @@ limit — option 1 — and no code changes:
 
 This is a closure by RULE, not by preference, which is why it does not ask the user again: an option that "decides what
 the protocol claims" was already decided when the protocol's bounding rule was written.
+
+## Verification by build
+
+- **2026-10-23, build `1bf7104cc`**. The initial attempt could not open the remote radial from a native right press on the clone. This established a fixture limitation and did not test a successful placement.
+- **2026-10-23, build `aaf89655c`**. On a real drag the receiver answered slot 1, but neither side logged the expected placement outcome. A follow-up on the corrected build was not performed in this run.
+- **2026-10-23, build `9226c020a`**. Repeat with `item-provide`, `body-place`. `<host>`: `[Placement] asked <member> where item bandage (id host-item-264) can go (query 1, slot 1, container 0).` at 22:39:52.090. A receiving client that changed its body reports a different place, the host refuses it by name, returns the row and the giver sees the return. Not staged in this batch; the ticket's own verdict for this row is PASS by test, and the batch was scoped to the owed row-1 reading. A report naming a place the host never wrote is refused by name and moves nothing. As row 2: test-covered, not re-read here.

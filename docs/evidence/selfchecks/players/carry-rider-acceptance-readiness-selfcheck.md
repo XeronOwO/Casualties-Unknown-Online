@@ -49,8 +49,8 @@ unavailable this frame keeps the reference — the frames that follow measure wh
 | The drift arithmetic is RELATIVE and an offset from an earlier frame is caught | `CarryPresentationReadingTests` — nothing moved, the pair moved together by (100, −7), only the rider moved, a stale offset | pass |
 | The wiring: read before the stream write, both stores after their ride pose, the release keeping the window, the read-only reader, the level branch, the warning branches, the window reset | `CarryPresentationProbePinTests` (8 facts) | pass |
 | The pin surface exists on the built adapter | `CarriedRiderMountTests.CarryPinReadingSurface_IsOnTheDriver` | pass |
-| The pins are load-bearing, not decorative | 9 real-source mutations run by this cycle, all red: 4 in the first round (`%TEMP%/cuo-carry-mut/m1..m4.txt`) and 5 in the fix round (`%TEMP%/cuo-carry-mut2/m6,m7,m11,m12,m14.txt`); sources byte-identical after every restore (`md5sum -c`). The review's own matrix (`%TEMP%/cuo-review-carry-readiness.md` §4.1, 16 rows) had caught 11 and left 5 standing — the inverted level branch, a forced participant fact, a `Clear` that destroys the window, an absolute drift comparison, a store before the ride pose — and all 5 are red here | pass |
-| Nothing in the carry family regressed; the build and the repository hold | build 0 warnings / 0 errors (`%TEMP%/cuo-carry-build3.txt`); focused carry/render-proxy filter (`cuo-carry-focus3.txt`, 57/57); `dotnet format` exit 0 (`cuo-carry-format2.txt`); full suite 4438 + 288 gates, exit 0 (`cuo-carry-full2.txt`) | pass |
+| The pins are load-bearing, not decorative | 9 real-source mutations run by this cycle, all red: 4 in the first round and 5 in the fix round; sources byte-identical after every restore (`md5sum -c`). The review's own matrix (16 rows) had caught 11 and left 5 standing — the inverted level branch, a forced participant fact, a `Clear` that destroys the window, an absolute drift comparison, a store before the ride pose — and all 5 are red here | pass |
+| Nothing in the carry family regressed; the build and the repository hold | build 0 warnings / 0 errors; focused carry/render-proxy filter (57/57); `dotnet format` exit 0; full suite 4438 + 288 gates, exit 0 | pass |
 
 ## 4. The acceptance run this prepares
 
@@ -92,7 +92,7 @@ precedes the run — `tools/deploy.ps1 -GameDir "<game-dir>"` followed by `tools
 
 ## 6. Independent review and its disposition
 
-Review: fresh context, frozen tree, report `%TEMP%/cuo-review-carry-readiness.md` — 0 blocker / 4 major /
+Review: fresh context, frozen tree — 0 blocker / 4 major /
 3 minor / 2 nit, with the eleven reviewed files hashed in its §6 and 15 mechanical mutations run against
 its own replication of the pin matchers (11 caught, 4 surviving).
 

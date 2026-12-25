@@ -8,7 +8,7 @@
 - Source: batch `20261107-o` (2026-11-07): `/give @p paincream` on the host produced an item whose own
   `condition` reads 0 and whose liquid contents are empty, while `item-provide mode=create` (the game's own
   `Utils.Create` path) produces `condition=1` with the default contents.
-- Evidence: `docs/evidence/acceptance/give-creates-empty-liquid-containers-20261107-q.md` (batch `20261107-q`, the
+  (batch `20261107-q`, the
   deployed `0.1.0+8a440599`).
 
 ## The reading
@@ -103,3 +103,7 @@ host use-eligibility type=paincream predicate=medical → condition=1, isEligibl
 |---|---|
 | 1 | `/give @p paincream` on the host, then `use-eligibility mode=one` reads `condition=1` and the wound view accepts the item. **PASS 20261107-q**: condition=1, `isEligible=true` (medical), and the release measured 10.00 ml. |
 | 2 | The host's own copy and the guest's materialized copy agree on condition and contents (`[StandingItem] materialized … condition` line + `body-items`). **PASS 20261107-q**: host condition 1; guest `condition 1.00`; the dose drained the cream's own contents. |
+
+## Verification by build
+
+- **2026-11-07, build `8a4405990`**. Grant pain cream, then use it on the guest's limb. The native action measured 10.00 ml and disinfection went from 0 to 299.445. This checked both the granted contents and the applied dose.

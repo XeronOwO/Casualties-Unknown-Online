@@ -1,6 +1,6 @@
 # The remote medical panel's identity header shows the viewer's own data
 
-- Status: Done — accepted in batch `20261024-a` (rows 1-6 pass); record `docs/evidence/acceptance/remote-medical-panel-header-shows-viewer-identity-20261024-a.md`
+- Status: Done — accepted in batch `20261024-a` (rows 1-6 pass)
 - Priority: High
 - Category: Remote medical / WoundView display / identity header
 - Finding (2026-10-19, batch `20261023-b`): The initial report concerned character speech subtitles, tracked in `done/remote-medical-panel-speech-text-desync.md`. The live readings below established a separate defect in the identity header. It showed the viewer's own details.
@@ -102,8 +102,8 @@ from `RemoteMedicalTalkTextPatch`. The header was the one label family with no d
 The independent review of this cycle found the two defects above (a blank losing the panel's
 `cInfo`, and the unguarded native save) before the commit; both are fixed in the same commit, and
 the blank's fix has a red→green record: the four ordering cases fail on the pre-fix rule
-(`.acceptance/20261024-a/red-header-blank-order.log`, 3 failures) and pass after it
-(`focused-header-tests.log`, 23/23).
+(`20261024-a`, 3 failures) and pass after it
+(the log, 23/23).
 
 ## Acceptance rows
 
@@ -143,3 +143,7 @@ and without it the guard could be dropped and every two-client row would still p
 
 - No parallel CUO medical panel; no CUO-drawn text.
 - The prefab's static "EXPERIMENT" `nameText` label is not part of this ticket (see above).
+
+## Verification by build
+
+- **2026-10-24, build `da45cdd93`**. Cases — 6 passed. `viewOpen=true`, `target=<host>`, `cInfo=153,11,48636,2`, `bodyStatText='153cm \| 11y \| #48636'`, `versionText='UNI-HEALTH v2.02'` — the host's own values — while `ownInfo=146,23,96520,2` stays the guest's own. Production close (`medical-view-close`): `wasOpen=true, openAfter=false`. `cInfo=146,23,96520,2`, `bodyStatText='146cm \| 23y \| #96520'`. Log `panel identity header returned to the viewer's own values (146cm \| 23y \| #96520 \| UNI-HEALTH v2.02).` at 19:07:18.285. Direction B: the host views the guest — `cInfo=146,23,96520,2`, texts `146cm \| 23y \| #96520`/v2.02, `ownInfo=153,11,48636,2` (log 19:07:25.994); the guest's own panel and the alt's stay their own. Third party on the guest: `cInfo=146,23,96520,2`, `ownInfo=151,20,62120,2` (log 19:08:11.245). No viewer ever read its own values. The transient read while the world was still loading showed the FRESH roll (`cInfo=0,0,0,0`, text `156cm \| 24y \| #40567`), which is exactly the set the restore replaced. The header is written only when the values change, so no local value is ever re-shown. The alt log carries `shows the viewed player's own values (153cm \| 11y \| #48636)` at 19:07:33.883. This is the row the carrier guard exists for: without it the host's snapshot would have reported `146,…` as its own.

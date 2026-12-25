@@ -4,7 +4,7 @@
 - Priority: Medium
 - Category: Player presentation / sync root cause
 - Source: User report (2026-09-05) — host falls and is injured; on the guest's view the host's mouth opens, but on the host's own view it does not.
-- Acceptance record: docs/evidence/acceptance/host-fall-injury-mouth-expression-desync-20260927.md (batch `20260927-d`: row 2 `pass`; row 1 is a residual)
+  (batch `20260927-d`: row 2 `pass`; row 1 is a residual)
 
 ## Observed symptom
 
@@ -56,3 +56,7 @@ Selfcheck: `docs/evidence/selfchecks/presentation/remote-clone-head-mouth-sync-s
   underlying state mismatch.
 - Not treating the remote-only appearance as acceptable if the owner's local
   state is the source of truth for the same event.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 1 reserved for judgment, 1 passed. Judgment reserved — After a fall injury the host's own view shows the actual mouth state. The guest-side host clone read `HeadMouth=Open` with `cloneHeadDislocated=true` — the clone's mouth follows the owner's captured decision; the control (host's view of the guest's clone) read `Closed`, matching a healthy guest.

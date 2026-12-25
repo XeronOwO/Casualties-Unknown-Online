@@ -106,7 +106,7 @@ around it, and what only a game run can judge.
 ## 5. Red, the ladder and the numbers
 
 - **The red.** The pin set was written and frozen BEFORE `src/` was touched, and run against HEAD's
-  sources: **15 failed / 0 passed / 15** (`%TEMP%/cuo-s4-red3.txt`), with all six pins of that moment
+  sources: **15 failed / 0 passed / 15**, with all six pins of that moment
   failing on their own assertions (zero exceptions in the run) and every mutation row failing because its
   anchor belongs to the delivered source and is absent at HEAD. The independent review could not re-run it
   (that needs a second checkout at HEAD) and verified it ANALYTICALLY instead: every shape those six pins
@@ -115,11 +115,10 @@ around it, and what only a game run can judge.
   mutation anchors are new-code text, so each row fails on its own `source.Contains(anchor)` assertion.
   The red run was possible as described: the pin class depends only on `System`, `Xunit` and
   `System.IO`.
-- **The ladder** (re-taken after the review's findings landed). build 0 warnings / 0 errors
-  (`%TEMP%/cuo-s4-build2.txt`); the focused filter, spelled out the way vstest accepts it,
+- **The ladder** (re-taken after the review's findings landed). build 0 warnings / 0 errors; the focused filter, spelled out the way vstest accepts it,
   `FullyQualifiedName~OnlineUi|FullyQualifiedName~AdapterCapabilityPortShape|FullyQualifiedName~PlayerColor|FullyQualifiedName~ConfigurationProfile`
-  313/313 (`cuo-s4-focus5.txt`); `dotnet format` exit 0 (`cuo-s4-format2.txt`); the full suite WITH build
-  4314 + 288, exit 0 (`cuo-s4-full2.txt`); the normative gates 288/288 (`cuo-s4-gates2.txt`).
+  313/313; `dotnet format` exit 0; the full suite WITH build
+  4314 + 288, exit 0; the normative gates 288/288.
 - **The new cases.** `OnlineUiInputBlockingPinTests` 18 (7 pins + 11 mutation rows) and
   `OnlineUiPointerCensusTests` 10 facts — 28 new cases, which is the difference between the previous
   cycle's recorded 4286 and this run's 4314. (4286 is a prior-cycle figure; it is reproduced here by

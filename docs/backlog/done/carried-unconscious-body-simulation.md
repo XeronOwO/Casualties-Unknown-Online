@@ -5,7 +5,7 @@
 - Category: Carry/piggyback presentation / own-client body simulation
 - Source: Scope boundary recorded while implementing the rider-simulation rule (2026-09-21): `done/carried-rider-own-body-stops-simulating.md` covers a conscious/alive rider, and a dead or unconscious carried body was left with the pinned-ragdoll presentation while this ticket stayed open.
 - Related: `done/carried-rider-own-body-stops-simulating.md` (the rule this ticket extends), `done/carry-piggyback-rider-position-smoothing.md`, `docs/evidence/selfchecks/players/carried-unconscious-body-simulation-selfcheck.md`
-- Acceptance record: docs/evidence/acceptance/carried-unconscious-body-simulation-20260927.md (batch `20260927-d`: rows 1–4 `pass`)
+  (batch `20260927-d`: rows 1–4 `pass`)
 
 ## The defect
 
@@ -98,3 +98,7 @@ the game advances them for a body lying on the ground, and its pose stays the pi
 
 - Not changing who owns the carry relation or its authority.
 - Not a carry-specific ragdoll network.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 4 passed. A bleeding unconscious carried player's vitals keep advancing on their own client. `standing=false`. A carried corpse keeps the limp ragdoll presentation, no standing up. `clip=ExperimentIdle`. `z10/z11`: after the carrier relocated, the limp rider sat at carrier + `(0.35, 0.9)`, `pin=78`, `drift=0`, `limbSep=0`, `mounted=true`. `z8/z9`: driver cleared, `standing=false`, ragdoll kept, released at the carrier's position; guest log `[Carry] rider simulation released … standing=False rbSimulated=True`.

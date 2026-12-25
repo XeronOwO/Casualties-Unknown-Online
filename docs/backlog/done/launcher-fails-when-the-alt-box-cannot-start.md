@@ -54,7 +54,7 @@ be a two-client tool), and the real faults are in the launcher's own logic:
    sandbox initialization failed without an elevation prompt and processes inside the sandbox reported errors.
    `Ensure-SandboxService` starts the service once with `-Verb RunAs`, waits for `Running` and never elevates again.
 
-## Judged (2026-10-26, `.acceptance/batch-launcher-fix2`)
+## Judged (2026-10-26, `batch-launcher-fix2`)
 
 With the host and the primary guest already up and the alternate guest down:
 
@@ -76,7 +76,7 @@ in under a minute even when everything was healthy, and one slow box turned it i
 | 1 | All three clients start together and answer within one deadline, and the launch is reported as each one answers | **judged** by the 16 s run above |
 | 2 | A readiness poll costs no process spawn (the old path spawned a powershell per poll) | **judged by construction**: `Test-Port` is a socket connect; the only spawn is one `ping` per client after its port answers |
 | 3 | After a machine restart, the launcher starts `SbieSvc` elevated once and proceeds | **read 2026-11-08**: `Ensure-SandboxService` checks `Get-Service SbieSvc`, starts it with one `-Verb RunAs`, waits for `Running`, and fails with a sentence when elevation is refused (exercised against a fake stopped service: `SbieSvc is not running; starting it elevated (a UAC prompt is expected)` then `FAIL: elevation was refused or failed…`); the post-reboot UAC itself is the user's machine action |
-| 4 | The join half of the launcher (create lobby, join two, start the run, all three in world) still works | **judged 2026-10-26** by a cold run (`.acceptance/batch-launcher-full`): host/guest/alt started `19:06:48-50`, endpoints up `19:06:56-58`, `all three up 19:07:02`, lobby `19:07:04`, both guests joined `19:07:08-09`, `all in world: True 19:07:13` — **25 s end to end, exit 0** |
+| 4 | The join half of the launcher (create lobby, join two, start the run, all three in world) still works | **judged 2026-10-26** by a cold run (`batch-launcher-full`): host/guest/alt started `19:06:48-50`, endpoints up `19:06:56-58`, `all three up 19:07:02`, lobby `19:07:04`, both guests joined `19:07:08-09`, `all in world: True 19:07:13` — **25 s end to end, exit 0** |
 
 ## Closed (2026-11-08)
 

@@ -34,7 +34,7 @@ the entry an input of ONE classifier and has every one-shot routing site ask it.
 
 | Mechanism × change × evidence | Case |
 |---|---|
-| A dual-class container is drunk by the inventory entry | `ItemUseTests.Guest_DrinksFromADualClassContainerThroughTheInventoryEntry` — red on the pre-fix tree (the host's topical branch refused it; `.acceptance/red-t1.log`: 1 failed, 1 passed), green after |
+| A dual-class container is drunk by the inventory entry | `ItemUseTests.Guest_DrinksFromADualClassContainerThroughTheInventoryEntry` — red on the pre-fix tree (the host's topical branch refused it; 1 failed, 1 passed), green after |
 | ...and the limb entry keeps the topical family | `ItemUseTests.Use_TheDualClassContainerOnTheLimbEntry_AppliesTheTopicalHalfNotTheDrink` — the host contract (the production reachability of a vanilla dual-class container is the filed sibling) |
 | The order is per entry | `ItemUseFamilyClassifierTests` (11 cases: the dual-class container, an injectable container, both kinds, a topical-only carrier, a drink-only container, a usable but not limb-drawable injectable, a limb tool, the food/limb-tool overlap, a wearable, an eats-and-replaces food, an unclaimed item) |
 | The auto-select skips the named refusal | `ItemUseFamilyClassifierTests.TheAutoSelect_SkipsAnInjectableContainerTheHostWouldRefuse` |
@@ -44,14 +44,10 @@ the entry an input of ONE classifier and has every one-shot routing site ask it.
 
 ## 4. Verification design and result
 
-- Red observed before the fix: `.acceptance/red-t1.log` — the world-drag case failed (no result:
-  `序列不包含任何匹配元素` from the refused request), the host-contract case passed; focused after the
-  fix `.acceptance/focused-t4.log`: 38/38.
-- Build: `dotnet build CasualtiesUnknownOnline.slnx` — 0 warnings, 0 errors (`build-final1.log`).
-- Normative gates: 751/751 (`.acceptance/gates-final2.log`, run after the documentation edits so
-  it includes the census and checklist gates; the acceptance cycle's own run is
-  `.acceptance/gates-final4.log`).
-- Full behaviour suite: 6069/6069 (`full-final1.log`).
+- The world-drag request was refused before the fix. The host-contract test passed. After the fix all 38 focused tests passed.
+- Build: `dotnet build CasualtiesUnknownOnline.slnx` — 0 warnings, 0 errors.
+- Normative gates: 751/751, including the census and checklist after the documentation update.
+- Full behaviour suite: 6069/6069.
 - The native half is not L0-reachable: whether a live client's drag drinks and its release on a limb
   does not is the acceptance batch's rows (both `machine`).
 

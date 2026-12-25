@@ -8,7 +8,7 @@
   **24 cases, 0 failures** — so the matrix the page asserts is the matrix that passes today. The earlier status left rows 2-4
   "handed to batch `20261003-l`"; that hand-off is exactly what the numbers above record. The move landed with all seventeen
   citing documents re-pointed in the same change.
-- Acceptance record: `docs/evidence/acceptance/sync-cadence-review-20261003-e.md` (batch scope: `docs/evidence/acceptance/20261003-e-scope.md`)
+  (batch
 - Priority: Medium
 - Category: Network / sync coverage / cadence tuning
 - Scope (2026-09-09): Review update intervals throughout the project for unnecessary traffic and slow feedback. See `docs/evidence/sync-coverage-matrix.md`.
@@ -196,3 +196,10 @@ byte-identical duplicates the verification round found were dropped).
 
 - Rewriting the adaptive governor.
 - Adding new streams or messages (those belong to the gap tickets above).
+
+## Verification by build
+
+- **2026-10-03, build `eef70481f`**. Cases — 3 passed, 3 unverified. Every fallback kept running through the session: the trader stream stretched from its 5.016 s base (09:29:05.958 → 09:29:10.974) to 8.6–10.0 s (09:34:28.212 → 09:34:36.775 → 09:34:46.780) while every window was delivered and applied. The recipe-set repair ran at 60–63 s. The entry-repair group answered the member's repeat.
+  - Unverified — Item keyframe cap under max pressure: measured, cap decided. The max-pressure harness is not part of this batch; the record names the hand-off and the ticket stays in `review/`.
+  - Unverified — Trader fallback cap under max pressure: measured, cap decided.
+  - Unverified — Fluid full viewport under max pressure: measured, accepted. The host placed block 11 at (509,1003) at 09:33:27.279 while the guest's inbound was blacked out 09:33:27.236–28.824 (the guest read 0, the host 11 — `s9a/s9b/s9c-*`). The run's own windows show the ordinary session profile (host send ≈149 kB/s, guest receive ≈149 kB/s) with the repair and set sends riding it.

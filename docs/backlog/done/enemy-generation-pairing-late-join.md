@@ -8,12 +8,11 @@
   drift entry adopted `81 rows (75 reused, 6 built, 6 surplus) — aligned=True`, the mid-run entry matched
   and a killed enemy left all three views, the runtime spawn live-adopted within one stream pass with the
   same position/health on all three clients, the descent adopted `77 rows (77 reused) — aligned=True`, and
-  row 6's damage/kill/announcement/bite half was driven for the first time. Record:
-  `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-g.md`. History: the previous
+  row 6's damage/kill/announcement/bite half was driven for the first time. History: the previous
   rejection (batch `20261021-f`: row 1 on a 956-animal world — the host's early capture during generation
   put 83 rows in the kernel, the entry reset cleared both members' adoption candidates, and the entry
   adoption built 946 copies) is recorded below and in
-  `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-f.md`.)
+  [recorded checks](#verification-by-build).)
 - Priority: High
 - Category: Enemy sync / generation roster / rebuild
 - Source: batch `20261006-g`'s third client (2026-10-06) — a member that joined the lobby and entered the
@@ -24,17 +23,12 @@
 - Related: `done/enemy-runtime-spawn-classification.md`, `done/enemy-snapshot-binding-recovery.md`,
   `done/layer-change-member-dropout.md`, `src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemyRosterAdoption.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/Character/EnemyRosterBinder.cs`,
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-g.md`,
+  `docs/backlog/done/remote-inventory-native-parity-rework.md`,
   `docs/evidence/sync-coverage-matrix.md` row N1,
-  `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-e.md`,
-  `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-f.md`
 
 ## Why the old scheme was rejected
 
-The rejected scheme used a POSITION as an identity: the host recorded where it first bound an animal
-("the spawn anchor"), the member sorted its own frozen copies the same way, and the two ordered lists were
-paired index-by-index inside a 0.5-unit tolerance, all-or-nothing over the whole set. That premise fails in
-three independent ways, and batch `20261025-d` observed the first one with both members present at entry:
+The rejected scheme used a POSITION as an identity: the host recorded where it first bound an animal ("the spawn anchor"), the member sorted its own frozen copies the same way, and the two ordered lists were paired index-by-index inside a 0.5-unit tolerance, all-or-nothing over the whole set. That premise fails in three independent ways, and batch `20261025-d` observed the first one with both members present at entry:
 
 - **The generation does not have to be identical.** Enemies and traps share the game's entity-distribution
   path, whose placements are physics raycasts — outside the random-stream isolation. The trap layout
@@ -107,22 +101,16 @@ The user chose the four options the proposal put to them:
 
 ## Rejection (batch `20261025-d`, 2026-10-20)
 
-Three clients in one lobby, all three in the world from the run's start: the member and the third client
-joined the lobby before the host ran `start-run`, and both were `inWorld` when the run began. On the
-deployed artifact `0.1.0+426f71be…`, both guests logged, on every 60 s cycle (23:17:11 and 23:18:11):
+Three clients in one lobby, all three in the world from the run's start: the member and the third client joined the lobby before the host ran `start-run`, and both were `inWorld` when the run began. On the deployed artifact `0.1.0+426f71be…`, both guests logged, on every 60 s cycle (23:17:11 and 23:18:11):
 
 ```text
 [WRN] [Enemy] generation spawn pairing failed (85 host vs 85 guest generated enemies, first key mismatch at index 52: 17.021 world units apart, tolerance 0.5) — generated copies stay local (generation divergence); runtime spawns are still bound.
 [INF] [Enemy] snapshot applied: 0 generated bound, 0 runtime spawns, mapping=False.
 ```
 
-The host sent both members `[Enemy] snapshot sent to <member>: 85 enemies, 0 runtime spawns.` in the same
-cycles. The two guests' warnings are identical — same index, same distance — so the divergence is between
-this host's anchor set and both members' regenerated set, not a per-member or late-join artifact.
+The host sent both members `[Enemy] snapshot sent to <member>: 85 enemies, 0 runtime spawns.` in the same cycles. The two guests' warnings are identical — same index, same distance — so the divergence is between this host's anchor set and both members' regenerated set, not a per-member or late-join artifact.
 
-What the player sees, reported by the user during the batch: the host's screen carries a `shadecrawler`
-(a generation-distributed enemy) that neither guest can see. Each guest renders its own local copy of the
-generated set; the host's copy is not the one the guests show.
+What the player sees, reported by the user during the batch: the host's screen carries a `shadecrawler` (a generation-distributed enemy) that neither guest can see. Each guest renders its own local copy of the generated set; the host's copy is not the one the guests show.
 
 What this rules out:
 
@@ -137,9 +125,7 @@ batch's own subject was the craft ticket; this reading is the rejection's eviden
 
 ## Acceptance
 
-Read on the deployed artifact, three clients, one lobby, and judged on each member's own window. The batch
-must include a member present at world entry and a member that joins mid-run; a row that needs a layer with
-no enemies may be judged from the tests if the session cannot produce one, and is then named as a residual.
+Read on the deployed artifact, three clients, one lobby, and judged on each member's own window. The batch must include a member present at world entry and a member that joins mid-run; a row that needs a layer with no enemies may be judged from the tests if the session cannot produce one, and is then named as a residual.
 
 1. Both members (present at entry) read `[Enemy] roster adopted: N rows (… aligned=True)` with N equal to
    the host's row count, zero unresolved and zero surplus destroyed, on the entry snapshot; no pairing
@@ -177,9 +163,7 @@ no enemies may be judged from the tests if the session cannot produce one, and i
 
 ## Review (2026-10-21)
 
-Independent adversarial review on the uncommitted tree (HEAD `4d209f10`): 1 blocker, 9 majors, 7 minors.
-Every blocker/major is fixed in the same commit; the pure `Plan` survived the reviewer's adversarial
-inputs. The dispositions:
+Independent adversarial review on the uncommitted tree (HEAD `4d209f10`): 1 blocker, 9 majors, 7 minors. Every blocker/major is fixed in the same commit; the pure `Plan` survived the reviewer's adversarial inputs. The dispositions:
 
 - **B1 (blocker)** — destruction was gated on `plan.Unresolved` but not on a row whose materialization
   failed. Fixed: the gate is `plan.Unresolved.Count + failed`, both counted, the damage held; the
@@ -221,9 +205,7 @@ a generated enemy prefab, the Unity transition timing, and the three-client rows
 
 ## Rejection (batch `20261021-e`, 2026-10-21)
 
-Three clients in two sessions (a world-entry session with both members present at entry, and a session whose
-world had run 30 s solo before the lobby so both members joined mid-run) on `0.1.0+44ce057f…`. Rows 1, 2, 3,
-5 and 6 pass; **row 4 fails**. Full evidence: `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-e.md`.
+Three clients in two sessions (a world-entry session with both members present at entry, and a session whose world had run 30 s solo before the lobby so both members joined mid-run) on `0.1.0+44ce057f…`. Rows 1, 2, 3, 5 and 6 pass; **row 4 fails**.
 
 What row 4 read (three runtime spawns, zero `live-adopted` lines in any of the three logs):
 
@@ -232,12 +214,7 @@ What row 4 read (three runtime spawns, zero `live-adopted` lines in any of the t
 [2026-10-21 19:20:21.035] [INF] [Enemy] roster adopted: 79 rows (78 kept, 1 reused, 0 built, 0 surplus destroyed, 0 stale bindings dropped, 0 unresolved) — aligned=True.
 ```
 
-The host bound the summoned animal at 19:20:17.048; both members created their local copy at
-19:20:17.030 and still refused the attacks as "unknown enemy"; the row was adopted only by the 60 s repair
-snapshot at 19:20:21.035 (four seconds later, through the creation-key pass). A second summon repeated it.
-In the mid-run session the alt adopted a summon through an entry repair at +5 s while the **guest never
-received it at all** (its table stayed at 76 rows after the summon and 75 after the kill, while the host and
-alt held the runtime row).
+The host bound the summoned animal at 19:20:17.048; both members created their local copy at 19:20:17.030 and still refused the attacks as "unknown enemy"; the row was adopted only by the 60 s repair snapshot at 19:20:21.035 (four seconds later, through the creation-key pass). A second summon repeated it. In the mid-run session the alt adopted a summon through an entry repair at +5 s while the **guest never received it at all** (its table stayed at 76 rows after the summon and 75 after the kill, while the host and alt held the runtime row).
 
 The leading cause, from the code: `EnemyRosterBinder.TryAdoptNewRows` takes the prefab from the kernel fact
 but `allowKeyedCopy` from the stream buffer row's `RuntimeSpawned`; `EnemyStreamWireMapper.ToWireEnemyStreamState`
@@ -255,21 +232,14 @@ Limits.
 
 ### Row 4's leading cause, confirmed
 
-The live pass took half of its identity input from the wrong layer. `TryAdoptNewRows` read the prefab from
-the durable kernel fact but the runtime marker from the 20 Hz buffer row, and the stream frame carries
-presentation only (`EnemyStreamWireMapper.ToWireEnemyStreamState` sends position/velocity/rotation/health/
-flags/presentation, and its `ApplyTo` leaves `PrefabId`/`RuntimeSpawned`/`CreationKey` at their defaults for
-an id the buffer does not already hold). For the id the stream has just announced, the buffer row therefore
-reads `RuntimeSpawned == false`, `FindLiveCopy` treats the row as generation output, refuses the keyed
-creation-channel copy — the only copy that exists for it — and the row waits for the next snapshot. The
-kernel fact for the same id reads `RuntimeSpawned: true` (the batch's `a-row4-guest-kernel.json`).
+The live pass took half of its identity input from the wrong layer. `TryAdoptNewRows` read the prefab from the durable kernel fact but the runtime marker from the 20 Hz buffer row, and the stream frame carries presentation only (`EnemyStreamWireMapper.ToWireEnemyStreamState` sends position/velocity/rotation/health/ flags/presentation, and its `ApplyTo` leaves `PrefabId`/`RuntimeSpawned`/`CreationKey` at their defaults for an id the buffer does not already hold). For the id the stream has just announced, the buffer row therefore reads `RuntimeSpawned == false`, `FindLiveCopy` treats the row as generation output, refuses the keyed creation-channel copy — the only copy that exists for it — and the row waits for the next snapshot. The kernel fact for the same id reads `RuntimeSpawned: true`.
 
 Fix: `EnemySyncService.TryGetEnemyFacts(id, out prefabId, out runtimeSpawned)` replaces
 `TryGetEnemyPrefab`; both columns come from the same `EnemyState` row, and `TryAdoptNewRows` passes the
 fact's marker into `FindLiveCopy` instead of the buffer row's. The fact's absence remains the retry case
 (the next 20 Hz batch retries), and the snapshot's creation-key pass remains the exact backfill.
 
-RED before the fix (recorded, `.acceptance/red-20261021-f.log`): the source-shape gate's new pin fails on
+RED before the fix: the source-shape gate's new pin fails on
 the old binder — *"the live pass must take BOTH of its identity inputs — the prefab and the runtime marker —
 from the same kernel fact"* — and the gate now also refuses `state.RuntimeSpawned` in the binder. GREEN:
 `EnemySyncServiceTests.KernelFact_SuppliesBothLiveRowIdentityFields` pins the fact's two columns together,
@@ -278,31 +248,15 @@ source.
 
 ### The second gap was NOT the repair pump — it was the start gate
 
-The batch read "the guest received no repair group after 19:29:52.637" as a second, independent gap. The
-host's log shows the pump working: at **19:29:45.262 / 19:29:45.294** one 60 s cycle sent the in-session
-repair group to BOTH members (`Sending the in-session repair group to <guest>` → `[Enemy] snapshot sent to
-<guest>: 76 enemies, 0 runtime spawns, run 1 layer 0.`). It never sent again because it had nobody to send
-to: at **19:29:58.292** the guest itself reported `Scene state: InMenu (PreGen)`, and at **19:30:04.259** the
-alt did the same. The reason is on the guest, one line earlier:
+The batch read "the guest received no repair group after 19:29:52.637" as a second, independent gap. The host's log shows the pump working: at **19:29:45.262 / 19:29:45.294** one 60 s cycle sent the in-session repair group to BOTH members (`Sending the in-session repair group to <guest>` → `[Enemy] snapshot sent to <guest>: 76 enemies, 0 runtime spawns, run 1 layer 0.`). It never sent again because it had nobody to send to: at **19:29:58.292** the guest itself reported `Scene state: InMenu (PreGen)`, and at **19:30:04.259** the alt did the same. The reason is on the guest, one line earlier:
 
 ```text
 [2026-10-21 19:29:57.763] [WRN] [CasualtiesUnknownOnline.GameAdapter.Run.StartGateCoordinator] WorldReady never arrived within 60s — back to the menu.
 ```
 
-Both members had been returned to the menu by their own start-gate valve. The host never released them
-because the run had started BEFORE the session existed: the host started the run solo at 19:27:42 and created
-the lobby from inside the running world at 19:28:45. `WorldStartGate.Arm()` is called only on the host's own
-InWorld edge under the host role (`RunCoordinator.UpdateSceneState` → `_world.StartStartGate()`), so it never
-ran for that run; `_released` stayed false for the whole session, and both answer paths
-(`NotifyMemberInWorld`, `AnswerRepeatInWorld`) treat "no armed gate and not released" as "say nothing". The
-guest re-asserted its InWorld report twelve times inside its 60 s budget and got only the entry-group marker,
-never the release.
+Both members had been returned to the menu by their own start-gate valve. The host never released them because the run had started BEFORE the session existed: the host started the run solo at 19:27:42 and created the lobby from inside the running world at 19:28:45. `WorldStartGate.Arm()` is called only on the host's own InWorld edge under the host role (`RunCoordinator.UpdateSceneState` → `_world.StartStartGate()`), so it never ran for that run; `_released` stayed false for the whole session, and both answer paths (`NotifyMemberInWorld`, `AnswerRepeatInWorld`) treat "no armed gate and not released" as "say nothing". The guest re-asserted its InWorld report twelve times inside its 60 s budget and got only the entry-group marker, never the release.
 
-Fix: the gate's verdict for a member that is already in the world (`WorldStartGate.LateJoinerPasses`) is
-"pass" when the gate was released OR when no gate was ever armed over this run and the host is already in
-the world (`ISessionControl.LocalInWorld`). Both answer paths use it; the `_armed` check still comes first,
-so a gate that IS armed over the run holds its members as before. `AnswerRepeatInWorld` therefore also
-answers a swallowed release into an already-playing run.
+Fix: the gate's verdict for a member that is already in the world (`WorldStartGate.LateJoinerPasses`) is "pass" when the gate was released OR when no gate was ever armed over this run and the host is already in the world (`ISessionControl.LocalInWorld`). Both answer paths use it; the `_armed` check still comes first, so a gate that IS armed over the run holds its members as before. `AnswerRepeatInWorld` therefore also answers a swallowed release into an already-playing run.
 
 RED before the fix (same log): `WorldStartGateTests.RunAlreadyPlayingWhenTheMemberArrived_PassesWithoutAnArmedGate`
 (`Expected: 1, Actual: 0` — no release reached the guest) and
@@ -313,9 +267,7 @@ corrected there.
 
 ## Review (2026-10-21, before the rerun)
 
-Independent adversarial review of the uncommitted fix (fresh context, frozen tree, FULL tier): **no blocker**
-in the change set; both behavioural claims were substantiated against the code, the tests and the batch's
-logs. One major and four minors came back, all fixed in the same commit and pinned:
+Independent adversarial review of the uncommitted fix (fresh context, frozen tree, FULL tier): **no blocker** in the change set; both behavioural claims were substantiated against the code, the tests and the batch's logs. One major and four minors came back, all fixed in the same commit and pinned:
 
 - **MAJOR (fixed here) — the host is left on the native loading screen when the lobby opens around its
   running solo world.** `StartGateCoordinator` keeps the screen while
@@ -370,9 +322,7 @@ logs. One major and four minors came back, all fixed in the same commit and pinn
 
 ## Rejection (batch `20261021-f`, 2026-10-21)
 
-The row-4 fix and the late-join fixes were re-run on `0.1.0+ecec0d5b…`, two sessions, three clients
-(session A entry, session B drift). **Rows 2, 3, 4 and 5 pass; row 1 fails; row 6's bite/announcement half
-was not driven.** Full evidence: `docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-f.md`.
+The row-4 fix and the late-join fixes were re-run on `0.1.0+ecec0d5b…`, two sessions, three clients (session A entry, session B drift). **Rows 2, 3, 4 and 5 pass; row 1 fails; row 6's bite/announcement half was not driven.**
 
 - **Row 4 passes, both sessions.** The host's summon binds in the same frame, and both members log
   `live-adopted` within 160–575 ms — session A `…:956:0` (guest 20:25:26.085 / alt 20:25:26.080 after a
@@ -419,8 +369,7 @@ was not driven.** Full evidence: `docs/evidence/acceptance/enemy-generation-pair
 
 ## Fix cycle after batch `20261021-f` (2026-10-21)
 
-The three fixes land together; the batch's rerun is the next acceptance, and the rows stay unjudged
-until it runs.
+The three fixes land together; the batch's rerun is the next acceptance, and the rows stay unjudged until it runs.
 
 ### 1. The host captures only over a settled world (row 1's root cause)
 
@@ -458,10 +407,7 @@ commits the host's reset, because that layer's rows exist to drop — the union 
 scan also sees a copy whose `Start` has not run yet, which the tracked set alone would have materialized
 a second time.
 
-A copy being destroyed is DEACTIVATED first (`EnemyRosterBinder.DestroyCopy`, used by the stale-binding
-removal, the surplus destruction and the host-ordered removal): Unity destroys at the end of the frame,
-and the same pass's scene scan would otherwise adopt a copy it had just unbound for a different row —
-logging `reused`/`aligned` while the enemy vanished at frame end (review finding).
+A copy being destroyed is DEACTIVATED first (`EnemyRosterBinder.DestroyCopy`, used by the stale-binding removal, the surplus destruction and the host-ordered removal): Unity destroys at the end of the frame, and the same pass's scene scan would otherwise adopt a copy it had just unbound for a different row — logging `reused`/`aligned` while the enemy vanished at frame end (review finding).
 
 ### 3. The runtime-spawn rule is the generation's finished edge
 
@@ -496,8 +442,7 @@ adoption still reuses. The drift, mid-run and runtime rows are unchanged and re-
 
 ### Independent review (2026-10-21, before the commit)
 
-One independent adversarial review on the frozen tree (fresh context, FULL tier): **0 blockers, 3 majors,
-7 minors**, all dispositioned in this change.
+One independent adversarial review on the frozen tree (fresh context, FULL tier): **0 blockers, 3 majors, 7 minors**, all dispositioned in this change.
 
 - **MAJOR 1 — the entry reset still fired.** `LayerScopedTableReset.Reset` returned early only when both
   tables were empty and reset BOTH otherwise, so an empty enemy table with non-empty fluid chunks still
@@ -546,3 +491,8 @@ channel's report counts and the `0 runtime spawns` line for both.
   runtime creation. No duplicate was observed in the batch's counts; the rerun reads
   `[EntitySpawn] reporting` lines without the animal suffix.
 
+## Verification by build
+
+- **2026-10-21, build `44ce057fe`**. Cases — 5 passed, 1 failed. Guest 19:19:20.120 `[Enemy] roster adopted: 78 rows (0 kept, 78 reused, 0 built, 0 surplus destroyed, 0 stale bindings dropped, 0 unresolved) — aligned=True.`. Alt 19:19:20.120 the same line. On entry the member adopted 76 rows: `[Enemy] roster adopted: 76 rows (0 kept, 72 reused, 4 built, 4 surplus destroyed, 0 stale bindings dropped, 0 unresolved) — aligned=True.` (guest 19:28:58.422. Alt 19:29:04.489 the same). The 4 `materialized roster enemy … at` lines are rows whose host hint had no same-prefab copy inside the 3-unit reuse radius. The three tables hold the same 76 ids; 74 of 76 positions match exactly and the two moving shadecrawlers differ by 3.61 and 6.26 units between the sequential reads. Failed — Runtime spawns: the host triggers a runtime animal after a member is in the world. Three runtime spawns, no `live-adopted` line anywhere (whole-log grep: **0** on host, guest and alt). Session A, first cavetick (`:78:0`): host summoned at 19:20:16.997 and bound it at 19:20:17.048. Damage: a structural blast took cavetick 78 from 15 to 5.883 health on the host. The host, guest and alt tables then all read `hp=5.883`, and the members' scene copies read `hp=5.883`. Kills/removals: both caveticks died and all three tables dropped from 80 to 78 rows with no cavetick left. A generated shadecrawler's removal is row 3.
+- **2026-10-21, build `ecec0d5b3`**. Repeat with `enemy-table-read`, `enemy-scene`. Failed — Session A: both members read `[Enemy] roster adopted: 956 rows (0 kept, 0 reused, 946 built, 0 surplus destroyed, 0 stale bindings dropped, 10 unresolved) — aligned=False.` at 20:22:45.409 (guest) and 20:22:45.371 (alt), with ten `roster row … (prefab trader) could not be materialized` warnings. The host's roster is 956 (`host roster is ready over 956 enemies`). Session B: both members joined a world that had already run 30 s solo, and both read `[Enemy] roster adopted: 88 rows (0 kept, 78 reused, 10 built, 10 surplus destroyed, 0 stale bindings dropped, 0 unresolved) — aligned=True.` (guest 20:28:59.903, alt 20:29:07.247). All three tables then held 89 rows (88 generated + the later summon). The host logged `[Enemy] host dropped 1 destroyed enemy binding(s).` (20:29:59.094) and both members `[Enemy] guest removed enemy 8DF2F6EACEDB0AA:56:0 from kernel batch.` + `guest destroyed removed enemy:56:0` (20:29:59.107.108). All three tables read 88 afterwards. Session A: `/summon cavetick` created one at (70.3,448.9) at 20:25:25.451 and the host bound `:956:0` at 20:25:25.506. The guest logged `live-adopted 1 new enemy row(s) from the stream.` at 20:25:26.085 (`live roster row:956:0 bound the local cavetick at (70.3,448.9)`) and the alt at 20:25:26.080.
+- **2026-10-21, build `03cc10993`**. Cases — 6 passed. `snapshot sent … 375 enemies, 0 runtime spawns, run 1 layer 0` (21:13:30.193.196). Session B: the host's world ran 30 s solo before the lobby existed, and both members joined the running world. Same entry as row 2 (both members `aligned=True`, 81 rows. The three tables read `bufferCount 81`). Session A: `/summon shadecrawler player` created one at (0.0,499.6) at 21:14:18.457. The host bound `runtime spawn 8DF2F74F6AE7431:375:0` at 21:14:18.527, both members logged `live-adopted 1 new enemy row(s) from the stream` at 21:14:18.866.865 (guest's line names the local shadecrawler at (1.7,499.6)). Session A: the host ran the game's own `skiplayer` (21:15:43.3). It logged `[LayerReset] dropped the previous layer's 375 enemy row(s) and 248 fluid chunk(s)` (21:15:43.935), `host roster is ready over 77 enemies` (21:15:52.258) and `snapshot sent … 77 enemies, 0 runtime spawns, run 1 layer 1` (21:16:00.476). Kills/removals: a second blast (`100 → -211.857`) removed it: host `dropped 1 destroyed enemy binding(s)` (21:15:22.708), both members `guest removed enemy:375:0 from kernel batch` (21:15:22.967.23.006). The three tables fell 376 → 375 and the copy is gone from the scene.

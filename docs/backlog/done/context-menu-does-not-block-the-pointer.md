@@ -56,7 +56,7 @@ That is one recipe call away — and it is blocked on nothing now: the recipe-sh
 `done/new-recipe-files-are-rejected-by-the-evaluator.md` (a body must be ONE line), so the next batch can finish the cause and hand rows 1-4 to a
 judgement.
 
-## The panel IS hit, and it IS on the UI layer (measured 2026-10-25, batch `.acceptance/batch-menu3`)
+## The panel IS hit, and it IS on the UI layer (measured 2026-10-25, batch `batch-menu3`)
 
 With the menu open at (640,360) on the host, the game's own question was asked at four points (the one-line `ui-raycast-at` recipe: the same
 `EventSystem.RaycastAll` + `layer == LayerMask.NameToLayer("UI")` check `UIUtil.IsPointerOverUIElement` makes):
@@ -79,16 +79,16 @@ instant", and no probe can manufacture it.
 
 Rows 1-4 needed a batch with the user's mouse authorization; the user granted it for one batch (2026-10-25) and the four rows were judged in it.
 
-## All four rows JUDGED 2026-10-25 (batch `.acceptance/batch-menuclick`, user's mouse authorization)
+## All four rows JUDGED 2026-10-25 (batch `batch-menuclick`, user's mouse authorization)
 
 Real clicks through `send-input.ps1`, each with a client-captured frame read back, on the host with the menu open at (640,360):
 
 | Row | What was done | What the evidence shows |
 |---|---|---|
-| 1 | click at (760,470): inside the menu's rectangle, on its blank right-hand area, off every row | `.acceptance/frames/menu-before-click.png` → `menu-after-blank-click.png`: the menu is still open, nothing behind it changed, and the host log gained no item/use/attack line (only the 1 Hz `[ItemTraffic]`/`[CarriedSync]` lines that run every second). **No world action.** |
-| 2 | click at (683,393): the row the UI labels "Medical" (its own label is localized) | `.acceptance/frames/menu-row-click.png`: the row RAN — the medical view for that member opened over the whole screen. The menu is not made dead by the block. |
-| 3 | click at (1100,620): outside the menu's rectangle | `.acceptance/frames/menu-after-outside-click.png`: the menu closed and the game itself reacted (its own alert line drawn at the top of the screen), i.e. the click reached the world. The block is the rectangle, not a global modal. |
-| 4 | the docked panel: `open-window`, then a click at (700,560) inside its blank area | `.acceptance/frames/panel-blank-click.png`: the window is open and unchanged, the world behind it unchanged. The shared view behaves the same way. |
+| 1 | click at (760,470): inside the menu's rectangle, on its blank right-hand area, off every row | Before and after the click, the menu is still open, nothing behind it changed, and the host log gained no item/use/attack line (only the 1 Hz `[ItemTraffic]`/`[CarriedSync]` lines that run every second). **No world action.** |
+| 2 | click at (683,393): the row the UI labels "Medical" (its own label is localized) | the row RAN — the medical view for that member opened over the whole screen. The menu is not made dead by the block. |
+| 3 | click at (1100,620): outside the menu's rectangle | the menu closed and the game itself reacted (its own alert line drawn at the top of the screen), i.e. the click reached the world. The block is the rectangle, not a global modal. |
+| 4 | the docked panel: `open-window`, then a click at (700,560) inside its blank area | the window is open and unchanged, the world behind it unchanged. The shared view behaves the same way. |
 
 **So the defect does not reproduce on this build.** That is a finding, not a pass by assertion: the click-through the user saw was reported before the
 menu's layer fix and the panel's own raycast work, and every one of the four behaviours the ticket asks for is now the behaviour the build has.

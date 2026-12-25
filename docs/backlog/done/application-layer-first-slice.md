@@ -6,7 +6,6 @@
 - Source: Loomi architecture review (2026-09-20), item 5; absorbs the former future tickets `command-authorization-gateway.md` and `kernel-replication-namespace-relocation.md`
 - Scheduling decision (2026-09-21): Complete the remaining backlog in order before the unified
   acceptance run. This superseded the 2026-09-20 plan to start the ticket after acceptance.
-- Acceptance record: `docs/evidence/acceptance/application-layer-first-slice-20260927.md`
 
 ## Problem (evidence)
 
@@ -145,8 +144,7 @@ moves, and later slices migrate when they are touched anyway.
 
 ## Independent adversarial review (2026-09-21, pre-commit)
 
-FULL tier, fresh context, against the frozen working tree; report kept at
-`%TEMP%\cuo-review-application-layer.md`. Result: **0 blocker / 3 major / 7 minor / 4 nit**.
+FULL tier, fresh context, against the frozen working tree. Result: **0 blocker / 3 major / 7 minor / 4 nit**.
 Behaviour preservation and the "the new refusals are unreachable in production" pair were re-derived
 independently (not taken from this cycle's tests) and survived every attack; all three majors were
 defects in this cycle's SELF-DESCRIPTION, fixed in the same cycle:
@@ -172,3 +170,7 @@ stale `Integration` census in `test-parallelization.md` §9.1; the focused-filte
 selfcheck. Nits: the loader now also reads raw CUO assembly references, and the Application csproj
 comment says which half of its promise is gate-enforced. Not adopted: the "stray blank line after
 `## Reference rules`" nit — the blank line matches that document's own style in every other section.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ProjectDirectionGateTests`, `KernelCommandGatewayTests`, `CommandAdmissionIntegrationTests`, `KernelReplicationLayerBoundaryTests`. Cases — 3 passed.

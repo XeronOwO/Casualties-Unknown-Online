@@ -79,8 +79,7 @@ and the item directly and needs an item instance the affected side does not have
   liquid-level clip relay all need a game process. Those rows belong to a later
   agent acceptance batch; the L0 half pins the wire, the drain arithmetic and the
   verdict, and the gates pin that the native half and its capability claim exist.
-- Process note: the independent review (fresh context, frozen tree, its report in
-  `.agent-local/reviews/drink-native-semantics-review.md`) found ONE blocker — the
+- Process note: the independent review (fresh context, frozen tree) found ONE blocker — the
   operator's two measurement sites asked topical-then-drink without the injection
   rule, so the two vanilla blood bags' `useAction` (`Item.DrawBlood`, which really
   fills the operator's bag and drains the treated limb) ran before the gesture was

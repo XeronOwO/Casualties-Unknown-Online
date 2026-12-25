@@ -6,7 +6,7 @@
   `AContinuedWorld_ResumesTheLocalAllocator_AboveTheIds…` (the synthesized/awarded counter's resume, renamed since the red was
   recorded) and `AContinuedWorld_SeedsAGuestSpaceFromItsCharacterFile_WhenTheKernelNeverLearnedTheId`. The red itself was taken
   through the production save/continue seam (a second composition root over the same archive, recorded under
-  `.acceptance/20261011-h/`), which is the relaunch this rule is about. Opened 2026-10-11 by the adversarial review of
+  `20261011-h`), which is the relaunch this rule is about. Opened 2026-10-11 by the adversarial review of
   `done/item-id-counter-is-not-resumed-by-a-restore.md`.
 - Priority: Medium
 - Category: Remote inventory / item identity / persistence
@@ -27,7 +27,7 @@ so the per-process counters really restart (that second process is modelled in-p
 composition root over the same archive root is what makes the counters restart — so this is a model of
 the relaunch rather than a second OS process, and the world lease sees one PID). Two cases in
 `ItemIdCoordinatorTests` failed on the unfixed tree and pass now (the full red is recorded in
-`.acceptance/20261011-h/`):
+`20261011-h`):
 
 ```
 AContinuedWorld_ResumesTheSynthesizedNamespace_AboveTheAwardedIdsTheArchiveReissued [FAIL]

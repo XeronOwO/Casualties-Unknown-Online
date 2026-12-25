@@ -51,8 +51,7 @@ declaration onto the handshake behind a host policy) is its own ticket
   **84 / 84** (its two new cases are the relative-link gate added by the review round below).
 - **Full suite** (build included): **3713 passed / 0 failed**, 47 s.
 
-- **Independent adversarial review** (fresh context, frozen tree, report at
-  `%TEMP%\cuo-review-native-binding-declaration.md`): 0 blocker / 1 major / 4 minor / 5 nit, all fixed
+- **Independent adversarial review** (fresh context, frozen tree): 0 blocker / 1 major / 4 minor / 5 nit, all fixed
   in the same change set. The major was the moved ticket's OWN two outbound links — the family audit
   had fixed the fan-in and stopped there; the minors were the policy document's stale discovery-log
   contract, decision 204's now-unverifiable quotation, two inconsistent gate figures, and the missing

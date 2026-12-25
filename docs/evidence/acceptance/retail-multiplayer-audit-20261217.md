@@ -5,9 +5,8 @@
 - Runtime commit for the IP matrix and release package: `cad04965726fb1d42dc425b6bc02980f6f94da80`.
 - Acceptance-test instrumentation commit: `18d58d9ce66f2cc8f51a4345965dd92dd5525454`; no runtime sources changed after `cad049657`.
 - Deployed artifacts: IP matrix `0.1.0+cad04965726fb1d42dc425b6bc02980f6f94da80`; clean Debug deployment and Steam repeat `0.1.0+18d58d9ce66f2cc8f51a4345965dd92dd5525454`.
-- Run: IP matrix `2026-12-16T17:06:57Z`–`2026-12-16T18:19:15Z`; Steam repeat `2026-12-16T18:50:02Z`–`2026-12-16T18:55:34Z`. Host: physical install; boxed clients: Steam1, Steam2 and Steam3 as selected by each group.
+- Run: IP matrix `2026-12-16T17:06:57Z`–`2026-12-16T18:19:15Z`; Steam repeat `2026-12-16T18:50:02Z`–`2026-12-16T18:55:34Z`. Host: physical install; boxed clients: guest, third client and second sandbox as selected by each group.
 - Dependencies: `game`, `steam`, `deploy`, `sandboxie`, `sandbox-alt`, `hotrepl`, `dotnet`, `input`.
-- Artifacts: `retail-audit-20261217-pair-bk`, `bq`, `bl`, `bm`, `bp`, `bn`, `bt`, `three`, `crash`; `steam-check-20261217-dec17b`.
 
 | # | Row | Class | Verdict | Evidence |
 |---|---|---|---|---|

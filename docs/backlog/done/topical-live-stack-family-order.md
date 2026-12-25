@@ -1,6 +1,6 @@
 # A health-usable liquid in a drinkable container was refused by the world drag
 
-- Status: Done — both acceptance rows pass in batch `20261020-b` on the deployed artifact: the inventory entry drinks the dual-class bag (production gate `true`, family `Drink`, 100 ml measured, the host commits the drain and the member's client runs the liquid's `onDrink`), while the limb entry does not take the inventory use (no drink, the bag unchanged). Record: `docs/evidence/acceptance/topical-live-stack-family-order-20261020-b.md`.
+- Status: Done — both acceptance rows pass in batch `20261020-b` on the deployed artifact: the inventory entry drinks the dual-class bag (production gate `true`, family `Drink`, 100 ml measured, the host commits the drain and the member's client runs the liquid's `onDrink`), while the limb entry does not take the inventory use (no drink, the bag unchanged).
 - Priority: Low-Medium
 - Category: Item use / family classification (the world drag versus the wound view)
 - Source: the independent review of the topical-entry correction (2026-10-08), its finding m2's
@@ -108,3 +108,8 @@ A two-client run on the deployed artifact:
   items on the inventory entry, which is the isolation rule's consequence; an injectable-only request
   is now refused by the named injection line instead of the generic "not a family" one. Neither has a
   production caller in this tree today.
+
+## Verification by build
+
+- **2026-10-20, build `b8628640f`**. Cases — 2 passed. The operator-side production calls on the live bag: `gate=true`, `family=Drink`, `dose=100`, `sentDose=100`.
+  - Passed — The SAME bag, released on a limb through the remote wound view, does not take the inventory use: no drink dose is committed and the bag is not drunk.

@@ -3,8 +3,7 @@
 - Status: Done 2026-10-24 — landed 2026-10-09, and all three acceptance rows passed on the deployed
   `0.1.0+a56e5d57` with the example mod extended in the same cycle (`ExampleComputedTool` used by the
   attribute-declared `ExampleCleaver` and by the code-registered trophy; a null nested member leaves the
-  game table's defaults). Record:
-  `docs/evidence/acceptance/mod-content-nested-member-contracts-20261024-a.md`. It was split out of
+  game table's defaults). It was split out of
   `docs/backlog/done/mod-content-attribute-declarations.md`
   when that ticket's stage B landed: that ticket's settled shape names these contracts ("the same rule applies
   one level down to every member type a provider reads"), so stage A delivered the nine KIND interfaces and
@@ -60,3 +59,7 @@ baseline delta (148 added entries, 48 rewrites, the two method removals named) i
   of its behaviour members, still materializes — one provider, two ways to feed it.
 - A nested member that returns null where the member is single-valued is read as "not carried" by every
   consumer, exactly as the framework's own data class defaults are.
+
+## Verification by build
+
+- **2026-10-24, build `a56e5d57`**. Compare nested implementations from attributes and code. Both supplied their tool values and null optional members were treated as absent.

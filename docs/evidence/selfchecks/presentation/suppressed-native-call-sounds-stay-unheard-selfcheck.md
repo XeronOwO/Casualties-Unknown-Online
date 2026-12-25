@@ -85,16 +85,15 @@
 
 ## 5. The red and the ladder
 
-All runs are recorded under `%TEMP%` (kept, not deleted) and are quoted with the command that
-produced them.
+Each row gives the command and result.
 
 | Step | Command | Result |
 |---|---|---|
-| Red (FINAL gate content, `src/` at HEAD — stashed for the run) | `git stash push -u -- src/` then `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests\|FullyQualifiedName~ItemImpactPresentationGateTests"` | **10 failed / 29 passed / 39**, exit 1 — the bandage scope pin, the treatment table pin, the play-site pin, the census row, the 2D scan-surface pin (it now reads the new patch file) and the five impact pins; the reader and matcher self-tests pass before and after by design (`%TEMP%/cuo-red-suppressed-native-calls.txt`) |
-| Focused | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~ItemImpact\|FullyQualifiedName~TreatmentSound\|FullyQualifiedName~SoundCaptureGateTests\|FullyQualifiedName~NonAuthoritativeItemImpact"` | **153 passed / 0 failed** (gates 53, main suite 100), exit 0 (`%TEMP%/cuo-focused-suppressed-native-calls.txt`) |
-| Gates project, checklist filled | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **287 passed / 287**, exit 0 — the cycle's checklist gate turns green once its boxes are filled (`%TEMP%/cuo-gates-closed-suppressed-native-calls.txt`) |
-| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after (`%TEMP%/cuo-format-suppressed-native-calls.txt`, `cuo-status-before-format.txt`, `cuo-status-after-format.txt`) |
-| Final full suite WITH build | `dotnet test CasualtiesUnknownOnline.slnx` (UNFILTERED, checklist filled) | **4132 + 287 passed / 0 failed**, exit 0 (`%TEMP%/cuo-full-final2-suppressed-native-calls.txt`), recorded on the delivery checklist's build line in the same commit |
+| Red (FINAL gate content, `src/` at HEAD — stashed for the run) | `git stash push -u -- src/` then `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests\|FullyQualifiedName~ItemImpactPresentationGateTests"` | **10 failed / 29 passed / 39**, exit 1 — the bandage scope pin, the treatment table pin, the play-site pin, the census row, the 2D scan-surface pin (it now reads the new patch file) and the five impact pins; the reader and matcher self-tests pass before and after by design |
+| Focused | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~ItemImpact\|FullyQualifiedName~TreatmentSound\|FullyQualifiedName~SoundCaptureGateTests\|FullyQualifiedName~NonAuthoritativeItemImpact"` | **153 passed / 0 failed** (gates 53, main suite 100), exit 0 |
+| Gates project, checklist filled | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **287 passed / 287**, exit 0 — the cycle's checklist gate turns green once its boxes are filled |
+| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after |
+| Final full suite WITH build | `dotnet test CasualtiesUnknownOnline.slnx` (UNFILTERED, checklist filled) | **4132 + 287 passed / 0 failed**, exit 0, recorded on the delivery checklist's build line in the same commit |
 
 Counting discipline: a `--filter`ed number is never quoted as a full-suite number — the excluded test
 is named, and the unfiltered total is stated separately.
@@ -115,8 +114,7 @@ is named, and the unfiltered total is stated separately.
 
 ## 7. Review disposition
 
-Independent adversarial review, fresh context, frozen tree, no build/test access (the full text is
-`%TEMP%/cuo-review-suppressed-native-call-sounds.md`: 2 majors, 5 minors, 6 nits). Every finding is
+Independent adversarial review, fresh context, frozen tree, no build/test access (2 majors, 5 minors, 6 nits). Every finding is
 dispositioned here, and every fix is in this same cycle.
 
 | Finding | Severity | Disposition |

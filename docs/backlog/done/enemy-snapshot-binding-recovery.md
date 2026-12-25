@@ -1,7 +1,6 @@
 # Enemy snapshot binding has no recovery path
 
 - Status: Done (batch `20261003-c`: row 2 passes — the empty host enemy table sent nothing, and the member's set stayed; rows 1, 5 and 6 stand from `20261002-k`, rows 3, 4 and 8 from `20261002-l`; row 7 is `review/enemy-hit-determination-local.md`)
-- Acceptance record: `docs/evidence/acceptance/enemy-snapshot-binding-recovery-20261003-c.md`
 - Priority: Medium
 - Category: Network / sync coverage / enemies (host-authoritative binding)
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row N1, verdict `Event-only gap`); split from the former `enemy-snapshot-and-attack-recovery` umbrella — the attack half stays open in `review/enemy-hit-determination-local.md`
@@ -192,8 +191,19 @@ generated copies stay local (generation divergence)` and `snapshot applied: 1 ge
 spawns, mapping=False`. The census/health reads taken ≈35 s later (i.e. inside the 60 s repair window,
 before the cycle that `20261002-l` showed healing this binding) still disagreed — host 58 animals
 (28 shadecrawler / 21 wallbiter / 9 trader), guest 57 (29 / 19 / 9), alt 58 (28 / 21 / 9), every health
-value matching where present (`m-census-compare.txt`, `m-health-compare.txt`). The same guest's
+value matching where present (matching IDs). The same guest's
 generation had also run through the host's absence and reported a layer-mod divergence
 (`done/guest-generation-segments-over-host-absence.md`), so this run does not separate a fresh binding
 defect from the residue of that window: the row stays open, and a repeat with the host present for the
 whole member generation plus a post-repair read is the next evidence to take.
+
+## Verification by build
+
+- **2026-10-02, build `393d79a8c`**. Cases — 3 passed, 1 unverified, 3 failed.
+  - Unverified — An empty host enemy table sends nothing. No window with an empty host table was isolated: the host's table was populated by the time the run's sends happened, and the guests' `0 generated bound` lines are applies of a non-empty snapshot before their local copies existed (batch `20261002-g` read the same shape). Missing setup named.
+  - Failed — A late joiner receives the full enemy snapshot. After the layer-end Continue re-entry the host sent `74 enemies, 0 runtime spawns` (16:59:44, 16:59:46, 17:00:46) while both guests held `85` generated copies.
+  - Failed — Reconnect-while-InWorld re-fans the same group. Same run state as row 3: the re-fan happened (host `snapshot sent` per member) but both members' pairing failed and stayed `mapping=False` across at least two repair cycles. The probe removed creation sequence `2560977844` (health 100 → -293.8).
+  - Failed — Peers agree on the shared enemy id set and terminal health across two live clients. Post-re-entry census: host 74 animals (69 shadecrawler + 5 trader), guest 85 (78 + 7), alt 85; both guests repeat `[LayerMod] baseline divergence — local segment start 5200E7D148E10BB7426A68F7E2407117 vs host's E76DFACE27BBFC1FC9FFB1C2648822EB (world effects may diverge)` every 10 s; before the re-entry the three health censuses were identical (85/85/85, 0 differences —).
+- **2026-10-02, build `b6981ed43`**. Cases — 3 passed, 1 unverified. Both members left the world, the host left and Continued (restoring the run's own world), and the members re-entered on the host's invite. The host sent `76 enemies, 0 runtime spawns` at 17:55:32 and the repair cycle bound them: guest and alt `snapshot applied: 76 generated bound, 0 runtime spawns, mapping=True` at 17:56:26. Four consecutive cycles each re-fanned and re-bound the same 76: host `snapshot sent … 76 enemies, 0 runtime spawns`, both members `snapshot applied: 76 generated bound, 0 runtime spawns, mapping=True` at 17:56:26, 17:57:26, 17:58:26 and 17:59:26; zero `pairing failed` and zero `mapping=False` since the re-entry mark. Census after the re-entry: 76 animals on all three clients (71 shadecrawler + 5 trader), `counts-match-host: yes`, identical trader position sets; health: per-prefab counts and per-prefab health multisets identical across the three (`verdict: IDENTICAL`).
+  - Unverified — An empty host enemy table sends nothing. No empty-table window was isolated in this session: every send carried 76 enemies, and nothing left the host's table empty at a send moment. Missing setup named: a member entering while the host's table is still empty (the host's generation window), which this staging route does not reach.
+- **2026-10-03, build `7cfe910ed`**. Repeat with `enemy-table-read`, `game-console`. Cases — 1 passed. An empty host enemy table sends nothing. Setup: both ends coupled on layer 1, 78 enemies each.

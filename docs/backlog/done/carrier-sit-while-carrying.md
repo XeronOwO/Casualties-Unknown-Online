@@ -2,8 +2,8 @@
 
 - Status: Done
 - Priority: Medium
-- Acceptance (20260930-e): row 3 `pass` (the third-party half) — record `docs/evidence/acceptance/carrier-sit-while-carrying-20260930.md`
-- Acceptance record: docs/evidence/acceptance/carrier-sit-while-carrying-20260927.md (batch `20260927-d`: rows 1/2/4/5 `pass`)
+- Acceptance (20260930-e): row 3 `pass` (the third-party half)
+  (batch `20260927-d`: rows 1/2/4/5 `pass`)
 - Category: Player interaction / carry-piggyback body pose
 - Source: User report (2026-09-05) — while the guest carries the host on their back, the guest (carrier) is still able to sit on the ground, which is physically unreasonable.
 
@@ -58,3 +58,15 @@ suppressing rider sit.
 
 - Not accepting "only the rider is prevented from sitting" as complete.
 - Not changing carry authority, release semantics, or host rules.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 4 passed, 1 unverified. The carrier cannot sit while carrying, in both host-carrier and guest-carrier directions. Both directions keep the carrier's `idleTime` at zero. `y3/y5`: the guest was seated (`ExperimentSit`), the host climbed onto it, and the guest then read `clip=ExperimentIdle`, `idleTime=0.006`, `standing=true`.
+  - Unverified — The suppression is visible on all participating and third-party views. Participant views: the carrier's clip/idle readings above and the clone readings (`pin/drift/mounted`) cover the two participants. The third-party view needs a third client — split to a three-client run.
+  - Passed — Normal non-carried idle-sit behavior is unchanged. This batch changed no carry code (`72fdb446` is the scope page plus recipe-header corrections); the release paths are exercised by `z8/z9` and `y`-series.
+- **2026-09-30, build `751b6a915`**. Cases — 5 passed.
+  - Passed — The carrier cannot sit while carrying, both directions.
+  - Passed — A carrier already sitting when the carry begins returns to the carry presentation.
+  - Passed — The suppression is visible on all participating and third-party views.
+  - Passed — Normal non-carried idle-sit is unchanged.
+  - Passed — No carry authority, release semantics or wire change.

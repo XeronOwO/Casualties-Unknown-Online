@@ -1,7 +1,6 @@
 # Runtime-created BuildingEntity spawns have no backfill or re-report
 
 - Status: Done (batch `20261003-a` — every acceptance row passes: rows 1–4, 11 and 12 in batch `20261003-a`; rows 5–10 in batch `20261002-k`)
-- Acceptance records: `docs/evidence/acceptance/runtime-entity-spawn-backfill-20261002-k.md`, `docs/evidence/acceptance/runtime-entity-spawn-backfill-20261003-a.md`
 - Priority: Medium-High
 - Category: Network / sync coverage / world entities
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row E3)
@@ -27,9 +26,7 @@ one-shot in both directions:
 
 ## Goal
 
-A runtime-created `BuildingEntity` (keypad, crate, mod-spawned structure, crystal,
-etc.) materializes exactly once on every peer, survives a swallowed report and a
-late join / reconnect, and never duplicates.
+A runtime-created `BuildingEntity` (keypad, crate, mod-spawned structure, crystal, etc.) materializes exactly once on every peer, survives a swallowed report and a late join / reconnect, and never duplicates.
 
 ## Design direction (decide at implementation)
 
@@ -42,8 +39,7 @@ late join / reconnect, and never duplicates.
 3. **Accepted loss** — rejected: a missing airdrop crate or mod structure is a
    hard gameplay divergence.
 
-Either way the apply must stay idempotent and must not resurrect an entity the
-world has since destroyed.
+Either way the apply must stay idempotent and must not resurrect an entity the world has since destroyed.
 
 ## Acceptance matrix
 
@@ -180,9 +176,7 @@ again. All touched classes are under the 600-line gate.
 
 ## Round 3 findings — fixed
 
-The third independent review (fresh context) found four MAJOR defects plus one
-MINOR in the first landing. All five are fixed; each fix has a regression test or
-an explicit code-review justification:
+The third independent review (fresh context) found four MAJOR defects plus one MINOR in the first landing. All five are fixed; each fix has a regression test or an explicit code-review justification:
 
 1. **MAJOR — same-cell same-prefab second creation was swallowed.** The key was
    prefab id + floored cell only, and the marker match ignored distance, so two
@@ -239,8 +233,7 @@ an explicit code-review justification:
 
 ## Round 4 findings (independent re-review) — fixed
 
-A fresh-context re-review of the round-3 fixes ran against the working tree and
-found two MAJOR regressions plus four MINORs. All are fixed and re-verified:
+A fresh-context re-review of the round-3 fixes ran against the working tree and found two MAJOR regressions plus four MINORs. All are fixed and re-verified:
 
 1. **MAJOR — deleting the positional fallback duplicated markerless copies.**
    `TrapLayoutApplication.Materialize` instantiates the host's layout outside
@@ -285,10 +278,7 @@ found two MAJOR regressions plus four MINORs. All are fixed and re-verified:
    (`IpDirectTransport.cs:26,360`). The bound is now 4 096 keys TOTAL across the
    entry list and the animal key list (~320 KiB).
 
-Also fixed from that review: `PendingEntityReport` uses a using directive instead
-of a partially-qualified name; the unused `RuntimeEntityKey.HasCreationToken` was
-deleted and `EntitySpawnedMsg.HasCreationToken` now drives a tokenless-report
-warning in the channel; the matrix header's evidence count was corrected to 790.
+Also fixed from that review: `PendingEntityReport` uses a using directive instead of a partially-qualified name; the unused `RuntimeEntityKey.HasCreationToken` was deleted and `EntitySpawnedMsg.HasCreationToken` now drives a tokenless-report warning in the channel; the matrix header's evidence count was corrected to 790.
 
 ## Self-check table
 
@@ -395,3 +385,14 @@ warning in the channel; the matrix header's evidence count was corrected to 790.
   and every Runtime table/cadence path are covered by tests.
   `future/adapter-shell-verification-harness.md` records the verification-gap
   option, deferred by decision.
+
+## Verification by build
+
+- **2026-10-02, build `393d79a8c`**. Cases — 6 unverified, 6 passed.
+  - Unverified — Guest creates a runtime entity; its report is dropped — host creates its copy; third-party guests see it. No packet-loss injection on this machine (scope §3); the run cannot drop the report.
+  - Unverified — Host creates a runtime entity; the relay is dropped — guest converges without reconnect.
+  - Unverified — Late joiner enters the world — all runtime entities present exactly once. The re-entry ran through the layer-end Continue: the restored cut moved the session to layer 1 and the runtime-entity table was reset there, so the same-world late-join shape was not staged (an in-place reconnect of the same world would be needed).
+  - Unverified — Reconnect while in world — same; no duplicates. Same substitution as row 3. The 60 s snapshot re-applies the creation table and the counts stay exact: keypads 33/33/33, geysers 100/99/99 (the one-copy difference is a generation-geyser count), animals 87/87/87 after the snapshot. Peers logged `applied host runtime-entity snapshot (2 entries, 3 animal acknowledgements)` at 16:51:46 and 16:55:47 with no extra copies.
+  - Unverified — The host cannot materialize a reported creation — rejected, answered, local copy destroyed. Needs a prefab/template the host lacks; not stageable on a single install (named).
+  - Unverified — A MOD-registered template (building or animal) — materialized, never rejected by a `Resources.Load` pre-check.
+- **2026-10-03, build `3b1da7dab`**. Repeat with `runtime-entity-tables`, `net-receive-blackout`, `runtime-entity-kill`, `runtime-entity-rejection-forge`, `log-level`. Cases — 3 passed. The host was armed first (`b2-host-blackout-status` → `b2-host-blackout-on`: `subscribersAfter=0, parked=true`). The guest then spawned `dropcapsule` (`b2-guest-spawn-dropcapsule`, creation `<third-client>:3222325311`) and the guest's own pending table held 1 unacknowledged report (`b2-tables-guest`). The guest was armed before the host's spawn (`b4-guest-blackout-on`). The host spawned `dropcapsule` (`b4-host-spawn-dropcapsule`, creation `<host>:3010082412`) and both the host and the third client held it (`b4-census-host`, `b4-census-alt`) while the guest did not (`b4-census-guest`). No reconnect was performed. The host had no template while the guest did. The guest spawned `acceptance.beacon` (`a2-guest-spawn-beacon1`, creation `<third-client>:3222325306`).

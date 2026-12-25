@@ -1,7 +1,7 @@
 # World-time acceleration is gated on being asleep
 
 - Status: Done
-- Acceptance (20261001-u, 20261001-v): rows 1, 2, 3, 5, 6 and 8 pass in batch u — the initiator's clock reads the new speed in its own call while the host still stands at the old one, the sleep gate applies 25×, a differing answer ramps the initiator back inside 0.37 s, a late joiner enters the running world at the standing 5×, a two-press burst settles on one shared value, and a teammate's swallowed resets leave the host's clock alone; row 4's three invalid-request instances (not in world / bad speed / start gate) each pass in batch v, refused as before and ANSWERED with the authoritative speed — records `docs/evidence/acceptance/world-time-local-initiation-20261001-u.md` and `docs/evidence/acceptance/world-time-local-initiation-20261001-v.md`.
+- Acceptance (20261001-u, 20261001-v): rows 1, 2, 3, 5, 6 and 8 pass in batch u — the initiator's clock reads the new speed in its own call while the host still stands at the old one, the sleep gate applies 25×, a differing answer ramps the initiator back inside 0.37 s, a late joiner enters the running world at the standing 5×, a two-press burst settles on one shared value, and a teammate's swallowed resets leave the host's clock alone; row 4's three invalid-request instances (not in world / bad speed / start gate) each pass in batch v, refused as before and ANSWERED with the authoritative speed.
 - Priority: Medium
 - Category: World / session (world-time initiation)
 - Source: User ruling 2026-09-18 (design alignment session): the shared clock stays shared, but the OPERATION must be immediate and local — a player who presses accelerate accelerates at once, the host arbitrates, and the broadcast brings everyone else in with an acceptable delay. Sleep keeps its "everyone unconscious" gate.
@@ -158,3 +158,11 @@ normative gates 56 with the delivery-checklist case (55 without), `dotnet build`
 - Changing the sleep gate or the start gate.
 - Prediction of world events during the initiator's lead window (the lead is the accepted
   cost, bounded by one round trip).
+
+## Verification by build
+
+- **2026-10-01, build `8a0ddafb`**. `u-d4-guest-announce-fast` answers 5× in the caller's own invocation (local-first), with the host still at 1×; the guest log reads `guest Fast applied locally and reported (host authority Normal).` and the host log answers `host accepted Fast request from …` one second later; `u-d5` reads the host at 5×.
+  - Unverified — None of the three instances is reachable from the recipe vocabulary: a recipe can only send the three guest-requestable speeds, and a guest out of the world has no local camera to issue the call from. The run's start-gate line is a swallowed *reset*, not a guest request. `u-s4` stands 5×; the guest leaves the lobby (`u-s5`, lobby 0, out of world) and rejoins (`u-s6`); `u-s7` shows it back in world as Guest; `u-s8` reads **5× `Fast`** on entry and `u-s9` the same on the host; the guest log carries `Scene state: InWorld (SampleScene)` then `World-time broadcast: Fast.` 30 ms later, and again 3.3 s later (the resend). `u-g5` (host SuperFast, 20×) and `u-g6` (guest Fast, 5×) in one burst; `u-g7`/`u-g8` read a single shared 5× on both ends — the newest intent wins and nothing is left split. The guest's log burst of swallowed silent resets at 18:40:12 (see the sibling record's row 3) while the host's acceleration stood, with the host's clock unchanged in `u-o3` — the veto is gone and a teammate's motion is not an input.
+- **2026-10-01, build `0a62fb96`**. Checks included `AcceptanceDriverGateTests`. Cases — 4 passed.
+  - Passed — Invalid request — not in world. The answer is 19:24:18.526 `World-time broadcast: Normal.` (28 ms after the refusal).
+  - Passed — Invalid request — bad speed. `AcceptanceDriverGateTests` 4/4. Normative gates 300/300. Full suite with build 4,573 + 300, 0 failed.

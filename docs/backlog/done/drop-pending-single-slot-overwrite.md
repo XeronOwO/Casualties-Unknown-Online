@@ -8,10 +8,9 @@
   for any of the four children and no `InvalidTransition` anywhere in the session, and the operator's and the
   third peer's clone-fact monitor stays at zero across the gesture and a quiet cycle. History: batch
   `20261006-h` read the machine half passing and the world half failing 2/2, and that failure was attributed
-  and fixed in `done/second-drop-report-loses-its-world-object.md`; before it, `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-f.md` rejected the
-  previous row shape and `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-c.md` read the unit half. The drop-pending machine itself is unchanged and
-  its unit pins stay green. Record
-  `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261007-b.md`.)
+  and fixed in `done/second-drop-report-loses-its-world-object.md`; before it, [recorded checks](#verification-by-build) rejected the
+  previous row shape and [recorded checks](#verification-by-build) read the unit half. The drop-pending machine itself is unchanged and
+  its unit pins stay green.)
 - Priority: Medium
 - Category: Item sync / drop report carrier (the drop pending state)
 - Source: the independent adversarial review of the drop report order fix (2026-10-05). It is promoted by
@@ -26,7 +25,6 @@
   path and fixed there), `done/container-content-event-gap-on-repick.md` (the
   carrier gap a RE-PICK-cancelled departure leaves — the re-scoped row has no re-pick, see point 6 below),
   `docs/evidence/selfchecks/items/remote-intent-drop-report-order-selfcheck.md`
-- Acceptance record: `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261007-b.md`
 
 ## What landed (2026-10-06)
 
@@ -290,7 +288,6 @@ third peer = the alternate sandbox). What it read, in the order it matters to th
 The batch drove `## The row's producer`'s route (b) fixture on three clients — operator = physical-machine
 host, owner = sandbox guest, third peer = the alternate sandbox — twice: once on the first fixture and once
 on freshly created light items. Full reading and evidence pointers:
-`docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-h.md`.
 
 1. **The shape the ticket asked for is reachable and the machine half passes.** The operator's release of
    the owner's source bag onto the NESTED target's panel button, with the game's own `expanddesc` bind held,
@@ -323,7 +320,6 @@ on freshly created light items. Full reading and evidence pointers:
 The batch re-drove `## The row's producer`'s route (b) fixture on the deployed artifact, twice, on the same
 three roles batch `20261006-h` used — operator = physical-machine host, owner = sandbox guest, third peer =
 the alternate sandbox. Full reading and evidence pointers:
-`docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261007-b.md`.
 
 1. **The machine half stands 2/2 again, on the same shape.** Each gesture captured ONE
    `MoveContainerChildren` intent, the owner's applier reported `0 of 2 direct child item(s) entered the
@@ -339,3 +335,19 @@ the alternate sandbox. Full reading and evidence pointers:
    fixture staging's create shape (00:29:34/.36 and 00:30:36/.37), all of them before the mark that opens
    their gesture's window. Point 6's carrier gap therefore does not bite this row: the refused children's own
    drop reports are the events that explain the source container's change.
+
+## Verification by build
+
+- **2026-10-06, build `8da00be32`**. Checks included `DropPendingStateTests`. Cases — 2 unverified, 1 passed.
+  - Unverified — A slot release onto an OCCUPIED destination slot drops two items inside one; both reach the world table and the third peer finds the one that left the first slot. The session's budget went to `container-move-snapshot-only-sync` row A1g (the fix that made this machine's second producer reachable); no occupied-destination slot release was driven before the session's scenarios were exhausted.
+  - Unverified — The operator's and the third peer's clone-fact monitor stays at zero over that gesture. The machine holds one entry per item: a second departure in one frame does not swallow the first. The mechanism is stated in decision 238.
+- **2026-10-06, build `f53b2d205`**. Checks included `DropPendingStateTests`. Cases — 2 failed, 2 passed.
+  - Failed — A slot release onto an OCCUPIED destination slot drops two items inside one (the gesture the ticket names). `calls` = `TargetInvocationException…`, `dragAfter: "Item"`, and the operator's window carries `[RemoteIntent] the release of item guest-item-3 (owner <guest>) produced no intent — unclassified native gesture.` (13:55:38.995). Both other clients materialized it: `[ItemSpawn] materializing emergencylight (id guest-item-1) at (2.3,494.1)` in the operator's and the third peer's windows, and the host's authoritative read lists the same id in the world table.
+  - Failed — The operator's and the third peer's clone-fact monitor stays at zero over that gesture. Two `[WRN] [CharSync] divergence for <guest>'s trashbag (id guest-item-2): nested container contents changed without an event sync` + `… dogfood (id guest-item-4): a new carried item the fact table never saw — a pickup without an event sync` per viewer at 13:59:13.029.056 (F2) and again at 13:59:47.427.451 (F3). Unchanged from batch `20261006-c`: `DropPendingStateTests.ASecondDepartureInTheSameFrame_DoesNotSwallowTheFirst`, `…TwoDeparturesInOneFrame_BothSettleAndReportAfterTheFrame`, `…EnterDrop_SameItemTwice_ReplacesThatItemsOwnEntry`, `…ResetAll_ReturnsEveryOpAndClears`.
+- **2026-10-06, build `0e86bfd1d`**. Repeat with `item-provide`, `container-fill`. Cases — 3 passed, 2 failed. The cast resolves to the nested container (`castItem: "plasticbag"`, `castItemId: guest-item-8`, `castItemProxy: true`, `castIsContainer: true`, `castOverlaps: true`), the dragged proxy carries `childCount: 2` with `canHold: true` on both children, `calls: "none"` (no exception inside the native release body) and `dragAfter: "none"`.
+  - Passed — R5's expansion onto a target that refuses every admitted child registers TWO departures out of the same frame and BOTH commit.
+  - Failed — BOTH children reach the host's world table.
+  - Failed — BOTH children are found by the third peer. Run 1 reproduced it on the same pair of ids (`guest-item-6`: `[ItemBind] bound existing dogfood …` 22:39:24.691, `OnItemDestroyed` 22:39:24.724, the kernel refusal 22:39:24.740). Both gesture windows filtered for `divergence` read `NO MATCHING LINES` on the operator and on the third peer. The warnings those windows do carry are the kernel's `InvalidTransition` refusals that rows 3/4's own destroy produced.
+- **2026-10-07, build `2675221cc`**. Repeat with `item-provide`, `container-fill`, `key-hold`. Cases — 5 passed. The cast resolves to the nested container (`castItem: "plasticbag"`, `castItemId: guest-item-3`, `castIsContainer: true`, `castOverlaps: true`), the dragged proxy carries `childCount: 2` with `canHold: true` on both children, `calls: "none"` and `dragAfter: "none"`.
+  - Passed — R5's expansion onto a target that refuses every admitted child registers TWO departures out of the same frame and BOTH commit.
+  - Passed — BOTH children reach the host's world table. Third peer window: `[ItemSpawn] materializing dogfood (id guest-item-5) at (0.6,423.0)` 00:30:04.340 and `[ItemSpawn] materializing dogfood (id guest-item-6) …` 00:30:04.349, each preceded by its own `[ItemDrop] … not present — requesting materialization`. Gesture 2 the same for `guest-item-8` (00:30:50.731) and `guest-item-7` (00:30:50.739). Both gesture windows filtered for `divergence` read `NO MATCHING LINES` on the operator and on the third peer. The quiet window (00:31:40 → 00:32:15, ~35 s of the monitor's 1 Hz snapshot cycles) reads `NO MATCHING LINES` for `divergence`, `InvalidTransition`, `Kernel command rejected`, `OnItemDestroyed` and `ItemBind` on all three clients.

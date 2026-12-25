@@ -3,7 +3,7 @@
 Delivery fact sheet for `done/local-item-into-remote-display.md`, the defect batch `20261006-d` found while it
 attributed batch `20261006-c`'s local control. On the pre-fix tree the owner's release of its OWN carried bag onto
 a ring slot showing the other player's bag loaded the bag's children INTO the display proxy
-(`m1-host-release-onto-proxy.json`: `castItemProxy: true`, `castItemOwner: <guest>`,
+(at release, `castItemProxy: true`, `castItemOwner: <guest>`,
 `castContentsAfter: 1`, `childInCast: true`); the clone rebuild then unloaded the child into the world and the game
 destroyed it 11 ms after the drop report. The player-visible outcome is item loss.
 
@@ -51,7 +51,7 @@ destroyed it 11 ms after the drop report. The player-visible outcome is item los
 | The seam's census pins the new member — a member added to a seam is a red until it is reviewed here | `tests/CasualtiesUnknownOnline.NormativeGates.Tests/PatchBridgePortShapeGateTests.cs` `Seams` entry `IRemoteBackpackPatchBridge` + `ReportLocalReleaseOntoProxy`; the pin and the interface are compared as whole-string censuses, and the pre-fix interface declared no such member |
 | The compiled port carries it (L0 reflection, the layer's own contract shape) | `tests/CasualtiesUnknownOnline.Tests/Patching/RemoteBackpackContractTests.cs` `PatchBridge_ExposesTheReleaseWindowSurface` — name, `void` return, `Item` + `ulong` + `string` parameters |
 | The bridge implementation serves exactly its seams' members | `PatchBridgePortShapeGateTests.BridgeImplementation_ServesExactlyTheSeamMembers` (unchanged, green with the new member) |
-| The runtime reading: the same gesture as batch `20261006-d` leaves the owner's item in its own bag, the proxy's contents unchanged, no `[ItemDropped]`/`[ItemDestroyed]`, and one refusal line — extended by the empty-slot half and held honest by a local control | READ by the three-client batch `20261006-e` on the deployed `0.1.0+6e07b388…`, record `docs/evidence/acceptance/local-item-into-remote-display-20261006-e.md`: E1 `castContentsAfter: 0`/`childInCast: false` with the owner's tree byte-identical before and after, E2 the same on an empty clone body slot, E3 the native move still running with no refusal line. The pre-fix red is batch `20261006-d`'s own record — `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-d.md` reads `castItemProxy: true`, `castItemOwner: <guest>`, `childInCast: true` and the child's parent becoming `trashbag(Clone)`, and its Limits section carries that batch's artifact-delta statement against the earlier build |
+| The runtime reading: the same gesture as batch `20261006-d` leaves the owner's item in its own bag, the proxy's contents unchanged, no `[ItemDropped]`/`[ItemDestroyed]`, and one refusal line — extended by the empty-slot half and held honest by a local control | READ by the three-client batch `20261006-e` on the deployed `0.1.0+6e07b388…`, record `docs/backlog/done/local-item-into-remote-display.md`: E1 `castContentsAfter: 0`/`childInCast: false` with the owner's tree byte-identical before and after, E2 the same on an empty clone body slot, E3 the native move still running with no refusal line. The pre-fix red is batch `20261006-d`'s own record — `docs/backlog/done/container-move-snapshot-only-sync.md` reads `castItemProxy: true`, `castItemOwner: <guest>`, `childInCast: true` and the child's parent becoming `trashbag(Clone)`, and its Limits section carries that batch's artifact-delta statement against the earlier build |
 
 ## 4. Limits
 
@@ -70,7 +70,7 @@ destroyed it 11 ms after the drop report. The player-visible outcome is item los
   here" has no local meaning, and a refusal is observable where the fallback drop is not what the player asked
   for. The radial centre is the one case argued disjoint from the ring — the ring's own `Overlaps` band is
   152-281 units from the radial menu (`reversing/…/InvButton.cs:31-39`) while the use circle reads 135
-  (`.acceptance/20261005-d`, `.acceptance/20261006-a`) — but that is the source constant against a recorded
+  (`20261005-d`, `20261006-a`) — but that is the source constant against a recorded
   radius, not a session that had both surfaces live at once (those probes ran with the ring closed), and it
   assumes the radial menu and the use circle share a centre.
 - **The world fallback is argued, not proven closed.** Row 7 says why the guard does not read it and where that

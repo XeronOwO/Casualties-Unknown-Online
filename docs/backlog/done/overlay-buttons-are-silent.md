@@ -6,7 +6,7 @@
   plays and records on the release build (`ui-sound-probe` → `raw=568|click@803.1;click@803.1`) and so does an intent
   reported through the surface's own door (`ui-intent-probe-a control=home.refresh` → `raw=630|click@1003.7;click@1003.7`).
   The uGUI `onClick` is not the window's door — 46 invoked captions produced no click, because the views poll the pointer
-  — named as a fixture limit, not a sound defect. Readings: `docs/evidence/acceptance/overlay-buttons-are-silent-20261110.md`.
+  — named as a fixture limit, not a sound defect.
 - Priority: Medium
 - Category: UI / audio
 - Finding (2026-11-08): Many CUO buttons are silent. Provide consistent audio feedback across the interface.
@@ -61,3 +61,7 @@ control that fires before the player exists has nothing to play.
 - Press each CUO button → the game's own click sound plays (read from the acceptance channel's `sound-log`).
 - The game's own buttons still play theirs (no double sound).
 - A silent environment (master volume 0) shows no new error.
+
+## Verification by build
+
+- **2026-11-10, build revision unrecorded**. On the release host a reported button intent invoked and recorded the game's click. Mapping tests covered toggles, editing and hover. The UI event source and audible volume were outside the recorder's result.

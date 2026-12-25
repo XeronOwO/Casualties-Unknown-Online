@@ -6,16 +6,16 @@
   surface — empty rows with nothing to show, a ceiling the window never states, and a list with no paging. The 2026-11-08
   change removes the empty rows and states the ceiling, and the live window reading shows it (batch `20261108-w`: the
   page prints "Every world keeps the newest 10 backups; the older ones are pruned when a save is committed." and lists
-  only rows that carry content; `docs/evidence/acceptance/save-backups-overwhelm-the-archive-20261108.md`); editing the
+  only rows that carry content; [recorded checks](#verification-by-build)); editing the
   limit in the window and paging remain. The 2026-11-08 redesign makes the page a list of runs — newest first,
   five shown, older behind one button — with a run's save points folded under it, and the place named the way the
   player sees it ("surface" / "N levels down", translated from the catalogue) instead of the raw layer index (batch
-  `20261108-x`; readings: `docs/evidence/acceptance/save-backups-runs-page-20261108-x.md`). The 2026-11-09 change adds the
+  `20261108-x`. The 2026-11-09 change adds the
   DELETE surface (one save point, or the whole run, both two-step and both refusals visible) and the block indent as a
   ROW fact (`OnlineUiRowModel.Indent`, a layout spacer in the adapter, never spaces inside a label). Live reading batch
   `20261109-a`: every run row carries "Delete this run", the expanded run carries "Delete this save point" beside its
   restore control, and the save points step in from the run's left edge (frame + crop:
-  `docs/evidence/acceptance/save-backups-delete-and-indent-20261109.md`). The in-window editor for the ceiling landed
+  [recorded checks](#verification-by-build)). The in-window editor for the ceiling landed
   (2026-11-09: the row "Every world keeps:" is a number field that writes the BepInEx config entry and reads it back;
   batch `20261109-b`). The indentation was accepted on 2026-11-09 and the separate frame
   check was waived.
@@ -164,3 +164,9 @@ that names what goes, and each with its refusals visible on the status line:
 
 Focused tests: `tests/CasualtiesUnknownOnline.Tests/Persistence/SaveArchiveDeleteTests.cs` (5 facts: an unknown name, the
 last save point, the one-file delete, the whole-run delete, an invalid id).
+
+## Verification by build
+
+- **2026-11-08, build `c84087ffa`**. Inspect the Worlds list with snapshots and backups. Empty worlds were omitted. The retention check kept the newest ten backups per world at the default setting.
+- **2026-11-08, builds `a0ae5b84`, `fe835746`**. Expand the newest run and compare its save-point count with the rows underneath. The autosave entry showed its date and size and the fold used the same unit as the summary.
+- **2026-11-09, build `93e92dde`**. Inspect the Worlds list. The child rows started near x=313 through a layout spacer. The two-step confirmation and refusal branches were not driven in the live view.

@@ -3,7 +3,7 @@
 - Status: Done (batch `20261025-c`, 2026-10-20: the member's bag-child wear, hand swap and `SwapSlots`
   swap over occupied slots each reported the item fact before the immediate snapshot; both viewers applied
   every moved item's fact and logged **zero** `[CharSync] divergence` across 4 s windows. Rows 1–4 pass;
-  record `docs/evidence/acceptance/snapshot-overtakes-item-reports-20261025-c.md`).
+
 - Priority: Medium
 - Category: Item sync / clone fact table (carried-fact event ordering)
 - Source: batch `20261025-b` (2026-10-20) — while accepting the container-child tickets, the run drove a
@@ -100,7 +100,6 @@ is wrong.
   (`WearWearablePatch: … is reported after the snapshot`). The runtime half is
   `CloneFactTableDivergenceMonitorTests` (an event applied before the snapshot leaves the next snapshot
   quiet) plus the acceptance row below — the row ran in batch `20261025-c` and passed on every window
-  (`docs/evidence/acceptance/snapshot-overtakes-item-reports-20261025-c.md`).
 
 ## Acceptance
 
@@ -111,7 +110,11 @@ same window (so the row cannot pass by the event never arriving).
 
 ## Evidence
 
-`20261025-b/` under the directory named by `acceptance-artifacts-dir` — `ev-a2-host.txt`, `ev-a2-alt.txt`,
-`ev-a2-guest-order.txt`, `ev-a2-host-order.txt` (the wear), `ev-a1c-host.txt` (the swap), `a2-guest-wear.json`
-and `a1c-guest-switch.json` (the gestures). The cycle's self-check, its mechanism × change × evidence
-table and the review's dispositions are `docs/evidence/selfchecks/items/item-report-order-selfcheck.md`.
+The [item report order review](../../evidence/selfchecks/items/item-report-order-selfcheck.md) covers wear, swaps, gestures and the resulting decisions.
+
+## Verification by build
+
+- **2026-10-25, build `1401eb248`**. Repeat with `item-provide`, `container-fill`. Cases — 4 passed. `applied: true`, `wasContained: true`, `parentBefore: trashbag`, `parentAfter: UpTorso`, the bag's `children: []`, the autopump at slot -1, `contained 0`, `terminal 0`, the autopump carried, the autopump top-level under the clone, `orphanCount 0`.
+  - Passed — The owner's hand swap (`Body.SwitchHands`) over two occupied slots: both items land in each other's slot, and every viewer's window over at least one 1 Hz cycle carries ZERO divergence for them.
+  - Passed — The owner's `Body.SwapSlots` swap over two occupied ring slots: both items land in each other's slot, and every viewer's window over at least one 1 Hz cycle carries ZERO divergence for them.
+  - Passed — Each moved item's `[CarriedSync] applied …` line is present in the same window (so the row cannot pass by the event never arriving).

@@ -14,10 +14,9 @@
   family that cycle bounded), `todo/layer-change-member-recovery.md` (the same session's attribution: the
   member is out of the world with no local body, which is the state this line repeats in),
   `done/steam-transport-send-limit-runaway.md` (the sibling unbounded-warning family),
-  `docs/evidence/acceptance/layer-change-member-dropout-20261007-a.md` (this reading),
+  `docs/backlog/done/layer-change-member-dropout.md` (this reading),
   `docs/evidence/selfchecks/items/remote-clone-warning-storm-selfcheck.md` (this cycle's fact sheet),
   `docs/evidence/selfchecks/items/layer-change-warning-storm-selfcheck.md` (the shape the cycle bounded)
-- Acceptance record: `docs/evidence/acceptance/remote-clone-warning-storm-on-member-dropout-20261007-c.md`
 
 ## Symptom (read from batch `20261007-a`, three clients, one lobby)
 
@@ -36,7 +35,7 @@ Measured in that window:
 | Lines in ~90 s | 58,960, of which **58,148** are this line |
 | Bytes in ~90 s | 8.796 MB |
 | Steady rate (a further 10-second sample) | **1.212 MB / 10 s = 7.25 MB / min**, 639–866 lines/s |
-| Still climbing at close | yes — the census taken after the clients closed (`ev-alt-storm-census.txt`) reads **82,618** of these lines and **12.442 MB** for that client since the mark |
+| Still climbing at close | yes — the census taken after the clients closed reads **82,618** of these lines and **12.442 MB** for that client since the mark |
 | For comparison | the storm this family bounded grew at ~8.2 MB / min before the fix |
 
 The same shape appears whenever a member is out of the world: the condition a clone has no `Body` never
@@ -99,7 +98,6 @@ Status of each item after the 2026-10-07 cycle: all four are done — items 1-3 
    (two (member, failure) subjects, each three lines plus one summary) against the 58,148 lines of batch
    `20261007-a`, with the summaries reporting 156 / 207 (guest) and 108 / 221 (alt) refused lines as the
    volume the window swallowed. The same batch's parked attempt reads 0 of the line on all three clients.
-   Record: `docs/evidence/acceptance/remote-clone-warning-storm-on-member-dropout-20261007-c.md`.
 
 ## Non-goals
 
@@ -111,3 +109,8 @@ Status of each item after the 2026-10-07 cycle: all four are done — items 1-3 
   second and would still pay while the failure stands. This ticket owns the volume that state produces; a
   retry cadence would delay the clone of a member whose failure is transient, and the state that makes the
   failure stand is `todo/layer-change-member-recovery.md`'s to explain.
+
+## Verification by build
+
+- **2026-10-07, build `870caeadd`**. Repeat with `container-read`. Cases — 3 passed. Attempt B, census since (11:24:50 → 11:25:21, ~31 s): `no Body component` — guest **8**, alt **8**, host **0**; `not found in scene` 0 everywhere. The 8 lines are two subjects × (3 repeats + 1 summary), quoted below.
+  - Passed — The same clients' log growth read as a size. Attempt A (both members parked through the change): `no Body component` **0**, `not found in scene` **0** on all three clients.

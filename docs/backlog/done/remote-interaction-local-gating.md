@@ -2,8 +2,7 @@
 
 - Status: Done 2026-10-24 — both stages landed 2026-09-19 and every row of the acceptance matrix is judged on
   the suite's own evidence (`InteractionGateAuthorityTests` 18 cases, `MedicalOperationConcurrencyTests` for the
-  exclusivity refusal, the unchanged third-party chain): record
-  `docs/evidence/acceptance/remote-interaction-local-gating-20261024-a.md`. The residual family items (a)-(d)
+  exclusivity refusal, the unchanged third-party chain): the [recorded checks](#verification-by-build). The residual family items (a)-(d)
   stay recorded in the ticket as deliberate follow-ups.
 - Priority: Medium-High
 - Category: Network / sync coverage / player interaction (gate authority)
@@ -186,3 +185,7 @@ recorded on purpose rather than half-migrating:
 - Anti-cheat hardening (a client that lies about its own reachability is out of scope; since
   the host no longer re-judges reach, a frame crafted around the client gate reaches the host
   ungated — the accepted trade of judging on the actor's client, not a gap to close here).
+
+## Verification by build
+
+- **2026-10-24, offline review**. The authority suite covered six cases, including the host's own request being judged locally. This was a rule-level check and did not attempt to detect a client misreporting its reach.

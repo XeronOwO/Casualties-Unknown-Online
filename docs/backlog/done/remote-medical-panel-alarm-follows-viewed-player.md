@@ -1,6 +1,6 @@
 # The remote medical panel's heartbeat alarm follows the viewer, not the viewed player
 
-- Status: Done — accepted in batch `20261023-c` (rows 1-6 pass); record `docs/evidence/acceptance/remote-medical-panel-alarm-follows-viewed-player-20261023-c.md`
+- Status: Done — accepted in batch `20261023-c` (rows 1-6 pass)
 - Priority: High
 - Category: Remote medical / WoundView display / heartbeat alarm
 - Finding (2026-10-19, batch `20261023-b`): The host heard the critical monitor alarm with their own medical panel closed. The other clients were muted.
@@ -85,3 +85,7 @@ native; this ticket changes the `Body.HandleCirculation` thump beside it.
 
 - No new alarm UI; no CUO-drawn monitor.
 - The prefab/static panel pieces are out of scope.
+
+## Verification by build
+
+- **2026-10-23, build `bcee1d381`**. Cases — 6 passed. The host's own body forced critical (`septicShock=90`, `critical=true`), the guest healthy. The host opened the guest's panel (`viewOpen=true`, display `critical=false`). Over 6 s the host log carried **0** panel-alarm lines and 27 refusals, among them `suppressed native heartbeat heartthump-heavy-monitor` — the viewer's own critical clip never reached the speakers. The host (patient) forced critical (`critical=true`, display `heart=102.9`). The guest healthy (`local critical=false`) opened its panel. The guest log carried **10** `panel alarm heartthump-heavy-monitor` lines in 6 s, each naming the patient's rate (`heartRate=102.2 bpm`, fibrillation 0 → the native volume 1.625), and **9** refusals of the viewer's own normal `heartthump`. The focus was alarming (4 cue lines in the 3 s window). The production close path was used (native close action) and 3 s later: cue 0, refusals 0, `viewOpen=false`, and the suppression prefix passed all three clips. The local panel then played its native monitor (row 5). 6a (below the native threshold): owner native `totalBleedSpeed=0` (`limb 1.0 × bleedSpeedMult 0.01 − regen`), display `totalBleedSpeed=0`, `critical=false`, 0 cue lines. 6b: owner `totalBleedSpeed=0.07926`, `critical=true`. Display `totalBleedSpeed=0.07923`, `critical=true`, **8** monitor cue lines at the patient's `96 bpm`.

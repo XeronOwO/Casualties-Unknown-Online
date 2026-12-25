@@ -1,6 +1,6 @@
 # Pinyin search as a standalone mod
 
-- Status: Done — the last row was machine-read on 2026-11-08 (batch `20261108-x`): the native crafting search box typed `cuiruo` narrowed to 1 row (log: `[Pinyin] extended match: 'cuiruo' matched '<the fragile knife>'`, translated), `cui` to 2, the literal `knife` to 2, and `flimsy` to 0 — see `docs/evidence/acceptance/pinyin-search-standalone-mod-20261108.md`. The reading also retired three dead shapes on the way: an install call that applied no patch, a name hook that could only remove rows, and a transpiler that found no call site. Every other row is machine-read — batch `20261025-am` re-ran the six classes that carry them (`PinyinMatcherTests`, `NameSearchMatcherTests`, `RecipeSearchDecisionTests`, `PinyinSearchContractTests`, `PinyinSearchStageTests`, `PinyinSearchModConsoleTests`; 78 cases, 0 failures) — so the CUO-less crafting match, the console completion to the canonical id, the single mod-owned switch and CUO's discovery of the mod's entry point all pass as written.
+- Status: Done — the last row was machine-read on 2026-11-08 (batch `20261108-x`): the native crafting search box typed `cuiruo` narrowed to 1 row (log: `[Pinyin] extended match: 'cuiruo' matched '<the fragile knife>'`, translated), `cui` to 2, the literal `knife` to 2, and `flimsy` to 0 — the [recorded checks](#verification-by-build). The reading also retired three dead shapes on the way: an install call that applied no patch, a name hook that could only remove rows, and a transpiler that found no call site. Every other row is machine-read — batch `20261025-am` re-ran the six classes that carry them (`PinyinMatcherTests`, `NameSearchMatcherTests`, `RecipeSearchDecisionTests`, `PinyinSearchContractTests`, `PinyinSearchStageTests`, `PinyinSearchModConsoleTests`; 78 cases, 0 failures) — so the CUO-less crafting match, the console completion to the canonical id, the single mod-owned switch and CUO's discovery of the mod's entry point all pass as written.
 - Priority: Medium
 - Category: Mod / Tooling / UI / Pinyin
 - Depends on: [Native-binding mods declare it instead of hiding](../done/mod-native-binding-declaration.md)
@@ -149,7 +149,7 @@ rewrite.
   **The native search box itself was read on 2026-11-08** (batch `20261108-x`): `crafting-search` typed `cuiruo` into
   the game's own field and the native list narrowed to the fragile knife (1 row), `cui` to 2 rows, the literal `knife` to
   the two knife recipes, and `flimsy` to 0; the mod's own log lines name the matched recipes, and the field crop shows
-  the query in the native box — `docs/evidence/acceptance/pinyin-search-standalone-mod-20261108.md`.
+  the query in the native box — [recorded checks](#verification-by-build).
 - With CUO present, `fent` / `ftn` / the item's Chinese name / `cu:fent` complete the console to `cu:fentanyl` and the
   accepted suggestion is the canonical id:
   `PinyinSearchModConsoleTests.Suggest_ReachesTheCanonicalId_FromPinyinInitialsChineseAndIdPrefixes`
@@ -190,3 +190,7 @@ rewrite.
 - The older published standalone mod (`JustUnknownCharacters`) still exists outside this repository.
   Its replacement was not part of this cycle: this ticket makes the in-repo mod the one this
   repository builds and tests, and retiring or updating the published copy is the owner's call.
+
+## Verification by build
+
+- **2026-11-08, build `cbf28546`**. Search the recipe list with cuiruo, cui, the localized word for knife and the English identifier flimsy. The counts were 1, 2, 2 and 0 respectively on the client-only extension.

@@ -1,7 +1,7 @@
 # DI cycle guard / cycle-path diagnostics
 
 - Status: Done
-- Acceptance (20261001-t): the six guard cases pass, the production composition builds (warm builds 1.3-13.9 ms, well under the 50 ms bound) and the full suite is green — record `docs/evidence/acceptance/di-cycle-guard-20261001.md`.
+- Acceptance on 2026-10-01: the six guard cases pass, the production composition builds (warm builds 1.3-13.9 ms, well under the 50 ms bound) and the full suite is green.
 - Type: Framework hardening
 - Category: Composition root / DI observability
 - Source: 2026-09-04 ModService ↔ GameAdapter startup hang. The cycle surfaced only after deploying the current source; the game hung with no useful startup error because the recursion happened while resolving the production composition root.
@@ -64,3 +64,7 @@ The immediate fix was to inject `ModStatusStore` into the adapter instead of `Mo
 - Verification: `dotnet build` 0 warnings/errors, `dotnet test` 2186 passed,
   `dotnet format`, architecture/event-replay/entity-event-dispatch/delivery
   gates all pass.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. All six `DiCycleGuardTests` passed. Five calls to `CuoBootstrap.BuildServiceProvider` took 177.682 ms including cold startup, then 13.881, 1.531, 1.393 and 1.302 ms. Warm builds stayed below 50 ms. These are whole-build timings and cannot isolate the cost of the guard.

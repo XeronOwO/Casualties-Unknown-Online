@@ -73,18 +73,9 @@ On the 0.1.0 development build `0.1.0+038bed496532390093869cd5f6995ad4c5121bc9-d
 
 ## Wheel and current-build follow-up, 2026-12-21 UTC
 
-On artifact `0.1.0+206a7b204710ba8c5f08c158c6d0f7e845338d03-dirty`, both isolated game installs matched all 58 deployed files. Acceptance VirtualInput stages a one-frame `UnityEngine.Input.mouseScrollDelta` answer; the native TMP dropdown and ScrollRect consume it without activating or foregrounding a game window. At 1280 x 770 and 120 DPI, the log list showed Trace, Debug, Information and Warning; one wheel step advanced it to Debug through Error, and another showed Information, Warning, Error and the complete Critical row. Critical could be selected and was then restored to Information. Captures:
+On artifact `0.1.0+206a7b204710ba8c5f08c158c6d0f7e845338d03-dirty`, both isolated game installs matched all 58 deployed files. Acceptance VirtualInput stages a one-frame `UnityEngine.Input.mouseScrollDelta` answer; the native TMP dropdown and ScrollRect consume it without activating or foregrounding a game window. At 1280 x 770 and 120 DPI, the log list showed Trace, Debug, Information and Warning; one wheel step advanced it to Debug through Error, and another showed Information, Warning, Error and the complete Critical row. Critical could be selected and was then restored to Information.
 
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-current-open.png`
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-wheel-current-1.png`
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-wheel-current-bottom.png`
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-level-critical-current.png`
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-level-information-restored.png`
-
-The same native wheel moved the full Admin settings viewport to its last row. The manual world-speed dropdown opened with `disabled` as its default, accepted `Host only`, and was returned to `disabled`; its changed-setting counter returned to zero. Captures:
-
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/world-speed-host-only-selected.png`
-- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/world-speed-disabled-restored.png`
+The same native wheel moved the full Admin settings viewport to its last row. The manual world-speed dropdown opened with `disabled` as its default, accepted `Host only`, and was returned to `disabled`; its changed-setting counter returned to zero.
 
 The shared in-world Acceptance batch passed `world-speed-permission`, `player-recovery-and-wake`, and `riding-hud-stop` (3/3, 109.6 s). Focused dropdown pin tests passed 8/8. Sandbox logs also contained unrelated Steam/sample-content startup warnings and a guest item-custody mismatch; these remain tracked separately from the UI result.
 
@@ -137,7 +128,7 @@ the case took 9.9 s. Both clients recorded zero warnings and errors during
 the case. Outside the case, the host logged one warning, the guest two and
 neither logged errors.
 
-In `.acceptance/ui-delivery-20261224-2059z/ports/frames`, matched host and
+The matched host and
 guest frames 054 show the role once, the owner and the direct actions without
 a Steam alert. Frame 055 shows the roster. In frame 057 the host sees Listening port in English
 and the guest sees Host port in Chinese. Both show 27847. Frames

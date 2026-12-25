@@ -25,10 +25,14 @@ Steam no longer knew. The player's own Steam name and id above it were correct, 
 
 ## Judged
 
-`docs/evidence/acceptance/player-name-and-panel-20261026.md`: on the deployed build the host line shows the player's own Steam name, the member count
+[recorded checks](#verification-by-build): on the deployed build the host line shows the player's own Steam name, the member count
 is live, and the panel's rows render as designed.
 
 ## Limits
 
 - The frame was taken in a healthy session; the lobby-loss path itself is not re-triggered by it. That path's own reading stays what the fix's
   reasoning covers: an owner query of 0 is treated as "no lobby".
+
+## Verification by build
+
+- **2026-10-26, build `705821d`**. Open Home in a three-member lobby and check the interaction panel. The host and membership display matched the session and the controls fit without overlap. The build label used a short revision.

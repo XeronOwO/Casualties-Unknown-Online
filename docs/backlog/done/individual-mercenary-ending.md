@@ -29,7 +29,7 @@ The initial fixture used inventory slots. The lifecycle case follows the
 same ground item from the host to a guest's wearable slot, then exercises
 the shared choice, reconnect and Continue. The camera checks compare the
 watched identity, native follow transform and body used by the HUD. See
-the [paired record](../../evidence/acceptance/individual-mercenary-ending-20261222.md)
+the [the recorded checks](#verification-by-build)
 for the build and scenario boundaries.
 
 ## Desired behavior
@@ -55,13 +55,13 @@ mercenary story was still playing is superseded and must not be implemented.
 
 | Case | Evidence | Expected result |
 | --- | --- | --- |
-| Only host carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Host alone plays Merc and guest plays the normal story. The guest waits at the shared barrier until the host confirms the Merc receipt. Rechecked on the current artifact in the [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
-| Only guest carries/wears the scarf | machine + visual | **Pass for a carried scarf on the 2026-12-22 artifact.** Guest alone plays Merc and host plays the normal story. The host waits at the shared barrier until the guest confirms the Merc receipt. This assignment has not been rerun on the 2026-12-23 artifact. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| No player has the scarf | machine + visual | **Pass.** Both use the normal story and arrive together at depth 11. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Rechecked on the current artifact in the [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
-| Story isolation and barrier | machine + visual | **Pass for the 2026-12-22 host/guest assignments, and rechecked for host-only and dual-Merc routes on 2026-12-23.** The normal-route client stays at depth 10 with `waitingForParty=true` until the Merc receipt completes. A dual-Merc run confirmed the settled shared destination, but did not measure a frame-synchronous transition bound. Evidence: [paired acceptance and follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Spectator transition | machine + visual | **Pass for host-only and dual-Merc carried-scarf cases on the current artifact.** After each layer settled, the probe read `StoryPlayback._mercObserver=true`, `departed=true`, hidden body renderers and disabled body physics. Guest-only remains on the earlier artifact. Evidence: [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
-| Custody and lifecycle edges | machine + visual | **Pass.** The guest wore the same scarf the host dropped. Concurrent exits committed one roster. Rejoining the surface did not interrupt the host. Continue and a lab rejoin both restored the hidden guest and the host camera target. The former guest environment also hosted the two receipt cases. See [lifecycle evidence](../../evidence/acceptance/individual-mercenary-ending-20261222.md#lifecycle-and-camera-checks-2026-12-25). |
+| Only host carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Host alone plays Merc and guest plays the normal story. The guest waits at the shared barrier until the host confirms the Merc receipt. Rechecked on the current artifact in the [the recorded checks](#verification-by-build). |
+| Only guest carries/wears the scarf | machine + visual | **Pass for a carried scarf on the 2026-12-22 artifact.** Guest alone plays Merc and host plays the normal story. The host waits at the shared barrier until the guest confirms the Merc receipt. This assignment has not been rerun on the 2026-12-23 artifact. Evidence: [the recorded checks](#verification-by-build). |
+| No player has the scarf | machine + visual | **Pass.** Both use the normal story and arrive together at depth 11. Evidence: [the recorded checks](#verification-by-build). |
+| Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Rechecked on the current artifact in the [the recorded checks](#verification-by-build). |
+| Story isolation and barrier | machine + visual | **Pass for the 2026-12-22 host/guest assignments, and rechecked for host-only and dual-Merc routes on 2026-12-23.** The normal-route client stays at depth 10 with `waitingForParty=true` until the Merc receipt completes. A dual-Merc run confirmed the settled shared destination, but did not measure a frame-synchronous transition bound. Evidence: [the recorded checks](#verification-by-build). |
+| Spectator transition | machine + visual | **Pass for host-only and dual-Merc carried-scarf cases on the current artifact.** After each layer settled, the probe read `StoryPlayback._mercObserver=true`, `departed=true`, hidden body renderers and disabled body physics. Guest-only remains on the earlier artifact. Evidence: [the recorded checks](#verification-by-build). |
+| Custody and lifecycle edges | machine + visual | **Pass.** The guest wore the same scarf the host dropped. Concurrent exits committed one roster. Rejoining the surface did not interrupt the host. Continue and a lab rejoin both restored the hidden guest and the host camera target. The former guest environment also hosted the two receipt cases. See [the recorded checks](#verification-by-build). |
 | Watch, Stop and leave | machine + visual | **Pass.** Each role followed its partner and returned to its paper. Two completed routes offered the native exit, which returned the pair to the menu. Without a paper, Stop exposed the configured Quick Actions key and Esc. |
 
 ## Design
@@ -154,7 +154,7 @@ The initial implementation passed a full solution build with 0 warnings and 0 er
 900/900 normative tests, 7,976/7,976 functional tests and
 `dotnet format --verify-no-changes`. The paired route acceptance and sampled
 per-client visual review are recorded in
-[`individual-mercenary-ending-20261222.md`](../../evidence/acceptance/individual-mercenary-ending-20261222.md).
+[the recorded checks](#verification-by-build).
 The run had warnings but no errors. Worn-item qualification, custody changes
 before the decision, simultaneous exit timing, disconnect or reconnect during
 playback, host assignment reversal and a live Continue were unverified at that stage.
@@ -177,3 +177,7 @@ state was extracted into `ReceiptMenuButton`, the two camera flags became
 one view state and the assertion reads the displayed action text. The
 build and automated checks include this refactor. The live cases above
 cover the same behavior before that structural change.
+
+## Verification by build
+
+- **2026-12-22, builds `86d13049b`, `b7c57cfbc`**. At depth 10 test neither, either and both players carrying a scarf. Each client entered its own branch and waited for the other. With two qualifying players both had to confirm separately. The four combinations reached depth 11. The later lifecycle tests below distinguish worn and transferred scarves.

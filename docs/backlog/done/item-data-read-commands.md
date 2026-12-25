@@ -2,7 +2,7 @@
 
 - Status: Done — batch `20261020-a` (2026-10-19) read the two rows batch `20261018-q` left: 5b on a
   three-client session (two members besides each caller) and 6 through the game's own
-  `PlayerCamera.ApplyWoundItem`. Record: `docs/evidence/acceptance/item-data-read-commands-20261020-a.md`.
+  `PlayerCamera.ApplyWoundItem`.
 - Priority: Medium-High
 - Category: Command surface / item state
 - Source: Stage A of `done/item-and-entity-data-commands.md` (the user's 2026-10-07 request for a
@@ -112,7 +112,7 @@ One two-client session, host and guest both in a world:
 | 6 | An item that IS recorded and then applied to a limb (a splint or tourniquet) | Listed by the body form as `limb N`, and read by its id as `applied to <owner>, limb N` |
 
 **Batch `20261018-q` judged rows 1, 2, 3, 4 and the 5a/5c halves on the deployed `30dbb252`, against the SNBT
-renderer** (record `docs/evidence/acceptance/item-data-read-commands-20261018-q.md`): both roles list their
+renderer**: both roles list their
 one carried item at world entry, an item's whole document and a single path print the same values on both
 peers, and the unknown-id, empty-slot, bad-selector and retired-verb answers are each one explicit line.
 Row 5b (the ambiguous selector, which needs two members besides the caller) and row 6 (an item applied to a
@@ -120,7 +120,7 @@ limb) were not staged, so the ticket stayed in `review/` on them. The row-2 word
 host registration: the host's untouched supplies are listed at world entry now, and the record reads that
 behaviour. **Batch `20261020-a` read both**: a three-client session gave each caller two bodies besides itself
 for 5b, and a real splint was turned into a limb component by the game's own `PlayerCamera.ApplyWoundItem` for
-row 6 (`docs/evidence/acceptance/item-data-read-commands-20261020-a.md`).
+row 6.
 
 ## Limits, recorded rather than hidden
 
@@ -185,3 +185,11 @@ Each is fixed before the delta's commit.
 - Not a new player-facing documentation page: the reading surface for a console verb is the console's own
   `/help`, which is generated from the command registration, so the page a player opens is already the one
   that answers.
+
+## Verification by build
+
+- **2026-10-18, build `30dbb2525`**. Cases — 5 passed, 2 unverified. `Items recorded for <member> (1):` then `#guest-item-1 emergencylight [slot 3] {Condition:1f,Favourited:false,Liquids:[],Components:{CustomItemBehaviour:{state:0}}}`. `Items recorded for <host> (1): #host-item-277 emergencylight [slot 3] {Condition:1f,…}` — the host had not used, moved or dropped that item. The host reads an item whose state it knows (a partly used container with liquid, or an item with a charge field): every property printed matches the item. Reads `Components:{CustomItemBehaviour:{state:3}}`.
+  - Passed — The member runs `/data get id <the same id>`: the same rows the host's read printed. `No item #999999 is recorded in this session.`, `No item is carried by <host> in slot 5.`, `No players match selector '@x'.`.
+  - Unverified — `/data get @a slot 0` in a session with two members BESIDES the caller: the ambiguity answer with what to write instead. The session had one member; the answer's wording is unit-pinned, but this run cannot stage the match.
+  - Unverified — An item that IS recorded and then applied to a limb (a splint or tourniquet): listed by the body form as `limb N`, and read by its id as `applied to <owner>, limb N`. Not staged — the native splint application needs an injured limb and the game's own use gesture; this batch did not attempt it.
+- **2026-10-20, build `c9769177d`**. Repeat with `item-provide`, `seed-splint`. Cases — 2 passed. Three roles, each caller resolving `@a` to the two OTHER bodies: host `That selector matched 2 bodies (<member>, <bystander>) — a slot read names ONE item, so name one body: @p, a selector with [limit=1], or the item's own id.`. Member `That selector matched 2 bodies (<host>, <bystander>) — …`. Bystander `That selector matched 2 bodies (<host>, <member>) — …`. The member created a splint (`item-provide mode=create type=splint`: id `guest-item-2`, slot 0) and both the member and the host read it carried first: `#guest-item-2 splint [carried by <member>] revision 2`. The apply ran through the game's own entry `PlayerCamera.ApplyWoundItem(splint)` with `selectedLimb` staged on limb 2 of 15.

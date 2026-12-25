@@ -2,10 +2,10 @@
 
 - Status: Done
 - Priority: Medium
-- Acceptance (20260927-d): rows 4–7 `pass` from the run's suites; rows 1–2 need a swallowed-registration setup, row 3 needs a reconnect run — record `docs/evidence/acceptance/carried-inventory-registration-re-report-20260927.md`
-- Acceptance (20260930-f): rows 1–2 `pass` from this batch's container scenario (the table-clear substitution plus an idle observation window); row 3 `unproven` — the rejoining client's session never re-activated — record `docs/evidence/acceptance/carried-inventory-registration-re-report-20260930.md`
-- Acceptance (20260930-g): row 3 `unproven` — the reconnect's watermark grant and the re-report frames were observed (six new `Carried inventory of …` frames in the control), but with the table cleared the convergence came through the kernel rebuild path and the guest's body held nothing to capture, so the rebuild-by-report could not be judged — record `docs/evidence/acceptance/carried-inventory-registration-re-report-20260930-g.md`
-- Acceptance (20261001-i): row 3 `pass` — with the host's per-guest table cleared offline and the kernel facts left untouched, the rejoin rebuilt it exactly once per id through the registration path (one `Registered 2/2 … (0 already registered, 0 refused by the kernel)` line, no duplicate entry, no `Conflict` on either end), and the guest's container came back WITH its contents from the snapshot — record `docs/evidence/acceptance/carried-inventory-registration-re-report-20261001-i.md`
+- Acceptance (20260927-d): rows 4–7 `pass` from the run's suites; rows 1–2 need a swallowed-registration setup, row 3 needs a reconnect run
+- Acceptance (20260930-f): rows 1–2 `pass` from this batch's container scenario (the table-clear substitution plus an idle observation window); row 3 `unproven` — the rejoining client's session never re-activated
+- Acceptance (20260930-g): row 3 `unproven` — the reconnect's watermark grant and the re-report frames were observed (six new `Carried inventory of …` frames in the control), but with the table cleared the convergence came through the kernel rebuild path and the guest's body held nothing to capture, so the rebuild-by-report could not be judged
+- Acceptance (20261001-i): row 3 `pass` — with the host's per-guest table cleared offline and the kernel facts left untouched, the rejoin rebuilt it exactly once per id through the registration path (one `Registered 2/2 … (0 already registered, 0 refused by the kernel)` line, no duplicate entry, no `Conflict` on either end), and the guest's container came back WITH its contents from the snapshot
 - Category: Network / sync coverage / items / arbitration
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row I8)
 - Related: `resolved/remote-backpack-native-interaction-parity.md`, `resolved/remote-backpack-item-projection-acceptance-issues.md`, `done/guest-command-loss-reconciliation.md` (the sibling swallowed-guest-report landing)
@@ -239,3 +239,15 @@ suite 3420 green with build. Lines (all under the 600 gate):
 `CarriedInventoryReportSchedule` 110, `CarriedInventoryReporter` 129, `ItemIdCoordinator` 202,
 `ItemArbitration` 477, `ItemService` 590, `CuoBootstrap` 599 (untouched).
 
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 3 blocked, 4 passed.
+  - Blocked — Guest starting inventory, registration dropped → host converges; take arbitration works. No setup path exists to swallow a registration frame controllably; the fix's own capture is pinned by a gate, but the runtime claim needs its scenario.
+  - Blocked — Craft product ids added after the first report → converge on the next re-report.
+  - Blocked — Reconnect while in world → table rebuilt exactly once.
+  - Passed — Guest picks up a world item (id already host-known) → no duplicate registration. Two guests with overlapping local counters → host keeps per-guest tables separate. Same suite run (the ticket's `TwoGuests_KeepSeparateTables`). Same suite run (the ticket's `RegistrationOfADestroyedId_DoesNotResurrectTheEntry`). Same suite run (the ticket's `RegistrationBeforeTheItemFact_ArbitratesTheLaterReport`).
+- **2026-09-30, build `7c4da9df8`**. Guest starting inventory; registration dropped → host converges; take arbitration works. An id added after the first report → converges on the next report.
+  - Unverified — Reconnect while in world → table rebuilt exactly once. The reconnect edge fired: the host granted the watermark on the member's return (`[IdWatermark] granted 3` in the host log) and the handshake completed end to end, three times.
+- **2026-09-30, build `29b59c07b`**. Cases — 2 passed, 1 unverified. Guest starting inventory; registration dropped → host converges; take arbitration works. Both other clients stayed idle. The carried set grew after the first report: the guest picked a world trash bag up (slot 0) and a created dog food (slot 1), then loaded the dog food into the bag — the guest log names `[PickUpResult] trashbag → slot (slot 0)`, `[PickUpResult] dogfood → slot (slot 1)` and `[ContainerLoad] dogfood … moved inside body container trashbag — root content event up to trashbag …`.
+  - Unverified — Reconnect while in world → table rebuilt exactly once. The relaunched client rejoined the same lobby, but its session never activated (guest facts `active=false, members=[]`, scene `PreGen`. The guest log repeats `Retrying handshake` for the whole process life) and the host's member list never regained it, so no join-edge re-registration happened: read an empty table.
+- **2026-10-01, build `be0555a42`**. Repeat with `item-provide`, `container-fill`. Guest starting inventory; registration dropped → host converges; take arbitration works. An id added after the first report → converges on the next report. The host's per-guest table held both ids (`countBefore=2`, the bag entry `contents=[third-client-item-3]`, both `isTransferred=true` with kernel location `Carried`).

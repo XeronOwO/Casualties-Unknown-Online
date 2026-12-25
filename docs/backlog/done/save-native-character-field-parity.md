@@ -142,13 +142,23 @@ write). The three game UI surfaces are read on a running client through the acce
 
 ## Acceptance — batch 20261107-x
 
-Run record: [save-native-character-field-parity-20261107.md](../../evidence/acceptance/save-native-character-field-parity-20261107.md).
+Run record: [the recorded checks](#verification-by-build).
 The fixture stages the three values through the game's own setters (`WoundView.SetCharDetails`, `PlayerCamera.caloriesConsumed`, `Body.lastHappiness`), takes a mid-run cut (`/save`, revision 714), leaves and continues
 the run, then reads the game's own displays back with `ui-fixture-read`: the wound window shows `180cm | 42y | #777` / `UNI-HEALTH v2.09` / `cInfo 180,42,777,9`, the death screen reads `4321cal`, and the happiness
 window holds the seeded history (`-50 … -25` among the newer values). Rows 1–3 pass; the ticket moves to done.
 
 ## Acceptance — batch 20261001-m (Run A)
 
-Run record: [save-native-character-field-parity-20261001.md](../../evidence/acceptance/save-native-character-field-parity-20261001.md).
+Run record: [the recorded checks](#verification-by-build).
 Rows 1 and 5 pass; rows 2–4 unproven (the death panel was not reached, the pause-tooltip surface gap, and
 no fields-missing snapshot was staged). The ticket stays in `review/`.
+
+## Verification by build
+
+- **2026-10-01, build `e86241a5`**. Repeat with `game-console`. Cases — 2 passed, 3 unverified.
+  - Passed — The wound window's version text.
+  - Unverified — The death-stats calorie counter. `game-console kill` applied and the following Continue restored the character, but the death panel never became reachable: the captured frame shows the dead character's vignette/name tag only, no stat panel. The ticket's named gap for the exact panel child stands.
+  - Unverified — The happiness history. The pause tooltip is the row's own surface and has no drive path; the wound view's own `happyText` was read as the nearest live value and is recorded as a substitution: `-0.9` before the cut, `-0.7` after the restore, `-11.4` once dead.
+  - Unverified — A missing field set is named. No snapshot without the native fields was staged in this run, so the restore account's "names what it did not carry" behaviour was not exercised live; the run only observed the normal "native run fields present" report.
+  - Passed — A malformed row is refused by name.
+- **2026-11-07, build `71f65c4f`**. After Continue the native wound panel and the component readings agreed on all three header fields, including the 180 cm, 42-year-old fixture with number 777.

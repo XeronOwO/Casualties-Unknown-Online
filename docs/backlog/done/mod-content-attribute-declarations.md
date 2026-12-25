@@ -4,8 +4,7 @@
   `0.1.0+6e782b7a` with the repository's own example mod: the attribute-declared dressing is in the game's item
   table and its recipe row is in `Recipes.recipes`; `/exampleweight 3.5` plus a new run made the rebuilt table
   carry 3.5; the code-registered trophy is present too. The nested-implementation row lives in
-  `done/mod-content-nested-member-contracts.md`. Record:
-  `docs/evidence/acceptance/mod-content-attribute-declarations-20261024-a.md`.
+  `done/mod-content-nested-member-contracts.md`.
   The 2026-10-08 design keeps declarations next to the code that owns them.
   CUO discovers marked classes through reflection and uses their interfaces
   to determine what each class supplies.
@@ -224,3 +223,7 @@ things the game can address and delete on their own.**
   the same mod version are reported as a named mismatch rather than silently accepted. **Moved verbatim**
   to `docs/backlog/done/mod-content-fingerprint.md` (landed 2026-10-10, decision 254): nothing consumed a
   fingerprint then, so it was a save-side ticket rather than a row of this one.
+
+## Verification by build
+
+- **2026-10-24, build `6e782b7a`**. Load the example and rebuild the item table. The attribute-declared dressing had weight 3.5 and the code-registered trophy retained its own values. The deployment was checked again after removing the example.

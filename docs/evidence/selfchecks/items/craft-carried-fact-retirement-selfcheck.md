@@ -64,7 +64,7 @@ FULL-tier adversarial review, fresh context, frozen tree. Findings and dispositi
   four carried destroyable materials consumed and the product worn, then the same craft with the wear slot
   occupied (native refusal) — every viewer applied the report's four removals, the host apply line and the
   third peer's relay line are in the window, and **zero** `[CharSync] divergence` appears in any of the
-  three 6 s windows (`docs/evidence/acceptance/craft-carried-fact-retirement-20261025-d.md`).
+  three 6 s windows (`docs/backlog/done/craft-carried-fact-retirement.md`).
 - The host-as-owner craft direction is covered by the simulation half only (kernel row + stamps); the
   batch drives a member as the owner.
 - The real Unity patch firing order, the deferred `Object.Destroy` and a genuinely transport-refused

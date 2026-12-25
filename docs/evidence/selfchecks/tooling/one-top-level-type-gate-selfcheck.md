@@ -58,7 +58,7 @@ seven files above are the entire depth-0 offender set, before and after the wide
 | 1 | The matcher accepts every modifier the language allows, in any order, plus a leading attribute run | `TheMatcher_SeesEveryDeclarationShapeAndIgnoresMentions`: 28 samples - a positive per modifier (`readonly`, `file`, `private`, `protected`, `unsafe`, `new`, `ref`, `static` as a BARE modifier, `sealed`, `abstract`, `partial`), the attribute run, and `record struct`/`record class`; the negatives include a doc comment with and without declaration text after it, and the declared `delegate` boundary. (Correction, batch `20260927-b`: the "a positive per modifier" claim was one short — no `new` positive existed; the fix cycle added `public new class Foo`, 29 shape samples.) |
 | 2 | A nested declaration is not a top-level type, and a mention in a comment or in ordinary code is not a declaration | the same theory's negatives plus `OnlyADepthZeroDeclarationCounts_AndTheNameFollowsTheKeyword` (depth 1 and 3 cases; `//` and `///` samples; `var`, method, field and `using` lines) |
 | 3 | The name of a two-word record keyword is read correctly | `OnlyADepthZeroDeclarationCounts...` reads `Point` and `Node`, not `struct`/`class` |
-| 4 | The blindness was real: the OLD gate passed all seven offenders | the pre-change gates run is green (`%TEMP%/cuo-gates-docs-move.txt`, 175/175) while the widened gate on the same tree fails, naming exactly those seven with their type names (`%TEMP%/cuo-red-top-level-gate.txt`) |
+| 4 | The blindness was real: the OLD gate passed all seven offenders | the pre-change gates run is green (175/175) while the widened gate on the same tree fails, naming exactly those seven with their type names |
 | 5 | One top-level type per file after the split | `SourceShapeGateTests` 61/61; normative gates 206/206 |
 | 6 | The split changed no behaviour | build 0 warnings / 0 errors; main suite 3986/3986 with build; each moved declaration is byte-identical to its pre-change text (the seven diffs are deletions only) |
 | 7 | No false positives anywhere in the repository | scratch audit of the frozen tree: 1974 widened-matcher hits under `src/` (1668 of them at depth 0); taking the text after the matched name with surrounding whitespace trimmed, every hit leaves a declaration continuation - `(` 609, end of line 1180, `:` 180, `<` 3, `{` 1, `;` 1 - and never prose; the gate itself is green |
@@ -68,16 +68,16 @@ seven files above are the entire depth-0 offender set, before and after the wide
 ## 4. Red, ladder and the three checks a gate change owes
 
 Red (required before the fix): the widened gate on the UNCHANGED `src/` tree fails and names the
-seven files - `%TEMP%/cuo-red-top-level-gate.txt`. The old gate on that same tree was green
-(`%TEMP%/cuo-gates-docs-move.txt`, 175/175): the defect was the gate's reach, not the tree.
+seven files. The old gate on that same tree was green
+(175/175): the defect was the gate's reach, not the tree.
 
 Ladder, on the code frozen after the review round: focused `SourceShapeGateTests` 64/64
-(`%TEMP%/cuo-focused-source-shape-final.txt`) -> normative gates 209/209 UNFILTERED
-(`%TEMP%/cuo-gates-final.txt`) -> full suite WITH build 3986/3986 main + 208 gates, exit 0
-(`%TEMP%/cuo-full-final.txt`; the evidence run filters out
+-> normative gates 209/209 UNFILTERED
+-> full suite WITH build 3986/3986 main + 208 gates, exit 0
+(the evidence run filters out
 `DeliveryChecklist_NoIncompleteRequiredBoxes` because this cycle's checklist is reset while it is
 being filled, and the unfiltered gate run afterwards is what proves it complete) -> `dotnet format`
-exit 0 having rewritten nothing (`%TEMP%/cuo-format-cycle2.txt`).
+exit 0 having rewritten nothing.
 
 The ticket's own acceptance list: (a) the old revision of the tree fails the widened gate - the red
 above; (b) the fixed tree passes it - the ladder above; (c) the repository has no false positives -
@@ -86,8 +86,7 @@ list, no `docs/architecture-debt.json` entry).
 
 ## 5. Independent adversarial review
 
-A fresh-context reviewer, read-only against the frozen tree; full report in the session artifact
-`%TEMP%/cuo-review-top-level-type-gate.md`. It reproduced every headline number independently (1662
+A fresh-context reviewer checked the frozen tree and reproduced every headline number independently (1662
 `src/` files and 1668 depth-0 declarations at widening from a `git archive HEAD` snapshot, 1974
 matcher hits, 1670 files after the split, the sample counts, gates and suite totals, `dotnet format`
 exit 0 with zero rewrites, the deletions-only `src/` diff, all eight moved declarations byte-identical

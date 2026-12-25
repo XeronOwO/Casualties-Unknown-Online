@@ -1,6 +1,6 @@
 # Compress the plugin into a host shell
 
-- Status: Done (2026-11-08) — the overlay's layout is machine-read on the live session: the window fits the 1280×720 screen (1000×700 units, 660×462 px), 134 nodes with 0 outside it, 10 buttons all interactable, every label carries its text (`docs/evidence/acceptance/plugin-host-shell-20261108.md`). The taste half (colours, typography, tone) is a product decision and is named, not a blocker; every other clause was read against the deployed artifact (the plugin references no game assembly, `Plugin.cs` is off the watchlist for the right reason, startup and join behaviour unchanged, the full suite and the gates green).
+- Status: Done (2026-11-08) — the overlay's layout is machine-read on the live session: the window fits the 1280×720 screen (1000×700 units, 660×462 px), 134 nodes with 0 outside it, 10 buttons all interactable, every label carries its text. The taste half (colours, typography, tone) is a product decision and is named, not a blocker; every other clause was read against the deployed artifact (the plugin references no game assembly, `Plugin.cs` is off the watchlist for the right reason, startup and join behaviour unchanged, the full suite and the gates green).
 - Priority: Medium
 - Category: Architecture / layering
 - Source: Loomi architecture review (2026-09-20), item 6
@@ -220,9 +220,12 @@ which must NOT be dragged in by a prefix match).
 - 10 interactive controls, every one a Button with `interactable` true; no Toggle, InputField or
   Slider on this page.
 - The labels' text was read from the dump and is visible in the frame crop
-  (`plugin-host-shell-window.png`): the title, the six tab labels, the two section headings, the
+ : the title, the six tab labels, the two section headings, the
   session lines (including the build line `0.1.0+7513371`), the in-session notice and the three buttons.
 - No image with a colour alpha of 0.
 - The taste half (colours, typography, tone) stays a product decision; the reading and the one
   observation (the build label renders the short identity) are in
-  `docs/evidence/acceptance/plugin-host-shell-20261108.md`.
+
+## Verification by build
+
+- **2026-11-08, build `75133718`**. Inspect the 1,000 by 700 window at 1,280 by 720. Six tabs had labels, the build label showed the short identity and no leftover prefab graphic had zero alpha.

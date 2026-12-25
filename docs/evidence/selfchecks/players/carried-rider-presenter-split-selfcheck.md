@@ -43,11 +43,11 @@ readings' rendering (`CarryPresentationProbe`) are untouched.
 |---|---|---|
 | 1 | the same per-frame call order is the one compiled | the three source pins in `CarryPresentationProbePinTests` (drift read BEFORE the stream write, carry-role marks BEFORE it, store-after-pose in both views) pass against the built adapter |
 | 2 | the mount surface exists on its new owner with the same shapes | `CarriedRiderMountTests` passes (reflection on the built adapter) |
-| 3 | the build is clean | `dotnet build CasualtiesUnknownOnline.slnx` exit 0, 0 warnings / 0 errors (`%TEMP%/cuo-split-build.txt`) |
-| 4 | the affected tests pass | focused run 45/45 — `CarriedRiderMountTests` + `CarryPresentationProbePinTests` + `CarryPresentationReadingTests` (`%TEMP%/cuo-split-focus2.txt`) |
-| 5 | the repository gates pass | `CasualtiesUnknownOnline.NormativeGates.Tests` 287/287 with the delivery-checklist gate excluded while its own boxes were still open (`%TEMP%/cuo-split-gates2.txt`); that gate is run on its own before the commit |
-| 6 | formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` exit 0 (`%TEMP%/cuo-split-format2.txt`) |
-| 7 | the full suite passes | 4439 `CasualtiesUnknownOnline.Tests` + 287 gates, 0 failures, with build (`%TEMP%/cuo-split-full.txt`) |
+| 3 | the build is clean | `dotnet build CasualtiesUnknownOnline.slnx` exit 0, 0 warnings / 0 errors |
+| 4 | the affected tests pass | focused run 45/45 — `CarriedRiderMountTests` + `CarryPresentationProbePinTests` + `CarryPresentationReadingTests` |
+| 5 | the repository gates pass | `CasualtiesUnknownOnline.NormativeGates.Tests` 287/287 with the delivery-checklist gate excluded while its own boxes were still open; that gate is run on its own before the commit |
+| 6 | formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` exit 0 |
+| 7 | the full suite passes | 4439 `CasualtiesUnknownOnline.Tests` + 287 gates, 0 failures, with build |
 | 8 | nothing else referenced the moved members | pre-change census (`grep` over `src/`, `tests/`, `docs/` for the nine member names): every source referrer is the renderer's own delegation or the two pins; the live doc pointers, the ticket and the watchlist were re-pointed in the same change |
 | 9 | the extraction itself was reviewed independently | the NARROWED-tier review re-derived every moved body against `git show HEAD:…` and reproduced both numbers (§5) |
 
@@ -64,8 +64,7 @@ readings' rendering (`CarryPresentationProbe`) are untouched.
 ## 5. Review and process notes
 
 - The independent adversarial review (fresh context, frozen tree, NARROWED tier) reported **0 blocker /
-  0 major / 2 minor / 4 nit**; report: `%TEMP%/cuo-review-carried-rider-presenter-split.md` (session
-  artifact, never committed). Both minors were fixed inside this change:
+  0 major / 2 minor / 4 nit**. Both minors were fixed inside this change:
   (a) the split turned the mark+read block into two calls, and the existing pin only covered the
   reading — the pin class gained `CarryRoleMark_IsTakenBeforeTheStreamWrite`, so a mark moved after the
   state write can no longer stay green;

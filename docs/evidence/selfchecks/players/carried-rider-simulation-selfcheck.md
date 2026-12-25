@@ -39,8 +39,7 @@ the movement input belong to the carry relation.
 
 ## Adversarial review round
 
-An independent reviewer rejected the first cut (3 High / 3 Medium / 4 Low; report at
-`%TEMP%/cuo-review-carried-rider.md`). All findings were fixed in the same commit: the movement gate
+An independent reviewer rejected the first cut (3 High / 3 Medium / 4 Low). All findings were fixed in the same commit: the movement gate
 is handed back unconditionally from the body's own state (H1/H2), the carry relation owns the
 rider's limb physics before and after the native pass so a leg-destroyed or shocked rider cannot
 have limbs simulating under a teleported root (H3), the native ground pass is skipped for a carried

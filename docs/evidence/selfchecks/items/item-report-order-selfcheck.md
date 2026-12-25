@@ -47,7 +47,7 @@ NARROWED-tier adversarial review, fresh context, frozen tree. Its findings and t
 - The runtime half is no longer open: batch `20261025-c` drove the member's bag-child wear, the hand swap
   and the `SwapSlots` swap over occupied slots on the deployed artifact, every viewer applied each moved
   item's fact and every window stayed at zero divergence (the record is
-  `docs/evidence/acceptance/snapshot-overtakes-item-reports-20261025-c.md`).
+  `docs/backlog/done/snapshot-overtakes-item-reports.md`).
 - The host-owner direction was not driven: the same patch code runs on both roles (the role only chooses
   `SendItemCarriedSync` vs `SendItemSlot`), and `20261006-g`'s host-owner reading was the pre-fix shape.
   A host-owner repetition is useful but is not this row.

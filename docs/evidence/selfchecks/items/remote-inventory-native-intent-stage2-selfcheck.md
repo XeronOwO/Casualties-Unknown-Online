@@ -53,7 +53,7 @@ handshake unchanged as the compatibility boundary).
   `AWhileDraggingFrameKeepsItsDrainWhenAReleaseCallSlipsIn`,
   `ADrainOutsideAWhileDraggingFrame_IsRefused` and
   `DrainTick_IsForwardedToTheOwnerWithItsAmount` — and the probe was removed again before the run
-  below (output: `%TEMP%\cuo-red-stage2.txt`; the probe was a working-tree-only edit, absent from the
+  below (the probe was a working-tree-only edit, absent from the
   commit).
 - Focused after the review round: `RemoteDragIntentCaptureTests` (33 cases: the coalescing rules, the
   two-intent take-out-then-move order, R9 absorption, the one-intent expansion batch and its three
@@ -85,8 +85,7 @@ handshake unchanged as the compatibility boundary).
 ## Independent adversarial review of this stage (same commit)
 
 A fresh-context reviewer audited the frozen working tree against the design record, the game's own code
-and the suites, and independently reproduced the build and the focused run. Report:
-`%TEMP%\cuo-review-remote-inventory-stage2.md`. First-pass verdict: **1 blocker / 2 majors / 8 minors**,
+and the suites, and independently reproduced the build and the focused run. First-pass verdict: **1 blocker / 2 majors / 8 minors**,
 with the R5 replay, the drain arithmetic, the report-hook guards and the wire handling of `Amount`
 confirmed sound. What came back, and what happened to each:
 

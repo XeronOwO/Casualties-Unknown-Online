@@ -1,6 +1,6 @@
 # Restore leaves the member's pre-cut carried rows in the custody table
 
-- Status: Done — the restore no longer keeps a character no present peer claims (2026-11-08, batch `20261108-e`, deployed `0.1.0+9efb0f6c`): at the continue with the member absent it dropped `8 carried row(s) of 2 character(s) no present peer claims`, and after the member rejoined as a NEW character the host's custody line settled at `rows=316 objects=316 mismatches=0`; the claimed host's four carried items survived the filter. Readings: docs/evidence/acceptance/restore-stale-carried-rows-20261108-e.md
+- Status: Done — the restore no longer keeps a character no present peer claims (2026-11-08, batch `20261108-e`, deployed `0.1.0+9efb0f6c`): at the continue with the member absent it dropped `8 carried row(s) of 2 character(s) no present peer claims`, and after the member rejoined as a NEW character the host's custody line settled at `rows=316 objects=316 mismatches=0`; the claimed host's four carried items survived the filter.
 - Priority: Medium
 - Category: Persistence / save system — the character restore's instance-id handling
 - Source: found while reading the layer-end continue with a member in the world (`review/save-layer-end-save-and-restore.md`, row 1)
@@ -89,3 +89,7 @@ rows must never enter the table.
 ## Exit
 
 A member joins a session restored from a layer-end cut and the host's `[ItemCustody]` line reads `mismatches=0`; the stored character and the live body carry the same instance ids; a save taken after the rejoin preserves that state.
+
+## Verification by build
+
+- **2026-11-08, build `9efb0f6c`**. After restoring a layer-end cut, rejoin two members while leaving their old characters unclaimed. The settled host count was 316 rows and 316 objects with zero mismatches. The claimed host kept four items and the new grants had distinct IDs.

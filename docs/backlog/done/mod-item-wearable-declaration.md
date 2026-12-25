@@ -1,8 +1,7 @@
 # The mod item's wearable declaration: the placement the game's own wear flow reads
 
 - Status: Done — accepted 2026-10-24: a live body wears the declared garment (`wearable=true`,
-  `desiredWearLimb=UpTorso`, `threw=false`, `GetWearable` non-null), record
-  `docs/evidence/acceptance/mod-item-wearable-declaration-20261024-a.md`. **Cut and landed 2026-10-11** out of
+  `desiredWearLimb=UpTorso`, `threw=false`, `GetWearable` non-null), the [recorded checks](#verification-by-build). **Cut and landed 2026-10-11** out of
   `docs/backlog/done/mod-content-ceiling.md` Part 3.A,
   which lists the wearable set as one entry and whose promotion rule puts a defect of a surface the API
   already promises ahead of the capability entries. This entry is one: `IModItemDefinition.Wearable` is
@@ -167,8 +166,7 @@ The full record is `docs/evidence/selfchecks/mod-api/mod-item-wearable-declarati
 
 ## Review round (2026-10-11)
 
-The independent FULL-tier review (fresh context, frozen tree; report
-`.agent-local/reviews/mod-item-wearable-declaration-review.md`) raised NO blocker, and its three majors were
+The independent FULL-tier review (fresh context, frozen tree) raised NO blocker, and its three majors were
 fixed in this same commit: the crash family was not closed (three more `LimbByName` dereferences, and the
 `LimbByName` census is now what bounds it), the refused prefix still let the postfix report an unchanged
 inventory, and the guard's rule had no case that could fail. Its minors are fixed too: the caller census
@@ -193,3 +191,7 @@ committed tree (recorded as a limit).
   second vocabulary would be a second thing to keep in step.
 - Not native's drop-the-occupant behaviour on a wear into an occupied slot: the cross-player chain records
   that limit (it needs a world-drop fact this path does not have), and this ticket does not change it.
+
+## Verification by build
+
+- **2026-10-24, build `5bc7241c`**. Grant the declared dressing and inspect its wearable fields. The mapping test covered the five statistics and unit tests covered incomplete declarations and refusal.

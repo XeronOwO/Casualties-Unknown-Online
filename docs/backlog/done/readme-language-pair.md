@@ -4,7 +4,7 @@
   at the repository root, with a link to switch languages on each. Lead with English in
   `docs/README.md`. The project description at that point identified DeepSeek V4.1 Flash
   as the primary model.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/readme-language-pair-20261012-c.md`): every row passes — the paired pages, the registry decision and the link set hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the paired pages, the registry decision and the link set hold.
 - Priority: Low-Medium
 - Category: Documentation / project metadata
 - Related: `docs/README.md` (the switcher page whose order this changes),
@@ -71,3 +71,7 @@ That decision outlives the edit, so it is recorded with it.
   the Chinese page says the same things.
 - Not a licensing or acknowledgement change: the licence, the third-party names and the disclaimer are
   restated in both languages exactly as they are.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `DocumentationTreeGateTests`. Cases — 5 passed.

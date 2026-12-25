@@ -1,7 +1,7 @@
 # Composition root: feature modules and a unified session-reset lifecycle
 
 - Status: Done
-- Acceptance (20261001-t): the reset/unbind gate is green (11/11), the pre-split and post-split registration multisets are identical (171 calls, same lifetimes) and `CuoBootstrap` left the watchlist — record `docs/evidence/acceptance/composition-root-feature-modules-20261001.md`.
+- Acceptance on 2026-10-01: the reset/unbind gate is green (11/11), the pre-split and post-split registration multisets are identical (171 calls, same lifetimes) and `CuoBootstrap` left the watchlist.
 - Priority: Medium
 - Category: Architecture / maintainability / DI
 - Source: Loomi architecture review (2026-09-04); updated 2026-09-20 against the tree (the cycle-detection half has landed); implemented 2026-09-22
@@ -125,7 +125,6 @@ service's own contract method).
 - Independent adversarial review in a fresh context: 0 blocker / 4 major / 7 minor / 5 nit; all
   findings fixed in this cycle (gate teeth widened with six matcher contracts, census numbers
   re-measured, the interface doc corrected, the fifth spelling retired, live evidence prose updated).
-  The report is kept at `%TEMP%\cuo-review-composition-modules.md`.
 
 ## Not verified here
 
@@ -139,3 +138,7 @@ The 2026-09-20 review's item 9 applies to this ticket directly: a split is decid
 who decides policy, who performs the native write, who manages the lifecycle, who maps DTOs and who
 observes and retries — never by line count. The module boundaries above follow that rule; the
 line-count effect is a consequence, not the reason.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. Compare registrations by service type and lifetime at `26632345^` and `26632345`. The same 171 calls moved from three files to fourteen. The three service-order tests and eleven lifecycle checks passed. This was a source comparison, with no live session.

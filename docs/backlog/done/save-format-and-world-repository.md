@@ -5,7 +5,6 @@
 - Category: Persistence / save system
 - Source: Stage 1 of `docs/backlog/done/save-system-mid-run-and-layer-end.md` (design frozen 2026-09-10)
 - Related: `docs/architecture/save-archive-format.md` (normative format contract), decisions 162–166 in `docs/decisions/active.md`, `review/save-layer-end-save-and-restore.md` (S2), `done/save-mid-run-consistent-cut.md` (S3)
-- Acceptance record: `docs/evidence/acceptance/save-format-and-world-repository-20260927.md`
 
 ## Scope
 
@@ -118,3 +117,7 @@ claimed here; they belong to S2 and its dual-client pass.
   path-safety, damage, salvage and player-key classes).
 - **Not verified here**: no gameplay wiring exists in S1, so no in-game save/restore behaviour is
   claimed; the dual-client pass belongs to S2/S4.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `SaveArchiveRoundTripTests`, `SaveArchiveWriterVerificationTests`, `WorldFolderRecoveryTests`, `SaveArchiveDamageTests`, `SaveArchiveSalvageTests`. Cases — 4 passed.

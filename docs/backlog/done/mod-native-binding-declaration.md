@@ -5,7 +5,6 @@
 - Category: Mod API / Policy
 - Related: [Native-binding parity in the session handshake](../done/mod-native-binding-handshake-parity.md)
   carries the declaration into the session.
-- Acceptance record: `docs/evidence/acceptance/mod-native-binding-declaration-20260927.md`
 
 ## Why this exists
 
@@ -75,8 +74,7 @@ takes the narrowest tier that expresses its feature: the curated `IModNativeApi`
   purpose. `ModDiscoveryTests`
   stays green (29 cases in the focused run).
 - Decision 206 records why the declaration is a manifest field rather than a ninth `ModPermission`.
-- Independent adversarial review (fresh context, frozen tree, report at
-  `%TEMP%\cuo-review-native-binding-declaration.md`): 0 blocker / 1 major / 4 minor / 5 nit, all fixed
+- Independent adversarial review (fresh context, frozen tree): 0 blocker / 1 major / 4 minor / 5 nit, all fixed
   here — the major was the moved ticket's own two outbound links, the minors the stale discovery-log
   contract in the policy document, decision 204's now-unverifiable quotation, two inconsistent gate
   figures, and the missing namespace+binding case. The round added
@@ -109,3 +107,7 @@ Its own ticket: [Native-binding parity in the session handshake](../done/mod-nat
 - **Why not higher priority**: the framework ships without this. Nothing is broken today — what is
   wrong is a ceiling that keeps legitimate mods out of sight, and that is design debt paid on
   purpose, not a defect holding a release.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ModNativeBindingDeclarationTests`. Cases — 3 passed.

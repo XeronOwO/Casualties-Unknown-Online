@@ -1,12 +1,12 @@
 # A continue can refuse every world-entity row, losing those facts at error level
 
-- Status: Done — the destroyed-fact family is fixed and read on the deployed build (batch `20261108-s3`, `0.1.0+7b77a39a`): the blast's cut carried 10 world-entity rows, the seam armed 7 health rows, and the restore refused 2 instead of 6 — the four that flipped are destroyed buildings the regenerated layer does not have (satisfied now), the two still refused are live-health facts whose buildings the layer lacks (real divergence, refused on purpose). The earlier reading is batch `20261108-s2`. Readings: `docs/evidence/acceptance/world-entity-restore-20261108-s2.md`.
+- Status: Done — the destroyed-fact family is fixed and read on the deployed build (batch `20261108-s3`, `0.1.0+7b77a39a`): the blast's cut carried 10 world-entity rows, the seam armed 7 health rows, and the restore refused 2 instead of 6 — the four that flipped are destroyed buildings the regenerated layer does not have (satisfied now), the two still refused are live-health facts whose buildings the layer lacks (real divergence, refused on purpose). The earlier reading is batch `20261108-s2`.
 - Priority: Medium — the rows are world state a player sees (a consumed trap, an opened container, a damaged building);
   losing them silently changes the world after a continue, and the restore's own report calls it INCOMPLETE at error
   level.
 - Category: Save / world-entity restore
 - Source: the row-2 craft reading (2026-11-08), whose evidence file names the refused rows as a separate finding:
-  `docs/evidence/acceptance/save-native-run-field-parity-20261108-row2.md` §Limits.
+  `docs/backlog/done/save-native-run-field-parity.md` §Limits.
 - Related: `done/save-mid-run-consistent-cut.md` (the cut family this state belongs to),
   `done/save-layer-end-save-and-restore.md` (the layer-end cut's entity rows), `docs/design/…` entity pages once the
   mechanism is read.
@@ -45,3 +45,7 @@ Whether the 7 refusals were (a) opened/health rows applied before the regenerate
 are registered, (b) positions that shifted between the cut and the regeneration (the RNG baseline not restored for that
 world), or (c) entities the game itself removed. The next batch stages one opened lockable and one damaged building
 before the cut, then continues and reads the two appliers' per-row lines.
+
+## Verification by build
+
+- **2026-11-08, builds `75133718`, `7b77a39a`**. The first continue restored a building at health 300 despite a saved value of 50. After the fix a mine and a Command cut produced ten entity rows. Unapplied rows fell from six to two. The four changed rows represented destroyed buildings.

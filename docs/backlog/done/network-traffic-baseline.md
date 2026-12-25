@@ -4,7 +4,6 @@
 - Priority: Medium
 - Category: Networking observability / performance
 - Source: Loomi architecture review (2026-09-04)
-- Acceptance record: `docs/evidence/acceptance/network-traffic-baseline-20260927.md`
 
 Landed a traffic-baseline regression suite plus per-`WirePayloadType` frame-size
 statistics in the existing whole-protocol monitor.
@@ -31,3 +30,7 @@ architecture/event-replay/entity-event/delivery gates pass.
 Non-goal: no bandwidth optimization yet. The measured baseline is the input for
 `docs/backlog/done/state-stream-bandwidth-reduction.md` and
 `docs/backlog/done/snapshot-size-reduction.md`.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `NetworkTrafficBaselineTests`, `SourceShapeGateTests`, `RepositoryGateTests`. Cases — 7 passed. `NetworkTrafficBaselineTests.PayloadTracker_ComputesP50P95FrequencyPerPayloadType` is `Passed` — three recorded frames yield count 3, 600 bytes, P50 200, P95 300 and min/max 100/300 on the send side, with the receive side asserted beside it.

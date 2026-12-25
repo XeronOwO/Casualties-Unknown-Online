@@ -4,9 +4,9 @@
   **gesture** half, row 4 and row 6): the mark was made by a real press over the owner's item, it became
   the item's own flag once the item changed hands, and the same key over the player's OWN inventory kept
   the game's own behaviour. Every row of the matrix now carries a verdict.
-- Acceptance records: `docs/evidence/acceptance/favourite-marks-are-local-and-saved-20261011-f.md` (row 1's
+  (row 1's
   gesture half, row 4 and row 6) and
-  `docs/evidence/acceptance/favourite-marks-are-local-and-saved-20261011-e.md` (row 1's mark-exists halves,
+  [recorded checks](#verification-by-build) (row 1's mark-exists halves,
   rows 2, 3, 5 and 7).
 - Priority: High
 - Category: Remote inventory / local preference / persistence
@@ -99,7 +99,6 @@
 | 6 | The favourite key on the operator's OWN inventory | Unchanged native behaviour | **pass** (batch `20261011-f`: with the pointer over the operator's own item button the press flipped that item's own native flag, and the session's whole mark log holds no line for it) |
 | 7 | A mark whose item is destroyed, or belongs to a different world | Dropped, and no other item inherits it | **pass** for both staged halves (batch `20261011-e`: `dropped a stale mark: mark on item … names a bandage, but the id now carries a paincream.` with the entry gone, and `mark on item … followed it from … to …` with the owner refreshed) — the hand-off is staged by its recorded owner, not by a real transfer |
 
-
 ## Limits recorded with the landing
 
 - **An item that has left an inventory shows the flag the ITEM carries, which is what the game itself
@@ -120,3 +119,15 @@
   never comes back is inert, and the record it rides is replaced whenever the character comes back.
 - The writer census of the gate reads the display domain directory; a display path built outside it would
   land beside the rule.
+
+## Verification by build
+
+- **2026-10-11, build `d305ba9ca`**. Repeat with `key-hold`. Cases — 6 passed, 3 unverified.
+  - Unverified — The gesture half: a favourite gesture made while looking at the owner's item. The run could not stage the gesture and the mark above was created by the declared fixture. The operator's client logged `Character restore brought back 1 local favourite mark(s).` at 15:53:17.790 after `leave-world` → `home.leave` → `join-lobby`. The host answered with the fresh handshake and `Sending world-entry snapshot group to <operator>`. The live set still holds the mark and the proxy still reads `favourited=true`.
+  - Unverified — The marked item later coming into the operator's own possession. The operator's body could not take it: its limbs sit at zero force after an earlier fall in this same run, and the game's own guard refuses every slot — `InventorySlot.canPickUp` is `conscious && limb.totalForce >= 0.1`, and the live read is `crouching=true, canPickUp=false` on all six slots.
+  - Unverified — The favourite key over the operator's OWN inventory. Not driven: it needs the same gesture input row 1b lacks (the pointer inside the client window and the key reaching the game), and the run's key channel did not reach the game in this session at all.
+  - Passed — A mark whose id carries another definition.
+- **2026-10-11, build `d305ba9ca`**. Repeat with `remote-gesture`, `item-provide`, `item-world-read`. Cases — 9 passed. The operator's census reads the owner's `paincream` proxy `favourited=true` while the owner's own census reads its own item `favourited=false` and the third peer reads the same instance id `favourited=false`. It is the FIRST of only two mark lines the whole session produced (the other is row 4's adoption line at 16:15:20.277). The mark was created by the press and by nothing else — the batch never called the fixture path (`favourite-marks.cs mode=toggle`). The OWNER's log holds no mark line and no `[RemoteIntent]` in the same window.
+  - Passed — The same mark after the operator leaves and rejoins the same world.
+  - Passed — The same mark after a save and a load of that world. The owner dropped it through the game's own drop (`[ItemDropped] paincream (id host-item-272) at (3.0,505.1)`) and the operator took it through the game's own pickup guards (`item-provide mode=pickup` → `instanceId host-item-272`, `picked: true`, `slot 0`, `onBody: true`).
+  - Passed — An item the operator never marked, which the OWNER has favourited. With the pointer over the operator's own item button (`mode=list` reads slot 3 `pointerInside: true`) the press flipped that item's own native flag (`emergencylight`, `favourited=False` → `True`) and produced **no mark line at all**: the session's complete mark log holds exactly two lines, 16:13:36 (row 1b) and 16:15:20 (row 4), and this press fell between them at 16:14:49.

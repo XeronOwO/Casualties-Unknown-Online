@@ -1,7 +1,7 @@
 # Command console ESC fully intercepted
 
 - Status: Done — batch `20261018-t` judged all three expected behaviours on the current artifact and every
-  one passes (record `docs/evidence/acceptance/command-console-esc-not-intercepted-20261018-t.md`).
+  one passes.
 - Priority: High
 - Category: Tooling / UI / input interception
 - Source: User report (2026-09-05) — after the interactive command console redo, pressing ESC while the console is open still triggered the game's native ESC/pause menu. Resolved in this cycle.
@@ -34,3 +34,9 @@ The command console overlay closes on ESC inside IMGUI `OnGUI`. The game's nativ
 - `dotnet build`, `dotnet format`, `check-architecture`, `check-event-replay`, `check-entity-event-dispatch`, `check-no-absolute-paths`, `check-delivery` all pass.
 - Deployed to the physical game directory with `tools/deploy.ps1`; deployed plugin/Runtime/GameAdapter/Abstractions hashes match build output.
 - Final dual-client visual acceptance remains the user's unified acceptance pass; no claim of actual two-client manual verification is made here.
+
+## Verification by build
+
+- **2026-10-18, build `5566b0954`**. Cases — 3 passed.
+  - Passed — A single ESC while the console is open closes the console and does not open the game's ESC menu. With no CUO surface up, a posted Escape toggles the game's pause (`paused=1`, the game's own `PlayerCamera.HandleInput` path).
+  - Passed — The one-frame suppression is narrow; normal input returns on the next.

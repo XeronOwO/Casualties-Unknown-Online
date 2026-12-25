@@ -1,7 +1,6 @@
 # A game-side throw inside a scope-entering patched frame latches CallContext off
 
-- Status: Done — **accepted 2026-10-12 in batch `20261012-b`**
-  (`docs/evidence/acceptance/call-context-scope-leak-20261012-b.md`): all four rows pass on both peers, no
+- Status: Done — **accepted 2026-10-12 in batch `20261012-b`**: all four rows pass on both peers, no
   residual. The amplifier was fixed and verified at runtime against a deployed artifact in batch `20261012-a`
   (the missing stack produced there); this batch judged the rows that needed both peers. Split out of
   `docs/backlog/done/mod-item-with-no-declared-tags-throws.md` on 2026-10-12, when that ticket's content
@@ -15,11 +14,10 @@
   throw was the trigger), `src/CasualtiesUnknownOnline.GameAdapter/CallContext.cs` (the depth guard, the scope
   stack and now the release deadline), `src/CasualtiesUnknownOnline.GameAdapter/Patches/BurpSoundPatches.cs`
   (the measured leaking site), `docs/decisions/active.md` (the call-identity model this guard exists for)
-- Source: batch `20261011-k`'s storm census — `f3-host-session1-storm-census.txt`, a re-derivation of the
-  rotated host log, holds 136,445 lines / 15,706,048 bytes with **19,973** `InvalidOperationException:
+- The archived host log from `20261011-k` had 136,445 lines and 15,706,048 bytes, including **19,973** `InvalidOperationException:
   CallContext.Enter depth 16 exceeded — an Enter was never disposed (leaked scope)` lines, the first at
   22:27:20.779 and the last at 22:28:52.907 (92.128 s), alongside 2,174 `ItemInfo.HasTag` frames.
-- Evidence: batch `20261012-a` (local artifacts under `.acceptance/20261012-a/`), probe
+- Evidence: batch `20261012-a`, probe
   `tools/acceptance/recipes/call-context-scope.cs`.
 
 ## The missing stack, produced (batch `20261012-a`)
@@ -41,7 +39,7 @@ Run 1 (unfixed tree, artifact `0.1.0+3b872de2…`, one physical-machine client, 
 | 22:06:27.824 | the game's own `ArgumentNullException` starts (`ItemInfo.HasTag`) |
 | 22:06:27.831 … | **16 stacks name `Body.DMD<Body::HandleVisuals>`** (`Body.DMD<Body::Update>` calls it) — one leak per frame |
 | 22:06:28.024 | the first `depth 16 exceeded` — the latch, 0.2 s after the trigger |
-| 22:06:28.024 → 22:07:02.860 | **11,608** refusals in 34.8 s: `PantSoundUpdatePatch.Prefix` 3,870 + `PlayerCameraHandleUnconsciousScreenPatch.Prefix` 3,869 + `BodyHandleGroundedStatePatch.Prefix` 3,869 — counted on the full log after the run; `a6-log-window-1.txt` is the window as of the mid-run read (1,777 refusals) |
+| 22:06:28.024 → 22:07:02.860 | **11,608** refusals in 34.8 s: `PantSoundUpdatePatch.Prefix` 3,870 + `PlayerCameraHandleUnconsciousScreenPatch.Prefix` 3,869 + `BodyHandleGroundedStatePatch.Prefix` 3,869 — counted on the full log after the run; the measurement is the window as of the mid-run read (1,777 refusals) |
 | `read` after the break | `depth = 16`, `current = CharacterBurp`, `origins = CharacterBurp ×16` |
 | 22:06:50.052 | the last game-side throw (the `restore` call) |
 | ↳ after it | **4,458 more refusals** — the trigger was gone and the latch stayed; only a restart cleared it |
@@ -132,7 +130,7 @@ synchronous native call, and `RemoteDragIntentWindow` (which does span frames) h
 | 1 | A probe makes a game-side frame throw while its CUO scope is open, and the process keeps working: later `CallContext.Enter` calls still succeed and no depth-exceeded line appears | `machine` | passed by run 2 (fixed tree, deployed and hash-matched): the same probe, 2,847 game-side throws (8.8 s of them inside the 17 s window), `depth = 0` throughout, **zero** `depth 16 exceeded` lines, and the game's own `PantSound.Bark` scope-entering path still ran afterwards |
 | 2 | The same probe names the frame that leaked the scope, so the fix is aimed at a measured site rather than a candidate | `machine` | passed by run 1: `CharacterBurp ×16` on the stuck stack, one entry site |
 | 3 | A legitimate deep stack (2-3 nested scopes) still classifies correctly — the recovery does not fire, and `Current` / `IsWithin` answer what they answered before | `machine` | `CallContextRecoveryTests.LegitimateNesting_IsUntouched` + `CallContextCompositionTests` and the two origin-contract cases |
-| 4 | After a recovered leak the client stays usable on both peers for the rest of the session, with the recovery reported once rather than per frame | `machine` | **passed 2026-10-12 in batch `20261012-b`** (`docs/evidence/acceptance/call-context-scope-leak-20261012-b.md`): both clients injected the leak and recovered in one world, ONE recovery line per client for the whole run (whole-log census), `depth 0` after it, and the session carried a cross-peer item handover afterwards |
+| 4 | After a recovered leak the client stays usable on both peers for the rest of the session, with the recovery reported once rather than per frame | `machine` | **passed 2026-10-12 in batch `20261012-b`**: both clients injected the leak and recovered in one world, ONE recovery line per client for the whole run (whole-log census), `depth 0` after it, and the session carried a cross-peer item handover afterwards |
 
 ## Limits, stated rather than implied
 
@@ -166,3 +164,7 @@ synchronous native call, and `RemoteDragIntentWindow` (which does span frames) h
 - Not a general try/catch around patches: swallowing a game-side exception would hide the game's own failures,
   which the log exists to show. The bound refuses a SCOPE, and the exception that caused the leak is the
   game's own and still reaches the log.
+
+## Verification by build
+
+- **2026-10-12, build `ab2465409`**. Checks included `CallContextRecoveryTests`. Cases — 4 passed. The window from each client's own mark holds the game's own throw: host 267 `ArgumentNullException` lines spanning 22:35:49.142 → 22:35:50.995, guest 384 spanning 22:36:04.730 → 22:36:06.496 ( — a count and a span, not two counts of one thing: the `[Unity:Exception]` marker and the `ItemInfo.HasTag` stack frame are part of those same lines). The one recovery line per client names the origin: `[CallContext] frame boundary: 1 leaked scope(s) released: CharacterBurp x1` — host 22:35:49.179, guest 22:36:04.760. The logged stack beside it names the frame the ticket could only read before: `Body.DMD<Body, HandleVisuals>`. Whole-run census per client — each rolling log read from byte 0, so the window is the whole process life: exactly ONE `[CallContext]` line each, i.e. the recovery fired only in the frame the probe injected and never on the nesting ordinary play produces every. ONE recovery line per client for the whole episode, not per (census above).

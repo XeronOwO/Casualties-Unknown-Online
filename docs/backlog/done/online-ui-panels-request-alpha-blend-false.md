@@ -1,7 +1,7 @@
 # The Online UI's panels asked for alphaBlend: false
 
 - Status: Done
-- Acceptance (20261001-j): both rows pass — the console overlay is the one themed surface left and it blends and reads, and the census pin suite is green — record `docs/evidence/acceptance/online-ui-panels-request-alpha-blend-false-20261001.md`
+- Acceptance (20261001-j): both rows pass — the console overlay is the one themed surface left and it blends and reads, and the census pin suite is green
 - Priority: Low-Medium
 - Category: Online UI / presentation
 - Source: The launcher idle-fade cycle's independent review (2026-09-26): repairing that fade established that the theme's shared panel draws pass `alphaBlend: false`, and that the explicit-colour `GUI.DrawTexture` overload hands its colour — and that flag — to the native draw verbatim.
@@ -57,8 +57,8 @@ mechanism instead of the question they used to raise.
   requires the blended frame draw and the blended console overlay,
   `EveryThemedSurface_DrawsThroughTheBlendedFrame` is the five-surface census, and two mutation
   controls assert the pins reject an unblended frame draw and an unblended overlay; red 4 failed /
-  15 passed / 19 on the pre-change `src/` (`%TEMP%/cuo-red-panel-blending.txt`), green 19/19 after it
-  (`%TEMP%/cuo-focus-panel-blending.txt`)
+  15 passed / 19 on the pre-change `src/`, green 19/19 after it
+
 - Precedent: `docs/evidence/selfchecks/ui/cuo-launcher-idle-fade-selfcheck.md` (the explicit-colour
   overload, the `GUI.color` finding, the blended launcher frame)
 
@@ -80,3 +80,7 @@ mechanism instead of the question they used to raise.
 
 - Not a theme redesign; the palette, the fonts and the layout stay as they were.
 - Not a new draw path and not a UI-framework change: the two helpers keep their signatures.
+
+## Verification by build
+
+- **2026-10-01, build `cdc604cdf`**. Checks included `OnlineUiLauncherFadeTests`. Cases — 2 passed. The open console overlay renders its history, suggestions and input over the page and the world, with the panel translucent behind them. `OnlineUiLauncherFadeTests` holds the blended frame draw, the blended overlay and two mutation rows; it is inside this batch's green full suite (300 + 4,529) and the focused `OnlineUi` filter (407/407).

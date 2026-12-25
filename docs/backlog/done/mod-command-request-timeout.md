@@ -1,7 +1,7 @@
 # Dropped mod command requests settle on a deadline instead of waiting for the session to end
 
 - Status: Done — landed 2026-09-19 (decision 197). Awaiting the final unified acceptance pass.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-command-request-timeout-20261012-c.md`): every row passes — all five deadline and cap cases pass, with the carriers' loss-tolerance read from the page.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — all five deadline and cap cases pass, with the carriers' loss-tolerance read from the page.
 - Priority: Low
 - Category: Network / sync coverage / mod API
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row N8)
@@ -129,3 +129,7 @@ Every path in the mod domain where a frame can be dropped, and its verdict after
 | the mod-facing interface contract matches the binding document | read-only comparison of the two texts: the reliability claim is gone from both, and both name the deadline settlement and the over-cap `false` | `IModCommands.cs`, `IModCommandResult.cs`, `docs/api/mod-api.md` §4b |
 | the sweep runs once per frame from the lifecycle pump, on one clock reading | read-only review of the wiring (`ModLifecycle.Update` → `ModCommandService.PumpPendingTimeouts` → `ModContext.PumpPendingCommands` → `ModCommandAdapter.PumpPending`), driven by the harness pump the tests already use | `ModLifecycle.cs`, `ModCommandService.cs`, `ModContext.cs` |
 | the change is green end to end | the full suite with build reports 3514 passed / 0 failed (the pre-change baseline was 3510; this cycle adds the four cases above), and the normative gate project reports 69 / 69 | `dotnet test CasualtiesUnknownOnline.slnx` |
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ModCommandTests`. Cases — 6 passed.

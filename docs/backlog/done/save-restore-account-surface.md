@@ -2,9 +2,8 @@
 
 - Status: Done 2026-10-24 — every row now passes. Row 2 (the ambiguous claim for two present players sharing an
   IP-direct display name) passed on `0.1.0+7b02e9d3`: the console history carries the itemized refusal
-  `the stored character name-bob is claimed by more than one player present … so it was handed to none of them`
-  (record: `docs/evidence/acceptance/save-restore-account-surface-20261024-a.md`); the other eight rows passed
-  in the 2026-10-01 run and the suite (`save-restore-account-surface-20261001-o.md`).
+  `the stored character name-bob is claimed by more than one player present … so it was handed to none of them`; the other eight rows passed
+  in the 2026-10-01 run and the suite.
 - Acceptance (20261001-o): every row passed except row 2 (the claim-refused multi-client scenario); that row is
   the one the 2026-10-24 run closed.
 - Priority: High
@@ -164,3 +163,22 @@ promoted, checking that the console shows one line and that the history names th
 notification line is deliberately short for exactly that reason — the previous behaviour pushed
 whole reports into the notification area, and the wrap/clip behaviour of a long line in that window
 is a rendering fact no Runtime test can prove.
+
+## Verification by build
+
+- **2026-10-01, builds `7b02e9d3`, `c3e2c6fcc`**. Checks included `WorldRestoreReportTests`, `CommandConsoleSaveTests`, `WorldSaveLogLineTests`, `WorldSaveCompositionTests`, `DamageReportLineTests`. Cases — 8 passed, 1 unverified.
+  - Passed — A clean continue.
+  - Unverified — Two present players sharing a transport key. The live manifest was replaced with `{ not json` as the declared setup (the original was preserved).
+  - Passed — A continue with no world at all.
+  - Passed — An attempt applied and then abandoned. The notification half is the console line quoted in row 3 (one disposition line, the itemized line in the history, marked non-notifiable by the suite case `CommandConsoleSaveTests.RestoreReport_OfADamagedRestore_IsOneNotificationWithTheItemsInTheHistory`); residual: how the notification LOOKS in the window.
+  - Passed — A skipped entry's content id. The live halves are the cut line `cut written (world w-20261001-3315 at revision 1445)` and the restore line `world w-20261001-3315 restored from the live snapshot`.
+  - Passed — A cut that wrote nothing.
+- **2026-10-24, build `7b02e9d3`**. Cases — 9 passed.
+  - Passed — A clean continue. Two present players sharing a transport key. **pass — this run** (console history above).
+  - Passed — A damaged live snapshot, opened from a backup.
+  - Passed — A continue with no world at all.
+  - Passed — An attempt applied and then abandoned.
+  - Passed — A damaged restore as the player sees it.
+  - Passed — A skipped entry's content id.
+  - Passed — A cut and a restore of the same snapshot.
+  - Passed — A cut that wrote nothing.

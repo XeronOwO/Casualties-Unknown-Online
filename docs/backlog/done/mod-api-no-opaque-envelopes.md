@@ -6,7 +6,7 @@
   boundary — the half the first ticket deliberately left alone. Both stages landed 2026-10-09; the
   mod-visible contract now carries no `byte[]` outside the model's own binary leaf, verified against the
   recorded API baseline (37 `byte[]` tombstone lines, zero live members; the leaf is
-  `ReadOnlyMemory<byte>`): `docs/evidence/acceptance/mod-api-no-opaque-envelopes-20261024-a.md`.
+  `ReadOnlyMemory<byte>`): [recorded checks](#verification-by-build).
 - Priority: Critical
 - Category: Mod platform / protocol / architecture
 - Related: `docs/backlog/done/mod-content-typed-registration.md` (step 1 of the same ruling),
@@ -252,3 +252,7 @@ reasoned about.
 After `mod-content-typed-registration.md` (the same ruling, smaller, and the contract the effects surface sits
 on) and before `mod-authored-effects.md`: an effect that reports what it did to peers is exactly the kind of
 surface that would otherwise be built on the byte envelope and then rebuilt.
+
+## Verification by build
+
+- **2026-10-24, build `566b84d4`**. Inspect the public baseline and run both suites. All 37 byte-array occurrences represented removed members and no live contract exposed that shape. All 6,357 behaviour tests and 779 gates passed.

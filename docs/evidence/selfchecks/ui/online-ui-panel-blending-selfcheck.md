@@ -66,13 +66,13 @@ Landed:
 
 | Step | Command | Result |
 |---|---|---|
-| Red (new pins, pre-change `src/`) | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~OnlineUiLauncherFadeTests"` | **4 failed / 15 passed / 19**, exit 1 — two real pin failures (`TheThemeFoldsTheAlphaIntoABlendedFrame`, `EveryThemedSurface_DrawsThroughTheBlendedFrame`) and two mutation controls whose anti-vacuity guard fired because the anchor text they mutate does not exist in the pre-change source (`TheThemePinRejectsAHardCodedBlendFlag`, `TheThemePinRejectsAnUnblendedOverlay`). The transcript's line numbers reflect the pre-final-edit arrangement of the test file and are not re-derivable from the frozen tree; the failure texts match the methods (`%TEMP%/cuo-red-panel-blending.txt`) |
-| Focused after the change | same filter | **19 passed / 0 failed**, exit 0 (`%TEMP%/cuo-focus-panel-blending.txt`) |
-| Focused after the review's fixes | same filter | **19 passed / 0 failed**, exit 0 (`%TEMP%/cuo-focus2-panel-blending.txt`) |
-| Gates project, mid-cycle | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **287 passed / 1 failed / 288** — the one failure being this cycle's own checklist gate (boxes open, the expected red) (`%TEMP%/cuo-gates-panel-blending.txt`) |
-| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, `git diff --shortstat` byte-identical before and after (`7 files changed, 135 insertions(+), 56 deletions(-)`; `%TEMP%/cuo-format-panel-blending2.txt`, `cuo-format-panel-blending-exit.txt`) |
-| Full suite WITH build, checklist gate filtered | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` | **4134 passed** (main) + **287 passed** (gates), 0 failed, exit 0 (`%TEMP%/cuo-full-panel-blending.txt`) |
-| Gates project, final (checklist filled) | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **288 passed / 0 failed**, exit 0 (`%TEMP%/cuo-gates-final-panel-blending.txt`) |
+| Red (new pins, pre-change `src/`) | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~OnlineUiLauncherFadeTests"` | **4 failed / 15 passed / 19**, exit 1 — two real pin failures (`TheThemeFoldsTheAlphaIntoABlendedFrame`, `EveryThemedSurface_DrawsThroughTheBlendedFrame`) and two mutation controls whose anti-vacuity guard fired because the anchor text they mutate does not exist in the pre-change source (`TheThemePinRejectsAHardCodedBlendFlag`, `TheThemePinRejectsAnUnblendedOverlay`). The transcript's line numbers reflect the pre-final-edit arrangement of the test file and are not re-derivable from the frozen tree; the failure texts match the methods |
+| Focused after the change | same filter | **19 passed / 0 failed**, exit 0 |
+| Focused after the review's fixes | same filter | **19 passed / 0 failed**, exit 0 |
+| Gates project, mid-cycle | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **287 passed / 1 failed / 288** — the one failure being this cycle's own checklist gate (boxes open, the expected red) |
+| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, `git diff --shortstat` byte-identical before and after (`7 files changed, 135 insertions(+), 56 deletions(-)`) |
+| Full suite WITH build, checklist gate filtered | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` | **4134 passed** (main) + **287 passed** (gates), 0 failed, exit 0 |
+| Gates project, final (checklist filled) | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **288 passed / 0 failed**, exit 0 |
 
 Counting discipline: a `--filter`ed number is never quoted as a full-suite number; the excluded gate is
 named, and the final unfiltered gate run is stated separately.
@@ -80,7 +80,7 @@ named, and the final unfiltered gate run is stated separately.
 ## 6. Independent adversarial review and dispositions
 
 A fresh-context reviewer read the frozen working tree (read-only; it re-checked `git status` after every
-command). Full report: `%TEMP%/cuo-review-panel-blending.md` — 1 blocker, 1 major, 8 minor, 3 nit. Every
+command). Findings included 1 blocker, 1 major, 8 minor, 3 nit. Every
 finding is dispositioned here, and every fix is in this same cycle.
 
 | Finding | Severity | Disposition |

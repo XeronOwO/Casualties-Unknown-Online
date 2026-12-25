@@ -52,7 +52,7 @@ re-create the scheme; the source-shape gate refuses its names instead.
 
 Batch `20261021-e` rejected row 4: no member live-adopted a runtime spawn, the attack was dropped as an
 unknown enemy and the row was adopted only by the next snapshot. The fix has two halves, each with its RED
-recorded in `.acceptance/red-20261021-f.log`:
+observed during the run.
 
 - **The live pass's identity inputs.** `EnemyRosterBinder.TryAdoptNewRows` read the prefab from the kernel
   fact but the runtime marker from the 20 Hz buffer row, which is default-false for an id no snapshot has
@@ -110,7 +110,7 @@ wrong at that scale (291 → 873 runtime spawns for a roster of generation outpu
   over the set both roles record once per layer in `MarkAnimalsCreatedByGeneration`; a deferred `Start`
   of a generation animal no longer reads as a runtime spawn.
 
-RED, all in `.acceptance/red-20261021-g-*.log`:
+Failed before the fix.
 `SourceShapeGateTests.EnemyRosterCapture_WaitsForASettledWorld_AndTheGenerationEdgeOwnsTheRuntimeClassification`
 failed on the old tree (*"the host's frame pump (UpdateHost) was not found"*),
 `EnemySyncServiceTests.RosterUnstable_HoldsThePeriodicStream_NotJustTheSnapshots` failed with
@@ -145,7 +145,7 @@ unresolved) — aligned=True` with no member roster reset (the candidate union),
 `81 rows (75 reused, 6 built, 6 surplus) — aligned=True`, the descent `77 rows (77 reused) — aligned=True`,
 the runtime row live-adopted within ~340 ms and following the stream, and row 6's damage/kill/announcement
 half driven for the first time. Record:
-`docs/evidence/acceptance/enemy-generation-pairing-late-join-20261021-g.md`.
+`docs/backlog/done/enemy-generation-pairing-late-join.md`.
 
 ## 6. Limits
 

@@ -3,8 +3,7 @@
 - Status: Done
 - Acceptance (20261001-o): row 3 FAILED — the first guest's own log shows the grant announced before its
   stored character arrived, five times, while the opposite ordering takes the correct branch; rows 1, 2
-  and 4 passed live, the remaining rows passed on this batch's suite — record
-  `../evidence/acceptance/save-new-player-starting-supplies-20261001-o.md`. The fix landed in this cycle
+  and 4 passed live, the remaining rows passed on this batch's suite — the [recorded checks](#verification-by-build). The fix landed in this cycle
   (see below); row 3 awaits the re-run.
 - Priority: High
 - Category: Persistence / save system
@@ -319,7 +318,7 @@ What else needs the USER's dual-client pass:
 ## Acceptance — batch 20261001-q (Run E2 host + guest)
 
 Run record:
-[save-new-player-starting-supplies-20261001-q.md](../../evidence/acceptance/save-new-player-starting-supplies-20261001-q.md).
+[the recorded checks](#verification-by-build).
 Row 3's exact ordering was produced: the guest re-entered the restored world it has a character in and
 its own log shows the hold covering the entry frame — `Starting supplies held for this body …` at
 14:40:25.979, `Received character restore (1 items)` 40 ms later, then `Character restore pending for
@@ -328,3 +327,19 @@ this body — the world has a character for this player, so no starting supplies
 (`…the world's own first-layer supplies (light) are already yours — CUO granted nothing on top.`). The
 earlier attempt (Run E) never staged the precondition because its Continue opened the repository's solo
 world; selecting the session world on the Worlds page first produced the target ordering.
+
+## Verification by build
+
+- **2026-10-01, build `c3e2c6fcc`**. Checks included `StartingSupplyCoordinatorTests`, `CommandConsoleSaveTests`, `StartingSupplyPolicyTests`, `StartingSupplyGrantTrackerTests`, `WorldSaveCompositionTests`. Cases — 12 passed, 1 failed, 1 unverified.
+  - Passed — A player who was not in the package joins a RESTORED world past its starting layer.
+  - Passed — A player joining a running world (its first layer already behind it).
+  - Failed — The protection the ticket landed (check the queue at the grant moment) cannot see a character that has not arrived yet, and the granted item is then superseded — the exact "created, announced and then destroyed" hazard its review named.
+  - Passed — A FRESH run's first layer.
+  - Passed — A RESTORED world frozen on its starting layer.
+  - Passed — The run's setting is `none`, or the run carries no settings.
+  - Passed — The baseline is not published yet.
+  - Passed — The setting's items and slots.
+  - Passed — The account reaches the console in the production composition.
+  - Passed — A run started from the debug console.
+- **2026-10-01, build `2efca14b8`**. Cases — 4 passed. No grant line, no supply notification and no second account were printed. The run's first entry judged `CUO new player: the world's own first-layer supplies (light) are already yours — CUO granted nothing on top.` with no item grant.
+  - Passed — The restored-starting-layer, once-per-body, no-baseline, partial-grant, setting-table, wiring and tutorial rows.

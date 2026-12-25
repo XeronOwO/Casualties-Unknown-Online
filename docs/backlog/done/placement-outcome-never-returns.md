@@ -3,7 +3,7 @@
 - Status: Done 2026-10-24 — every row has a verdict: rows 1-5 read on the machine (batch `20261022-h`), row 6
   judged by the user's 2026-10-23 ruling (the behaviour test, because the 60 ms window cannot be produced by
   hand). The gesture it serves is `done/give-item-to-another-player.md`; the two follow-ups are filed
-  separately. Close record: `docs/evidence/acceptance/give-and-placement-20261024-a.md` (no new machine run
+  separately. Close record: `docs/backlog/done/give-item-to-another-player.md` (no new machine run
   on the 2026-10-24 artifact — pointer rows and no interactive desktop here).
 - Priority: Medium
 - Category: Item sync / kernel item facts / cross-player custody
@@ -65,7 +65,6 @@ a refusal creates nothing on the receiving side. The ticket records this instead
 ### Acceptance (a two-client run on the deployed artifact, real gestures)
 
 Batch `20261022-h` read these rows on `0.1.0+fb782e5c`; the record is
-`docs/evidence/acceptance/placement-outcome-never-returns-20261022-h.md`.
 
 1. A give into a container that refuses the item (weight/tag): the item never leaves the giver, one line names
    the container's reason, and neither side has a row for it. — **PASS** (the `toolbox` refused by the receiver's
@@ -90,7 +89,7 @@ Batch `20261022-h` read these rows on `0.1.0+fb782e5c`; the record is
    `WireBatchRoundTrip_PreservesReturnedOnTransferEvent` and the return test's decode of both flags from the
    serialized frames (the projection codec alone was not the crossing — batch `20261023-e` found that gap on the
    machine), the `Returned` drop fallback, and the fix commit `e3cdc117` wiring the report end to end. The ruling and the
-   attempts are in `docs/evidence/acceptance/placement-outcome-never-returns-20261023-ruling.md`.
+   attempts are in [recorded checks](#verification-by-build).
 
 ## The answer-first half landed (2026-10-22)
 
@@ -124,10 +123,7 @@ does not, and neither have the machine rows been run. What landed:
 - **Row 6: judged by the user's ruling.** Rows 1-5 passed on the machine (batch `20261022-h`). For row 6 the
   user ruled (2026-10-23) that the behaviour test plus the wired return chain is its reading, after two staging
   attempts established that no hand can produce the 60 ms window (batches `20261022-i`/`-j`; one pointer and one
-  foreground window for two clients). A third option — a second pointer device — the user ruled out. The record
-  is `docs/evidence/acceptance/placement-outcome-never-returns-20261023-ruling.md`, with the two attempts in
-  `docs/evidence/acceptance/placement-outcome-never-returns-20261022-i.md` and
-  `docs/evidence/acceptance/placement-outcome-never-returns-20261022-j.md`.
+  foreground window for two clients). A third option — a second pointer device — the user ruled out. The [recorded checks](#verification-by-build), with the two attempts in
 - **The wiring the review found missing is fixed** in `e3cdc117`: the exact/returned flags ride the kernel
   command, event and codec; `GameAdapter` injects the resolver into the receiving apply; the committed placement
   is recorded before the commit publishes; the answer deadline runs per frame; the resolver mirrors the
@@ -252,3 +248,11 @@ A two-client run on the deployed artifact, reading the host's own `/data get` fo
   false-able; nothing consumes it beyond the local `changed` flag.
 - The existing refusal-answer machinery is the `CommandRejected`/`RefusedKind` pair the give family already
   uses for a host-side refusal, so the wire shape for a positive correction is the one thing to design here.
+
+## Verification by build
+
+- **2026-10-22, build `fb782e5ce`**. Repeat with `item-provide`, `body-place`. Cases — 5 passed, 1 unverified. Every receiver slot filled, release on a displayed slot: the receiver answered `[Placement] answered query 4... refused: toolbox does not fit any free slot on this client's body.`, the host answered the giver the same sentence, and the `toolbox` stayed with the giver. The deny arm: with `RemoteBackpackAccess=deny`, dragging into the receiver's range produced `[BackpackView] refused open for <receiver-steam-id>: host rule RemoteBackpackAccess=deny.` on the giver's own client, the view stayed closed (`viewOpen=False`), and no placement question, transfer or row followed.
+  - Unverified — The residual's window is the answer→transfer round trip (the run's own row 3: answer at 23:49:53.812, apply at 23:49:54.353). The batch changed the receiver's body only between drags, never inside that window.
+- **2026-10-22, build `fb782e5c`**. The first attempt to change the receiver's body between answer and transfer could not isolate the race. The observed window on that build was about 540 ms.
+- **2026-10-22, build `e3cdc117`**. The corrected build took 60 ms from the placement answer to application. An external call could not reliably change the body in that interval.
+- **2026-10-23, scope decision**. The race was accepted by a scope decision. There was no live reproduction of the body change inside the 60 ms window. The applied outcome was subsequently anchored separately.

@@ -1,8 +1,7 @@
 # The item state language: SNBT text, NBT paths and adapter-schema completion
 
 - Status: Done — the language and the two commands that speak it (`/data`, `/give`) landed in this
-  cycle, and batch `20261018-q` judged every acceptance row it owes on the deployed `30dbb252` (record
-  `docs/evidence/acceptance/snbt-state-language-20261018-q.md`). Decision 264 ruled the syntax; this ticket
+  cycle, and batch `20261018-q` judged every acceptance row it owes on the deployed `30dbb252`. Decision 264 ruled the syntax; this ticket
   owned the parser, the writer, the path resolver, the console completion and the rewiring of both verbs onto
   them. The two consumer tickets re-derived their acceptance rows here (`done/item-and-entity-data-commands.md`,
   `done/give-item-to-a-player-command.md`).
@@ -205,8 +204,7 @@ line token and must be inserted without the console's token quoting.
 10. Member, switch open + grant: the same `/data` write and `/give` from the member's console; the answers
     print on the member's console and the host's `/data get` reads them.
 
-**Batch `20261018-q` judged all ten on the deployed `30dbb252`** (record
-`docs/evidence/acceptance/snbt-state-language-20261018-q.md`): rows 1-3 and 5-10 pass as written (row 5's
+**Batch `20261018-q` judged all ten on the deployed `30dbb252`**: rows 1-3 and 5-10 pass as written (row 5's
 "`500f -> 200f`" was read as this run's `300f -> 200f`, the same operation on the amount the first bottle
 carried), and row 4's captured-component half is exercised on the emergencylight's `CustomItemBehaviour` —
 no live definition carries a `BatteryItem` line — with the battery's named refusal read as the row's second
@@ -265,3 +263,7 @@ acceptance batch's evidence, exactly as `ItemStateCodec` was.
 **Recorded deviations from the first design note.** A plain decimal is a double, not a float (Minecraft's
 resolution rule); the writer therefore prints `f` only for floats the adapter projected. `Contents` is refused
 by name rather than addressed through the parent (each content is its own row).
+
+## Verification by build
+
+- **2026-10-18, build `30dbb2525`**. Cases — 10 passed. The response carries `Liquids:[{LiquidId:"water",Amount:500f}]`, `Liquids[0].Amount = 500f`; reads the whole document. `Gave waterbottle (#host-item-281) to <host> in slot 0 with state {Condition:0.8f,,Liquids:[{LiquidId:"water",Amount:300f},{LiquidId:"blood",Amount:100f}],…}`; reads both stacks, `Liquids[1].Amount = 100f`, `Refused: the container holds 500 ml and the state names 600 ml.`; still lists the same 2 items. `Refused: the item carries no 'BatteryItem' component — it carries: no captured component.` — the answer the build gives for every live definition. The captured-component mechanics themselves are read on the emergencylight: `Components.CustomItemBehaviour.state 0 -> 3`, = `3`, carries `Components:{CustomItemBehaviour:{state:3}}`. `#host-item-281 waterbottle: Liquids[0].Amount 300f -> 200f — written and reported as this client's own item state.` (the 300 is this run's first stack; row 2's 500 was the other bottle), `= 200f`; revision 2 with the new amount. `#host-item-282 bandage: Condition 1f -> 0.8f; Favourited false -> true — written and reported as this client's own item state.`; reads the same document, `'Quality' is not part of an item's state — the state carries Condition, Favourited, Liquids, Components.`; still `Condition = 0.8f`, member's read still `revision 2`.

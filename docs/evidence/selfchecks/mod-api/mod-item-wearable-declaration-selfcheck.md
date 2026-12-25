@@ -5,7 +5,7 @@ Scope: ticket `docs/backlog/done/mod-item-wearable-declaration.md`, cut 2026-10-
 (`IModItemDefinition.Wearable`) reached the game's own wear flow with no placement behind it, and that
 family dereferences the limb it could not resolve — so this cycle closes a crash of a surface the API
 already promised, then gives the surface the data the game actually reads. The independent FULL-tier review
-(`.agent-local/reviews/mod-item-wearable-declaration-review.md`, fresh context, frozen tree) raised no
+(fresh context, frozen tree) raised no
 blocker; its three majors and its minors were fixed in the same commit and their fixes are rows 7, 8, 13 and
 14 below.
 

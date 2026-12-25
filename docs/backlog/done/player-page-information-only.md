@@ -100,7 +100,7 @@ the local identity, connection state and peer latency. The guest sees the
 host label. The controls on each client were the seven navigation tabs and
 `window.close` only. Neither view had gameplay or wake actions. Both CUO
 interfaces used Chinese. The frames and control lists are in
-`.acceptance/layer-landing-replay-20261223-e/`. This verifies step 2 in a
+`layer-landing-replay-20261223-e`. This verifies step 2 in a
 two-person session with distinct names. The original world actions and
 independent sleep display still need their own checks.
 

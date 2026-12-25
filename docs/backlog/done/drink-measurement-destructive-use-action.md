@@ -1,8 +1,7 @@
 # The drink measurement runs a destructive use action before it can refuse
 
 - Status: Done 2026-10-24 — the definition-level drink classification landed (the action is refused by name
-  BEFORE anything runs), and the two-client release row passed on artifact `0.1.0+6ee2f683`
-  (`docs/evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md`; the refill write and the
+  BEFORE anything runs), and the two-client release row passed on artifact `0.1.0+6ee2f683`; the refill write and the
   staged release call are declared substitutions, the OS drag was not injected).
 - Priority: Medium-High
 - Category: Item use / the drink chain's operator-side measurement
@@ -106,7 +105,7 @@ destructive action running. Until this lands, the widened shape stays recorded i
   The comparison half is the decompiled defect (the pre-fix `DrawBlood` write at `Item.cs:7114-7125`) and the
   self-check's recorded limit, not a machine red: the pre-fix artifact was not re-deployed for this row, so the
   record claims only what the fixed build proves.
-- **The two-client release refused, nothing written (2026-10-24, same artifact, batch `.acceptance/20261024-c/`).**
+- **The two-client release refused, nothing written (2026-10-24, same artifact, batch `20261024-c`).**
   Three clients in one world; the operator (Guest A) held a `bloodbag` placed by `item-provide` and
   refilled by a probe's `DrainAll` + `AddLiquid` (water 500, then alcohol 200 — a DECLARED setup substitution for
   the native liquid transfer). The release was driven as the production branch: the host's displayed backpack
@@ -124,8 +123,7 @@ destructive action running. Until this lands, the widened shape stays recorded i
 - **What the machine still owes: nothing for the destructiveness.** The OS-level drag was not performed on this
   batch, so the record claims the production release branch and the refusal, not the pointer motion; the file
   gesture's reachability is the user ruling of 2026-10-23 that a release on the displayed backpack's centre is the
-  use/wear. The acceptance record is
-  `docs/evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md`.
+  use/wear.
 - **Unit tests cannot reach it**: the classifier reads the game assembly's IL, which the test host does not
   load; the gate above is the source-shape half and the machine rows are the behaviour half.
 
@@ -147,3 +145,7 @@ destructive action running. Until this lands, the widened shape stays recorded i
   action at runtime keeps the cross-player drink it has today (refused, not guessed).
 - **The capture is unchanged**: the classifier only reads instructions; the dose is still measured by running
   the action with its `Drink` call diverted, and the host still commits the drain.
+
+## Verification by build
+
+- **2026-10-24, build `6ee2f683`**. Refill a blood bag with water and then with a health-usable liquid. Both uses were refused. The classification sweep read 33 drinks, 106 non-drinks and zero unreadable definitions. The fixture bypassed physical dragging.

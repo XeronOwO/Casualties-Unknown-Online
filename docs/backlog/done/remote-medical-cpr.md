@@ -4,8 +4,7 @@
   and AED arbitration, stage 4's reference rhythm band, per-press costs, strength gate and intelligence screen), each with
   its rows read on the machine. The two rows the status used to carry as residuals are settled in batch `20261025-a`:
   **the `Good` rhythm verdict is read** — the new `cpr-rhythm` declaration presses on successive frames, so the game's own
-  clock spaces the presses, and five consecutive 0.55–0.56 s gaps each produced `verdict Good at INT 15` (record:
-  `docs/evidence/acceptance/cpr-good-verdict-20261025-a.md`); the same presses at intelligence 7 produced `verdict None`,
+  clock spaces the presses, and five consecutive 0.55–0.56 s gaps each produced `verdict Good at INT 15`; the same presses at intelligence 7 produced `verdict None`,
   which is the intelligence screen working as designed, not a miss. **The AED row is out of scope, not a residual** — the
   ticket's own section says so with its reason (a separate procedure with its own item and rhythm); the status now agrees
   with it instead of contradicting it. — **promoted 2026-10-07** by the user's backlog directive (do KrokMP's CPR feature), with the
@@ -357,21 +356,19 @@ operator the item and walks the three stages, which the next batch can add.
 **Compression rate** (2026-10-24). Follow the KrokMP range of
 **65–220 a minute**, full gain inside the band, half below the fast edge (a shove, plus the rib), nothing past the slow
 edge. Landed in `d845e4bc` and read on the machine — 8 presses at ≈43 a minute buy nothing, 40 same-frame presses restart
-the heart (`docs/evidence/acceptance/cpr-rhythm-band-20261024-n.md`). A side effect recorded there: a driver call per press
+the heart. A side effect recorded there: a driver call per press
 is 1.4 s, so a future row that needs a real rhythm reads the fast edge with `cpr-press count=…` or waits for a
 frame-spanning rhythm helper.
 
 Still open on the operator's side:
 
-- **Costs — LANDED and read on the machine** (2026-10-24, deployed `0.1.0+3c4ab912`, record
-  `docs/evidence/acceptance/cpr-operator-cost-20261024-o.md`): `CprRhythmPolicy.StaminaPerPress` (2.5) and
+- **Costs — LANDED and read on the machine** (2026-10-24, deployed `0.1.0+3c4ab912`, the [recorded checks](#verification-by-build)): `CprRhythmPolicy.StaminaPerPress` (2.5) and
   `TemperaturePerPress` (0.02) are charged on the operator's OWN client, where the press happens and where their body is
   authoritative — the first attempt charged the host's snapshot of the operator and the reading proved it never landed
   (100 → 100 after five presses; now 100 → 89.65 with the game's own regen in the gap). An operator at the floor
   (`MinimumStamina`) has the press refused with the game's own deny sound and nothing is sent. `CprApplier` keeps no
   operator charge, and a session case pins that boundary.
-- **Strength gate — LANDED and read on the machine** (2026-10-24, deployed `0.1.0+289d82e9`, record
-  `docs/evidence/acceptance/cpr-strength-gate-20261024-p.md`): `CprOperatorGate.CanCompress` is the reference's
+- **Strength gate — LANDED and read on the machine** (2026-10-24, deployed `0.1.0+289d82e9`, the [recorded checks](#verification-by-build)): `CprOperatorGate.CanCompress` is the reference's
   `skills.STR * handMaxTotalForce > 6`, the hand force being the game's own `limbs[i].totalForce` on the two hand limbs
   (5 and 8). It is answered on the operator's client (their own body; `totalForce` is not in the snapshot) and BEFORE the
   start request, so a weak operator opens no operation at all: the run's member log holds a single `TooWeak` refusal line
@@ -384,14 +381,14 @@ Still open on the operator's side:
   `CprRhythmPolicy.JudgePress` derives the verdict from the same band the press is scored on and `ShowsTheVerdict` withholds
   only `Good` below INT 12, while both misses stay visible. The control's label carries the verdict for a second and otherwise
   the guide — the full sentence for a clear operator, the bare word for a low-intelligence one. The batch read
-  `TooSlow`/`TooFast` logged at INT 15 and at INT 5 (`cpr-rhythm-feedback-20261024-q.md`); a `Good` press is not reachable from
-  the driver (one call ≥1.0 s, same-frame presses 0.01 s), so the affirmation's visibility is unit-pinned only.
+  `TooSlow`/`TooFast` logged at INT 15 and at INT 5; that driver could not reach the `Good` interval. The October 25 check below covered it.
 
-## Records
+## Verification by build
 
-- `docs/evidence/acceptance/cpr-end-to-end-20261024-l.md` — stage 1's restart, read end to end.
-- `docs/evidence/acceptance/cpr-two-channels-20261024-m.md` — stage 2's two panel channels and the oxygen readings.
-- `docs/evidence/acceptance/cpr-rhythm-band-20261024-n.md` — the reference band's two edges.
-- `docs/evidence/acceptance/cpr-operator-cost-20261024-o.md` — the press cost, and whose body pays it.
-- `docs/evidence/acceptance/cpr-strength-gate-20261024-p.md` — the strength gate refusing at the source.
-- `docs/evidence/acceptance/cpr-rhythm-feedback-20261024-q.md` — the rhythm verdict at two intelligence levels.
+- **2026-10-24, build `e15a8521`**. Start CPR on a patient with heart rate 0 and blood pressure 5. The member sent 40 compressions from the chart. On this early build the host reached 81.151 and 131.191 respectively. Later cadence rules changed the slow edge.
+- **2026-10-24, builds `733aedd7`, `3c4ab912`**. The initial host-side charge did not reach the operator. With local charging, five compressions took stamina from 100 to 89.65 with regeneration running between presses.
+- **2026-10-24, build `d845e4bc`**. After the cadence change eight presses at about 43 per minute left heart rate at zero. A burst of 40 in one frame restarted the heart at 53.928. This exercised the limits of the band.
+- **2026-10-24, build `10807c23`**. Compare intervals with the feedback control. At 1.00 and 1.90 seconds the operator saw TooSlow. Two presses in one frame measured 0.01 seconds and showed TooFast.
+- **2026-10-24, build `289d82e9`**. Set the operator's strength to zero and press the chart's compression control. The operator received the local refusal and no compression was sent.
+- **2026-10-24, build `8b45fee7`**. Start CPR from the chart and check that breaths become available during the session. The member sent 40 compressions and 17 breaths. The patient's state responded to both channels. This did not test AED arbitration.
+- **2026-10-25, build `c08c99ad`**. At intelligence 15 a 0.56 s interval produced Good. At intelligence 7 the verdict was hidden. Single external calls and same-frame presses exercised the slow and fast edges.

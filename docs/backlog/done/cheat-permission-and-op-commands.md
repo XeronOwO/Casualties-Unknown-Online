@@ -7,8 +7,7 @@
   The host switch, announced operator roster, checks on both sides for `/data` writes
   and `/give` (see `done/give-item-to-a-player-command.md`) shipped together.
   **Accepted 2026-10-24** across two batches,
-  rows 1-5 in batch `20261017-q`, row 6 (the IP-direct session) in batch `20261024-a` on the current artifact
-  (`docs/evidence/acceptance/cheat-permission-and-op-commands-20261024-a.md`). The UI and the persistence
+  rows 1-5 in batch `20261017-q`, row 6 (the IP-direct session) in batch `20261024-a` on the current artifact. The UI and the persistence
   layers are the NEXT ticket (the user's direction, recorded below).
 - Priority: Medium-High — it shipped WITH `/give` and the two-sided check for the cheat family, so it queued
   ahead of the rest of the item-data ticket's stage C.
@@ -194,14 +193,13 @@ without a live session (the drop branch is now covered regardless).
 **Batch `20261017-q` judged these rows on the deployed `bb2350e7`**: rows 1-5 **pass** (each with the
 console's own sentence quoted in the record), row 6 (IP-direct) is **unproven** — no transport lever in that
 batch; the ticket stays in `review/` for it. Record:
-`docs/evidence/acceptance/cheat-permission-and-op-commands-20261017-q.md`.
 
 **Row 6 passed in batch `20261024-a`** on `0.1.0+2dfe2071…`: the two clients joined through the Online UI's
 IP-direct transport (host `ip.create_host`, member `127.0.0.1:7777` `ip.join`), the host's `/op <member>`
 answered the IP-direct sentence (`This session is IP-direct: a peer is known by the logical id its own
 connection registered, not by an account, … Cheat permission is not granted in an IP-direct session.`), and
 the member's `/gamerule pvp_enabled false` was refused by the announced roster; the host's own rule query
-still answered. Record: `docs/evidence/acceptance/cheat-permission-and-op-commands-20261024-a.md`. Rows 1-5
+still answered. Rows 1-5
 were **not** re-driven on the current artifact (their wording names `/data set` and a granted member holding
 a known item); their verdicts stand from `20261017-q`, and the record says so rather than implying a re-run.
 
@@ -256,3 +254,12 @@ a known item); their verdicts stand from `20261017-q`, and the record says so ra
 - Not `/give` itself: that verb ships TOGETHER with this ticket (both roles), and this ticket owns the permission
   and the two-sided check it runs through; the verb's creation/delivery mechanics stay in the item-data ticket.
 - Not the permission UI or the persistence layers: the next ticket (the user's direction above).
+
+## Verification by build
+
+- **2026-10-17, build `bb2350e76`**. Cases — 5 passed, 1 unverified. `Granted the cheat verbs to <member>…` (the grant is present), `Refused locally: the host's cheat switch (AllowMemberCheatVerbs) is off, so no member may run a cheat verb (the host announces its rules to this client). Nothing was done here.`, `condition 1`, `revision 1` (unchanged).
+  - Passed — The host opens the switch and grants nobody: the same command reads the ROSTER's sentence.
+  - Passed — The host runs `/op <member>`: the same write lands and BOTH peers read the new value.
+  - Passed — The host runs `/deop <member>`: the same write is refused on the member's own console and both peers still read the previous value. `Permission denied: this command is host-only.`, `The host's own cheat permission is the online switch: it is on while the session runs, and the roster does not change it.`, `999999 is not a handshaken member of this session.`.
+  - Unverified — IP-direct: the host's `/op` is refused with the IP-direct sentence and the member's cheat verb is refused too. No transport lever in this batch: the session was created over Steam (the lobby is a Steam lobby), and the driver's vocabulary has no switch to an IP-direct transport. The retired unit tests covered the former blanket refusal. They provided no live IP-direct evidence. Verified direct players can now receive grants.
+- **2026-10-24, builds `bb2350e7`, `2dfe20718`**. Repeat with `console-read`, `give-probe`. Cases — 1 passed. IP-direct: the host's `/op` is refused with the IP-direct sentence, and the member's cheat verb is refused too. The host grants it with /op.

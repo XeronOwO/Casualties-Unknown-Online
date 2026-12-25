@@ -81,18 +81,17 @@
 
 ## 5. The red and the ladder
 
-All runs are recorded under `%TEMP%` (kept, not deleted) and are quoted with the command that produced
-them. The red was re-recorded with the FINAL gate content after the review found the first recording
+Each row gives the command and result. The red was re-recorded with the FINAL gate content after the review found the first recording
 was made with a matcher that still had two self-test bugs (that first run said 7 failed / 8 passed /
 15 with the matcher's own faults among the failures).
 
 | Step | Command | Result |
 |---|---|---|
-| Red (frozen matcher) | `git stash push -u -- src/ <the two test files that name the new types>` then `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests"` | **7 failed / 9 passed / 16**, exit 1 — the four "patch file is missing" facts, the census row, the item-use reach pin and the 2D-cues pin; the nine matcher self-tests pass before and after by design (`%TEMP%/cuo-red-itembody-final.txt`) |
-| Focused | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~SoundCaptureGateTests"` | **82 passed / 0 failed** (gates project 32, main project 50), exit 0 (`%TEMP%/cuo-focused3.txt`) |
-| Gates project | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **263 = 262 passed + 1 by design**: `RepositoryGateTests.DeliveryChecklist_NoIncompleteRequiredBoxes` is red until the cycle's checklist is filled, which happens at the end of the cycle (`%TEMP%/cuo-gates-itembody2.txt`) |
-| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after (`%TEMP%/cuo-format-itembody.txt`, `cuo-status-before-format.txt`, `cuo-status-after-format.txt`) |
-| Full suite WITH build, checklist gate excluded | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist_NoIncompleteRequiredBoxes"` | **4083 + 262 passed / 0 failed**, exit 0 (`%TEMP%/cuo-full-itembody.txt`) |
+| Red (frozen matcher) | `git stash push -u -- src/ <the two test files that name the new types>` then `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests"` | **7 failed / 9 passed / 16**, exit 1 — the four "patch file is missing" facts, the census row, the item-use reach pin and the 2D-cues pin; the nine matcher self-tests pass before and after by design |
+| Focused | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~SoundCaptureGateTests"` | **82 passed / 0 failed** (gates project 32, main project 50), exit 0 |
+| Gates project | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` | **263 = 262 passed + 1 by design**: `RepositoryGateTests.DeliveryChecklist_NoIncompleteRequiredBoxes` is red until the cycle's checklist is filled, which happens at the end of the cycle |
+| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after |
+| Full suite WITH build, checklist gate excluded | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist_NoIncompleteRequiredBoxes"` | **4083 + 262 passed / 0 failed**, exit 0 |
 | Final unfiltered run, checklist complete | `dotnet test CasualtiesUnknownOnline.slnx` | recorded on the delivery checklist's build line in the same commit |
 
 Counting discipline: a `--filter`ed number is never quoted as a full-suite number — the excluded test
@@ -111,8 +110,7 @@ is named, and the unfiltered total is stated separately.
 
 ## 7. Review disposition
 
-Independent adversarial review, fresh context, frozen tree, no build/test access (the full text is
-`%TEMP%/cuo-review-unhooked-item-and-body-sound-families.md`). Every finding is dispositioned here;
+Independent adversarial review, fresh context, frozen tree, no build/test access. Every finding is dispositioned here;
 all fixes are in this same cycle.
 
 | Finding | Severity | Disposition |

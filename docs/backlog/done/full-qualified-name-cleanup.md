@@ -3,7 +3,6 @@
 - Status: Done
 - Priority: Low
 - Category: Code quality / convention
-- Acceptance record: `docs/evidence/acceptance/full-qualified-name-cleanup-20260927.md`
 
 Audit and clean up fully qualified type names across the repository so the
 codebase follows the project convention: prefer `using` directives / `using`
@@ -19,3 +18,7 @@ Scope:
 - No behavior change; refactor only.
 - Preserve architecture line-count gates; extract real types where cleanup
   would push a class over a gate.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `FullyQualifiedNameGateTests`, `SourceShapeGateTests`. Cases — 4 passed.

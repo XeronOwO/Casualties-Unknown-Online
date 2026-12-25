@@ -3,7 +3,7 @@
 - Status: Done — the development half landed 2026-10-07 (see *What landed*); every acceptance row below is
   judged by this repository's own suite, because all of them are load-time and client-local. The rows that
   would need the game running are named in *Limits*.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-payload-null-collection-tolerance-20261012-c.md`): every row passes — the 26-member census, the binder suite and the retired decode row all hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the 26-member census, the binder suite and the retired decode row all hold.
 - Priority: Medium
 - Category: Mod platform / content surface
 - Source: found by the independent review of `done/mod-crafting-quality-labels.md` (2026-10-07), which
@@ -143,3 +143,7 @@ not by each consumer. Today it is decided per consumer and unevenly.
 - Nothing here was observed in a running game, and nothing here needs to be: every row is load-time and
   client-local. A session would only re-confirm that content still appears, which the existing
   content-binding acceptance rows already cover.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ModNullCollectionRuleTests`, `ModContentNullCollectionBindingTests`. Cases — 7 passed.

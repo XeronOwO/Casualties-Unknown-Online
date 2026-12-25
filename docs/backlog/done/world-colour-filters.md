@@ -95,8 +95,7 @@ Recolouring alone has little scope to help with that pair.
   SHA-256 for the plugin was `1367C988AC38166EE571AAC7A386729B77F59962EE8EC67F419C4C5B02522FDD`,
   Game Adapter `E477AA5FADCC89547B9550A1D9CF78231C50B017638777AE93DC25B15415A537`
   and Runtime `97A24EB9F06A559003D381195D3B903AAA99A09D1098125E0660B54E8E4F1B19`.
-- Local evidence under `.acceptance/trap-cues-20261225-1047z/` includes the original
-  `pair/report/report.md` failure and the corrected `checked/report/report.md`.
+- The initial paired check failed. After the correction the same case passed.
   The `world-palette` case passed at 11:15 UTC in a fresh IP session, with zero warnings
   or errors on either client during the case. The Chinese host selected Violet and the
   English guest selected Teal through the live dropdown. Each saved the choice, rendered
@@ -105,8 +104,8 @@ Recolouring alone has little scope to help with that pair.
 - The actual materials rendered 16 test inputs each. The worst absolute luminance error
   was 0.000052 (rounded up) in linear RGB. Black and white were exact. The 0.01 grey
   returned within 0.000010 on every channel. Screenshots show the normal scene, tinted
-  world and restored view with the overlay readable throughout. The local comparison
-  in `retained/world-colours.png` uses unscaled crops from different frames at the
+  world and restored view with the overlay readable throughout. The comparison
+  used unscaled crops from different frames at the
   same site. Lighting varies over time, so measure luminance on the controlled inputs.
 - The same per-pixel rule covers the spike, jump pad, other cues and ordinary objects.
   It has no input for location, adjacent pixels, timing, visibility or trap identity.

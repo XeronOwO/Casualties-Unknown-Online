@@ -1,6 +1,6 @@
 # Remote medical native minigame/action parity — roadmap
 
-- Status: Done — the family's rows are all read: stage-1's row 20 PASSES with a real old build (batch 20261107-w: commit `3005409c` launched in the alternate sandbox is refused on its first absent identity dimension and never enters the world, record `remote-medical-mixed-version-20261107-w.md`), stage-2's shrapnel rows closed in `done/remote-medical-stage-2-shrapnel-multiplayer.md`, stage-3 closed with its action matrix, and the umbrella carries no rows of its own.
+- Status: Done — the family's rows are all read: stage-1's row 20 PASSES with a real old build (batch 20261107-w: commit `3005409c` launched in the alternate sandbox is refused on its first absent identity dimension and never enters the world, record `docs/backlog/done/remote-medical-stage-1-injection-session.md`), stage-2's shrapnel rows closed in `done/remote-medical-stage-2-shrapnel-multiplayer.md`, stage-3 closed with its action matrix, and the umbrella carries no rows of its own.
 - Priority: High
 - Category: Remote medical / native medical minigame parity
 - Scope (2026-09-06): Cover every native medical minigame. Injection is only one case.

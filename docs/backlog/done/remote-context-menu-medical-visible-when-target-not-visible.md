@@ -1,10 +1,6 @@
 # Remote context menu Medical visible when target is not visible
 
-- Status: Done — closed 2026-10-25: batch `20261025-f` read both criteria in both directions from the production menu's own
-  `Open` result and both clients' frames (`docs/evidence/acceptance/remote-context-menu-sight-gate-20261025-f.md`).
-  In either direction, a visible target offered Medical, Open backpack, Piggyback, Carry on back and Push.
-  At 120 m only the title remained. Medical never appeared on its own. Deployed
-  `0.1.0+7605a140`. The clipped title is the separate layout decision on the dead-suffix ticket, not this one's.
+- Status: Done on 2026-10-25. Both players saw the same actions when in sight and only a title at a distance.
 - Priority: Medium
 - Category: Remote player context menu / interaction visibility
 - Source: User report (2026-09-05) — when the host is not visible from the guest's view, right-clicking still shows the Medical button, while other options are not shown.
@@ -53,18 +49,17 @@ shown alone).
   appear together; no option is missing due to the same gating bug.
 - Existing remote medical/backpack/interaction tests and repo gates stay green.
 
-## Batch `20261025-f` — the VISIBLE half is read, the invisible half is not
+## Verification by build
 
-The production menu is now openable from a probe (`tools/acceptance/recipes/open-context-menu.cs`: it walks plugin object →
-`PluginHost` component → the plain-class `OnlineUiHost` its fields hold → `OnlineUiOverlay` → `_contextMenu`, then calls the real
-`Open(steamId, candidates, guiPosition)`), and a frame reads what the player would see
-(`tools/acceptance/recipes/capture-frame.cs`).
+On `0.1.0+7605a140` the first movement attempt did not put the guest out of sight.
+The follow-up used `body-place` to establish both states. Open the production menu
+with `open-context-menu` and inspect both clients with `capture-frame`.
 
-- **Visible target passed.** The host opened the menu for the guest at spawn. The title was clipped,
-  but the host could choose Medical, Open backpack, Piggyback, Carry on back and Push together.
-  This satisfies the second criterion on `0.1.0+7605a140`.
-- **Invisible target: NOT READ.** Making the target invisible needs a working way to move a member out of sight on demand; this
-  batch's `move-drive` calls answered `ok=` empty (its argument contract was not satisfied), so the "not visible ⇒ no Medical"
-  row has no reading yet. The missing capability is named rather than guessed at: a driven move (or a forced body position) that
-  puts the member outside the host's sight, after which the same `open-context-menu` + frame pair reads the row. The ticket
-  stays in `review/`.
+| Target | Host looking at guest | Guest looking at host |
+|---|---|---|
+| Both at spawn (0, 506) | All five actions | All five actions |
+| Guest at (400, 506), 120 m away | Title only | Title only |
+
+The five actions were Medical, Open backpack, Piggyback, Carry on back and Push.
+Neither client offered Medical on its own. A long title clipped at 240 px.
+The [name layout decision](dead-player-right-click-name-suffix.md) covers that separate issue.

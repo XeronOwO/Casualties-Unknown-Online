@@ -1,7 +1,7 @@
 # The backlog index duplicates every ticket's summary; make it a table of pointers
 
 - Status: Done
-- Acceptance (20261001-t): the pointer-row shape, the gate and the measured table re-derive; the fact check read 95 old fact tokens, 91 in the pointed ticket and 4 in the family's umbrella/sibling — record `docs/evidence/acceptance/backlog-index-summary-duplication-20261001.md`.
+- Acceptance on 2026-10-01: the pointer-row shape, the gate and the measured table re-derive; the fact check read 95 old fact tokens, 91 in the pointed ticket and 4 in the family's umbrella/sibling.
 - Priority: Low-Medium
 - Category: Backlog hygiene / workflow efficiency
 - Source: workflow-iteration review 2026-09-17 — a status change had to be written in two places
@@ -61,3 +61,7 @@ reporting 106 over-budget rows); after the rewrite the same filter is 12/12.
 
 - A backlog-hygiene cycle: no runtime and no `src/` change. It touches `tests/` (the gate rule), so
   the full build / format / test gate applies.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. Compare `7c4075a4^` with `7c4075a4`. Of 95 dated or numbered facts in 136 original rows, 91 were in the linked ticket. The four remaining stage and decision references were in the save umbrella and its sibling tickets. All 14 backlog checks passed. The later 188-row index had no line over 160 characters.

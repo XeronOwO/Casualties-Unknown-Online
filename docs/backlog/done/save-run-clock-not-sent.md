@@ -2,7 +2,7 @@
 
 - Status: Done
 - Acceptance (20261001-o): row 1 FAILED the live comparison the batch plan names, row 2 passed and the
-  suite row 3 passed — record `../evidence/acceptance/save-run-clock-not-sent-20261001-o.md`. The
+  suite row 3 passed. The
   diagnosis was the publish POINT, not the value: a mid-world joiner took the host's last published base
   while its own counter starts at its own entry, and the repair group re-sent that same absolute value.
   The fix landed in this cycle: the value is re-read at every send and mapped onto the receiving world's
@@ -126,7 +126,7 @@ archive's own clock base — two carriers for one fact (decision 193).
 ## Acceptance — batch 20261001-q (Run E2 host + guest)
 
 Run record:
-[save-run-clock-not-sent-20261001-q.md](../../evidence/acceptance/save-run-clock-not-sent-20261001-q.md).
+[the recorded checks](#verification-by-build).
 The mid-run join was driven for real (the guest left the lobby and rejoined the host's in-progress run,
 host total ≈ 76 s at its entry): before the entry group's `RunFacts` the joiner sat on its own counter
 (host `76.11` vs guest `10.64`), the entry-group send mapped the host's live total onto the receiver's
@@ -135,3 +135,11 @@ epoch (`the live world took the run clock base 66.0s (written)`), and the settle
 `215.1655` vs guest `215.2321`) with the layer timers `5.194`/`5.103` — the member holds the host's
 current layer's timer, not the replaced layer's `137.0 s`. Row 3 stays suite-pinned. Residual: the
 end-screen death-stats text is for a person to read.
+
+## Verification by build
+
+- **2026-10-01, build `c3e2c6fcc`**. Checks included `RunClockFactsTests`. Cases — 1 failed, 2 passed.
+  - Failed — A guest joining a run in progress reads the run total. After the joining client's run clock had settled, one same-moment read of the three clients gave host `582.49`, a member present at the restore `582.02` (Δ 0.46 s) and the joiner `552.44` (Δ **30.04 s**). A bounded 58 s observation (10 reads) saw the Δ sit at 30.2 s without converging. A later cold rejoin measured Δ **85.61 s** while the present member stayed at 1.90 s.
+  - Passed — The clock keeps counting from the run's total across a layer change.
+  - Passed — A sender with no clock sends nothing and names it.
+- **2026-10-01, build `2efca14b8`**. Checks included `RunClockFactsTests`, `RunClockSendPointFreshnessTests`. Cases — 3 passed. The guest left the lobby and rejoined the host's in-progress run (host total ≈ 76 s at its entry). Before the entry group's `RunFacts` arrived the joiner sat on its own counter: host `76.11` vs guest `10.64` at 14:39:00. The host's `skiplayer` moved it to layer 1. After the member followed, the same-moment pair read host `215.1655` vs guest `215.2321` (Δ0.067 s) with both on layer 1, and the **layer timer** paired `5.194` (host) vs `5.103` (guest) — the joiner holds the host's **current** layer's timer, not the replaced layer's value (the old layer read `137.0 s` before the jump). A sender with no clock sends nothing and names it.

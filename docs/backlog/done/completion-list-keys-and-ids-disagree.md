@@ -79,7 +79,7 @@ fact, so this ticket is judged on frames: a candidate list that differs from wha
 | 5 | Typing a Chinese transliteration shows the matching id WITH its namespace and its Chinese name in the row — frame |
 | 6 | A completion the player cannot run is still hidden (the 2026-10-24 rule), and the gate that pins it keeps passing |
 | 7 | A token the grammar refuses is marked IN PLACE with a hint of what was expected (a frame with a wrong argument typed), and the hint names the parameter rather than restating the line |
-| 8 | A candidate row can be CLICKED to complete the token and HOVERED to preview its full usage; the frame shows the preview, and the click lands the same text Tab would | **PASS 2026-11-01, both halves**: the click half landed earlier (`console-accept`); the hover half needed a real pointer over the row and the preview never drew — `DrawTooltip` read `GUI.tooltip` in the drawing pass, where IMGUI had already cleared it, so the text had to be captured in the event that reports it and drawn on the repaint (`CaptureTooltip` + the stored field, same commit). Frame `hover1.png` on build `8b279fe3`: the pointer sits on `cu:waterbottle` and the preview box draws its full description under the row, which is the surface the row asked for |
+| 8 | A candidate row can be CLICKED to complete the token and HOVERED to preview its full usage; the frame shows the preview, and the click lands the same text Tab would | **PASS 2026-11-01, both halves**: the click half landed earlier (`console-accept`); the hover half needed a real pointer over the row and the preview never drew — `DrawTooltip` read `GUI.tooltip` in the drawing pass, where IMGUI had already cleared it, so the text had to be captured in the event that reports it and drawn on the repaint (`CaptureTooltip` + the stored field, same commit). The frame on build `8b279fe3`: the pointer sits on `cu:waterbottle` and the preview box draws its full description under the row, which is the surface the row asked for |
 
 ## Limits
 
@@ -145,7 +145,7 @@ against the same schema: `/give @p waterbottle{` offers `{Condition:`, `{Liquids
 `ItemStateSkeleton` is deleted — a whole-document builder was the wrong idea, not just a wrong label. The tests pin the opening step (typed id form kept, verbatim) and the key step inside
 the block.
 **Judged on a frame (2026-10-31, build `a1df2183`, deployed):** `/give @s cu:waterbottle{` drew four rows, one PER KEY — `cu:waterbottle{Condition:`,
-`cu:waterbottle{Favourited:`, `cu:waterbottle{Liquids:`, `cu:waterbottle{Components:` — and the driver's Tab sequence walked them: `…waterbottle` → Tab → 
+`cu:waterbottle{Favourited:`, `cu:waterbottle{Liquids:`, `cu:waterbottle{Components:` — and the driver's Tab sequence walked them: `…waterbottle` → Tab →
 `…waterbottle{` → Tab → `…waterbottle{Condition:`. So the completion is token by token inside the block, not a pasted template, and it keeps working on the canonical id.
 ## Row 7 landed: the console explains the line while it is still being typed (2026-10-31)
 

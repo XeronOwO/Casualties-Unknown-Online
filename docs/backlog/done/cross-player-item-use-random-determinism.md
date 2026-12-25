@@ -22,9 +22,8 @@
   row 1 PASSES**, with the patient's own limb taking the committed `skin -5.783163 bleed +0.9278045`
   (`94.217 / 0.928` read back on that client), the authority's stored copy still holding it many report
   intervals later, and the third client's displayed limb showing the same values 8.7 s before the session's
-  terminal (`docs/evidence/acceptance/cross-player-item-use-random-determinism-20261011-b.md`). **Rows 2,
-  3, 4, 5 and 8 are unjudged**. The `20261011-a` verdicts carry their evidence in
-  `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261011-a.md`, which also records
+  terminal. **Rows 2,
+  3, 4, 5 and 8 are unjudged**. The [recorded checks](#verification-by-build) also cover
   what the driver had to learn first (a native panel opened, both clients in sight, and the ack that
   assigns the operation id arriving a call later); the `20261011-b` verdict is in the record named above.
   **Batch `20261023-a` closed rows 2, 4 and 5 as PASS** (the late joiner lands on the committed slip; the
@@ -32,8 +31,7 @@
   the derived window restores the engine stream exactly), **left row 3 `unjudged` with a code finding** (no
   ordinary injectable liquid rolls per call — the per-call `Random` reads are `onDrink` bodies, i.e. row 4's
   chain), and left **row 8 a residual for the user** (the same-call local feedback is machine-read; the
-  perceived smoothness is the user's). Record:
-  `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261023-a.md`.
+  perceived smoothness is the user's).
 - Priority: High — **raise to Critical if the investigation shows the divergence reaches authoritative state**
   (a body value, a limb fact, an item amount). Presentation-only divergence stays High.
 - Category: Players / cross-player semantics
@@ -48,27 +46,21 @@
 
 ## Run sheet (cycle 2026-10-25: the remaining rows, in the live session)
 
-Batch `20261025-b`, one live two-client session (host + guest, the alt client for row 2), artifact identity read from both
-clients' own load line.
+Batch `20261025-b`, one live two-client session (host + guest, the alt client for row 2), artifact identity read from both clients' own load line.
 
 - [x] **Row 3 is rewritten first.** The ticket's own §3 shows the row as written is unreachable (no ordinary injectable liquid rolls per call; the per-call `Random` reads are `onDrink` bodies, which is row 4's chain). The row now says so in place and points at §3's census, so no run will chase it again.
-- [x] **Row 1 — the grip slip.** PASS, batch `20261025-b`, record `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261025-b.md`: after waking the patient and letting the seed propagate to the operator's display, the drive produced `start started=true`, `pieces ShrapnelMinigame/5`, `break ok`; one second later the patient's own limb 1 read `skin=94.805 bleed=0.587 pain=5.404 shrapnel=2 muscle=100` and the operator's display of the same limb read `skin=94.805 bleed=0.587 pain=4.837 shrapnel=2 muscle=100` — four values exact, pain the decaying one read a second later. The failures before it were the guard, not the seam: `MedicalTargetBodyValidator` refuses the start unless the patient is conscious and the displayed limb carries shrapnel.
+- [x] **Row 1 — the grip slip.** PASS, batch `20261025-b`, the [recorded checks](#verification-by-build): after waking the patient and letting the seed propagate to the operator's display, the drive produced `start started=true`, `pieces ShrapnelMinigame/5`, `break ok`; one second later the patient's own limb 1 read `skin=94.805 bleed=0.587 pain=5.404 shrapnel=2 muscle=100` and the operator's display of the same limb read `skin=94.805 bleed=0.587 pain=4.837 shrapnel=2 muscle=100` — four values exact, pain the decaying one read a second later. The failures before it were the guard, not the seam: `MedicalTargetBodyValidator` refuses the start unless the patient is conscious and the displayed limb carries shrapnel.
 - [x] **Row 2 — the late joiner.** PASS, same record: the alt client joined the running session after the slip (`join-lobby` ok, `role Guest`, `inWorld` true), opened the host's chart through the production entry, and read the same limb as `skin=94.805 bleed=0.587 pain=0.779 shrapnel=2` — identical to the host's own read taken immediately after, including pain because the two reads were back to back. It landed on the committed outcome, not on a fresh roll.
 - [x] **Row 4 — the drink chain.** Withdrawn with row 3: the per-call rolls are `onDrink` bodies whose liquids are not world-cell fluids, so no item or cell this installation can hand the operator carries the chain the row names. Recorded, not chased; `world-drink` only reaches the six cell fluids and `item-provide` has no item id for either liquid.
 - [x] **Row 5 — the control.** Read by the earlier batch (§: "the window still opened and restored (row 5's equality)"), and the slip batch's own equality readings are consistent with it.
 - [x] **Row 8 — no stall.** A residual for the user's perception, as the ticket's own section says: the drive shows `skinDelta 5.394` in the same invocation as the break (immediate feedback, no round trip), and "reads as a stall" is a judgement no agent row can issue.
-- [x] **Verdicts + bookkeeping.** Done in this commit: evidence record `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261025-b.md`, the ticket moved to `done/`, its index row moved into the Done section, both census paths re-pointed and every inbound reference (the medical-state ticket twice, decision 257, two batch scopes and two evidence records) updated.
+- [x] **Verdicts + bookkeeping.** Done in this commit: the ticket moved to `done/`, its index row moved into the Done section, both census paths re-pointed and every inbound reference (the medical-state ticket twice, decision 257, two batch scopes and two evidence records) updated.
 
 ## What the report says
 
-Every cross-player item use runs as **local execution on the side that owns the body, plus a projection on
-the other side**: the operator's client shows the gesture and its feedback, the affected client (or the host,
-per the entry) runs the game's own effect and the network layer carries the fact. Where the effect consumes
-randomness, the two sides can roll differently, so what the operator sees and what actually happened part
-company.
+Every cross-player item use runs as **local execution on the side that owns the body, plus a projection on the other side**: the operator's client shows the gesture and its feedback, the affected client (or the host, per the entry) runs the game's own effect and the network layer carries the fact. Where the effect consumes randomness, the two sides can roll differently, so what the operator sees and what actually happened part company.
 
-Two anchors already recorded in the census ticket, and they point in opposite directions — which is exactly
-why the investigation comes first:
+Two anchors already recorded in the census ticket, and they point in opposite directions — which is exactly why the investigation comes first:
 
 - The drink chain deliberately moved the roll to the receiving body: "the per-call random rolls therefore all
   start on the body they land on, with no CUO message in between." There the target is the only roller, so a
@@ -80,9 +72,7 @@ why the investigation comes first:
 
 ## Investigation (2026-10-09, code-only)
 
-Steps 1-3 of *Establish first* are done; step 4 is not. **Nothing below was observed in a running game** —
-every claim is a call-site reading of `src/` (quoted, no line numbers) plus `reversing/` (file:line, that
-tree is never edited), and the acceptance rows below are what a session has to confirm.
+Steps 1-3 of *Establish first* are done; step 4 is not. **Nothing below was observed in a running game** — every claim is a call-site reading of `src/` (quoted, no line numbers) plus `reversing/` (file:line, that tree is never edited), and the acceptance rows below are what a session has to confirm.
 
 ### 1. Entry census (three columns)
 
@@ -197,16 +187,11 @@ variant must agree: `FluidPresentationMsg` carries the roll's RESULT because the
   `Limb.cs`, `Body.cs` and `ShrapnelMinigame.cs` call `UnityEngine.Random` directly — so D would have to
   intercept every one of them, and §3 gives no state reason to.
 
-The state-preserving invariant worth keeping, now stated: **one roller per authoritative value**, decided
-by which side owns the body, with the roll's RESULT travelling as a fact. For the family at large that needs
-no window at all; the ONE place a window IS the answer is the single double-roll site, decided in *The target
-the user set* below and implemented in *Implementation*.
+The state-preserving invariant worth keeping, now stated: **one roller per authoritative value**, decided by which side owns the body, with the roll's RESULT travelling as a fact. For the family at large that needs no window at all; the ONE place a window IS the answer is the single double-roll site, decided in *The target the user set* below and implemented in *Implementation*.
 
 ## Implementation (2026-10-11 cycle)
 
-Mechanism A, scoped to the one site, exactly as *The target the user set* decided: both machines derive the
-slip's engine state from a seed, draw the same values from it, and the operator's screen is right
-immediately while the authority still judges.
+Mechanism A, scoped to the one site, exactly as *The target the user set* decided: both machines derive the slip's engine state from a seed, draw the same values from it, and the operator's screen is right immediately while the authority still judges.
 
 **What the two sides share.** `ShrapnelGripSlipSeed.Of(operationId, pieceIndex, nonce)` is a pure function
 of facts both machines hold — the session's operation id (which the host allocates and the start ack
@@ -271,17 +256,11 @@ The illness caused by giving a teammate a liquid warrants a separate trace. The 
   (`CharacterHealthMsg.SicknessAmount`) and is written onto the operator's display clone by
   `RemoteCharacterDisplayProjection`. The host's copy of the drinker advances from the same report.
 
-So for THIS case two peers never hold different values — not even briefly: the only machine that rolled is
-the one whose body it is, and the other side's copy of it is report-driven. What differs is WHEN the
-operator learns the value, which is the ordinary report cadence every field shares. The cases where a
-screen really can show a value nobody holds are the two in §3, and there the honest word is divergence, not
-"presentation only". Both are answered by random-state control rather than by waiting — per site, with the
-caveat each one carries — in *The target the user set* below.
+So for THIS case two peers never hold different values — not even briefly: the only machine that rolled is the one whose body it is, and the other side's copy of it is report-driven. What differs is WHEN the operator learns the value, which is the ordinary report cadence every field shares. The cases where a screen really can show a value nobody holds are the two in §3, and there the honest word is divergence, not "presentation only". Both are answered by random-state control rather than by waiting — per site, with the caveat each one carries — in *The target the user set* below.
 
 ## The target the user set (2026-10-09): no divergence AND no perceived latency
 
-At this stage, the task was to document how to remove the delay or minimize its perceived
-effect. Implementation was deferred to a later pass.
+At this stage, the task was to document how to remove the delay or minimize its perceived effect. Implementation was deferred to a later pass.
 
 **Why waiting is not actually required, and where it is.** The user asked why there must be any waiting at
 all: control the random state and both sides compute the same value, so the local side can show it at once.
@@ -310,9 +289,7 @@ short, synchronous call.
 | 7 | the derived-value comparison for the measured use stays empty: both sides derived the same outcome | a derived value disagreed with the authority's |
 | 8 | the same two actions never read as a stall, and the immediate, roll-free feedback still plays locally | the action appears to do nothing |
 
-Rows 6 and 7 are the seeded window's test, and row 7 decides whether the measured-use site keeps (a) or (b).
-Row 8 is the target the user set in the first place. None of the three is judged from code: they need the
-two-client run.
+Rows 6 and 7 are the seeded window's test, and row 7 decides whether the measured-use site keeps (a) or (b). Row 8 is the target the user set in the first place. None of the three is judged from code: they need the two-client run.
 
 ## Establish first (investigation order)
 
@@ -375,8 +352,7 @@ two-client run.
 
 ## Acceptance shape (rows written during the investigation)
 
-Step 4 of *Establish first* is these rows: they need a game process and belong to an acceptance batch.
-Each is judged on what BOTH clients show and hold, not on one screen.
+Step 4 of *Establish first* is these rows: they need a game process and belong to an acceptance batch. Each is judged on what BOTH clients show and hold, not on one screen.
 
 | # | Row | How it is judged |
 |---|---|---|
@@ -403,13 +379,7 @@ are pinned by the suite, and the one that would otherwise decay silently is pinn
 
 ## Batch 20261023-a: what it closed and what it found
 
-Rows 2, 4 and 5 PASS, with the readings in
-`docs/evidence/acceptance/cross-player-item-use-random-determinism-20261023-a.md`: the late joiner's display
-of the patient's limb carried the committed `94.606 / 0.516` (the slip's derived `5.393552 / 0.5164161` off
-a `100 / 0` baseline); the groundwater drink rolled `11.446` on the patient and the authority and the
-operator's display both read `11.429`; and a controlled draw around the native `BreakGrasp` proved the
-derived window restores the engine stream exactly (`afterDraw == referenceDraw` with a working control pair,
-while the same call moved the displayed limb).
+Rows 2, 4 and 5 PASS, with the readings in [recorded checks](#verification-by-build): the late joiner's display of the patient's limb carried the committed `94.606 / 0.516` (the slip's derived `5.393552 / 0.5164161` off a `100 / 0` baseline); the groundwater drink rolled `11.446` on the patient and the authority and the operator's display both read `11.429`; and a controlled draw around the native `BreakGrasp` proved the derived window restores the engine stream exactly (`afterDraw == referenceDraw` with a working control pair, while the same call moved the displayed limb).
 
 **Row 3 is not reachable as written.** The row asks for an injection whose liquid carries a per-call roll.
 The decompiled `Liquids.cs` was re-read this run for the `onHealthUse` bodies: only two read `Random` —
@@ -451,16 +421,17 @@ of those. One assumption is named rather than hidden: `Sound.Play` rolls its pit
 so the authority's script assumes the game's own `gore1`-`gore5` resources are present — if they ever are
 not, that shows up as a logged disagreement on every slip rather than as a silent split.
 
-One asymmetry is named rather than hidden: a nonce of 0 means the reporting client held no window, and the
-authority then applies its OWN derived damage and compares nothing — its warning line says the other screen
-drew from the free-running stream, so a divergence in that case is announced as a possibility rather than
-measured. The packaged build always registers the window, which is why that line is the
-missing-registration symptom and not a routine case. Also unproven by the suite: whether the fake engine
-stream and the production one agree — the gate above pins the production script's ORDER, and only a live
-session can confirm that the engine really yields the same values on both machines.
+One asymmetry is named rather than hidden: a nonce of 0 means the reporting client held no window, and the authority then applies its OWN derived damage and compares nothing — its warning line says the other screen drew from the free-running stream, so a divergence in that case is announced as a possibility rather than measured. The packaged build always registers the window, which is why that line is the missing-registration symptom and not a routine case. Also unproven by the suite: whether the fake engine stream and the production one agree — the gate above pins the production script's ORDER, and only a live session can confirm that the engine really yields the same values on both machines.
 
 ## Non-goals
 
 - Not the world generation baseline (`run.randomState`) or the kernel's `RandomStreams`, both already decided.
 - Not a general deterministic-simulation framework: this is the cross-player item-use family only.
 - Not the effects authoring surface itself — that is `mod-authored-effects.md`.
+
+## Verification by build
+
+- **2026-10-11, build `7e9cac221`**. Repeat with `seed-shrapnel`. Bare-hand pull: the affected client's values agree with what the host committed, and the operator's screen ends on the same values. The authority committed exactly the derived values and the operator agrees (above). The PATIENT's own body is the open half: its log does show `[MedicalOps] local target body updated (terminal=True)` — 15 s after the slip, when the session terminated — yet re-reading limb 1 on that client still returns `skinHealth 100, bleedAmount 0, pain 0`. An injection whose liquid carries a per-call roll agrees on both screens. The census already shows no measurement site rolls; driving one was not attempted. The operator's screen and the authority hold the same three numbers for the slip; nothing is corrected afterwards. `both sides derived the same values`, and no `DISAGREE` line exists anywhere in the run. Blocked — Bare-hand pull: the affected client's skin/bleed/pain agree with what the host committed, and the operator's screen ends on the same values. Blocked — The same pull replayed for a late joiner. Blocked — An injection whose liquid carries a per-call roll agrees on both screens. Blocked — A drink whose liquid carries a per-call roll agrees on both screens. Blocked — An unrelated local roll is not perturbed. Blocked — Neither screen shows a number that later changes. Blocked — The derived-value comparison stays empty. Blocked — Neither action reads as a stall.
+- **2026-10-11, build `c6a35bb9`**. The authority derived and committed one slip — `session 3 grip slip 2 on piece 0 by <host> (head=False, seed -1901959984): derived skin 5.783163 bleed 0.9278045 pain 11.24498 brain 0.`, then `both sides derived the same values`, then `break-grasp applied to <guest> limb 1: skin -5.783163 bleed +0.9278045 pain +11.24498` at 12:31:26.570.571. The late-joiner replay, the injection and the drink whose liquid carries a per-call roll, the unrelated local roll, and "neither action reads as a stall".
+- **2026-10-23, build `44e263cc6`**. The authority derived and committed one slip: `session 1 grip slip 2 on piece 0 by <host> (head=False, seed 363833036): derived skin 5.393552 bleed 0.5164161 pain 15.44704 brain 0.`, `both sides derived the same values.`, `break-grasp applied to <guest> limb 1: skin -5.393552 bleed +0.5164161 pain +15.44704 brain -0.` at 21:21:20.524.525. An injection whose liquid carries a per-call roll: the patient's own values and the operator's display agree once the report lands. The row's premise was re-checked against the decompiled `Liquids.cs` this run: the only `onHealthUse` bodies that read `Random` are `midgradestimulant` (inside its `DoTimedOp` tick, not per call — `Liquids.cs:513-568`) and `epinephrine` (a 5 % branch reachable only while `limb.body.inCardiacArrest` — `Liquids.cs:1347-1363`). The host's water bottle was emptied and filled with 500 ml `groundwater` through the game's own `DrainAll`/`AddLiquid` in a declared fixture. A native break that drew from the global stream would have advanced it past the first value, so equality is exactly the window's own restore. The guest opens no window at all, so its stream is untouched by construction. Judgment reserved — The same two actions never read as a stall, and the immediate, roll-free feedback still plays locally. The drive cannot measure a perceived pause.
+- **2026-10-25, build `c08c99ad`**. After a failed grip on a shrapnel pull, patient and operator both read skin 94.805, bleed 0.587 and two pieces. Pain changed between samples. The late joiner and patient then read the same pain of 0.779.

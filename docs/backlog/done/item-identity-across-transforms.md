@@ -1,9 +1,8 @@
 # An item's identity across a transform: is a worn splint still the item it was made from?
 
-- Status: Done — all seven acceptance rows pass on the fixed artifact (`0.1.0+ef05371c`); record:
-  `docs/evidence/acceptance/item-identity-across-transforms-20261018-v.md`. The "Fix landed" section names
+- Status: Done — all seven acceptance rows pass on the fixed artifact (`0.1.0+ef05371c`). The "Fix landed" section names
   the two causes the earlier batch found, the third finding the review added, and the named limits; the
-  previous batch's rejection is `docs/evidence/acceptance/item-identity-across-transforms-20261018.md`. The
+  previous batch's rejection is [recorded checks](#verification-by-build). The
   RESEARCH cycle
   and all three implementation stages landed (2026-10-12 → 2026-10-14) and the user ruled **option 1** on
   2026-10-11: stage 1 is the kernel model (`docs/evidence/selfchecks/items/applied-item-location-selfcheck.md`),
@@ -196,3 +195,14 @@ stays `todo/id-carriers-can-disagree-about-placement.md`'s.
   outside this rule, not as covered by it.
 - The two carriers disagreeing about placement stays `todo/id-carriers-can-disagree-about-placement.md`'s
   question; this answer must not contradict it.
+
+## Verification by build
+
+- **2026-10-18, build `ef05371cc`**. Cases — 7 passed. The host log carries `installed splint (id X) … the item keeps its id and now lives on that limb` and then `local item X destroyed by cross-player use — the item did not end: it is installed on the target's limb and keeps its id.`, and **no** `OnItemDestroyed … events=[Destroyed]` trace after it — the pre-fix failure (a Terminal row 21 ms after the commit) is gone. `/data get Y` on all three reads `applied to <member>, limb 12` revision 3 (`i37-*`) and `/idread Y` reads `"location":"Applied"` (`i38-*`). `/data get X` on all three reads `carried by <host>, slot 0` revision 8, condition 0.9792694 (`i74-*`) and `/idread X` reads `"location":"Carried","owner":<host>` (`i74-*` idread). `/data get Y` on all three reads `carried by <member>, slot 0` revision 6, condition 0.9792261 (`i43-*`, the removal report now carries the revived object's own slot and condition) and `/idread Y` reads `"location":"Carried","owner":<member>` (`i44-*`). A favourite mark follows the item across both transforms; the item's own flag is the same fact when it becomes the marker's own. The rows read applied on all three. The fixture mod's `/idread` answered on all three roles at every stage: X `Applied` (`i14-*`), Y `Applied` (`i38-*`), X `Carried` after the cross-player removal (`i74-*` idread), Y `Carried` after the local take-off (`i44-*`), and W `Applied` after the reconnect (`j23-*`).
+- **2026-10-18, build `a3dff4838`**. Cases — 1 failed, 6 passed.
+  - Failed — Cross-player apply: a carried splint (id X) applied by the host to the member's limb keeps X and becomes `Applied` on that limb.
+  - Passed — Local apply: the member applies a carried splint to its own limb through the native wound-view release; the id is kept and the item becomes `Applied`.
+  - Passed — Cross-player removal: the host takes a properly applied splint off the member's limb through the remote medical special; the item becomes `Carried` by the host, same id, condition carried over.
+  - Passed — Local removal: the member takes the splint off its own limb through the native `WoundSpecialAction` call site; the item becomes `Carried` by the member, same id.
+  - Passed — A favourite mark follows the item across both transforms; the item's own flag is the same fact when it becomes the marker's own.
+  - Passed — A mod reads the applied item by id on every role: the operator, the patient and the bystander that did nothing. `/save` committed a mid-run snapshot and the archive's own `items.json` carries the row — `instanceId guest-item-4, revision 3, location.kind 5 (Applied), owner <member>, limbIndex 14, condition 1` — while the archive's character file carries the healthy character and the limb 14 component.

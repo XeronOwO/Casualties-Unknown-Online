@@ -61,20 +61,18 @@ The red was taken on the HEAD-shaped tree, rebuilt outside the repository from g
 plus this cycle's three new files): HEAD's `LocalizationCatalog.cs` (561 lines), HEAD's 198-row MANIFEST
 with its stale intro path, and the 263 other markdown files.
 
-- **Red, with the DELIVERED matchers: 4 failed / 22 passed / 26**, exit 1
-  (`%TEMP%/cuo-red3-census-gate.txt`). The four failures are the contract itself:
+- **Red, with the DELIVERED matchers: 4 failed / 22 passed / 26**, exit 1. The four failures are the contract itself:
   `EveryDeclaredKey_IsReadByProductSource` (the 73-key list), `EverySelfcheckFile_HasExactlyOneManifestRow`
   (65 files), `TheIndex_MeetsItsFloor` (198 rows) and `TheManifest_NamesTheDirectoryItIndexes`. The first
   two messages are the work list this cycle executed.
 - **Earlier reds, kept as matcher history rather than as verification**: 5 failed / 16 passed / 21 before
-  the census learned the key-carrying shape (`%TEMP%/cuo-red-census-gate.txt`), and 5 failed / 19 passed /
+  the census learned the key-carrying shape, and 5 failed / 19 passed /
   24 after that shape was added but before `KeyCarryingMethods` stopped matching the accessor call
-  `T(labelKey)` itself (`%TEMP%/cuo-red2-census-gate.txt`). The independent review rebuilt that third
+  `T(labelKey)` itself. The independent review rebuilt that third
   state and found this document had mislabelled the second run as "the delivered matchers" (review M1);
   the red above is the re-take, and neither earlier run is reproducible from the delivered tree.
-- **Green** — after the sweep, the index and the review's findings: gates **26 passed / 0 failed**, exit 0
-  (`%TEMP%/cuo-greengates2-census.txt`); the localisation and Online UI families **109 passed / 0 failed**,
-  exit 0 (`%TEMP%/cuo-family-census.txt`).
+- **Green** — after the sweep, the index and the review's findings: gates **26 passed / 0 failed**, exit 0; the localisation and Online UI families **109 passed / 0 failed**,
+  exit 0.
 - What the red tree contained, exactly: HEAD's catalogue and MANIFEST with this cycle's three new files
   added — so no failure can be attributed to anything but the unfixed state.
 
@@ -82,18 +80,17 @@ with its stale intro path, and the 263 other markdown files.
 
 | Claim | How it was checked | Result |
 |---|---|---|
-| The two census gates pass on the delivered tree | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~LocalizationCatalogueGateTests\|FullyQualifiedName~SelfcheckManifestGateTests"` | 26 passed / 0 failed, exit 0 (`%TEMP%/cuo-greengates2-census.txt`); the run before the review's two added samples was 24/24 (`%TEMP%/cuo-greengates-census.txt`) |
-| The localisation and Online UI families did not regress | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~Localization\|FullyQualifiedName~OnlineUi"` | 109 passed / 0 failed, exit 0 (`%TEMP%/cuo-family-census.txt`) |
-| The repository gates hold | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (unfiltered) | 232 passed / 1 failed, and the one failure is `DeliveryChecklist_NoIncompleteRequiredBoxes` while this cycle's own checklist is still open (`%TEMP%/cuo-gates-census-final.txt`) — which is why the full run below filters that gate out |
-| The build is clean | the build inside the full suite below | 0 warnings / 0 errors (`%TEMP%/cuo-full-prereview3.txt`) |
-| The pre-review full suite runs green with build | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` | main 4075 passed + gates 232 passed, exit 0 (`%TEMP%/cuo-full-prereview3.txt`). Its first attempt (`%TEMP%/cuo-full-prereview2.txt`) caught a defect the focused runs cannot: `BacklogReferenceGateTests.EveryBacklogReference_ResolvesToATicket` flagged this cycle's citation of a ticket that does not exist (`review/remote-medical-panel.md`); the citation was corrected to the remote-player medical panel ticket, which has since closed into `done/remote-player-medical-panel.md` |
-| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` with its exit code captured and `git status --short` compared before and after | exit 0, and the two status files are byte-identical — no file was rewritten (`%TEMP%/cuo-format3-census.txt`, `%TEMP%/cuo-status-before-format2.txt` / `-after-format2.txt`); the three new files were normalized to CRLF before it, which is what the review's m5 asked for |
-| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx` (with build), unfiltered | main 4075 passed + gates 235 passed, exit 0 (`%TEMP%/cuo-full5-census.txt`). Its first attempt (`%TEMP%/cuo-full4-census.txt`) was red on `DeliveryChecklist_NoIncompleteRequiredBoxes`: this cycle's item 5 had received its evidence suffix on the continuation line without its checkbox being flipped, so the row was re-anchored from the `- [ ]` line — the gate doing its job |
+| The two census gates pass on the delivered tree | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~LocalizationCatalogueGateTests\|FullyQualifiedName~SelfcheckManifestGateTests"` | 26 passed / 0 failed, exit 0; the run before the review's two added samples was 24/24 |
+| The localisation and Online UI families did not regress | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~Localization\|FullyQualifiedName~OnlineUi"` | 109 passed / 0 failed, exit 0 |
+| The repository gates hold | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (unfiltered) | 232 passed / 1 failed, and the one failure is `DeliveryChecklist_NoIncompleteRequiredBoxes` while this cycle's own checklist is still open — which is why the full run below filters that gate out |
+| The build is clean | the build inside the full suite below | 0 warnings / 0 errors |
+| The pre-review full suite runs green with build | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` | main 4075 passed + gates 232 passed, exit 0. Its first attempt caught a defect the focused runs cannot: `BacklogReferenceGateTests.EveryBacklogReference_ResolvesToATicket` flagged this cycle's citation of a ticket that does not exist (`review/remote-medical-panel.md`); the citation was corrected to the remote-player medical panel ticket, which has since closed into `done/remote-player-medical-panel.md` |
+| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` with its exit code captured and `git status --short` compared before and after | exit 0, and the two status files are byte-identical — no file was rewritten; the three new files were normalized to CRLF before it, which is what the review's m5 asked for |
+| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx` (with build), unfiltered | main 4075 passed + gates 235 passed, exit 0. Its first attempt was red on `DeliveryChecklist_NoIncompleteRequiredBoxes`: this cycle's item 5 had received its evidence suffix on the continuation line without its checkbox being flipped, so the row was re-anchored from the `- [ ]` line — the gate doing its job |
 
 ## 7. Adversarial review round
 
-An independent reviewer (fresh context, frozen working tree; full report at
-`%TEMP%/cuo-review-catalogue-census.md`, its ports and mutation harnesses under `%TEMP%/cuo-review-work/`)
+An independent reviewer (fresh context, frozen working tree)
 returned **0 blocker / 1 major / 7 minor / 5 nit**. It rebuilt the HEAD-shaped tree from git and reproduced
 every load-bearing number itself: the 73-key orphan set (symmetric difference empty, 146 deleted rows, 0
 added), zero exact-token readers for any deleted key in `src|tests|tools`, the `prefs.color.` space being
@@ -107,7 +104,7 @@ Disposition, all in this commit:
 - **M1 — the second red run was not reproducible with the delivered matchers** (it predates the
   `KeyCarryingMethods` filter that stops the `labelKey` pattern from capturing the accessor `T` itself), and
   the delivery checklist cited it as verification evidence. Fixed: the red was re-taken on the HEAD-shaped
-  tree with the delivered matchers (**4 failed / 22 passed / 26**, `%TEMP%/cuo-red3-census-gate.txt`), §5
+  tree with the delivered matchers (**4 failed / 22 passed / 26**), §5
   now separates the two earlier runs as matcher history, and the checklist line carries the re-taken number.
 - **m1 — the delivered catalogue is 415 lines, not 416.** Fixed in the ticket and §4.
 - **m2 — 66 rows were added against 264 files, not 65 against 263** (the red-tree gap plus this

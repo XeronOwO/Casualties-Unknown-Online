@@ -1,7 +1,6 @@
 # `/heal` — the console cheat command that resets a player's state
 
-- Status: Done — accepted by batch `20261018-u` on `0.1.0+a3dff483`; all six rows pass (record:
-  `docs/evidence/acceptance/heal-cheat-command-state-reset-20261018.md`). The S1-S3 implementation landed
+- Status: Done — accepted by batch `20261018-u` on `0.1.0+a3dff483`; all six rows pass. The S1-S3 implementation landed
   2026-10-18; the revive semantics were ruled by the user the same day: **in place**, the trader-revive
   reading, not the next-level respawn's.
 - Priority: Medium-High
@@ -18,7 +17,7 @@
   limb/hollow extension — a separate surface), `done/heal-restores-severed-limbs.md` (the limb
   restore the reset reuses), `done/in-game-command-console-interactive.md` (the console the command
   lives in), `review/cheat-permission-and-op-commands.md` (the cheat family's two-sided check),
-  `docs/evidence/acceptance/20261018-t-scope.md` (the run that read the old wiring's behaviour)
+  [recorded checks](#verification-by-build) (the run that read the old wiring's behaviour)
 
 ## The design the user confirmed
 
@@ -276,9 +275,15 @@ the implementation's own claims, not the user's design. That wiring decided, wit
 - that its user must be conscious/alive to heal;
 - that it is the remote-medical operation's console front.
 
-Then the run's logs (batch `20261018-t`, `docs/evidence/acceptance/20261018-t-scope.md`) showed the
+Then the run's logs (batch `20261018-t`, [recorded checks](#verification-by-build)) showed the
 consequences: `/heal @s` was silently dropped while answering `Sent`, and `/heal @a`/`@p` were refused
 because the host was already unconscious. The agent then proposed a SECOND decision the user never made —
 that the command be removed as a duplicate — and that is also wrong: the CUO console is its own surface and
 the command is wanted. Both decisions were design decisions taken without asking; the rule they violate is
 now written down (`AGENTS.md`, *Ask on functional design*: a rejection is a question, not a mandate).
+
+## Verification by build
+
+- **2026-10-18, build `a3dff4838`**. Repeat with `health-read`. Cases — 6 passed. The host's selector `@a` selected all players. The command accepts no bare SteamId.
+  - Passed — Host `/heal @s` (a selector resolving the host): the host's own body resets; the old self-target silent no-op is gone.
+  - Passed — A dead member `/heal <member>`: alive again **in place**, both clients read the same outcome. The member's rules read announced the switch (`announced:true allowMemberCheatVerbs:true`). The item path is the applied splint round trip judged in the sibling record's I2/I3 (the item is consumed into the limb and handed back with its id). `/heal` consumed no item (host carried-item count 3 → 3) and ran with an unconscious caster (H2's `conscious:false`). The save: `/save` committed a mid-run snapshot (`[SaveArchiveWriter] Committed mid-run snapshot…`, `[SaveSeam] world … at revision 759 …`), and the archive's `characters/steam-<member>.json` carries `brainHealth=100, alive/conscious, mindwipeScriptPresent=false, shock=0`, every limb `dismembered=false` and limb 14 `splinted=true`.

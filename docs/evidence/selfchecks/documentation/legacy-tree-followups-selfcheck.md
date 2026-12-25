@@ -67,8 +67,7 @@ there is nothing to deploy and no real-client claim is made.
 
 ## Independent review round (2026-09-25)
 
-A separate review session (fresh context, read-only, frozen worktree, full report outside the
-repository at `%TEMP%\cuo-review-followups-and-matrix-gate.md`) returned 0 blocker / 4 major /
+A separate review session (fresh context, read-only, frozen worktree) returned 0 blocker / 4 major /
 4 minor / 4 nit. Every finding was addressed in this commit:
 
 - **major — the coverage assertion was weaker than its claim.** It checked that *some* literal resolved

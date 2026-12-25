@@ -30,9 +30,13 @@ affected side judges on its own picture (decision 184).
 
 `docs/decisions/active.md` (184), `docs/en/reference/mod-api.md`, `docs/en/reference/modification-policy.md`, and the
 sibling tickets under `done/` (`remote-medical-stage-1-injection-session`, `mod-crafting-quality-labels`,
-`mod-content-kind-with-no-provider`). Evidence: `docs/evidence/acceptance/mod-cross-player-native-semantics-20261107-o.md`,
+`mod-content-kind-with-no-provider`). See the related analyses in
 `docs/evidence/selfchecks/players/cross-player-native-drink-semantics-selfcheck.md`,
 `docs/evidence/selfchecks/players/cross-player-native-topical-semantics-selfcheck.md`,
 `docs/evidence/selfchecks/players/cross-player-native-wear-semantics-selfcheck.md`,
 `docs/evidence/selfchecks/players/cross-player-solid-food-semantics-selfcheck.md`. The per-part detail this ticket used to
 carry is in its git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-11-07, build `3005409c`**. A world release dropped the carrier without applying a dose. Two remote cream releases measured 10.00 ml, with disinfection rising from zero to 299.54 and 299.593. The third peer received ordinary character updates. An empty granted container was a separate finding.

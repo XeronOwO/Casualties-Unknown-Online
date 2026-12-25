@@ -1,6 +1,6 @@
 # Native run fields are not covered by the world archive
 
-- Status: Done — all three rows are machine-read on `0.1.0+9869d734`. Row 2 (batch `20261108-s`: a recipe crafted before a mid-run cut keeps `hasMadeBefore` and `INT` after the continue; evidence `docs/evidence/acceptance/save-native-run-field-parity-20261108-row2.md`). Rows 1 and 3 (batch `20261108-s`: the cut stamps the live multipliers 4/3 at layer 3, the Continue restores them, the next layer generates with 8/4; the presentation-only `WoundView.cInfo` is named and its restored value is read back; evidence `docs/evidence/acceptance/save-native-run-field-parity-20261108-rows1-3.md`). S3.4a and S3.4b landed 2026-09-11 (the run-level fields ride `run.json`'s `run` and `native-run-fields` rows; the character-level fields ride `CharacterDataMsg.NativeFields`), and the 2026-09-17 hardening cycle closed the two recorded engineering gaps. The per-field decided homes below are the frozen record.
+- Status: Done — all three rows are machine-read on `0.1.0+9869d734`. Row 2 (batch `20261108-s`: a recipe crafted before a mid-run cut keeps `hasMadeBefore` and `INT` after the continue. Rows 1 and 3 (batch `20261108-s`: the cut stamps the live multipliers 4/3 at layer 3, the Continue restores them, the next layer generates with 8/4; the presentation-only `WoundView.cInfo` is named and its restored value is read back. S3.4a and S3.4b landed 2026-09-11 (the run-level fields ride `run.json`'s `run` and `native-run-fields` rows; the character-level fields ride `CharacterDataMsg.NativeFields`), and the 2026-09-17 hardening cycle closed the two recorded engineering gaps. The per-field decided homes below are the frozen record.
 - Priority: Medium-High
 - Category: Persistence / save system
 - Source: found by the S2 independent adversarial review (2026-09-10)
@@ -164,7 +164,7 @@ persisted home.
 
 ## Acceptance — batch 20261001-m (Run A)
 
-Run record: [save-native-run-field-parity-20261001.md](../../evidence/acceptance/save-native-run-field-parity-20261001.md).
+Run record: [the recorded checks](#verification-by-build).
 Rows 1 and 3 pass — row 1 with its non-default-run-settings half named; row 2 unproven (no crafting drive
 path). The ticket stays in `review/` until the crafted-recipe setup exists.
 
@@ -230,7 +230,7 @@ question of whether `leave-world` writes a run save at all. The next attempt mus
 craft (a save after it, or a layer-end save), and only then (b) read the flag/unlock after the continue.
 
 **(a) answered in the same batch: the cut DOES exist and DOES carry the character.** The save archive under
-`AppData\LocalLow\Orsoniks\CasualtiesUnknown\cuo\saves` gained `mid-run-20261024-190649.cuoz` (28 627 bytes, written `03:06:49`,
+`AppData\LocalLow\Orsoniks\CasualtiesUnknown\cuo\saves` gained the saved cut (28 627 bytes, written `03:06:49`,
 i.e. by that `leave-world`), so the cut was taken AFTER the craft. And after the `continue-run` the host's carried set read back
 as **`funguschunk`, `craftingbottle`, `emergencylight` ×2** — the items granted before the cut survived it. So the cut carries the
 character, and yet the same read answered `hasMadeBefore=false`. That narrows row 2 to a factual line rather than a fixture
@@ -245,7 +245,13 @@ present (133 recipe row(s))`, backup `mid-run-20261108-064739.cuoz`); `leave-wor
 continue answered `INT=4, hasMadeBefore=true`. The archive's `run.json` carries `index 7 { madeBefore: true, intValue: 4 }`, and
 the host log shows the whole chain: `Handed … run fields (clock 3921.3, 133 recipe row(s)) to the native applier.`,
 `[SaveFacts] committed the restored native world facts (… 133 recipe unlock row(s)): the live world has them.`,
-`[SaveFacts] restored the live world: … 133 recipe unlock row(s) applied (the archive carried 133)`. Evidence:
-`docs/evidence/acceptance/save-native-run-field-parity-20261108-row2.md`. One caveat found in the same log and NOT part of this row:
+`[SaveFacts] restored the live world: … 133 recipe unlock row(s) applied (the archive carried 133)`. One caveat found in the same log and NOT part of this row:
 the restore reported `restore INCOMPLETE (… 7 applied / 7 refused world-entity row(s), 7 row(s) not taken)` — a world-entity
 restore gap, filed separately.
+
+## Verification by build
+
+- **2026-10-01, build `e86241a5`**. Cases — 2 passed, 1 unverified. Named gap: the run used the default run settings, so "non-default run settings accumulate correctly" was not driven.
+  - Unverified — Recipe unlock survives. A crafted recipe needs a crafting drive path this run does not build (declared in the batch scope); no weaker check was substituted. A deliberately-unpersisted field is named. The player-facing cut report names the classes it never carries.
+- **2026-11-08, build `9869d734`**. Craft recipe 7, take a mid-run MenuReturn cut and continue. The prior-craft flag and INT requirement survived. The restore still reported seven refused world-entity rows, a separate failure.
+- **2026-11-08, build `9869d734`**. Restore a mid-run cut and descend again with three clients. The saved generation inputs returned, including the rarity multipliers. This checked the inputs and did not count generated loot or traps.

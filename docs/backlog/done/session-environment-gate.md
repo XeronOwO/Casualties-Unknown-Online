@@ -1,7 +1,7 @@
 # A gate that keeps a run off a machine its owner is playing on
 
 - Status: Done
-- Acceptance (20261001-t): the nine black-box tests pass, the real install reads `active=cuo` and `ensure-cuo` is a no-op (row 3), and row 2's real-install swap stays the declared residual — record `docs/evidence/acceptance/session-environment-gate-20261001.md`.
+- Acceptance on 2026-10-01: the nine black-box tests pass, the real install reads `active=cuo` and `ensure-cuo` is a no-op (row 3), and row 2's real-install swap stays the declared residual.
 - Priority: High
 - Category: Acceptance tooling / machine safety
 - Source: User request (2026-09-27): the run must detect whether they are playing before it touches the
@@ -48,3 +48,7 @@ and a run that "cleaned up" a running game would kill the owner's session with f
   tools/deploy.ps1 first" while the run's own deployment sits intact in the parked tree (observed
   2026-09-27: that copy still carried `0.1.0+7dc9553d`). The step order covers it today; teaching those two
   scripts to consult the gate is the natural follow-up.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. All nine `SessionEnvironmentTests` passed, including the running-game refusal and the swap in a fixture. On the real install `status` found CUO active and `ensure-cuo` returned `already-cuo`. No live swap was attempted.

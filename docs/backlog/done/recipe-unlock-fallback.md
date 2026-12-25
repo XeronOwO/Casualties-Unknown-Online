@@ -6,8 +6,7 @@
   guest converged to `0` after one 60 s repair cycle — which closes declared gaps 1, 2 and 3 on a real two-process session. A
   report for index 5000 was refused by name (`this host's table has no such recipe (132 entries) — nothing applied, nothing
   relayed`), which is row 6. Gap 4 stays code-review only and gap 6 stays a log signal, both by the ticket's own declaration.
-  Record: `docs/evidence/acceptance/recipe-unlock-two-process-20261025-h.md`.
-- Acceptance record: `docs/evidence/acceptance/recipe-unlock-fallback-20261003-e.md` (batch scope: `docs/evidence/acceptance/20261003-e-scope.md`)
+  (batch
 - Priority: Medium
 - Category: Network / sync coverage / crafting
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row I6)
@@ -227,3 +226,12 @@ dual-client acceptance pass has to cover:
 - Crafting recipe balance or content changes.
 - The `CraftReport` item-fact path (already healed by the keyframe/snapshot).
 - `hasMadeBefore` (a per-player crafting history, not a run fact) — deliberately not carried.
+
+## Verification by build
+
+- **2026-10-03, build `eef70481f`**. Repeat with `item-use`. Cases — 10 passed, 3 unverified. The guest's `item-use type=blueprint` at 09:24:39.27 unlocked locally (its table 2 → 3) while the host's inbound was blacked out 09:24:38.787–39.272 and its table stayed 2. The host's `item-use type=blueprint` at 09:27:52.237 with the guest's inbound blacked out (`s2b-*`); the host's table 4 and the guest's 3; the host's repair set `sent 4 unlocked recipe(s)` at 09:28:18.753 and the guest's `applied 4 unlocked recipe(s) from …'s set.` at 09:28:18.983 (`s2d-*`). Two further rejoins (09:29:33–40, 09:30:59–31:06) re-delivered the same four-index set; the guest's table stayed 4 and every apply is the same `INT = 0` write (the repeated `applied … set` lines are listed with row 5).
+  - Unverified — Stock content's recipe table always holds an index a guest can unlock, and the "no live table" branch needs the host out of the world while the guest stays in it; the run produced neither, so no refusal was observed. The host's set sends at 09:24:13.506, 09:25:13.841, 09:26:14.236, 09:27:15.617, 09:28:18.753 — 60–63 s apart.
+  - Unverified — 4 — the menu-armed pending branch. The window has no runtime seam: the guest must arm before its session is active and the run cannot hold that state.
+  - Passed — 5 — the suggested late-joiner check.
+  - Unverified — 6 — the per-index give-up warning. It needs an index the host's table can never carry (a divergent content/mod fixture); stock content has none.
+- **2026-10-25, build `7605a140`**. Unlock recipe 20 from the guest. Both started at INT 4, the host reached 0 after about four seconds and the guest reached 0 after the repair cycle. The host rejected index 5000 against its 132-entry table.

@@ -37,7 +37,7 @@ with all three choices available. The guest confirmed Milky (index 1); the
 resulting bodies were host Dune (`charType=2`) and guest Milky (`charType=1`),
 and each peer's remote clone reported the other's type. Both solo unlock keys
 were unchanged. The full 1280x770 guest-window capture
-`../../.acceptance/direct-20261220-healthfix2/guest-exprompt-run3.png` shows
+shows
 the native character page and its localized confirmation button. This is
 development-build behavior evidence, not clean-commit acceptance; it does not
 cover Continue, an unclaimed saved character, or Steam sessions.
@@ -62,9 +62,7 @@ preselecting and chose Milky in the next. The case verified each spawned and
 remote character and confirmed the solo unlock keys did not change.
 `character-continue` passed in 36.2 seconds. Both players left the run,
 selected another portrait from their saved one, continued the same save, and regained their
-saved bodies and character types. The deciding frames and full two-client
-report are in the ignored local evidence directory
-`../../.acceptance/continuation-journey-20261222-a/`.
+saved bodies and character types.
 This run covers the native guest choice, a second fresh run with no prior
 selection, and a basic Continue cycle. It does not cover an unclaimed saved
 character, Steam sessions, or the dropped-invite recovery path in a live run.
@@ -103,7 +101,7 @@ Report 18's tested local mixed-character arrival and clearance criterion now
 passes for this fresh-world seed. The native command method was invoked by the
 acceptance driver, not typed in an active console window. Different seeds and
 remote-network play remain unverified. See the
-[paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+[the recorded checks](#verification-by-build).
 
 **18, fixed-seed arrival and positionless Continue (2026-12-23)** On
 `2e5745d30`, a clean paired `layer-arrival` run failed at depth 9. Both bodies
@@ -118,7 +116,7 @@ baseline on both clients. Dune and Milky selected the same supported entrance
 at `(4, 476)`, stood at their respective heights with `ground=true` and
 `blocked=false`, and reported the same terrain fingerprint. Both focused runs
 passed with zero case errors. See the
-[paired replay evidence](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+[the recorded checks](#verification-by-build).
 
 The positionless Continue path was then replayed from an isolated copy of the
 same layer-end archive with both character positions set to null. Both clients
@@ -127,7 +125,7 @@ entrance, reported `ground=true` and `blocked=false`, and produced the same
 terrain fingerprint. The restored fixture used the native Experiment body on
 both endpoints. The Dune/Milky mixed-collider behavior remains covered by the
 fresh-transition runs above. See the
-[paired replay evidence](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+[the recorded checks](#verification-by-build).
 
 **19, paired layer-12 dialogue check (2026-12-22)** The host and guest each
 identified the native scientist Talker and their own subject Talker while both
@@ -138,7 +136,7 @@ The host and member logs also show player-bubble reports or broadcasts and
 replay on the peer clone. This covers one local IP-direct pair. The enclosing
 `last-layer-gate` case later failed in the cargo-surgery pointer fixture, so
 that failure does not extend the report-19 verdict. See the
-[paired dialogue acceptance record](../../evidence/acceptance/layer12-dialogue-20261222-c.md).
+[the recorded checks](#verification-by-build).
 
 Report 19 passes for the tested local pair. Remote-network play, Steam sessions
 and other story states remain unverified. The earlier runs did not include the
@@ -153,7 +151,7 @@ case errors. After the guest began escape, the host observed its escape state.
 Cargo moved through stage 2 and was released at the extraction threshold; both
 hoses attached and guest surgery unlocked its door. The host's surgery door
 stayed closed and its timer stayed off. See the
-[layer-12 escape and surgery acceptance record](../../evidence/acceptance/layer12-escape-surgery-20261222-d.md).
+[the recorded checks](#verification-by-build).
 
 These two runs strengthened the paired escape and surgery evidence. They did
 not include the researcher-hit, health, light, music, focus and jump checks for
@@ -174,8 +172,7 @@ door while the host door remained locked. The case passed in 83.0 seconds with
 6 host and 7 guest case warnings and no case errors. The acceptance report
 records the game build as unknown. It does not capture the instant of the
 researcher's fall at the one-second frame interval. See the
-[layer-12 escape and surgery acceptance record](../../evidence/acceptance/layer12-escape-surgery-20261222-d.md)
-and raw local report `.acceptance/continuation-layer12-sandbox-20261222-d/output-sandbox-16/report/report.md`.
+[paired checks](#verification-by-build).
 
 Report 20 passes for this tested local IP-direct pair. Steam sessions and
 remote-network play remain unverified. Reports 21 and 22 remain open.
@@ -190,7 +187,7 @@ and disabled physics. The dual-Merc case did not measure a frame-synchronous
 transition bound. It does not cover the guest-only route on this artifact,
 custody changes, disconnect or retry behavior, the other row-21 chip and
 escape branches, or all row-22 completion orders. See the
-[individual ending follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23).
+[individual ending follow-up](individual-mercenary-ending.md).
 
 ## Architecture follow-up
 
@@ -243,8 +240,7 @@ The host then saved without that player and continued as Experiment (0). The iso
 acceptance member deliberately missed the first entry instruction on joining that live run.
 The host received exactly one re-entry request. The native portrait selection appeared,
 confirmed Milky (1), and the member's selected and spawned characters were both 1.
-See `.acceptance/journey-delivery-20261224-1512z/new-member/report/timeline.txt` and
-`frames/guest-068.png` through `guest-069.png`. The case logged 4 host and 2 guest warnings,
+The case logged 4 host and 2 guest warnings,
 zero errors, and both owned processes exited. The 12-request cap and expiry are tested with
 a controlled clock in `ReentryWindowTests`. No full-length timeout run was required.
 
@@ -282,8 +278,6 @@ researcher-only skip timed out. Advance both native speaker timers after observi
 Reports 19, 21a–c and 22 passed the following local paired checks on game 27388784.
 Both runs verified 54 installed files for
 `0.1.0+cde1f3652d1998481981d6690e8a9d3c2d99659b-dirty`.
-The evidence root is `.acceptance/journey-delivery-20261224-1512z/`.
-Each run has `report/timeline.txt`, `report/report.md` and two sets of window frames.
 Times below cover the case including setup. The two count columns give warnings/errors.
 
 | Run and case | Time | Host | Guest | Deciding observations |
@@ -312,7 +306,7 @@ Panel suppression was checked in code. The observed prompts were Chinese.
 
 The three-person door and disconnect cases, a chip change between reports, a late join,
 and either reader leaving use deterministic tests. The surface ascent and separate
-Merc routes reuse the [surface evidence](../../evidence/acceptance/individual-mercenary-ending-20261222.md).
+Merc routes reuse the [related findings](individual-mercenary-ending.md).
 A further integration test found a departed identity still visible to the story channel
 after the host ended the run. The host now clears that channel when dropping its run.
 The guest clears it on an accepted run-end notification. The test first failed on the
@@ -321,3 +315,9 @@ rejection of an old receipt at the same layer and a successful retry. These fina
 cleanup paths passed in the 55 focused tests after the paired runs. The live cases
 above used the build before that cleanup change. Individual scarf custody and
 spectator rejoin retain their own ticket.
+
+## Verification by build
+
+- **2026-12-22, build `049f74755`**. Run `last-layer-gate` and compare the scientist and player talkers. Their identities were distinct on both clients. Active native text was non-empty in both views and the player bubble replayed on the remote clone.
+- **2026-12-22, builds `049f74755`, `c2eae59c6`**. On the paired `last-layer-gate` runs the member started the escape and the host observed it. Cargo reached stage 2 and detached. During the guest operation all four clamps opened and both hoses attached. The detailed steps and remaining limits are recorded with reports 19 and 20.
+- **2026-12-22, builds `97462fb4c`, `049f74755`, `2e5745d30`, `cd571a092`, `df60b6395`**. Run the native skip command from depth 2 through depth 9. Both clients reached layer 10 with a live world, matching generation and matching landing coordinates. The initial position check and the clean mixed-character clearance checks were distinct. The results below depend on the seed.

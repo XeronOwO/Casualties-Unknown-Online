@@ -26,19 +26,16 @@
 
 | # | Mechanism | Change | Evidence |
 |---|---|---|---|
-| 1 | Declaration loading | `-Action declare -Declare <name>` probes for the declared type, sends the declaration file only when it is absent and probes again for its verdict, so the step is idempotent per client | `DriverToolTests.Declare_ProbesLoadsAndVerifiesTheDeclaration`, `Declare_OnAClientThatAlreadyHasItSendsNothing`, `Declare_ThatNeverLandsFails`, `Declare_WithoutAKnownNameIsAUsageError`; live: `g1-declare-1.json` (`sent: true`) then `g2-declare-2.json` (`sent: false`) |
+| 1 | Declaration loading | `-Action declare -Declare <name>` probes for the declared type, sends the declaration file only when it is absent and probes again for its verdict, so the step is idempotent per client | `DriverToolTests.Declare_ProbesLoadsAndVerifiesTheDeclaration`, `Declare_OnAClientThatAlreadyHasItSendsNothing`, `Declare_ThatNeverLandsFails`, `Declare_WithoutAKnownNameIsAUsageError`; the first load returned `sent: true`, the second `sent: false` |
 | 2 | Declaration language and naming | every file under `driver/eval-declarations/` carries the `// declares:` name the probe asks for and compiles at the evaluator's language version as a whole input; the probe carries exactly one placeholder; a recipe's `// requires:` names a declaration that exists | `AcceptanceDriverGateTests.TheEvalDeclarationsCarryTheirNameAndCompileAtTheEvaluatorsLanguage` (census floor and its own samples) |
 | 3 | OS-input boundary | the ban keeps its whole list; `PostMessage` and `GetAsyncKeyState` are excused in that one directory and nowhere else, and no other family is excused even there | `AcceptanceDriverGateTests.TheAcceptanceToolsNeverUseOsLevelInput` (exception predicate plus teeth: the same names outside the directory fail, `SendMessage` and `SetForegroundWindow` fail inside it) |
-| 4 | Hold, release, read | `down`/`up` queue one message and report `posted`; the hold's verdict is the following `read` step's `heldAtEnd`; a mouse bind and an unknown bind are refused by name | live: `m2-shift-down.json` + `m3-shift-read.json` (held true, `osKeyAtEnd` 0, `isForeground` false), `m6-shift-up.json` + `m7-shift-read-after.json` (released), `c6-mouse-bind.json` (`mouse-bind-refused`), `c7-unknown-bind.json` (`no-bind`) |
-| 5 | The gesture it unlocks | the same staged release moves the container's CHILD with the key held and leaves it where it was without it | `m1-before.json` → `m5-release.json` → `m8-after.json` (the dogfood sits under slot 1's bag) against `c1-refill.json` → `c4-release-no-key.json` → `c5-after-no-key.json` (it is still under slot 0's bag) |
+| 4 | Hold, release, read | `down`/`up` queue one message and report `posted`; the hold's verdict is the following `read` step's `heldAtEnd`; a mouse bind and an unknown bind are refused by name | the hold read back (held true, `osKeyAtEnd` 0, `isForeground` false), release cleared the hold, the two invalid binds returned `mouse-bind-refused` and `no-bind` |
+| 5 | The gesture it unlocks | the same staged release moves the container's CHILD with the key held and leaves it where it was without it | With the key held the dogfood moved under the bag in slot 1. Without it the dogfood remained under the bag in slot 0. |
 | 6 | Capability truth | the dependency, workflow and tools pages name the declaration step as part of `input` | `docs/acceptance/dependencies.md` input row; `docs/acceptance/workflow.md` §5 and the capability table; `tools/AGENTS.md` |
 
 ## Limits (what this cycle does not claim)
 
-- The smoke proves the mechanism and the LOCAL gesture on the deployed `0.1.0+ad6f73ee…` (artifact
-  directory `20261006-b` in `acceptance-artifacts-dir`: `g*` the declaration and first hold steps, `k*`
-  the ring toggle, `m*` the key-held gesture with its before/after tree, `c*` the control without the
-  key). It ran on the primary Sandboxie box's client (evaluator `<port-guest>`), so the harder host is the one
+- The October 6 smoke test verified the local gesture on `0.1.0+ad6f73ee…` with a sandboxed client. The sandbox is the harder case
   covered: the window handle resolves and the message lands inside a box. The physical host — also a
   legitimate operator for row A1g — is the unproven half.
 - The REMOTE-driven expansion — the operator's release on the owner's own items, which is what row A1g
@@ -50,7 +47,7 @@
   covered is covered by the run. The ROW failed on the product side — the expansion's child load reports
   a pickup instead of the target container's contents — which is the ticket's finding and not this
   capability's; the run's record is
-  `docs/evidence/acceptance/container-move-snapshot-only-sync-20261006-b.md`.
+  `docs/backlog/done/container-move-snapshot-only-sync.md`.
 - A hold is judged one step later by construction: an input cannot read the state its own message
   produces (measured). Every hold and every release therefore needs the `read` step that follows it, and
   a run that skips it has no verdict.

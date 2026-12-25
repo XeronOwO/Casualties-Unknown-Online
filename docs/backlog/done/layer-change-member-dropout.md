@@ -19,13 +19,12 @@
   2026-10-07 batch), `done/guest-generation-segments-over-host-absence.md`,
   `done/reenter-baseline-adoption.md`,
   `done/steam-transport-send-limit-runaway.md` (the sibling unbounded-warning family),
-  `docs/evidence/acceptance/layer-change-member-dropout-20261007-a.md` (the rejection's own record)
-- Acceptance record: `docs/evidence/acceptance/layer-change-member-dropout-20261007-c.md`
+  [recorded checks](#verification-by-build) (the rejection's own record)
 
 ## Symptom (evidence)
 
 Batch `20261005-b` needed a layer change to empty the host's world-item table (that row's shape). Its own
-record (`docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-b.md`) states that after the
+record (`docs/backlog/done/guest-command-loss-reconciliation.md`) states that after the
 first staging attempt's layer change the two members were out of the world with a repeating
 `[LayerMod] baseline divergence` warning storm: the guest's rolling log grew from 0.8 MB to 33.4 MB in
 about four minutes. Nothing recovered on its own — the batch restarted all three clients cold and judged
@@ -40,8 +39,7 @@ The same record's limits name the two facts that make this a mechanism rather th
    destroy.
 
 The run's third attempt (`r4d-*`: one change with both ends' inbound parked for 9.7 s) succeeded, so the
-hazard did not block that ticket's row; it cost the batch a session. Artifacts: `r4-*`, `r4b-*`, `r4c-*`,
-`r4d-*` and the two sessions' log excerpts, in the directory named by `acceptance-artifacts-dir`.
+hazard did not block that row, though it cost the batch a session.
 
 ## Ownership (checked 2026-10-06)
 
@@ -115,7 +113,6 @@ attribution the batch recorded was corrected on the way, and both corrections ar
 The batch drove the row on three clients — operator = physical-machine host, both members = sandbox guests —
 three times in one session, the attempts differing only in whether a member's inbound dispatch was parked
 through the change. Full reading and evidence pointers:
-`docs/evidence/acceptance/layer-change-member-dropout-20261007-a.md`.
 
 1. **The row's first expectation fails.** With the park ineffective (attempt 1, a 0.1-second window) and with
    no park at all (attempt 2) BOTH members were out of the world at +5 s (`inWorld: false`; attempt 2's
@@ -143,7 +140,7 @@ through the change. Full reading and evidence pointers:
 The batch re-drove the row on three clients with BOTH members' inbound parked inside ONE command (arm host,
 guest and alt → `skiplayer` → an explicit 9-second hold → disarm), which is the gap batch `20261007-a`'s
 Limits named, and read the family's third producer in the same session on an unparked control attempt. Full
-reading and evidence pointers: `docs/evidence/acceptance/layer-change-member-dropout-20261007-c.md`.
+reading and evidence pointers: [recorded checks](#verification-by-build).
 
 1. **The row passes.** At +16 s and +34 s after the change both members read `inWorld: true` with
    `container-read mode=local` answering `localCount: 1` — the same `emergencylight` they carried into the
@@ -190,3 +187,12 @@ Status of each item after the 2026-10-06 cycle:
 
 - Removing or weakening the divergence detector: it caught a real defect once and stays.
 - Guarding the debug skip command itself: it is the game's own console command.
+
+## Verification by build
+
+- **2026-10-07, build `2675221cc`**. Repeat with `container-read`. Cases — 2 failed, 1 passed.
+  - Failed — The staging re-drives with the members staying in the world. Attempt 1 (`p1-*`): and both read `inWorld: false` at +5 s (00:14:12). Attempt 2 (`p2-*`): `inWorld: false` and answering `"error": "no-local-body"` at +4.2 s.
+  - Failed — The client's log growth read as a size is bounded. Attempt 2: `[ItemPhysics] settle` **0** lines in both clients. `[LayerMod] baseline divergence`: 0 (attempt 1), 1 + 1 (attempt 2), 3 + 2 (attempt 3) — the 5-second keyframe cadence this cycle corrected. Zero `[ERR][Unity:Exception]` in all three attempts and all three clients.
+- **2026-10-07, build `870caeadd`**. Repeat with `container-read`, `game-console`, `net-receive-blackout`. Cases — 3 passed.
+  - Passed — A consecutive layer change with BOTH members' inbound parked leaves both members in the world with a local body.
+  - Passed — Each client's log growth, read as a size, is bounded. The fixture still reproduces the dropout, so attempt A's pass is the park's doing and not a change in the game's own behaviour.

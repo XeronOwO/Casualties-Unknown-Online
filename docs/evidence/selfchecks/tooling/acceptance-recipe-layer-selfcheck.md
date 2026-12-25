@@ -3,7 +3,7 @@
 - Cycle: 2026-09-27 (tools/acceptance) — the batch `20260927-c` finding: the committed driver's closed
   vocabulary reaches the Online UI's session surface but no gameplay state, so the 45 session-class
   tickets stayed in `review/` with a setup gap and a per-scenario recipe named as the missing half
-  (`docs/evidence/acceptance/20260927-c-scope.md`).
+  (`docs/backlog/done/session-driver-in-process.md`).
 - Scope: `tools/acceptance/drive-in-process.ps1` (`-Action recipe`), `tools/acceptance/recipes/`, the
   normative gate and the black-box tests. No `src/` change: a recipe evaluates inside the running client
   and the game's own validation decides (the host admits a carry, the body simulates its own state).

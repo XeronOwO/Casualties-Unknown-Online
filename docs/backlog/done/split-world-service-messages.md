@@ -60,9 +60,9 @@ delegate, so `WorldService` and its callers are unchanged and the wire ids, payl
   call and the table-cap guard) rather than loosened.
 - Gates `836/836`, unit `6747/6747`, `dotnet format` exit 0 on the committed tree.
 - Real-game reading on `0.1.0+664a2157306b9a5dca0cf854d34343ef16d7d1e5`:
-  - `block-sync` **PASS** (`.acceptance/channel-block-sync`, case 1.0 s, total 1.5 s): a host break at (3,489) read back
+  - `block-sync` **PASS** (`channel-block-sync`, case 1.0 s, total 1.5 s): a host break at (3,489) read back
     as air on the member, a member break at (5,489) read back as air on the host — the table still crosses both ways.
-  - `save-continue` **PASS** (`.acceptance/channel-save-continue`, setup 14.8 s, case 18.8 s, total 33.8 s): the restore
+  - `save-continue` **PASS** (`channel-save-continue`, setup 14.8 s, case 18.8 s, total 33.8 s): the restore
     audit read `10 block-state row(s) written … restore complete`, so the save capture/apply surface still writes the
     table.
 
@@ -76,7 +76,7 @@ needed, and no line was removed by contraction (the class keeps every `IWorldCon
 - `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits`: green with both entries deleted
   (acceptance row 1).
 - Unit `6747/6747`, gates `836/836` after the entry's removal — no test deleted (acceptance row 2).
-- Live pair on the same deployed artifact `0.1.0+664a21573`: `run-end` **PASS** (`.acceptance/channel-run-end`, case
+- Live pair on the same deployed artifact `0.1.0+664a21573`: `run-end` **PASS** (`channel-run-end`, case
   3.6 s, total 4.1 s, shared setup 23.2 s) — the host ends the run and the member is pulled out to the Home page
   (acceptance row 3).
 - Residual: the `CharacterDataStore` debt entry (639 lines) stays with the transport-handover ticket, untouched here.

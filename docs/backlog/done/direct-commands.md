@@ -195,10 +195,6 @@ compares the count before staging the event with the count after dispatch.
   bind list. Both commands added one native history entry and one native log
   entry, cleared input, and left the CUO line count unchanged at its existing
   ready line.
-- Local readings are under .acceptance/direct-commands-20261223-f146938e9/ and
-  .acceptance/direct-commands-20261223-9d-f146938e9/: 9a-route-readings.json,
-  9b-route-readings.json, 9c-repeat-readings.json, 9c-input-diagnostic.json,
-  9d-route-readings.json, and the two frames/9a-*-final.png captures.
 
 ### December 23, travel and selector evidence
 
@@ -222,9 +218,6 @@ compares the count before staging the event with the count after dispatch.
   `worldExists=true`; both session views returned in-world after the transition.
   Unit tests remain the evidence for duplicate/missing names and malformed
   coordinate branches.
-- Evidence is in `.acceptance/direct-commands-20261223-report4-325c95903/`:
-  `report4-teleport.json`, `report4-state-actions.json`,
-  `report4-command-surfaces.json`, and `report4-layer-route.json`.
 - Run setup deviation: the `launch` command omitted `--save-root
   "$run/saves"`, contrary to the local acceptance instruction. After both
   clients exited, a scan of the game's `LocalLow` CUO data directories found no
@@ -241,10 +234,10 @@ compares the count before staging the event with the count after dispatch.
   for all 54 files at build
   `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. Both clients logged all 366
   Game Adapter patches installed and verified. The launch passed a task-owned
-  save root under `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/saves`.
+  isolated save root.
 - One host and one sandbox guest reached IP-direct run 2 and both reported
   `inWorld=true` and `sessionInWorld=true`; host peer 1 handshook guest
-  `14632114220986569840`. The initial manual join used port 7777 while the host
+  `peer-1`. The initial manual join used port 7777 while the host
   had selected 19595. Logs identified the mismatch and the guest joined on
   19595. It also required dismissing its first-run content notice and confirming
   the native character picker before it completed world entry. The start gate
@@ -256,10 +249,7 @@ compares the count before staging the event with the count after dispatch.
   `/give @a[name=Rep` inserted the quoted nickname, and a second Tab closed
   the filter.
   `/give @s band` offered the item IDs `cu:bandage` and `cu:bandolier` only
-  after the explicit target. Screenshots and action readings are retained in
-  the run directory, including `host-give-targets-live.png`,
-  `host-give-name-live.png`, `host-give-selector-live.png`, and
-  `host-give-item-live.png`.
+  after the explicit target.
 - Live `/give @s bandage` answered for Host. `body-items` read one emergency
   light before the command and a bandage in slot 0 afterward, with two items
   total. The 115 focused tests additionally cover every selector argument slot,
@@ -278,37 +268,30 @@ compares the count before staging the event with the count after dispatch.
 
 ### December 23, reports 6, 7, 10 and 11
 
-The following observations share the isolated report 4a pair and its saved
-frames and JSON readings under `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/`.
+The following checks used the same isolated pair as report 4a.
 
 - **6.** A synthetic Return through the live IMGUI handler submitted `/whoami`
   once. The same path for `/nonsense` produced one refusal. Both released modal
   input and closed the prompt. The refusal remained in history and appeared
-  in red in `report6-refusal-after-close.png`. The matching JSON files and
-  `report6-enter-before.png` and `report6-enter-after.png` cover the open and
-  closed states. Reopening preserved the line in the input-session tests.
+  in red. Reopening preserved the line in the input-session tests.
 - **7.** The menu reached the last item by keyboard and a row beyond the
   first viewport by pointer selection. A self-give to a dead host was refused.
   Giving the selected wrench to the living guest succeeded. After the guest
   died the world held that same instance, `1125281431553`, by the body.
-  See `report7-scroll-menu-page.png` and `report7-keyboard-last-final.png`.
   The December 24 checks below cover the wheel and key event handlers.
 - **10.** The host set `allowVoluntaryWake` to true. The closed-console
   notice named Host. The member's first write was refused, then succeeded
   after a temporary grant. The asynchronous reply named Report4a Member,
-  both peers read false and the grant was revoked. See
-  `report10-host-write-closed.png` and `report10-guest-open-history.png`.
+  both peers read false and the grant was revoked.
 - **11.** `/gamerule allow` offered five camelCase names. The legacy
   `allow_voluntary_wake` alias remained executable and returned
   `allowVoluntaryWake` with value false. An unknown name listed all 19
-  canonical names. See `report11-canonical-completion.png` and
-  `report11-unknown-name-help.png`. The naming and completion tests passed
+  canonical names. The naming and completion tests passed
   132 cases. The two configuration references describe the same aliases.
 
 ### December 24, input coverage
 
-A queued OS event never reached the background window in
-`.acceptance/commands-input-20261224-a`. The following run uses the last
+An OS event never reached the background window. The following run used the last
 rendered rectangle and the handlers that OnGUI calls. Its scope covers
 those handlers. Foreground OS events remain unverified.
 
@@ -329,11 +312,8 @@ those handlers. Foreground OS events remain unverified.
   The draft stayed `/give @s ` and the transcript offset stayed unchanged.
 - Report 7b used synthetic KeyDown events through the overlay's production
   `HandleKey` handler. Tab accepted `/give @s cu:wrench`. On a fresh draft, Up
-  selected `cu:wrench` and Down wrapped to `cu:12gauge`. The captured
-  `host-041.png` shows the final seven candidates, highlighted wrench and
-  accepted draft. `host-042.png` shows the first page and first candidate after
-  Down. Both are under
-  `.acceptance/commands-input-20261224-c/frames/`. The game remains visible
+  selected `cu:wrench` and Down wrapped to `cu:12gauge`. The last page showed seven candidates.
+  The first page and its first candidate appeared after Down. The game remained visible
   around the translucent console, while the overlay covers part of the left
   side. This verifies the production handlers without a foreground OS wheel
   gesture or physical key input.
@@ -373,7 +353,7 @@ Local, relayed, mod, multipart, delayed and native replies share the formatting 
 Refusals, silence, target notices and unsolicited messages keep their behavior and audience.
 Tests include arbitrary mod names, localized replies, language changes and duplicate names.
 
-Local evidence is under `.acceptance/scope-20261225-0216z`. Both pairs used game `27388784` and
+Both pairs used game `27388784` and
 `0.1.0+884a42f8c654a954249749374c3087d0a499e4a7-dirty`. Both installs matched 54/54 files per build.
 The last pair includes the native utility and mod name collision fix. SHA-256 distinguishes these builds.
 
@@ -387,7 +367,7 @@ The last pair includes the native utility and mod name collision fix. SHA-256 di
   `coagulate`, `fill keep` and `clonebg masked` passed. A prior member gravity mismatch prompted a codec fix.
   Both peers saw zero gravity for the same two category drops at spawn, after rejoin and after Continue.
 - Native `log`, slash and repeated alias results displayed one issuer. Wheel and keyboard reached row 302 of 302.
-  See `commands.tsv`, `java-roots.txt`, both pair reports and `final-proof.png`. The native census checks routing.
+  The native census checks routing.
   The selected live actions do not exercise every effect or the original network.
 - The Debug build had zero warnings and errors. All 8,236 main tests and 924 normative checks passed.
   Format reported zero changes in 3,990 files and retained the known workspace metadata diagnostics.

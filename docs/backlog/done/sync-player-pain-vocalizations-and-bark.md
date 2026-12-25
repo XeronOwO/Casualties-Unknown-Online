@@ -1,7 +1,7 @@
 # Sync player pain vocalizations and B-key bark to remote players
 
 - Status: Done — rows 1-3 are read on the deployed build: the fixture reaches `LockpingMinigame` through the game's own `Openable.OnUse`, the stuck branch plays `gore2` on the acting client (its own watcher records it), and the PEER's counting watcher answers `plays=361` for that clip — 361 playbacks across the session, so the pain sound reaches every other client. The same file records the instrument error that had hidden it: a `names` diff dedups, so a repeated clip can never show up there; `plays` is the counter that answers a repeat question. Rows 4-6 (success `unlock` not replayed, the RemoteApply no-echo guard, solo/inactive silence) stay as the earlier passes left them
-- Acceptance (20261001-l): rows 4-6 pass on the run's own suite and the bark/pain/yawn kinds were carried live; rows 1-3 stay unproven — the lockpick-failure setup is not reachable in that run — record `docs/evidence/acceptance/sync-player-pain-vocalizations-and-bark-20261001-l.md`
+- Acceptance (20261001-l): rows 4-6 pass on the run's own suite and the bark/pain/yawn kinds were carried live; rows 1-3 stay unproven — the lockpick-failure setup is not reachable in that run
 - Priority: Medium
 - Category: Character audio / player presentation sync
 - Source: User report (2026-09-04) — the host's pain scream/groan and the sound triggered by pressing B are not heard on the guest client. The reverse direction (guest → host) was not tested by the user and is covered by the same star-relay path during the fix.
@@ -90,3 +90,9 @@ The next pass presses ON the ring (about 220 px out) and holds; the peer's `audi
 - **One press decides the whole stuck run.** `clickingInside` is written only on the frame where `Minigame.game.handStartedClicking` is true (`Input.GetKeyDown(attack)`), and the stuck accumulator lives in that same branch. So the press has to arrive on a frame where the HAND has already reached the ring — pressing immediately after a move decides on the hand's previous position. The next attempt waits for the hand to settle (a move, a pause, then the press) and holds; sweeping several presses in a row cannot help, because only the first one's `GetKeyDown` edge counts until the button is released.
 
 Rows 1-3 stay unproven with those two named; everything up to the press is staged and read.
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. A lockpick failure's `gore2` reaches the peers (host → guest, guest → host, third listener). The failure needs a lockable entity whose lockpick minigame can be held stuck (`timeWasStuck > 0.5f`); this run's world carried none the driver could reach, and none is invented. The ticket's `- Acceptance (20261001-l):` bullet names the gap.
+  - Passed — A successful `unlock` is not replayed as pain. The source client's log carries **0** replays for its own id across the run; the capture's local-action guard is pinned by the suite.
+  - Passed — The ticket's own one-shot kinds (bark, pain, yawn) reach the peers.

@@ -1,7 +1,7 @@
 # Guest command loss: local pickup/drop result is not reconciled
 
 - Status: Done (batch `20261005-b`: every row of the acceptance matrix passes on the fixed artifact)
-- Acceptance records: `docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-a.md` (the run that rejected row 2), `docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-b.md` (the re-run that accepts all nine)
+  (the run that rejected row 2), [recorded checks](#verification-by-build) (the re-run that accepts all nine)
 - Priority: Medium
 - Category: Network / sync coverage / items
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row I5, plus the empty-host-table caveat the audit attached to row I1)
@@ -148,7 +148,6 @@ swallow contract.
 Three clients on one world (physical host + two sandboxes), deployed artifact `0.1.0+76ef80c2`, the swallow injected
 in the production lazy-P2P shape (`net-receive-blackout` parks the receiver's inbound dispatch while the sender's
 transport still reports the send as successful). Record:
-`docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-a.md`.
 
 - Rows 1, 3, 5, 8 and 9 pass: a swallowed pickup, a swallowed destroy, a repeated drop whose receipt died, a fully
   swallowed creation+pickup pair and a lost drop followed by a refusal all converged on the wire without a
@@ -172,8 +171,7 @@ transport still reports the send as successful). Record:
 ## Real-machine acceptance — batch 20261005-b (2026-10-05): accepted
 
 Three clients on one world (physical host + two sandboxes), deployed artifact `0.1.0+53d577e0`, the swallow
-injected in the production lazy-P2P shape. Record:
-`docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-b.md`. The batch ran two client
+injected in the production lazy-P2P shape. The batch ran two client
 sessions of the one artifact (the row-4 attempt's layer change left the members out of the world with a
 `[LayerMod] baseline divergence` storm, so the run restarted all three clients cold and re-judged the
 remaining rows).
@@ -182,7 +180,7 @@ remaining rows).
   own periodic checkpoint; the guest log then reads
   `kept 1 unacknowledged item report(s) across the world baseline restored at revision 672 (run 1)` at the
   restore edge, the report survives its own re-report cadence, and it converges two repeats later
-  (`converged after 2 re-report(s) — the host committed operation 3801889743155758268`). The host's first
+  (`converged after 2 re-report(s) — the host committed operation peer-1`). The host's first
   sight of the operation is the re-report, its transfer entry for the item goes away and the item is back in
   its world table (`tableCount` 1 → 0, `worldCount` 252 → 253), while the guest's inventory is empty. The
   pre-fix behaviour on the same shape was the batch-a failure.
@@ -357,8 +355,7 @@ protocol version this section does not mention and the case count it does were b
   the item domain is open any more.
 - Dual-client acceptance (agent-run batch, `docs/acceptance/`): **accepted 2026-10-05 in batch
   `20261005-b`** — a guest's pickup/drop/destroy action converges after a swallow without a reconnect, and
-  the row-2 shape (a drop swallowed as the host's periodic checkpoint lands) converges too. Record:
-  `docs/evidence/acceptance/guest-command-loss-reconciliation-20261005-b.md`; the surviving limits are the
+  the row-2 shape (a drop swallowed as the host's periodic checkpoint lands) converges too. The [recorded checks](#verification-by-build); the surviving limits are the
   layer-change exposure declared above, the session-boundary loss, and row 4's freeze-under-the-watchdog
   staging.
 
@@ -370,3 +367,22 @@ protocol version this section does not mention and the case count it does were b
 - The cross-player take/arbitration seam (the arbitration table and its protocol stay
   as they are).
 - Row I8 (carried-inventory registration) — its own ticket.
+
+## Verification by build
+
+- **2026-10-05, build `76ef80c28`**. Repeat with `net-receive-blackout`, `item-destroy`. Cases — 5 passed, 1 failed, 3 unverified.
+  - Passed — Guest pickup command dropped.
+  - Failed — Guest drop command dropped.
+  - Passed — Destroy command dropped while the host table is non-empty.
+  - Unverified — Destroy command dropped while the host table is empty. The row needs the host's world-item table to be empty; this world carries 274 world items and nothing in the run's vocabulary empties it, so the "keyframe is skipped for an empty table" half cannot be staged. Not judged.
+  - Passed — Duplicate/replayed re-report.
+  - Unverified — The run proved only the WORLD edge, not the SESSION edge: leaves the world with two reports outstanding, and the window is deliberately KEPT (no `dropped … the session ended` line) — the still-live lobby re-reports them and they converge (`re-reported ItemSpawn/ItemPickup on item guest-item-9` → `converged`).
+  - Unverified — Third-party view. The third client's proxy read renders exactly one item on the guest (`owner=<guest> count=1`) while the host's authoritative table names two (`guest-item-2`, `guest-item-8`).
+  - Passed — In-flight race (pickup before spawn report). Host puts the item back in the world table with nobody carrying it, and guest carries nothing.
+- **2026-10-05, build `53d577e08`**. Repeat with `net-receive-blackout`, `container-read`, `item-destroy`. Cases — 9 passed. Guest log: `re-reported ItemPickup on item guest-item-1 to the host (1/12)` at 20:03:02.682 then `converged after 1 re-report(s) — the host committed operation peer-1` at 20:03:02.788. Host: `worldCount` back to 276, the id is out of the world table and the transfer table names the guest (`guest-item-1`, `isTransferred: true`).
+  - Passed — Guest drop command dropped (the row this fix is about).
+  - Passed — Destroy command dropped while the host table is non-empty. Setup: the guest creates and picks up `guest-item-3` (bandage), and shows the host holding it in its transfer table.
+  - Passed — Duplicate/replayed re-report.
+  - Passed — Third-party view.
+  - Passed — In-flight race (pickup before spawn report).
+  - Passed — A drop lost and followed by a pickup.

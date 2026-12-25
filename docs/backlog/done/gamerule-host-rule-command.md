@@ -1,7 +1,6 @@
 # A host rule is read and changed with `/gamerule`
 
-- Status: Done — implemented in `a2ba208d`, accepted in batch `20261023-j` (record
-  `docs/evidence/acceptance/gamerule-host-rule-command-20261023-j.md`).
+- Status: Done — implemented in `a2ba208d`, accepted in batch `20261023-j`.
 - Priority: Medium-High
 - Category: Host rules / console command / native parity
 - Source: the user's 2026-10-23 ruling — changing a host rule is a console command, shaped like
@@ -137,8 +136,7 @@ family.
 ## Acceptance rows (batch `20261023-j`, 2026-10-24)
 
 One two-client session against the deployed artifact; the host's console was driven in-process and the
-member's announced set read with the existing `host-rules-read` recipe. The record
-`docs/evidence/acceptance/gamerule-host-rule-command-20261023-j.md` carries each verdict with its
+member's announced set read with the existing `host-rules-read` recipe. The [recorded checks](#verification-by-build) cover each verdict with its
 artifact and log line. The member's `remote_backpack_access` and `piggyback_weight_multiplier` values are
 the ones the member's own client is acting on.
 
@@ -153,7 +151,7 @@ the ones the member's own client is acting on.
 | 7 | The rules are restored to the values the install carried before the run (`allow`, `0.65`) and the member reads both back | **pass** — the run's starting values, read in row 1 and the pre-run rules probe |
 
 The same batch re-read `give-gesture-own-ui-and-center-use` row 7 on the fixed artifact (record
-`docs/evidence/acceptance/give-gesture-own-ui-and-center-use-20261023-j.md`): the rule set by this verb, the
+`docs/backlog/done/give-gesture-own-ui-and-center-use.md`): the rule set by this verb, the
 centre release of a view-only displayed backpack refused with its one line, and nothing moved.
 
 ## Limits (recorded, not claimed away)
@@ -305,3 +303,7 @@ of minor/nit inaccuracies, all fixed here in the same commit.
 The reviewer left three things uncheckable that this record should not claim: the wiki pages were fetched by
 this session but not by the reviewer's (its `web_fetch` failed), the two-client acceptance is still unrun
 (below), and the console's colour behaviour is code-read, not seen.
+
+## Verification by build
+
+- **2026-10-23, build `a2ba208dd`**. Repeat with `host-rules-read`. Cases — 7 passed. `lastLine`: `Game rule remote_backpack_access is currently set to: allow.` — the value the install carried before the run. `Game rule remote_backpack_access is now set to: unconscious_or_dead.`; `… is currently set to: unconscious_or_dead.`; `remoteBackpackAccess=unconscious_or_dead, announced=false`; `remoteBackpackAccess=unconscious_or_dead, announced=true` — the member's own client, on the change edge. `Game rule remote_backpack_access: 'maybe' is not one of allow, unconscious_or_dead, deny.`; still `unconscious_or_dead`. `Unknown game rule 'nope'. Known rules: ` + the 16 names, alphabetically (`allow_late_join` … `widen_run_settings`). `applied=false`, `last.lastLine` `Permission denied: this command is host-only.` (the driver reports `console-refused`, which is the gate); still `unconscious_or_dead`. `'5' is not a number between 0 and 3.`; `… is now set to: 0.5.`; `0.5`; `piggybackWeightMultiplier=0.5`. `… is now set to: allow.`; `… is now set to: 0.65.`; `remoteBackpackAccess=allow, piggybackWeightMultiplier=0.65, announced=true`.

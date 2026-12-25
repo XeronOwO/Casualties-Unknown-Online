@@ -54,7 +54,7 @@ on the game's own sprite, not only a coloured caption.
 
 ## 3b. The independent review's dispositions
 
-The adversarial review (frozen tree, `%TEMP%/cuo-review-ui-detail.md`) confirmed what it could run (build, the
+The adversarial review (frozen tree) confirmed what it could run (build, the
 focused `~OnlineUi` set green, the fast net48 suite green, all 61 pin mutation anchors real) and found four
 defects, fixed in the same round: an element sharing its line took the line's surplus (now `aloneOnItsLine`);
 a checkbox's box kept the prefab's authored spot (now centred in the compact control); the Worlds page's

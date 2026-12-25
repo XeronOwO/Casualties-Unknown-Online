@@ -1,25 +1,25 @@
 # Documents over the 400-line ceiling, with the size each had when the ceiling landed.
 # DocumentSizeGateTests reads this list: a page may not grow past its row, and a page that comes
 # under the ceiling must leave the list. Delete rows; never add one.
-docs/acceptance/lessons.md 540
+docs/acceptance/lessons.md 537
 docs/acceptance/workflow.md 422
-docs/architecture/current.md 572
-docs/architecture/save-archive-format.md 731
+docs/architecture/current.md 571
+docs/architecture/save-archive-format.md 722
 docs/backlog/README.md 574
-docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 641
-docs/backlog/done/1.0-acceptance-suite.md 561
-docs/backlog/done/container-move-snapshot-only-sync.md 480
-docs/backlog/done/cross-player-eat-skips-native-steps.md 578
-docs/backlog/done/cross-player-item-use-random-determinism.md 467
-docs/backlog/done/dead-player-spectating.md 788
-docs/backlog/done/enemy-generation-pairing-late-join.md 548
-docs/backlog/done/give-item-to-a-player-command.md 512
-docs/backlog/done/heal-command-limb-and-hollow-restore.md 446
-docs/backlog/done/health-simulation-and-host-authority.md 832
-docs/backlog/done/mod-cross-player-solid-food-semantics.md 587
-docs/backlog/done/online-ui-art-and-controls-overhaul.md 675
-docs/backlog/done/online-ui-layout-and-input-detail-pass.md 668
-docs/backlog/done/remote-inventory-native-parity-rework.md 570
+docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 581
+docs/backlog/done/1.0-acceptance-suite.md 547
+docs/backlog/done/container-move-snapshot-only-sync.md 413
+docs/backlog/done/cross-player-eat-skips-native-steps.md 538
+docs/backlog/done/cross-player-item-use-random-determinism.md 437
+docs/backlog/done/dead-player-spectating.md 787
+docs/backlog/done/enemy-generation-pairing-late-join.md 498
+docs/backlog/done/give-item-to-a-player-command.md 483
+docs/backlog/done/heal-command-limb-and-hollow-restore.md 403
+docs/backlog/done/health-simulation-and-host-authority.md 794
+docs/backlog/done/mod-cross-player-solid-food-semantics.md 560
+docs/backlog/done/online-ui-art-and-controls-overhaul.md 674
+docs/backlog/done/online-ui-layout-and-input-detail-pass.md 633
+docs/backlog/done/remote-inventory-native-parity-rework.md 549
 docs/evidence/selfchecks/mod-api/mod-api-typed-seams-review.md 455
 docs/evidence/selfchecks/mod-api/mod-value-model-review.md 467
 docs/evidence/selfchecks/mod-api/mod-value-model-stage-b-review.md 412

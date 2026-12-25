@@ -6,7 +6,7 @@ second of two same-frame child departures was bound to an id-less same-prefab wo
 (`[ItemBind] bound existing dogfood at (3.1, 490.3) to id guest-item-9 (no materialization).`) and that copy
 was destroyed 10–30 ms later WITH the id set, so the host's kernel moved the item to `terminal` and the third
 peer's own `ItemDestroy` was refused `InvalidTransition`. Record:
-`docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-h.md`. The reading below is this
+`docs/backlog/done/drop-pending-single-slot-overwrite.md`. The reading below is this
 cycle's attribution of that destroy plus the fix; the run itself is the batch's.
 
 ## 1. Mechanism inventory
@@ -19,7 +19,7 @@ cycle's attribution of that destroy plus the fix; the run itself is the batch's.
 | 4 | Until that deferred destroy lands the object is still enumerable, which is the whole window the scan ran in. | `reversing/…/Item.cs:94-96` (`OnDestroy` → `allItems.Remove`), `:112-118` (`Start` → `allItems.Add`) |
 | 5 | The scan's only proxy test could not see it: an ancestor lookup of the tree marker, whose default skips INACTIVE objects, on an object the renderer had just deactivated. Every other clause passed (same definition, no `ItemInstanceId`, detached parent chain, position within tolerance). | `RemoteItemSceneOps.FindExistingAt` (pre-fix), the third-peer line at `.285` |
 | 6 | The destroy was REPORTED because the report path's own proxy guard asked the same inactive-blind lookup; the adapter's remote kill instead zeroes the whole subtree's ids before destroying, which is why a remote deletion never echoes. | `ItemWorldSync.OnItemDestroyed` (pre-fix guard), `RemoteItemSceneOps.KillRemoteItem`/`KillNow`; `[ItemTrace] op=54 … origin=OnItemDestroyed result=Committed(1) events=[Destroyed]` (third peer .295), `op=36` (operator .280) |
-| 7 | The kernel consequence: the host's own report commits into its own authority (id → `terminal`), and the guest's command for the same id is then refused. | host `Item kernel authority wire-command rejected: InvalidTransition (terminal item guest-item-9 cannot be destroyed again)` .310, third peer `Kernel command rejected by host … InvalidTransition` .334; `w2-host-tables-after-repeat.json` (`worldCount: 242`, `terminalCount: 2`, the id in `terminal`) |
+| 7 | The kernel consequence: the host's own report commits into its own authority (id → `terminal`), and the guest's command for the same id is then refused. | host `Item kernel authority wire-command rejected: InvalidTransition (terminal item guest-item-9 cannot be destroyed again)` .310, third peer `Kernel command rejected by host … InvalidTransition` .334; the snapshot (`worldCount: 242`, `terminalCount: 2`, the id in `terminal`) |
 | 8 | The ticket's two other candidates are excluded by the same reading: the state application cannot be it (the sibling report ran the same captured condition through `MaterializeWorldItem` and survived, and the game's self-destroy needs `condition <= 0f` with `destroyAtZeroCondition`), and CUO's own destroy application cannot be it (the trace names the local `Item.OnDestroy` hook, and a remote application goes through `KillRemoteItem`). | `Item.cs:157-178` (`Update`'s destroy-at-zero), `ItemWorldSync.OnItemDestroyed`/`KillRemoteItem`, the sibling's `[ItemSpawn] materializing guest-item-10` |
 | 9 | The family this defect sits in: four classifiers decide over "an id-less standalone world item" without ever knowing whether the object is a display proxy (the adopt scan, the reconcile's late-local sweep, the generation publish, the restored-cut leftover sweep), and six domain-path tests exist so a proxy is never ADDRESSED (three in `FindWorldItem`, one in `OnItemDestroyed`, two in `BindToContainer`). | `RemoteItemSceneOps.FindExistingAt`/`FindWorldItem`/`BindToContainer`, `ItemReconcile.OnRemoteItemSnapshot`, `GeneratedItemAuthority.Publish`, `GeneratedItemReconcile.Apply` |
 | 10 | The input-path guards (`RemoteCloneContainerGuard`, `RemoteDragProxyQuery`, the drag/backpack query predicates) keep their own marker tests, deliberately: they run on a click or a drag, and an inactive object cannot be clicked, so the inactive half of the hole cannot open there. | `Patches/RemoteCloneContainerGuard.cs`, `Patches/RemoteDragProxyQuery.cs`; the scope decision is written into `AdoptTargetGateTests`' `DomainPaths` comment |
@@ -59,7 +59,7 @@ cycle's attribution of that destroy plus the fix; the run itself is the batch's.
 ## 4. Limits
 
 - **No session ran in this cycle.** The reading is the batch's own logs (still on disk, all quoted timestamps
-  verbatim), the batch's artifact (`w2-host-tables-after-repeat.json`) and `reversing/`; the fix's runtime
+  verbatim), the batch's artifact and `reversing/`; the fix's runtime
   proof is the next batch's re-drive, and this cycle claims no green runtime row.
 - **Unity's inactive-object lookup semantics are corroborated, not executed here.** That
   `GetComponentInParent<T>()` skips an inactive object is the reading that closes the chain; the batch's own

@@ -16,7 +16,7 @@ So this ticket is the rule's own contradiction: a row saying `World` with an obj
 
 ## The reading
 
-Host log, 2026-10-26 20:18 (`.acceptance` batch session, three clients, the user's own play afterwards):
+The host recorded this sequence in a three-client session on 2026-10-26 at 20:18.
 
 ```
 [ItemCustody] rows=287 objects=271 mismatches=6 — the first ones:

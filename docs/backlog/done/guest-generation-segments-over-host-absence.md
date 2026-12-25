@@ -1,7 +1,6 @@
 # A member's layer generation that spans the host's absence counts host-wait yields as segments
 
 - Status: Done (batch `20261002-p` judged rows 1–5 pass on the deployed fix, 2026-10-02)
-- Acceptance record: `docs/evidence/acceptance/guest-generation-segments-over-host-absence-20261002-p.md`
 - Priority: High
 - Category: Network / sync (world generation, layer-modifier identity)
 - Source: agent attribution during batch `20261002-m`'s acceptance run of `reenter-baseline-adoption`
@@ -61,8 +60,7 @@ stays adapter shell.
 **Batch `20261002-p` red (pre-fix, one generation, host and member).** Host `[GenStream] done — 19
 segments`, decision entry `4AFD152F…`; the member whose generation spanned the host's absence
 `done — 41 segments`, replay entry `D70305E2…`. The member's first 19 segment lines are byte-identical to
-the host's and the extra 22 are waited frames. Artifacts: `20261002-p/p-host-segments-2.txt`,
-`p-guest-segments-2.txt`, `p-guest-tail-context.txt` in the directory named by `acceptance-artifacts-dir`.
+the host's and the extra 22 are waited frames.
 
 ## Acceptance matrix
 
@@ -78,8 +76,8 @@ the host's and the extra 22 are waited frames. Artifacts: `20261002-p/p-host-seg
 
 - **Red, observed first.** `GenerationYieldTests.Classify_ACustomYieldInstruction_IsAWait_NotANestedCoroutine`
   failed on the behaviour-preserving extraction with `Expected: Wait / Actual: Nested`; the other cases
-  passed in the same run, so it is a red rather than a compile error. Log: `20261002-p/p-red-generation-yield.log`.
-- **Green.** The focused class 4/4 (`p-green-generation-yield.log`); normative gates 315/315; whole
+  passed in the same run, so it is a red rather than a compile error. Log: the log.
+- **Green.** The focused class 4/4; normative gates 315/315; whole
   solution 4613 + 315, 0 failures, built; `dotnet build` 0 warnings / 0 errors; `dotnet format` exit 0.
 - **Independent adversarial review** (fresh context, frozen tree): no blocker; the mechanism was not
   falsified. Its one open item is this ticket's own acceptance run (rows 1–5); the report is
@@ -103,3 +101,7 @@ the host's and the extra 22 are waited frames. Artifacts: `20261002-p/p-host-seg
   can span a host *reconnect* the same way is not staged.
 - The census/health difference the same session showed is the enemy-binding family
   (`done/enemy-snapshot-binding-recovery.md`); this ticket does not claim it as its own effect.
+
+## Verification by build
+
+- **2026-10-02, build `8d7ffecbd`**. Cases — 5 passed. The members' `[GenStream] done — 19 segments` against the host's own `done — 19 segments` for the same generation, and the 40 s window after the host's snapshot covers four 10 s cadences with NO `baseline divergence` or `snapshot index … disagrees` line. The pre-fix red for the same staging was 41 segments with the warning repeating. Member `[LayerMod] guest replay index=-1 depth=0 entryState=A0B53A44061800B8A7E78EE011064AA5 afterState=061800B8A7E78EE011064AA5AD304C34` equals the host's `[LayerMod] enter state=A0B53A44061800B8A7E78EE011064AA5 chance=40 depth=0 override=None`. The entry generation: all three sides `[GenStream] done — 19 segments` with the same decision entry `A0B53A44…`. The alternate client's lines are byte-identical to the guest's in rows 1–3. The host's own generation stayed 19 segments with its decision entry and `picked=none` unchanged.

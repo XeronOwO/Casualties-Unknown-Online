@@ -5,7 +5,6 @@
 - Category: Runtime / dead code / world entities
 - Source: round-4 independent re-review of `done/runtime-entity-spawn-backfill.md` (2026-09-09)
 - Related: `done/runtime-entity-spawn-backfill.md`
-- Acceptance record: `docs/evidence/acceptance/runtime-entity-dead-api-cleanup-20260927.md`
 
 ## Problem (evidence)
 
@@ -69,3 +68,7 @@ rides the relay back to the reporter.
   live path's source-included broadcast is unchanged.
 - Deployment: `tools/deploy.ps1 -GameDir "<game-dir>"`; deployed hashes compared against
   the build output (all six CUO assemblies match; see the sibling ticket for the hash list).
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Searching the source and tests found zero remaining BroadcastEntitySpawned calls. SendEntitySpawned still broadcast accepted creations to all peers, including the reporter. Build, both suites and formatting passed.

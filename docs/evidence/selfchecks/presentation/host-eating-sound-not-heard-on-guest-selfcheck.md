@@ -66,13 +66,13 @@ the same change — its doc comment in `ProtocolVersion.cs` is the per-number lo
 | 8 | The star relay carries the new kind to every other member | `CharacterDataStore.SendCharacterSound` | `CharacterSoundSyncTests.HostConsumeSound_BroadcastsToBothGuests` (+ the existing relay rows) |
 | 9 | The game-assembly contract for the new patch resolves | `PatchInventory.BuildContracts` | `CharacterSoundPatchTests.PatchInventory_DeclaresEveryCharacterSoundTarget` (`Body.HandleVisuals`) |
 | 10 | The new patch class is claimed by exactly one capability | `AdapterCapabilityCatalog.cs` (Character) | the main suite's capability gate (`EveryPatchClass_IsClaimedByExactlyOneCapability`, `ContractRows_AllJoinToACapability`, `Probe_AccountsForEveryContractRow`) — a `[Trait("Category","Integration")]` class the focused + gate ladder cannot see, which is why the full suite is a rung of this ladder and not a formality |
-| 11 | The full suite WITH build is green on the frozen tree | the whole change | `%TEMP%/cuo-full-verify.txt` (main 3979/3979, normative gates 175/175) |
+| 11 | The full suite WITH build is green on the frozen tree | the whole change | passed (main 3979/3979, normative gates 175/175) |
 
 ## 4. Verification design, and its honest boundary
 
 - **Reachable red**: the routing pins in `ConsumeSoundCaptureGateTests` were written first and observed
   failing on the pre-fix tree (`src/` restored to HEAD: the kind absent, no item-use scope, no meal-end
-  patch, no whitelist) — see `%TEMP%/cuo-red.txt`. They pin the routing surface the defect lives on (which
+  patch, no whitelist). They pin the routing surface the defect lives on (which
   native calls open a scope, which scope classifies which clips, which kind reaches the wire), not a patch
   parameter list.
 - **Behavioural core**: `CharacterSoundPolicyTests` locks the classification table (positive and negative

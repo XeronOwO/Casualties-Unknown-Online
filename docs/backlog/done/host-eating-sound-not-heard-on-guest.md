@@ -1,7 +1,7 @@
 # The host's eating sound is not heard on the guest
 
 - Status: Done
-- Acceptance (20261001-l): all five rows judged — the guest and a third client each replayed the exact `Consume` clips (`eatCrunch`, `drink`, `burp`) once; the audible half is a residual — record `docs/evidence/acceptance/host-eating-sound-not-heard-on-guest-20261001-l.md`
+- Acceptance (20261001-l): all five rows judged — the guest and a third client each replayed the exact `Consume` clips (`eatCrunch`, `drink`, `burp`) once; the audible half is a residual
 - Priority: Medium
 - Category: Character/item audio sync
 - Source: User acceptance finding (2026-09-21): the host eats and the guest does not hear the eating sound at all.
@@ -69,12 +69,12 @@ not to widen an existing one.
   policy's clip whitelist, every `CallContext.Origin.Character*` mapped by a `Sound.Play` patch, and the
   protocol constant's own log entry for its current value.
 - Red→green: the pins were observed failing on the pre-fix tree (`src/` restored to HEAD) before the
-  implementation — `%TEMP%/cuo-red.txt`.
+  implementation.
 - The new patch class is registered in `AdapterCapabilityCatalog.cs`'s Character capability — the one
   manual surface a `[HarmonyPatch]` class needs, since `PatchInventory` and the contract-row censuses are
   reflection-derived. The independent review caught the missing row as a full-suite red (exactly what the
   focused + gate ladder cannot see) and it was fixed in this same change.
-- The full suite with build is green — `%TEMP%/cuo-full-verify.txt` (main 3979/3979, normative gates
+- The full suite with build is green (main 3979/3979, normative gates
   175/175).
 - Self-check: `docs/evidence/selfchecks/presentation/host-eating-sound-not-heard-on-guest-selfcheck.md`
   (§1 mechanism inventory, §2 whole-family audit, §3 self-check table, §4 the reachable red and the
@@ -126,3 +126,8 @@ remain the user's release-cycle actions.
 - Not a general "sync every local sound" sweep: the census of what stays local and what is ticketed is
   recorded, not silently widened into this cycle.
 - Not changing the item-use fact path, the inventory intents, or who owns an item's state.
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. Repeat with `item-provide`. Cases — 5 passed. The guest and the alternate client each logged exactly one `[CharacterSound] replayed Consume eatCrunch for owner <host> at (0.0,499.6)` at 09:48:00.75; probes (slot 0) and (`usable=true`). One `replayed Consume eatCrunch for owner <guest>` at 09:48:17.51; the alternate client the same; probes. The alternate client's log carried exactly one replay for the host's meal and one for the guest's — no double audio.
+  - Passed — The meal-end burp joins the same family. The `waterbottle` use replayed `Consume drink` once on each peer; probes, the classification's negative rows are the run's own suite (300 gates + 4,538 tests, exit 0 —).

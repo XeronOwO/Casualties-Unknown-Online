@@ -131,7 +131,6 @@ stays in the service, so it is re-read rather than edited.
 ## Acceptance rows
 
 Judged on the deployed artifact in batch `20261105-a`; the record is
-`docs/evidence/acceptance/split-the-body-verb-service-20261105-a.md`.
 
 | # | Action | Expectation | Verdict | Reading |
 |---|---|---|---|---|
@@ -156,5 +155,9 @@ Judged on the deployed artifact in batch `20261105-a`; the record is
   exit 0, the gates project 812 passed, the behavioural suite 6598 passed.
 - [x] 7. Commit, deploy, verify the artifact identity, then read the acceptance rows — evidence: commit `6308da4a`, deployed
   artifact `0.1.0+6308da4a` verified exit 0, a host + guest session judged rows 1-3 and the ledger file judged row 4.
-- [x] 8. Write the acceptance record, move the ticket to its final folder, and update the index row — evidence:
-  `docs/evidence/acceptance/split-the-body-verb-service-20261105-a.md`, this file under `done/`, and the index row.
+- [x] 8. Write the acceptance record, move the ticket to its final folder, and update the index row — the [recorded checks](#verification-by-build), this file under `done/`, and the index row.
+
+## Verification by build
+
+- **2026-11-05, build `6308da4a`**. Repeat with `member-id`, `body-read`. Cases — 4 passed. The console read `heal.answer.reset_applied` then `heal.answer.clause_revived`; the body read `alive=true conscious=true brainHealth=100 consciousness=100 bloodVolume=100` after a kill had read `alive=false brainHealth=0`. The console read `kill.answer.applied`; the body read `alive=false brainHealth=0` with `bloodVolume=100 heartRate=70.178` unchanged, which is the native one-field write. Not granted: the guest's log reads `/heal refused locally: the host's announced roster does not name <member> — nothing was applied or sent`; granted: after `/op`, the host's log records the member's reset at 22:52:57 and the guest's console reads `Reset <host-id>: full heal applied.`.
+  - Passed — The recorded ceiling.

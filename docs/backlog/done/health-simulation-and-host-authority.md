@@ -1,7 +1,6 @@
 # Health on every client, reconciled to the host's value
 
-- Status: Done — accepted by batch `20261018-x` on `0.1.0+85ff4f76`; all eight rows pass (record:
-  `docs/evidence/acceptance/health-simulation-and-host-authority-20261018-x.md`). **Direction ruled
+- Status: Done — accepted by batch `20261018-x` on `0.1.0+85ff4f76`; all eight rows pass. **Direction ruled
   by the user on 2026-10-18: the HOST computes the continuous player state by reusing the game's
   own methods; the affected client judges every event and applies the host's rows to its own
   body.** Stage 2 units 1-3 landed and accepted; the frame-cost measured numbers are in the
@@ -154,15 +153,11 @@ the seam is shaped this way.
    when the world (and therefore the settings table) does not exist yet.
 7. The protocol message table had no row for 154; added in both language blocks.
 
-Built green; the five gates that were red at hand-off (vocabulary index, P3 row budget, 600-line
-aggregate, message direction, service order) are green; 34 focused model/pump/ownership/forgery
-tests green; the full suite and the gates are green at the commit that carries this ticket. Not yet
-verified: the two-client acceptance rows below, and the frame-cost measurement (Stage 2 item 5).
+Built green; the five gates that were red at hand-off (vocabulary index, P3 row budget, 600-line aggregate, message direction, service order) are green; 34 focused model/pump/ownership/forgery tests green; the full suite and the gates are green at the commit that carries this ticket. Not yet verified: the two-client acceptance rows below, and the frame-cost measurement (Stage 2 item 5).
 
 ### Independent adversarial review (2026-10-18, frozen tree)
 
-A fresh-context reviewer read the whole diff, the native call sites and the test bodies; its report
-drove the fixes below, all in the same commit.
+A fresh-context reviewer read the whole diff, the native call sites and the test bodies; its report drove the fixes below, all in the same commit.
 
 - **B1 (blocker) — the ownership filter sat on the wrong method, so every clone-and-save event was
   reverted.** `ContinuousVitals.Preserve` ran inside `CharacterDataStore.SaveCharacterData`, i.e. on
@@ -239,9 +234,7 @@ snapshot is a full body list, so a partial one would cap the model's array — s
 
 ### Stage 2 unit 1 — the host clone simulation (design written before the code)
 
-The first independently committable unit of stage 2. It settles the two questions the code cannot
-answer by itself — where the simulated body comes from, and what each native side effect is
-suppressed by — and it is the record the patch contract tests are derived from.
+The first independently committable unit of stage 2. It settles the two questions the code cannot answer by itself — where the simulated body comes from, and what each native side effect is suppressed by — and it is the record the patch contract tests are derived from.
 
 **The clone comes from the existing render clone, not a second clone.** The host already holds one
 `Body` per remote player: `RemoteBodyFactory` instantiated the scene's `"Experiment"` object, froze
@@ -471,10 +464,7 @@ runtime proof of patch installation exists short of the two-client acceptance ba
 
 ### Delta review (same session, frozen tree) — findings and dispositions
 
-After the item-4 expansion and the user's three rulings, the same independent reviewer re-read the
-delta against the frozen tree (it reproduced 741/741 gates and 5932/5932 behaviour tests) and
-reported three still-open closure defects plus three new majors; none re-scoped the rulings. The
-findings and their fixes:
+After the item-4 expansion and the user's three rulings, the same independent reviewer re-read the delta against the frozen tree (it reproduced 741/741 gates and 5932/5932 behaviour tests) and reported three still-open closure defects plus three new majors; none re-scoped the rulings. The findings and their fixes:
 
 - **B2 (still open, narrowed) — the quarantine missed three writes and the ECG draw.** The
   pulmonary branch set the quarantined flag, then wrote `limbs[1].muscleHealth -= 0.6f` (uncovered);
@@ -521,8 +511,7 @@ findings and their fixes:
 
 ### Stage 2 unit 2 — the missing model inputs (landed)
 
-Stage 2 item 2. The pass runs the game's own stages, so the model reads whatever fields those
-stages read; four inputs are produced by body code a clone never runs, and this unit feeds them:
+Stage 2 item 2. The pass runs the game's own stages, so the model reads whatever fields those stages read; four inputs are produced by body code a clone never runs, and this unit feeds them:
 
 | Model input | Native read | Why the clone does not have it | Source on the wire |
 |---|---|---|---|
@@ -531,11 +520,7 @@ stages read; four inputs are produced by body code a clone never runs, and this 
 | Exercising | the same branch (`!exercising`, `Body.cs:2994`) and the native idle-sit exclusion | `Body.exercising` is owned by the local workout coroutine; a clone's copy is template leftover | New `Exercising` flag |
 | The current action: climbing | the same branch (`!currentClimbable`, `Body.cs:2994`) and `HandleBody`'s climbing read | `currentClimbable` is a scene reference the wire cannot carry; the clone's is null | The existing `Climbing` pose bit, now consumed by the model |
 
-One further stage-read input is NOT carried: `idleTime` (`Body.cs:3562`, the over-encumbered skill
-gain inside the half-second pass). The clone's timer is maintained by its visual path, so it cycles
-instead of tracking the owner's; the effect is a skill-exp drift that each 1 Hz report re-seeds, it
-reaches no owned value, and it is recorded here rather than carried. The four above are the inputs
-whose branches change the model's stamina/temperature state.
+One further stage-read input is NOT carried: `idleTime` (`Body.cs:3562`, the over-encumbered skill gain inside the half-second pass). The clone's timer is maintained by its visual path, so it cycles instead of tracking the owner's; the effect is a skill-exp drift that each 1 Hz report re-seeds, it reaches no owned value, and it is recorded here rather than carried. The four above are the inputs whose branches change the model's stamina/temperature state.
 
 The wire addition is the three bits `0x08`/`0x10`/`0x20` of `WirePlayerStreamState.ExtendedFlags`
 (the same message and envelope as the rest of the 20 Hz stream, no new member). `PlayerEntity`
@@ -570,33 +555,13 @@ and a host world that has no climbable for a climbing member is named once and m
 stationary rather than being silently treated as moving. An input TRANSITION is one Debug line per
 body, so "the member's bits never arrive" is distinguishable from "the member is dry and still".
 
-Files: `HostVitalsInputs.cs` (new: the input value, the threshold rule, the stream-source and
-owner-body mappings), `HostVitalsInputScope.cs` (new: the apply/restore scope and the setter
-resolution), `HostVitalsBodies` (reads the member's entity, logs input transitions, applies the scope
-around the pass, names the missing-climbable case once), `HostVitalsDriver` (the warning latch and
-the last-inputs memory), `RunCoordinator` (the owner-side derivation), `GameAdapterDomains` (the
-wiring), `PlayerEntity`, `PlayerStreamWireMapper`, `IEntitySyncControl`, `EntitySyncService` (the
-stream), `PlayerStreamExchange` (the ingress identity bound), `WirePlayerStreamState` (bit
-documentation). Tests: `HostVitalsInputsTests` (the threshold incl. NaN, the entity mapping, a null
-buffer, the private setter contract), `EntityStateRoundtripTests` (a six-entry extended-flag table —
-every bit sets only its own property — plus the empty-word clear), `HostVitalsSuppressionPinTests`
-(the pass is brace-matched INSIDE the input scope's block after the stream read — with a negative
-sample that moves it out while keeping every earlier index — the scope resolves before writing and
-restores every value, and the owner-side publish names the three inputs), and `StateStreamTests`
-(the three forged/misrouted frame cases: a non-host sender to a guest, a guest row naming its own
-entity, and a guest naming another member's entity id to the host — each must not move the buffer or
-its seq gate). No protocol-number move: the number is frozen at the pre-release baseline
-(src/AGENTS.md), and this ticket and the commit record the wire change.
+Files: `HostVitalsInputs.cs` (new: the input value, the threshold rule, the stream-source and owner-body mappings), `HostVitalsInputScope.cs` (new: the apply/restore scope and the setter resolution), `HostVitalsBodies` (reads the member's entity, logs input transitions, applies the scope around the pass, names the missing-climbable case once), `HostVitalsDriver` (the warning latch and the last-inputs memory), `RunCoordinator` (the owner-side derivation), `GameAdapterDomains` (the wiring), `PlayerEntity`, `PlayerStreamWireMapper`, `IEntitySyncControl`, `EntitySyncService` (the stream), `PlayerStreamExchange` (the ingress identity bound), `WirePlayerStreamState` (bit documentation). Tests: `HostVitalsInputsTests` (the threshold incl. NaN, the entity mapping, a null buffer, the private setter contract), `EntityStateRoundtripTests` (a six-entry extended-flag table — every bit sets only its own property — plus the empty-word clear), `HostVitalsSuppressionPinTests` (the pass is brace-matched INSIDE the input scope's block after the stream read — with a negative sample that moves it out while keeping every earlier index — the scope resolves before writing and restores every value, and the owner-side publish names the three inputs), and `StateStreamTests` (the three forged/misrouted frame cases: a non-host sender to a guest, a guest row naming its own entity, and a guest naming another member's entity id to the host — each must not move the buffer or its seq gate). No protocol-number move: the number is frozen at the pre-release baseline (src/AGENTS.md), and this ticket and the commit record the wire change.
 
-What this unit deliberately leaves out: the frame-cost measurement (item 5, still owed before the
-design is called affordable) and the two-client acceptance rows. The input values themselves are the
-owner's claim by design — see the limit below.
+What this unit deliberately leaves out: the frame-cost measurement (item 5, still owed before the design is called affordable) and the two-client acceptance rows. The input values themselves are the owner's claim by design — see the limit below.
 
 ### Independent adversarial review (2026-10-18, frozen tree) — unit 2 findings and dispositions
 
-A fresh-context reviewer read the whole uncommitted diff against the frozen tree, re-checked every
-native citation, and reproduced 741/741 gates and 5944/5944 behaviour tests. No blocker; two majors
-and the minors below, all fixed in the same commit.
+A fresh-context reviewer read the whole uncommitted diff against the frozen tree, re-checked every native citation, and reproduced 741/741 gates and 5944/5944 behaviour tests. No blocker; two majors and the minors below, all fixed in the same commit.
 
 - **M1 (major) — the census sentence "no data anchor on the host" was false, because the stream's
   ingress ignored the transport sender.** `PlayerStreamExchange` resolved the host's member from the
@@ -636,10 +601,7 @@ and the minors below, all fixed in the same commit.
 
 ### Stage 2 unit 3 — the frame-cost probe (landed)
 
-Stage 2 item 5. The affordability question was the last unmeasured claim, and the number has to
-come from the pass a real session runs — not from a synthetic loop that would miss seeding, the
-input scope and the write-back. So the step carries a window probe rather than a benchmark
-harness.
+Stage 2 item 5. The affordability question was the last unmeasured claim, and the number has to come from the pass a real session runs — not from a synthetic loop that would miss seeding, the input scope and the write-back. So the step carries a window probe rather than a benchmark harness.
 
 `HostVitalsCostProbe` (Runtime, one per host body domain) records two durations per fixed step:
 the WHOLE `HostVitalsBodies.Step` (snapshot read, gates, input scope, the `HostVitalsPass` call,
@@ -681,15 +643,11 @@ window reports `bodies=1 steps=501 passes=501 stepAvg≈122-126us passAvg≈110-
 frameCost=0.122-0.126ms frameBudget=0.61-0.63% fixedStep=20.00ms timeScale=1`; the first window
 after the seed reads 0.809ms/4.05% and is not the steady-state number. The per-clone cost is about
 0.12ms per fixed-step invocation, so N clones project linearly to about N × 0.12ms at that speed
-(2.4% of the 20ms step for four); the run measured N=1 (host + one guest). Artifact:
-`host-cost-lines.txt` in batch `20261018-x`; the record is
-`docs/evidence/acceptance/health-simulation-and-host-authority-20261018-x.md`.
+(2.4% of the 20ms step for four). The October 18 run measured N=1 (host + one guest).
 
 ### Independent adversarial review (2026-10-18, frozen tree) — unit 3 findings and dispositions
 
-A fresh-context reviewer read the probe, its wiring, the tests and the docs against the frozen
-tree; it reproduced 23/23 focused and 741/741 gates + 5953/5953 behaviour tests (the pre-fix
-counts) and found one major, eleven minors and nits. All are fixed in the same unit:
+A fresh-context reviewer read the probe, its wiring, the tests and the docs against the frozen tree; it reproduced 23/23 focused and 741/741 gates + 5953/5953 behaviour tests (the pre-fix counts) and found one major, eleven minors and nits. All are fixed in the same unit:
 
 - **M1 (major) — `frameCost` was not one fixed-step invocation when `Time.timeScale != 1`.**
   The reviewer cited `WorldTimeSpeedScale` (`Fast` 5, `SuperFast` 20, `UnconsciousFast` 25,
@@ -758,7 +716,7 @@ Two clients (plus a third where a row needs it), one of them with an artificial 
 | 7 | A member edits its own blood volume locally (console or memory) | The next row overwrites it, and the divergence line names the edit |
 
 **Verdicts:** all eight rows pass on `0.1.0+85ff4f76` (batch `20261018-x`); each row's evidence
-pointer is in `docs/evidence/acceptance/health-simulation-and-host-authority-20261018-x.md`.
+pointer is in [recorded checks](#verification-by-build).
 
 ## Limits to write down rather than hide
 
@@ -830,3 +788,7 @@ pointer is in `docs/evidence/acceptance/health-simulation-and-host-authority-202
 
 - Movement, animation and other behaviour (the user's call, 2026-10-14).
 - Anti-cheat beyond the output/input split above.
+
+## Verification by build
+
+- **2026-10-18, build `85ff4f76e`**. Repeat with `net-receive-blackout`. Cases — 8 passed. Reads the open panel at `bloodVolume=79.215, totalBleedSpeed=0.107, bloodText=4.48l, bleedText=0.16l/m`; was read: the native UNI-HEALTH panel is open with the bleeding limb icon; the earlier sub-second samples read blood 90.936 → 90.857 → 90.76 within one window (no 1 Hz stepping); the host row agrees: bleed 11.049, 11.032, 11.133 (within the recorded 0.05 limb tolerance). Opens the host's production remote display for the guest (`displayBodyName=MedicalDisplay_…`, `viewOpen=true`). Guest blood 65.43. Writes the host's stored blood to 20 through `SaveCharacterData` (a test-only authority write). Guest 19.616 and host saved 19.047. The host log records the re-seed at blood 20.0. Reads 18.845 a moment later (the guest collapsed from the low value, closing the panel). The test then sets the guest's blood to 999 (the native body clamped it to 200 before the report); the host log has `[Vitals] … divergence: blood volume model 97.25 reported 200.00 (+102.74)`; host saved 96.698, guest local 97.009 after the next row. The host kept its own value and the disagreement is a named Warning. Sets the guest's blood to 42; the host log has `[Vitals] … divergence: blood volume model 100.00 reported 42.00 (-58)`; host saved 99.847, guest local 100 after the next row. The row overwrote the edit and the divergence line named it.

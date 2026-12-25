@@ -15,7 +15,7 @@ sprite, the 9-slice and the scale.
 
 | # | Mechanism | Evidence (quoted / cited) |
 |---|---|---|
-| 1 | The game's UI is uGUI + TextMeshPro with zero IMGUI | The recon (`%TEMP%/cuo-ui-recon.md`, S1's fact base) and `SettingsMenu.cs`: the settings screen builds every row from `Utils.Create("Special/GameSetting<kind>", content)` |
+| 1 | The game's UI is uGUI + TextMeshPro with zero IMGUI | The recon and `SettingsMenu.cs`: the settings screen builds every row from `Utils.Create("Special/GameSetting<kind>", content)` |
 | 2 | The game's own button-row shape | `SettingsMenu.cs`: `Utils.Create("Special/GameSettingLanguage", this.content)`, then `gameObject2.GetComponent<Button>()` and `gameObject2.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = lang.name` — a `Button` on the prefab root with its caption on child 0, which is exactly the shape the launcher needs |
 | 3 | The game's own UI click | `PlayerCamera.cs`: `public static void PlayUISound(string sound, float pitch = 1f)` → `Sound.Play(sound, …)`; `Sound.cs`: `Resources.Load<AudioClip>("Sounds/" + clip)` behind `if (clip != null)` — so a renamed clip is SILENT, not fatal, which is why the call needs no guard |
 | 4 | The game's canvases and scale | `PreRunScript.cs` `mainCanvas`, `PlayerCamera.cs` `mainCanvas` and `uiScale` (S1 §1 rows 2-3): a child canvas inherits the game's UI scale and sorting instead of guessing them |
@@ -79,7 +79,7 @@ sprite, the 9-slice and the scale.
 | 7 | The surface hangs under the game's canvas, takes input, rebuilds when its canvas is gone, and never throws at the frame callback | Same class: `TheSurfaceHangsUnderTheGamesOwnCanvasAndRebuildsWhenItGoesAway` (one parenting call, the canvas components, no `throw` in the file) with two mutations; the canvas preference has its own pin + mutation |
 | 8 | A click plays the game's own UI sound, and the fact is queued before it | Same class: `AClickQueuesTheIntentAndPlaysTheGamesOwnClick` (order asserted, the sound name pinned) + the silent-launcher mutation |
 | 9 | CUO never duplicates the game's EventSystem | Same class: `TheSurfaceCreatesAnEventSystemOnlyWhenTheSceneHasNone` (+ the guard's mutation) and the matcher's own samples |
-| 10 | The pins discriminate on the REAL files | Nine mutation controls on the frozen sources: canvas order swapped → red; raycaster removed → red; the rebuild guard weakened to "the root exists" → red; the click's sound blanked → red; the launcher's width narrowed → red; the pointer poll replaced by the cached value → red; the pushed opacity hard-coded → red; the theme's overlay blend flag flipped → red; the launcher's opening rule widened to any session role → red. All nine reverted byte-identically (per-file md5 before/after recorded in the log; the whole tree checks clean against `%TEMP%/cuo-s2a-hashes-final.txt`; log `%TEMP%/cuo-s2a-mutations-final.txt`) |
+| 10 | The pins discriminate on the REAL files | Nine mutation controls on the frozen sources: canvas order swapped → red; raycaster removed → red; the rebuild guard weakened to "the root exists" → red; the click's sound blanked → red; the launcher's width narrowed → red; the pointer poll replaced by the cached value → red; the pushed opacity hard-coded → red; the theme's overlay blend flag flipped → red; the launcher's opening rule widened to any session role → red. All nine reverted byte-identically (per-file md5 before/after recorded in the log) |
 | 11 | The seam stays consistent with its census | `AdapterCapabilityPortShapeTests` 20 cases pass with the port added (14 ports / 19 members, the aggregate composes exactly the pinned ports, each registered exactly once) |
 | 12 | Gates, build and structure | build 0 warnings / 0 errors; focused `FullyQualifiedName~OnlineUi\|~AdapterCapabilityPortShape` 192/192; the touching classes 23/4/13/16/21/20; `dotnet format` exit 0; the two new adapter files 212 and 196 lines, the five Runtime files 8-30 lines, one top-level type per file; `GameAdapter.cs` 588 lines, still under the 600-line gate |
 
@@ -94,31 +94,28 @@ cannot pass without the code.
 Ladder on the fixed tree:
 
 - `dotnet build CasualtiesUnknownOnline.slnx` — 0 warnings, 0 errors.
-- Focused `FullyQualifiedName~OnlineUi|~AdapterCapabilityPortShape` — 192/192
-  (`%TEMP%/cuo-s2a-focus-final.txt`); the touching classes 23/4/13/16/21/20
-  (`%TEMP%/cuo-s2a-classes-final.txt`).
-- Mutation controls — nine reds, all restored byte-identically (`%TEMP%/cuo-s2a-mutations-final.txt`).
-- Normative gates — 287/288, the single failure being this cycle's deliberately reset delivery checklist
-  (`%TEMP%/cuo-s2a-gates-final.txt`); the unfiltered run after the checklist is complete is recorded below.
+- Focused `FullyQualifiedName~OnlineUi|~AdapterCapabilityPortShape` — 192/192; the touching classes 23/4/13/16/21/20.
+- Mutation controls — nine reds, all restored byte-identically.
+- Normative gates — 287/288, the single failure being this cycle's deliberately reset delivery checklist; the unfiltered run after the checklist is complete is recorded below.
 - `dotnet format CasualtiesUnknownOnline.slnx` — exit 0.
 - Full suite WITH build — tests project 4205 passed, gate project 287 passed with the delivery-checklist
-  gate filtered, exit 0 (`%TEMP%/cuo-s2a-full-final.txt`); the same suite unfiltered, after the checklist
+  gate filtered, exit 0; the same suite unfiltered, after the checklist
   is complete, is recorded at the end of §6.
 
 ## 6. Independent adversarial review and dispositions
 
 A fresh-context reviewer read the FROZEN revision — it recomputed HEAD, both tree md5s and all 23 per-file
-md5s from `%TEMP%/cuo-s2a-freeze.txt` before and after its work and reported MATCH, so the revision it
+file hashes before and after its work and reported MATCH, so the revision it
 reviewed is provably the one these fixes were applied to. It re-derived the numbers (build, focused runs,
 the gate run, and the full suite WITH build at 4204 before the last test landed), replayed every pin's
 matcher in a scratch harness, and checked every decompiled citation by explicit file path. **No blocker,
-no major**; its full report is `%TEMP%/cuo-review-online-ui-native-surface.md`.
+no major**.
 
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
-| e-1 | minor | §4 row 10's byte-identity sentence cited `%TEMP%/cuo-s2a-hashes-before.txt`, which predates the `dotnet format` pass — following it today prints ten mismatches and reads as tampering, although the restore was genuine | landed: the nine controls were re-run against a fresh baseline on the frozen tree, and the row now cites `%TEMP%/cuo-s2a-mutations-final.txt` and `%TEMP%/cuo-s2a-hashes-final.txt` |
-| e-2 / e-3 | minor | the class-count and focused artifacts were pre-format (12 and 190) while §5 called them the fixed tree | landed: both re-run on the final tree (`cuo-s2a-classes-final.txt` 23/4/13/16/21/20, `cuo-s2a-focus-final.txt` 192/192) and cited by name |
-| e-4 | minor | §2 and §4 claimed the adapter files were "203 and 196 lines"; the frozen tree is 212 and 196 | landed: measured (`%TEMP%/cuo-s2a-lines-final.txt`) and corrected, `GameAdapter.cs` included at 588 lines |
+| e-1 | minor | §4 row 10's byte-identity sentence used the baseline from before the `dotnet format` pass — following it today prints ten mismatches and reads as tampering, although the restore was genuine | landed: the nine controls were re-run against a fresh baseline on the frozen tree, and the recorded results use that baseline |
+| e-2 / e-3 | minor | the class-count and focused artifacts were pre-format (12 and 190) while §5 called them the fixed tree | landed: both re-run on the final tree (class counts 23/4/13/16/21/20 and focused run 192/192) |
+| e-4 | minor | §2 and §4 claimed the adapter files were "203 and 196 lines"; the frozen tree is 212 and 196 | landed: measured and corrected, `GameAdapter.cs` included at 588 lines |
 | e-6 | minor | the rebuild half of the surface pin had no negative of its own (only the raycaster removal was exercised under that test's name) | landed: `ThePinRejectsASurfaceThatNeverRebuilds` (the class's 23rd case) plus a ninth real-source mutation control |
 | m-1 | minor (mechanism) | the "no second launcher" pin is three fingerprints over the plugin tree only — a launcher regrown at another rect, or drawn through another call, would slip past | landed as a RECORDED coverage limit (the matcher's doc comment, the ticket's S2a limits, §7), and the ticket's own sentence was narrowed to "the IMGUI launcher's own fingerprints" |
 | m-3 | minor | the EventSystem guard tests `EventSystem.current != null`, i.e. "enabled", not "the scene has one" — the test name and docstring overstated it | landed: the test, its helper and §1 row 5 now say "lacks an ENABLED one" and name the game path that depends on it (`UIUtil.GetEventSystemRaycastResults`) |
@@ -129,9 +126,8 @@ no major**; its full report is `%TEMP%/cuo-review-online-ui-native-surface.md`.
 The reviewer also replayed six further negative samples of its own and confirmed the eight recorded
 mutation controls discriminate; it flagged nothing it could falsify in the code.
 
-The final unfiltered runs after the checklist was complete: the normative gate project 288/288, exit 0
-(`%TEMP%/cuo-s2a-gates-complete.txt`), and the full suite WITH build — tests project 4205, gate project 288
-— exit 0 (`%TEMP%/cuo-s2a-full-gate.txt`).
+The final unfiltered runs after the checklist was complete: the normative gate project 288/288, exit 0, and the full suite WITH build — tests project 4205, gate project 288
+— exit 0.
 
 ## 7. Limits — what this cycle does not prove
 

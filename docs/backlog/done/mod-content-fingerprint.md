@@ -2,8 +2,7 @@
 
 - Status: Done 2026-10-24 — landed 2026-10-10 (see *What landed*) and the acceptance row passed on
   `0.1.0+6e782b7a`: two clients whose `cuo.example` content differed (a declared fixture) were both told by
-  name, with both fingerprints and the Synchronized mode, and both were admitted. Record:
-  `docs/evidence/acceptance/mod-content-fingerprint-20261024-a.md`. Split out of
+  name, with both fingerprints and the Synchronized mode, and both were admitted. Split out of
   `done/mod-content-attribute-declarations.md` when that ticket's stage B landed (2026-10-09), carrying its
   acceptance row verbatim. Not invented here: making a definition able to COMPUTE its values is what made the
   field load-bearing.
@@ -74,3 +73,7 @@ Evidence: `docs/evidence/selfchecks/mod-api/mod-content-fingerprint-selfcheck.md
 
 - No world-state fingerprint: that is `docs/backlog/done/world-determinism-world-fingerprint.md`.
 - No serialization of a definition: definitions stay code and every peer re-declares them.
+
+## Verification by build
+
+- **2026-10-24, build `6e782b7a`**. Join two members with different materialized content under the same mod identifier. Fingerprints differed and the mismatch was reported while both members remained connected.

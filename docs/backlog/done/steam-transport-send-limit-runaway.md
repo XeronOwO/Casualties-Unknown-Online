@@ -11,11 +11,9 @@
 - Priority: High
 - Category: Networking / Steam transport
 - Source: observed live by acceptance batch `20261001-q` (Run E, agent-run, 2026-10-01); not
-  user-reported
-- Acceptance record: `docs/evidence/acceptance/steam-transport-send-limit-runaway-20261001-r.md`,
-  `docs/evidence/acceptance/steam-transport-send-limit-runaway-20261001-s.md`
-- Related: `docs/evidence/acceptance/save-run-clock-not-sent-20261001-q.md`,
-  `docs/evidence/acceptance/save-mid-run-consistent-cut-20261001-q.md`,
+  user-reported,
+- Related: `docs/backlog/done/save-run-clock-not-sent.md`,
+  `docs/backlog/done/save-mid-run-consistent-cut.md`,
   `docs/architecture/` (transport), decision records for the session/transport split
 
 ## What landed
@@ -120,8 +118,13 @@ Trigger for rows 1–3: unit tests, deterministic. Rows 4–6: live two-client r
 
 ## Evidence
 
-- Batch `20261001-q` artifacts (under the directory named by `acceptance-artifacts-dir`):
-  `e-runfacts-lines.txt`, `e-host-log-leave-with-guest.txt`, `e-host-cut-line.txt` (cut revision 1949)
-  and the archive row counts the S3 record cites.
+- The host committed cut revision 1949.
 - The host's 1342 MB log was deleted after the incident; the lines quoted above are the captured
   excerpts.
+
+## Verification by build
+
+- **2026-10-01, build `1b088511d`**. Checks included `SteamTransportRefusalTests`, `PeerSendStallWatchdogTests`. Cases — 6 passed, 1 unverified. Unit: `SteamTransportRefusalTests.SustainedRefusals_CostBoundedSteamCallsAndLogLines` — 10 000 `SendTo` calls over 10 s of virtual time make ≤ 20 channel calls, ≤ 20 log entries and ≤ 2 session/relay queries (pre-fix red on the same drive: 10 000 calls, one full diagnostics line each). Live: — `SendMessageToUser to <peer>: 5 refusal(s) and 76 suppressed attempt(s) over 5000 ms (queue full for 5000 ms)`: 76 attempts were held back while 5 reached Steam, and the 91 captured lines cover ~6 minutes of intermittent refusal, never one line per attempt. Live: the same file carries one `Sends to <peer> recovered after … s (refused N, suppressed M).` per episode (`0.3 s … 5.9 s`), and sends resume afterwards; unit: `Recovery_SendsAgain_AndAnnouncesTheEpisodeOnce`, `ResetRefusals_ReopensTheGate_SoTheNextSessionStartsClean`. Live, with the host at debug level: — 64 `[AdaptiveSync]` lines name `pressure Critical` and stretch the streams (`EnemyStateBroadcast 10Hz -> 5Hz`, `PlayerStateBroadcast 10Hz -> 5Hz`, `FluidRegionFullStream 2857ms -> 6667ms`, `TraderStateStream 14286ms -> 15000ms`, `FluidRegionDiffStream 3Hz -> 2Hz`).
+  - Unverified — Host escalation. No ≥30 s **continuous** refusal episode could be produced in this session.
+- **2026-10-01, build `1b088511d`**. Cases — 1 unverified, 1 passed.
+  - Unverified — Host escalation. None of the three live injections below produced a ≥ 30 s continuous refusal episode; the policy half stays unit-pinned and the session half integration-tested. The guest's own log carries `No frame from the host <host-id> for 15031 ms — ending the session locally.` 15 s after the pump-stop injection, and the guest's session then read `active: false` while the host's stayed active.

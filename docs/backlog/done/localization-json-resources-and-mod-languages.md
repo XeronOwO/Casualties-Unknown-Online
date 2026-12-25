@@ -3,7 +3,7 @@
 - Status: Done — closed 2026-10-25: the UI's text is an embedded JSON data file per language (English as the fallback), the
   catalogue is read by a strict loader, the gates read the data, a mod registers a language through `RegisterCatalog` and the
   picker lists it, and the contributing page pair documents all of it. Batch `20261025-e` then read the deployed client's own
-  service (record: `docs/evidence/acceptance/localization-live-read-20261025-e.md`). The host returned `zh` with the Chinese Home label and the
+  service (record: `docs/backlog/done/console-command-replies-bilingual.md`). The host returned `zh` with the Chinese Home label and the
   Chinese console-ready sentence while the guest on the same build answered `en` with `Home` and the English one, both listing
   `supported: en,zh`. The pixel half followed in the same batch with the new `capture-frame` recipe: the host's launcher
   button displayed the Chinese CUO label and the guest's displayed `CUO ONLINE` on the same build. Opened 2026-10-25.
@@ -52,7 +52,7 @@ dictionary literals — one table in English, one in Chinese, in the same file, 
 - [x] **Step 4 — the mod interface.** `ILocalizationService.RegisterCatalog(language, json)` in the service, gap-filling only (a built-in entry is never overwritten), malformed input refused by name; four unit cases pin it.
 - [x] **Step 5 — the picker.** The preferences page builds its choices from `SupportedLanguages`, so a registered language appears without a code change.
 - [x] **Step 6 — the docs.** The contributing page pair (`gates-and-rules.md`, both blocks, alignment re-recorded) now explains the JSON catalogues, the key rules, the console's keyed lines and `RegisterCatalog` for mods.
-- [x] **Step 7 — deployment and live checks.** Both deployments (`0.1.0+adbf2828…` and `0.1.0+7605a140…`) passed `verify-deploy`. In batch `20261025-e`, both clients listed `supported: en,zh`. Home and the console-ready message used Chinese for the host and English for the guest. See `docs/evidence/acceptance/localization-live-read-20261025-e.md` for service and frame evidence.
+- [x] **Step 7 — deployment and live checks.** Both deployments (`0.1.0+adbf2828…` and `0.1.0+7605a140…`) passed `verify-deploy`. In batch `20261025-e`, both clients listed `supported: en,zh`. Home and the console-ready message used Chinese for the host and English for the guest. See `docs/backlog/done/console-command-replies-bilingual.md` for service and frame evidence.
 
 ## Non-goals
 

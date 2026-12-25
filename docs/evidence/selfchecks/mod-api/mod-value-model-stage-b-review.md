@@ -150,13 +150,13 @@ row elided):
 
 ```
 sample   is byte[]  is sbyte[]  is short[]  is ushort[]  is int[]  is uint[]  is long[]  is ulong[]  is bool[]  is float[]  is double[]  is decimal[]  is string[]  is char[]
-Byte[]   TRUE       TRUE        .           .            .         .          .          .           .          .           .            .             .            .
-SByte[]  TRUE       TRUE        .           .            .         .          .          .           .          .           .            .             .            .
-Int32[]  .          .           .           .            TRUE      TRUE       .          .           .          .           .            .             .            .
+Byte[]   TRUE       TRUE.           .            .         .          .          .           .          .           .            .             .            .
+SByte[]  TRUE       TRUE.           .            .         .          .          .           .          .           .            .             .            .
+Int32[].          .           .           .            TRUE      TRUE.          .           .          .           .            .             .            .
 …
 the TWELVE-arm policy (byte[] arm gone) byte[] -> sbyte[]
-IL: Is_byte -> System.Byte[] ; Is_sbyte -> System.SByte[] ; Is_int -> System.Int32[] ; Is_uint -> System.UInt32[]
-frozen build: Byte[] argument admitted = False ; SByte[] = True ; Int32[] = True ; Byte[1025] = False ; 17 arguments = False
+IL: Is_byte -> System.Byte[]; Is_sbyte -> System.SByte[]; Is_int -> System.Int32[]; Is_uint -> System.UInt32[]
+frozen build: Byte[] argument admitted = False; SByte[] = True; Int32[] = True; Byte[1025] = False; 17 arguments = False
 ```
 
 Three things follow. (a) The claim is true on the stack the tests use, so the pattern list really could not
@@ -253,7 +253,7 @@ fixed nor named as dropped; the fix is one sentence per site (or a recorded debt
 
 ### M2 (minor) — The dated acceptance record was rewritten to carry test names the batch never ran, instead of using the excuse the gate provides
 
-The diff edits `docs/evidence/acceptance/mod-data-sync-model-20260927.md` in two places, for example row 5:
+The diff edits `docs/backlog/done/mod-data-sync-model.md` in two places, for example row 5:
 
 > "…`ModDataTests.LocalOnly_AnyRoleCanReadWriteRemove_AndAValueIsImmutableNotCopied` and
 > `ModDataTests.LocalOnly_IsIndependentBetweenHostAndGuest` are `Passed` — any role may read, write and

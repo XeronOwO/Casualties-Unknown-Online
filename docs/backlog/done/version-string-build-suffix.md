@@ -1,6 +1,6 @@
 # The version a player and a log reader sees should carry the build's commit
 
-- Status: Done — the three surfaces name the same commit on the machine (`docs/evidence/acceptance/build-stamp-surfaces-20261017-e.md`), and a build from a dirty tree marks itself.
+- Status: Done — the three surfaces name the same commit on the machine, and a build from a dirty tree marks itself.
 - Priority: Low
 - Category: Diagnostics / release hygiene
 - Source: the user's 2026-10-07 backlog request — the version number should carry the commit-hash build
@@ -57,3 +57,7 @@
 - **Required work 4 is open**: the run that reads the three surfaces (startup line, Home row, and
   `verify-deploy.ps1`'s output naming the same commit) is the next batch, which is why this ticket is in
   `review/`. What the run must also settle: the Home row's placement is judged from a captured frame.
+
+## Verification by build
+
+- **2026-10-17, builds `55063fc09`, `68873af11-dirty`**. Cases — 4 passed. `delivered: 0.1.0+55063fc098002dce88caa6bb8215d20097de1806`. `[CasualtiesUnknownOnline.Plugin] Plugin CasualtiesUnknownOnline is loaded — build 0.1.0+55063fc098002dce88caa6bb8215d20097de1806.` — the SAME 40 characters as row 1, read from the client's own log. The short form (`ShortRevisionLength = 7`), on the Chinese page, which is the decision this ticket asked to be stated rather than defaulted. Read on the artifact while this cycle was uncommitted: `ProductVersion = 0.1.0+68873af11b523472423f59e6384f04f3f5ed372e-dirty`. The three surfaces above then showed NO marker, which is the correct reading for a build from a clean tree — the two readings together are what "the marker means something" rests on.

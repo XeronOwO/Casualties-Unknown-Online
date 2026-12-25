@@ -63,4 +63,4 @@ The frozen-tree review returned FINDINGS; every one was fixed in the same change
   (`(1/12)`…`(4/12)`), the fourth answer delivered after the drop window, `World join received`, the host's
   19-segment layer generated, `container-read mode=local` `localCount: 2`, the third peer's clone census
   naming the member's two items, and no client restarted. The acceptance record
-  `docs/evidence/acceptance/layer-change-member-recovery-20261025-a.md` is the final verdict.
+  `docs/backlog/done/layer-change-member-recovery.md` is the final verdict.

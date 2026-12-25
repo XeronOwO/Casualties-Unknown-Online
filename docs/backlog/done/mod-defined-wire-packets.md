@@ -3,8 +3,7 @@
 - Status: Done 2026-10-24 — the development half landed 2026-10-07 and Limit 1's runtime rows passed on
   `0.1.0+1ae6b691` over a real three-client Steam session (the example mods copied into the plugins
   directory by hand): a guest's `/machineuse` reached the host, the host's `machine.state` reached every
-  member, and `/exampleecho` ran on both sides. Record:
-  `docs/evidence/acceptance/mod-defined-wire-packets-20261024-a.md`. The attribute inventory this ticket's
+  member, and `/exampleecho` ran on both sides. The attribute inventory this ticket's
   first job asked for is *The attribute inventory* below, written before the design was fixed.
 - Priority: High
 - Category: Mod platform / protocol extensibility
@@ -145,9 +144,9 @@ Recorded as decision 243 (`docs/decisions/active.md`); the summary:
 
 ## Limits
 
-1. **The real-client rows ran 2026-10-24** (batch `.acceptance/20261024-c/`, artifact `0.1.0+1ae6b691`):
+1. **The real-client rows ran 2026-10-24** (batch `20261024-c`, artifact `0.1.0+1ae6b691`):
    a guest's `/machineuse` reached the host, the host's `machine.state` reached every member, and
-   `/exampleecho` ran on both sides (record: `mod-defined-wire-packets-20261024-a.md`). The deploy scripts
+   `/exampleecho` ran on both sides. The deploy scripts
    still do NOT ship `CasualtiesUnknownOnline.ModExample.dll`; the batch copies it by hand.
 2. **The two consumers are in-tree and neither is run by a test.** They are two independent `[CuoMod]`
    declarations with different policies, chains and lifecycles, but they ship in ONE example assembly,
@@ -165,3 +164,7 @@ Recorded as decision 243 (`docs/decisions/active.md`); the summary:
 5. **An out-of-stage refusal is a logged no-op.** `IModPacketContext.Refuse` called after `Validate` cannot
    undo the application; the contract says so and the log says so, but a mod that refuses too late gets no
    second chance.
+
+## Verification by build
+
+- **2026-10-24, build `1ae6b691`**. Send the example echo from host and guest in a three-client session. The host relayed it to the other member and the declared audience received it. This used a separately installed example.

@@ -1,7 +1,7 @@
 # Global adaptive report-rate / sync-frequency flow control — roadmap
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/global-adaptive-report-rate-flow-control-20261012-c.md`): every row passes — the four direction rows are grounded on the landed stages.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the four direction rows are grounded on the landed stages.
 - Priority: Medium (promoted by user from future on 2026-09-06)
 - Category: Network / adaptive sync / flow control
 - Scope: Adapt reporting rates across the project according to which updates can tolerate loss. Keep each delivery stage usable on its own and retire the superseded plan.
@@ -53,3 +53,7 @@ Not exhaustive; later streams opt in through the same mechanism:
 
 - No anti-cheat/malicious-rate policing (separate `strict-validation-anti-cheat` future item).
 - No prediction/interpolation as part of this ticket.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `AdaptiveStreamRateIntegrationTests`, `MedicalOperationSessionServiceTests`, `AdaptiveRatePolicyTests`, `AdaptiveStreamRateServiceTests`, `AdaptiveStreamCatalogTests`. Cases — 4 passed.

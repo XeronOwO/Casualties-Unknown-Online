@@ -4,7 +4,6 @@
 - Priority: Medium
 - Category: Kernel / transactions
 - Source: Loomi architecture review (2026-09-04)
-- Acceptance record: `docs/evidence/acceptance/composite-command-sequential-semantics-20260927.md`
 
 Implemented Option B: `GameStateKernel.ExecuteComposite` now decides and reduces each
 inner command in declaration order on the same working copy, so a later command can see
@@ -16,3 +15,7 @@ Covered by `CompositeCommandKernelTests`: staged spawn-then-update dependency, r
 later rejection, duplicate composite `OperationId` idempotency, plus existing atomic commit
 and guest replay. Docs updated: `docs/architecture/current.md`, `docs/architecture/domains.md`.
 Selfcheck: `docs/evidence/selfchecks/architecture/composite-command-sequential-semantics-selfcheck.md`.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `CompositeCommandKernelTests`. Cases — 6 passed.

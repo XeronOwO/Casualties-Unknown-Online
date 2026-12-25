@@ -4,7 +4,6 @@
 - Priority: Low (completed)
 - Category: UI cleanup / legacy removal
 - Source: User observation during right-click player menu review (2026-09-04).
-- Acceptance record: `docs/evidence/acceptance/remove-legacy-view-items-remote-inventory-detail-20260927.md`
 
 ## Goal
 
@@ -70,3 +69,7 @@ Selfcheck: `docs/evidence/selfchecks/players/remove-legacy-view-items-remote-inv
 - Not removing the quick panel as a hotkey-docked interaction surface; the quick
   panel is broader than "View items".
 - Not changing remote-inventory host authority or wire behavior.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `LocalizationServiceTests`. Cases — 6 passed.

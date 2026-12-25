@@ -1,6 +1,6 @@
 # The body census should name a carried item's own instance id
 
-- Status: Done — the recipe, its header and this ticket's own premise are corrected, and the two-client reading is `docs/evidence/acceptance/item-census-instance-id-20261017-c.md`.
+- Status: Done — the recipe, its header and this ticket's own premise are corrected, and the two-client reading is [recorded checks](#verification-by-build).
 - Priority: Low-Medium
 - Category: Acceptance tooling / recipes
 - Source: found by the agent-run acceptance of `done/host-rules-replication.md` (batch `20261016-a`,
@@ -9,7 +9,7 @@
   record's Limits.
 - Related: `tools/acceptance/recipes/item-census.cs` (the census and its header),
   `tools/acceptance/recipes/item-provide.cs` (whose `instanceId` is what the run used instead),
-  `docs/evidence/acceptance/host-rules-replication-20261016.md` (the run that hit it),
+  `docs/backlog/done/host-rules-replication.md` (the run that hit it),
   `src/CasualtiesUnknownOnline.GameAdapter/Items/ItemInstanceId.cs` (the component that carries a live
   object's CUO id), `src/CasualtiesUnknownOnline.GameAdapter/Character/RemoteInventoryItemId.cs` (the marker
   the census reads today)
@@ -20,9 +20,9 @@
   remote DISPLAY PROXY carries. An item the client's own body carries is a real object whose CUO id lives on
   `ItemInstanceId` (attached by the `Item.Start` hook to a runtime-generated item), so the census prints `0`
   for it while the item is right there in the entry.
-- The run's own readings: `c5-guest-item-census.json` answered `count: 0` for a fresh body (which is a true
+- The run's own readings: the probe answered `count: 0` for a fresh body (which is a true
   answer — a new body in this game starts empty), and after `item-provide mode=create type=bandage` put one
-  in slot 0 the census's row for it still read no id, while `d12-guest-item-find.json`, seven seconds later, returned
+  in slot 0 the census's row for it still read no id, while a second query, seven seconds later, returned
   `instanceId: "guest-item-1"` for the same item in the same session — `d11`, the create itself, answers `0`, which is the timing this ticket's 2026-10-17 section records. `d16`/`d18`/`d32` (the run's
   local-condition reads) consequently answered `unread`, so the "nothing was applied" half of that ticket's
   row 2 had to be read from the next write's own before-value instead.
@@ -72,7 +72,6 @@ The paths that call `ItemIdAllocator.EnsureId` (`src/CasualtiesUnknownOnline.Gam
 `CarriedInventoryReporter`, `ItemUseSync` and `HeaterCookSync`. Item creation is not among them, and an id is
 also attached directly where a row comes IN on the wire or from a save (`ItemStateCodec`,
 `WearableRestorer`, `LimbItemTransform`). The evidence is
-`docs/evidence/acceptance/item-census-instance-id-20261017-c.md`.
 
 ## Non-goals
 
@@ -81,3 +80,7 @@ also attached directly where a row comes IN on the wire or from a save (`ItemSta
   line corrected.
 - Not the local-condition reading the run wanted: a condition read can use `mode=body`'s existing
   `condition` field once the row can be matched by an id at all, which is this ticket.
+
+## Verification by build
+
+- **2026-10-17, build `333d3a1a`**. In one session: member `id='bandage' origin='slot0' instanceId='guest-item-2' idSource='local'` and host `id='bandage' origin='proxy' instanceId='guest-item-2' idSource='proxy'`. `local` for the member's own items, `proxy` for the host's view of them and for the member's view of the host, `none` for the two own-body items whose own client has not stamped them (a host runs no carry-report pass, so its own starting supply reads `instanceId='0' idSource='none'` on both clients' rows about it). A reading taken inside the world-generation window says something else. `-Label two`, 11 s after the world-entry read, answered `id='bandage' origin='slot0' instanceId='0' idSource='none'` for the item it had just created — while the host already showed `guest-item-1` for the starting supply.

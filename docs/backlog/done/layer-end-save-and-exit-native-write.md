@@ -1,8 +1,8 @@
 # The end-of-layer panel's "Save and exit" still writes the native save
 
 - Status: Done — every row read on the machine (2026-10-24): the save half takes a CUO cut and leaves `save.sv`
-  untouched (record `layer-end-save-and-exit-reading-20261024.md`), the host's panel follows the living share (records
-  `layer-panel-visibility-20261024-g.md`, `radiation-rate-and-panel-20261024-h.md`), the dead host's panel still appears
+  untouched, the host's panel follows the living share (records
+  [recorded checks](#verification-by-build), `docs/backlog/done/radiation-line-descent-rate-per-side.md`), the dead host's panel still appears
   (batch g), and a member's own panel is gone entirely (batch h, after the member-panel fix `0.1.0+d0b38521`).
 - Priority: Medium
 - Category: Persistence / save system / session flow
@@ -90,8 +90,6 @@ The user also restated a standing rule while answering: a normal gameplay flow i
 command (`AGENTS.md`, Engineering Discipline). That is now recorded there, so a "the player can type /save" answer
 does not come back.
 
-
-
 ## Required work
 
 1. Attribute first, on two clients, in a live session: read what each click writes (the native save slot
@@ -114,7 +112,7 @@ does not come back.
 Three consecutive reads with both living bodies at the floor: the host's panel **active** with its two choices
 visible, the member's panel **inactive**. Then the member back up top (1/2): the host's panel **inactive**. So the
 choice is the host's alone, and the panel is the host's gate — record
-`docs/evidence/acceptance/radiation-rate-and-panel-20261024-h.md`.
+`docs/backlog/done/radiation-line-descent-rate-per-side.md`.
 
 ## The panel's visibility rows, read on the machine (2026-10-24, deployed `0.1.0+d4994cca`)
 
@@ -127,7 +125,7 @@ bodies moved by `body-place` and every reading taken from the clients' own probe
 | below the threshold — the member back up (1/2) | -509.385 | 380.351 | **false**, eight consecutive reads |
 
 So the panel appears because the GROUP finished the layer and disappears again while a living member is still up top:
-exactly the two states the ruling names. Record `docs/evidence/acceptance/layer-panel-visibility-20261024-g.md`.
+exactly the two states the ruling names.
 
 **The two reads before it are why the rows pass**, and both were defects of this implementation:
 
@@ -167,3 +165,7 @@ and only then leaves — the row above is the fixed behaviour.
 panel appears by the living share, including a dead host). Staging them needs bodies at the layer floor, which needs
 real movement input the acceptance tooling may not drive; the rules behind them are pinned by eight unit cases
 (`LayerPanelChoicePolicyTests`, `LayerPanelVisibilityTests`), and the runtime rows wait for a batch with movement.
+
+## Verification by build
+
+- **2026-10-24, builds `d4994cca`, `cea99ab9`, `76dff211`, `2f674b80`**. Move both living bodies below the floor at -508.9 and then lift one above it. The panel opened at two of two and was closed for eight consecutive reads at one of two. The previous build had left it open.

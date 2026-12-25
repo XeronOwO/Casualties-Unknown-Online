@@ -6,7 +6,7 @@
 - Source: the whole-family audit of `done/host-eating-sound-not-heard-on-guest.md` (2026-09-26): fixing the reported meal meant giving two native paths their own capture scopes, and the same census showed every other local-only one-shot clip of that family still reports nothing.
 - Related: `done/host-eating-sound-not-heard-on-guest.md` (the ingest half, landed), `done/sync-player-pain-vocalizations-and-bark.md` (the dedicated one-shot event family), `docs/architecture/remote-inventory-native-parity.md` (§3.4 and the stage-3 leave), `done/unhooked-damage-block-callers.md` (the same "the census found more callers than the fix covered" shape), `done/suppressed-native-call-sounds-stay-unheard.md` (the rows this cycle records as out of family), `docs/evidence/selfchecks/presentation/unhooked-item-and-body-sound-families-selfcheck.md`
 
-The acceptance record this ticket was judged from is `docs/evidence/acceptance/unhooked-item-and-body-sound-families-20261001-l.md`.
+The acceptance record this ticket was judged from is [recorded checks](#verification-by-build).
 
 ## The gap
 
@@ -77,7 +77,7 @@ followed the delegates' callees (`useLimbAction` → `ApplyToLimb` → `onHealth
   red recorded against the pre-change `src/` with the FROZEN matcher (7 failed / 9 passed / 16), green
   after the change (16/16)
 - Widened census gate: `ConsumeSoundCaptureGateTests` (the wire-kind pin carries the five new kinds)
-- Independent review: `%TEMP%/cuo-review-unhooked-item-and-body-sound-families.md` (fresh context, no
+- Independent review (fresh context, no
   build/test access, findings M1-M5 and m6-m12/n13-n18 all dispositioned in the selfcheck §7)
 - Code: `src/CasualtiesUnknownOnline.GameAdapter/Patches/{MedicalSoundPatches,WorldDrinkSoundPatches,InventoryGestureSoundPatches,BodySoundPatches,ScopedCoroutine,CaptureScopeGuard}.cs`,
   `SoundPlayPatch.cs`, `CallContext.cs`, `Capabilities/AdapterCapabilityCatalog.cs`,
@@ -184,3 +184,10 @@ So the nap half needs a body that CAN nap (the gate is the game's own, not the b
     plays 220 -> 221, names gained [stretch]
 
 One playback of the game's own nap clip on a client that did not act. With that, all three events the row names are read as counts on the listener side: **the nap (`stretch`, once), the vomit (`vomit2`, once) and the water shake (`dogshake`, once, after the per-frame seeder held the game's own twelve-second condition)**.
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. A limb treatment's clip reaches the peers. Needs the local wound view's limb selection and `PlayerCamera.ApplyWoundItem`; no probe drives that path in this run. Named in the ticket's `- Acceptance (20261001-l):` bullet. The remote-medical view stays silent (the native call is blocked). The host's `rag` use replayed `Medical splint` once on the guest; the guest's `rosepod` use replayed `Medical goo` once on the host. The water branch replayed `Drink drink` once on the guest; the other four branches play **no** native clip — the decompiled `onDrink` delegates of `groundwater`, `lumalgae`, `oil` and `sap` carry no `Sound.Play` (checked against `reversing/…/Liquids.cs`), so there is nothing to carry and none is invented (zero replays for liquids 1-4). `flashlight` use replayed `Utility flashlighttoggle` once on the host; `Body.SwitchHands` replayed `Gesture switch` once on the guest.
+  - Unverified — `Vomiter.Vomit` replayed `BodySound vomit1` once; `Body.TakeANap` did not start (its own `canTakeNap` gate) and the water-shake path was not driven, so this row stays open with those two setups named. The alternate client replayed the same events exactly once, (and 171 replays in total).
+  - Passed — The 2D prompts stay the acting player's own.
+  - Passed — A remote-driven replay reports nothing.

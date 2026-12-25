@@ -59,8 +59,7 @@ A forced-state probe writes the INPUT the game derives from (the limbs' pain, no
 
 ## 2026-10-01 — A relative cell read names a different cell on every client
 
-A cross-client cell comparison re-derives `dx/dy` from each client's own body and asserts the recipe's returned `cellX`/`cellY` against the intended absolute cell before comparing values, retrying while the body is still falling; a whole-row comparison uses one absolute-coordinate probe — `block-read`, beside the batch's own `read-abs-cell.ps1`.
-
+For a cross-client cell comparison, derive `dx/dy` from each client's body and check the returned `cellX` and `cellY` against the intended absolute cell. Retry as the body falls. Compare whole rows by reading the same absolute cells on each client with `block-read`.
 
 ## 2026-10-01 — An entity census must match the type, not the name
 
@@ -80,7 +79,7 @@ A destructive-path injection must be the one the PRODUCT's delete respects: a de
 
 ## 2026-10-01 — A peer that stops reading does not back-pressure a healthy Steam link
 
-A sustained refusal episode needs a peer blocked at the TRANSPORT level while its session stays connected: the application's own drain stopping is not a substitute (the host pushed >20 MB with zero refusals), suspension collapses the session to `Connecting` within seconds, and the usable switch is the service's own `IsInitialized` pump pair — `docs/evidence/acceptance/steam-transport-send-limit-runaway-20261001-s.md`.
+A sustained refusal episode needs a peer blocked at the TRANSPORT level while its session stays connected: the application's own drain stopping is not a substitute (the host pushed >20 MB with zero refusals), suspension collapses the session to `Connecting` within seconds, and the usable switch is the service's own `IsInitialized` pump pair — `docs/backlog/done/steam-transport-send-limit-runaway.md`.
 
 ## 2026-10-01 — The adaptive stream budgets cap the load a run can generate
 
@@ -92,11 +91,11 @@ Before designing a load scenario, read the profile budgets of the streams it wil
 
 ## 2026-10-01 — A measured table is re-derived at its own revision; a figure that does not match is named
 
-A re-derivation names its revision and its measurement form (bytes vs characters, LF vs CRLF), and a recorded figure that does not reproduce is recorded as a discrepancy, never smoothed over — `docs/evidence/acceptance/evidence-matrix-fat-rows-split-20261001.md`.
+A re-derivation names its revision and its measurement form (bytes vs characters, LF vs CRLF), and a recorded figure that does not reproduce is recorded as a discrepancy, never smoothed over — `docs/backlog/done/evidence-matrix-fat-rows-split.md`.
 
 ## 2026-10-01 — A fact check names the owner it found, not just pass/fail
 
-A mechanical fact check says where each unmatched token actually lives (the umbrella, the sibling the row cites) instead of reporting a loss at one hop — `docs/evidence/acceptance/backlog-index-summary-duplication-20261001.md`.
+A mechanical fact check says where each unmatched token actually lives (the umbrella, the sibling the row cites) instead of reporting a loss at one hop — `docs/backlog/done/backlog-index-summary-duplication.md`.
 
 ## 2026-10-01 — A HUD widget can be live, readable and still absent from the window capture
 
@@ -128,7 +127,7 @@ Arm a game setting through the game's own accessor rather than writing its stati
 
 ## 2026-10-01 — A HotRepl eval runs on the main thread, so it freezes the game's own frame loop
 
-An eval blocks the frame loop while it executes, so nothing queued from inside one is pumped by a frame that snippet sees (a 400 ms poll read `framesAdvanced=0`, `timeAdvanced=0`) and a `Thread.Sleep` inside an eval stops nothing: an injection that must stop the game's frame goes through the code that frame runs (a Harmony prefix, or a value the frame reads such as `SteamService.IsInitialized`), and a native `Input.GetKeyDown` gate needs a frame-timed pair of submissions (`.acceptance/20261011-e/two-evals.mjs`). This supersedes the earlier reading that an eval runs on a worker thread.
+An evaluation blocks the frame loop. During a 400 ms poll the counters remained at `framesAdvanced=0` and `timeAdvanced=0`. To exercise a native `Input.GetKeyDown` gate, send the press and release in separate submissions and observe the intervening frame. To stop progress at a specific operation, use a test hook at the operation or control the value the game reads, such as `SteamService.IsInitialized`.
 
 ## 2026-10-01 — The one-shot `[WorldFingerprint]` log is re-armed on session end only
 
@@ -144,7 +143,7 @@ A checkout simulation records the conversion as bytes — a byte-exact backup, a
 
 ## 2026-10-02 — A late-joiner plan on the leave→continue path must move the pointer world first
 
-`continue-run` restores the world `lastOpenedWorldId` names, not the session's, and a layer-end cut replaces the layer by design: a late-joiner plan either moves the pointer to the session's world first (`worlds.select.<worldId>`) or uses the member re-entry route below, and a restore that changes the world is not a neutral environment for a row — `docs/evidence/acceptance/20261002-c-scope.md`. A world divergence is attributed by reading the local repository's own `index.json`, `world.json` and `run.json` and matching them against the baselines the logs applied — `docs/evidence/acceptance/enemy-snapshot-binding-recovery-20261002-l.md` carries that verification with the pointer fixed.
+`continue-run` restores the world `lastOpenedWorldId` names, not the session's, and a layer-end cut replaces the layer by design: a late-joiner plan either moves the pointer to the session's world first (`worlds.select.<worldId>`) or uses the member re-entry route below, and a restore that changes the world is not a neutral environment for a row — `docs/backlog/done/sandbox-client-null-reference-bursts.md`. A world divergence is attributed by reading the local repository's own `index.json`, `world.json` and `run.json` and matching them against the baselines the logs applied — `docs/backlog/done/enemy-snapshot-binding-recovery.md` carries that verification with the pointer fixed.
 
 ## 2026-10-02 — A body placed onto a jump pad consumes the pad
 
@@ -185,7 +184,6 @@ After a mutation pass, require the re-captured fingerprint to differ from the en
 ## 2026-10-02 — Log lines that do not mean what they read like
 
 Read a repeated creation line as a rebind, not a duplicate (`EntitySpawn` logs unconditionally after its find-or-create), read the snapshot's own `N runtime spawns` count rather than a first-bind label, and give `container-read` its `guest=` argument even in `mode=local`.
-
 
 ## 2026-10-02 — An exception burst is read from the rolling log first, and a capped extract is named as capped
 
@@ -289,7 +287,7 @@ The same release driven by the OWNER (no operator, no intent) reproducing the id
 
 ## 2026-10-07 — Batch `20261007-b`: a fixture's created item ids repeat, so they identify nothing
 
-The kernel allocates instance ids in a deterministic sequence, so the same staging order in a fresh world repeats them: compare two batches by their marks and timestamps, never by an instance id, and read an id in a record as "an item this fixture created in that session", comparing the batches' marks with `.acceptance/tools/log-census.ps1`.
+`ItemIdAllocator` assigns instance IDs in sequence. Two fresh worlds staged in the same order can issue identical IDs. To distinguish runs, compare each client's log marks and timestamps. Interpret the ID within that session only.
 
 ## 2026-10-07 — Batch `20261007-b`: an absence row's window must open after the staging
 
@@ -297,7 +295,7 @@ Take the mark AFTER the last fixture action: `item-provide mode=create` + `conta
 
 ## 2026-10-07 — Batch `20261007-b`: the local probe client cannot deliver a submission that carries a quote
 
-A submission carrying a double quote fails at `(1,1)` on the local probe client (`.acceptance/tools/hotrepl-eval.mjs`) while the same code runs through the driver, so an ad-hoc probe goes through the recipe channel — an existing recipe whose reader already answers the question, or a new committed recipe — and the local client is used for quote-free expressions only.
+An ad hoc probe rejected an expression containing double quotes at `(1,1)`. The same expression worked through the driver. Prefer a committed recipe and pass strings through the driver's typed placeholders.
 
 ## 2026-10-07 — Batch `20261007-c`: a census invoked through `powershell -File` binds no array argument
 
@@ -385,7 +383,7 @@ A continue's landing is multi-seam and `inWorld` is not its end: wait for the re
 
 ## 2026-10-11 — Batch `20261011-i`: two window captures seconds apart are not an A/B
 
-Budget a visual row as ONE frame read against a machine read, never as a two-frame comparison: against a control of two captures taken back to back with no state change between them differing over 284,218 of 637,332 pixels, no one-switch change can be isolated by subtraction — measure the noise floor first when a comparison still looks like the only way, and write the number into the record — `.acceptance/20261011-i/n1-noise-a.png` and `n2-noise-b.png` are that measurement for this machine.
+Check the noise floor of `host capture` before using pixel differences. Two consecutive frames with no change in state differed at 284,218 of 637,332 pixels. A subtraction could not isolate the effect of one switch. Compare the rendered control with a state reading from the same moment.
 
 ## 2026-10-11 — Batch `20261011-i`: the terrain's sorting order decides whether a frame can carry a visual row at all
 
@@ -429,15 +427,15 @@ A sweep script carries a DIRECTION, not just a rule: re-running the one-directio
 
 ## 2026-10-14 — A page-agnostic UI row is only covered on the pages a batch photographs
 
-The UI tickets' rows read "Any page" and "an English page", while the batches that judged them photographed Home, Worlds and Preferences only: the Admin page collapses every rule row's label to one character per line and paints it over the rows below, in English and Chinese alike, which no earlier frame could have shown. A batch that touches a UI ticket photographs EVERY page it can open and captures the same page in both languages — the A/B is what separates a translation defect from a layout one (`docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261014-a.md`).
+The UI tickets' rows read "Any page" and "an English page", while the batches that judged them photographed Home, Worlds and Preferences only: the Admin page collapses every rule row's label to one character per line and paints it over the rows below, in English and Chinese alike, which no earlier frame could have shown. A batch that touches a UI ticket photographs EVERY page it can open and captures the same page in both languages — the A/B is what separates a translation defect from a layout one (`docs/backlog/done/online-ui-layout-and-input-detail-pass.md`).
 
 ## 2026-10-15 — A size read from the container it is shared among agrees with itself
 
-A layout rule that asks a CONTAINER for the size of the control inside it measures the box by itself — the container's preferred width is its children summed, so the value the rule is about to write is already in it, and a band budgeted from its own rect is as wide as the children's minimums the sharing rule just wrote; both self-measurements agree with themselves, and the fixed point looks settled in every probe reading. Read the object the size describes, once, before anything writes it, and read the container BESIDE the band, exercising the share by narrowing the window — `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261015-b.md`, `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`.
+A layout rule that asks a CONTAINER for the size of the control inside it measures the box by itself — the container's preferred width is its children summed, so the value the rule is about to write is already in it, and a band budgeted from its own rect is as wide as the children's minimums the sharing rule just wrote; both self-measurements agree with themselves, and the fixed point looks settled in every probe reading. Read the object the size describes, once, before anything writes it, and read the container BESIDE the band, exercising the share by narrowing the window — `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`, `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`.
 
 ## 2026-10-16 — "None here" from a probe grid is a claim about the GRID
 
-Before a row is recorded as "this world has none of X", read the population over the whole loaded scene, because a probe that covers the cells around a body measures those cells and nothing else: batch `20261016-c` counted 1365 `requireGround` buildings where the previous batch's 5×4 grid had concluded there were none, and both its record and its ticket repeated that conclusion until a census replaced it — `tools/acceptance/recipes/building-support-census.cs`, `docs/evidence/acceptance/validation-and-source-checks-s2b-20261016.md`.
+Before a row is recorded as "this world has none of X", read the population over the whole loaded scene, because a probe that covers the cells around a body measures those cells and nothing else: batch `20261016-c` counted 1365 `requireGround` buildings where the previous batch's 5×4 grid had concluded there were none, and both its record and its ticket repeated that conclusion until a census replaced it — `tools/acceptance/recipes/building-support-census.cs`, `docs/backlog/done/validation-and-source-checks.md`.
 
 ## 2026-10-17 — A recipe's type names and field names are read from the tree, never guessed
 
@@ -448,11 +446,11 @@ The driver requires every name on the `// args:` line of a recipe. For a missing
 
 ## 2026-10-18 — A member's console verb answers later; read the console history
 
-A member's `/give` returns no line and the host's answer lands at least a frame later, so the driver's `lastLine` right after the call is the PREVIOUS line: read `tools/acceptance/recipes/console-read.cs` after a bounded wait and judge the newest line — `docs/evidence/acceptance/give-item-to-a-player-command-20261018-q.md`.
+A member's `/give` returns no line and the host's answer lands at least a frame later, so the driver's `lastLine` right after the call is the PREVIOUS line: read `tools/acceptance/recipes/console-read.cs` after a bounded wait and judge the newest line — `docs/backlog/done/give-item-to-a-player-command.md`.
 
 ## 2026-10-18 — A 15 s blackout window is one process's budget, not a step-by-step driver's
 
-The member ends its own session 15 s after the last host frame and a layer change spends 8–13 s of that budget re-entering, so a correct step-by-step window still misses: arm the blackout before `skiplayer` and drive the window over sockets opened in advance (batch `20261018-s3` closed it in ~8 s) — `docs/evidence/acceptance/item-and-entity-data-commands-20261018-s3.md`.
+The member ends its own session 15 s after the last host frame and a layer change spends 8–13 s of that budget re-entering, so a correct step-by-step window still misses: arm the blackout before `skiplayer` and drive the window over sockets opened in advance (batch `20261018-s3` closed it in ~8 s) — `docs/backlog/done/item-and-entity-data-commands.md`.
 
 ## 2026-10-18 — A command's help text is not its requirement
 
@@ -460,55 +458,55 @@ Before judging a command's design, read the ticket that asked for it; its own he
 
 ## 2026-10-18 — An item-identity row reads the row and the scene as a pair
 
-A limb can carry the applied component while its item row already reads `Terminal`; read both — `docs/evidence/acceptance/item-identity-across-transforms-20261018.md`.
+A limb can carry the applied component while its item row already reads `Terminal`; read both — `docs/backlog/done/item-identity-across-transforms.md`.
 
 ## 2026-10-19 — A probe reads a UI surface before its next frame
 
-`TMP_Dropdown.Show()` builds the list in the calling frame and the popup layer normalises its canvas order on the next `Apply`, so a probe that opens the list and reads it in the SAME eval answers the pre-frame value (`listCanvas=30000`); open in one call, read after a frame, and the read answers the layer's own `30001` — `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261019-c.md`.
+`TMP_Dropdown.Show()` builds the list in the calling frame and the popup layer normalises its canvas order on the next `Apply`, so a probe that opens the list and reads it in the SAME eval answers the pre-frame value (`listCanvas=30000`); open in one call, read after a frame, and the read answers the layer's own `30001` — `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`.
 
 ## 2026-10-19 — A local inventory ring has no buttons until the ring is open
 
-The scene answers `buttonCount: 0` while the ring is closed and `remote-gesture` rebuilds its list per call: set `PlayerCamera.radialOpen = true` with no drag, let one evaluator call's frames pass, then list and release — `.acceptance/20261021-a/ring-open.cs`.
+A closed ring reports `buttonCount: 0` and `remote-gesture` rebuilds the list on every call. Set `PlayerCamera.radialOpen = true` without dragging, let the game render, then list the buttons and release.
 
 ## 2026-10-19 — "Inside a container" is the PARENT, not `GetComponentInParent<Container>()`
 
-A container item answers `GetComponentInParent<Container>()` for itself, so a probe that skips nested items drops a toolbox or a bag; test the parent — `.acceptance/20261021-a/give-item-probe.cs`.
+`GetComponentInParent<Container>()` can return the container on the item itself. To exclude nested items without excluding the bag or toolbox, start the parent check one transform above the item.
 
 ## 2026-10-19 — A client's quit can log shutdown and leave the process alive
 
-After `quit` a host can log `Steam API shut down` and still hold the process: read the path, stop only the process this run started once the shutdown line is there, then relaunch — a save batch's archives have already committed — `docs/evidence/acceptance/item-id-counter-is-not-resumed-by-a-restore-20261021-a.md`.
+After `quit` a host can log `Steam API shut down` and still hold the process: read the path, stop only the process this run started once the shutdown line is there, then relaunch — a save batch's archives have already committed — `docs/backlog/done/item-id-counter-is-not-resumed-by-a-restore.md`.
 
 ## 2026-10-19 — A member joining a run in progress is in the world before its session is
 
-The driver's `state` reads the game's own world (`inWorld:true`) while `SessionService.LocalInWorld` is still false and the host has not published the member yet, so a remote view opened on the join's first answer refuses (`opened:false`, `isRemoteInWorld:false`): retry the production open after the member's own `PlayerJoin` line, and read the session predicates rather than the scene — `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261023-a.md`.
+The driver's `state` reads the game's own world (`inWorld:true`) while `SessionService.LocalInWorld` is still false and the host has not published the member yet, so a remote view opened on the join's first answer refuses (`opened:false`, `isRemoteInWorld:false`): retry the production open after the member's own `PlayerJoin` line, and read the session predicates rather than the scene — `docs/backlog/done/cross-player-item-use-random-determinism.md`.
 
 ## 2026-10-19 — The native syringe minigame's own `OnUse` delegate is the drivable seam
 
-Staging `MinigameBase.handPos`/`holdingSyringe` is pulled back toward the pointer and ends the minigame in its sharp-skew branch after a few frames; invoke the minigame's own `OnUse(ml / 100f)` per planned increment instead, and read the host registry between increments — `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261023-b.md`.
+Staging `MinigameBase.handPos`/`holdingSyringe` is pulled back toward the pointer and ends the minigame in its sharp-skew branch after a few frames; invoke the minigame's own `OnUse(ml / 100f)` per planned increment instead, and read the host registry between increments — `docs/backlog/done/remote-medical-stage-1-injection-session.md`.
 
 ## 2026-10-19 — A 15 s idle window is shorter than a multi-client read loop
 
-Plan each injection increment so the next update lands inside the host's window: a four-read sequence between increments times the session out, and the row then reads a `TimedOut` terminal it did not stage — `docs/evidence/acceptance/remote-medical-stage-1-injection-session-20261023-b.md`.
+Plan each injection increment so the next update lands inside the host's window: a four-read sequence between increments times the session out, and the row then reads a `TimedOut` terminal it did not stage — `docs/backlog/done/remote-medical-stage-1-injection-session.md`.
 
 ## 2026-10-20 — A killed member stays dead, and a continue's first read is the pre-restore roll
 
-The death screen has no respawn, so a member's character-record restore is reached through a host leave-world → `continue-run`; read the host's panel only after the world settles (the first read can still show the fresh roll), and read every client's own values before the cycle to prove they travelled — `docs/evidence/acceptance/remote-medical-panel-header-shows-viewer-identity-20261024-a.md`.
+The death screen has no respawn, so a member's character-record restore is reached through a host leave-world → `continue-run`; read the host's panel only after the world settles (the first read can still show the fresh roll), and read every client's own values before the cycle to prove they travelled — `docs/backlog/done/remote-medical-panel-header-shows-viewer-identity.md`.
 
 ## 2026-10-20 — A target resolved from the parked pointer cannot be chased by moving the window
 
-A row whose production path starts with a pointer-resolved target is not stageable: the run may not move the pointer, and moving the client window under it does not survive the camera/DPI arithmetic — drive the production gate, measurement and request entry the path calls and name the target model's ticket in the record's `Limits` — `docs/evidence/acceptance/topical-live-stack-family-order-20261020-b.md`.
+A row whose production path starts with a pointer-resolved target is not stageable: the run may not move the pointer, and moving the client window under it does not survive the camera/DPI arithmetic — drive the production gate, measurement and request entry the path calls and name the target model's ticket in the record's `Limits` — `docs/backlog/done/topical-live-stack-family-order.md`.
 
 ## 2026-10-20 — A `[LayerReset]` line count is not a layer-advance count
 
-One `skiplayer` is ONE advance (`RegenerateWorld(false)`, `WorldGeneration.cs:1042-1067`) and still emits four `[LayerReset]` lines — the item and world resets fire at the generation's START and again at its END — so a "second advance ~9 s later" read off a census of that prefix is the same advance counted twice; count the host's `[GenStream] done` lines, or read the decompiled command, before calling a change consecutive — `docs/evidence/acceptance/layer-change-member-recovery-20261025-a.md` (What this batch also corrected).
+One `skiplayer` is ONE advance (`RegenerateWorld(false)`, `WorldGeneration.cs:1042-1067`) and still emits four `[LayerReset]` lines — the item and world resets fire at the generation's START and again at its END — so a "second advance ~9 s later" read off a census of that prefix is the same advance counted twice; count the host's `[GenStream] done` lines, or read the decompiled command, before calling a change consecutive — `docs/backlog/done/layer-change-member-recovery.md` (What this batch also corrected).
 
 ## 2026-10-20 — A per-row log excerpt is a time window, not mark-to-end
 
-`log.ps1`'s `read` returns everything after the mark, so one mark reused for several rows mixes their lines into an earlier row's absence claim — filter the excerpt by the row's own seconds and print its first and last timestamp before citing it (a first count read four divergences in a window that had none) — `docs/evidence/acceptance/container-content-event-gap-on-repick-20261025-b.md`.
+`log-since` returns every line after the position obtained with `log-offset`. Reusing a mark across rows once attributed four divergences to a window with none. Filter each row by its own first and last timestamps. See the [container repick analysis](../backlog/done/container-content-event-gap-on-repick.md).
 
 ## 2026-10-21 — A layer-transition screen row needs the native scene probe, not only the frame
 
-`tools/acceptance/recipes/scene-read.cs` answers the native scene/world/generating/loading state a frame cannot separate from the menu — `docs/evidence/acceptance/layer-change-menu-round-trip-20261021-i.md`.
+`tools/acceptance/recipes/scene-read.cs` answers the native scene/world/generating/loading state a frame cannot separate from the menu — `docs/backlog/done/layer-change-menu-round-trip.md`.
 
 ## 2026-12-14 — Count each native sound once
 
@@ -521,7 +519,6 @@ One `skiplayer` is ONE advance (`RegenerateWorld(false)`, `WorldGeneration.cs:10
 ## 2026-11-20 — A world-fact read must prove its table non-empty
 
 Both `geyser-types` reads answered `total:0` before the host was in the world, so the case compared two empty sets and its assertion was vacuous: wait for `total > 0` and record the state seen when the wait expires.
-
 
 ## 2026-11-21 — An acceptance assembly's log lines never reach the client's log file
 

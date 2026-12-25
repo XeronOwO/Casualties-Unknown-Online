@@ -9,8 +9,7 @@
   line shape changed exactly as predicted: its own `[ItemSpawn] materializing …` instead of a bind onto the
   proxy the renderer was retiring. Pins re-run in the same batch: `AdoptTargetRuleTests` 9 passed / 0 failed
   and `AdoptTargetGateTests` 26 passed / 0 failed, against
-  `0.1.0+2675221cc96cbe1e8bc39a84e5ac1dfbeab21671`. Record
-  `docs/evidence/acceptance/second-drop-report-loses-its-world-object-20261007-b.md`.)
+  `0.1.0+2675221cc96cbe1e8bc39a84e5ac1dfbeab21671`.)
 - Priority: Medium
 - Category: Item sync / world materialization (the drop report's adopt path)
 - Source: acceptance batch `20261006-h` (2026-10-06), rows 3 and 4 of
@@ -27,7 +26,6 @@
   `done/guest-container-contents-ghost-drops-on-host.md` (the display-proxy family this path escaped, and the
   ticket that first named the proxy skips as the live defence),
   `done/container-move-snapshot-only-sync.md` (the drop carrier and the position it reports)
-- Acceptance record: `docs/evidence/acceptance/second-drop-report-loses-its-world-object-20261007-b.md`
 
 ## Problem (evidence)
 
@@ -50,7 +48,7 @@ The two VIEWERS lose the second child. On the operator and on the third peer ali
 Kernel command rejected by host for item guest-item-9: InvalidTransition.
 ```
 
-and the host's authoritative read afterwards (`w2-host-tables-after-repeat.json`) holds the first child in the
+and the host's authoritative read afterwards holds the first child in the
 world table and the second in `terminal` (`worldCount: 242`, `terminalCount: 2` — the other terminal entry is
 the first run's second child, `guest-item-6`). So a report that was SENT and COMMITTED leaves its item with no
 standing object on either peer, and the guest's own `ItemDestroy` command for it is refused as
@@ -182,7 +180,7 @@ receiver, or with an explicit, reported refusal — never with the reported item
   `AdoptTargetRuleTests` (the truth table and this batch's own object); the mutation result is in
   `## What landed`.
 - **Runtime (three clients).** Re-run batch `20261006-h`'s fixture (`docs/evidence/acceptance/
-  drop-pending-single-slot-overwrite-20261006-h.md`): one gesture, two same-frame children, and BOTH ids in
+  docs/backlog/done/drop-pending-single-slot-overwrite.md`): one gesture, two same-frame children, and BOTH ids in
   the host's world table, BOTH materialized on the third peer (an `[ItemSpawn]` or an explicit bind line
   each), no `terminal` entry for either, and no `InvalidTransition` for either — while the owner's own
   reading stays as this batch recorded it (two departures registered in one frame, both committed). The
@@ -195,7 +193,6 @@ receiver, or with an explicit, reported refusal — never with the reported item
 
 The batch re-drove the fixture above on the deployed `0.1.0+2675221c…`, twice, on the same three roles.
 Full reading and evidence pointers:
-`docs/evidence/acceptance/second-drop-report-loses-its-world-object-20261007-b.md`.
 
 1. **The runtime row passes 2/2 and the failing line shape is gone.** On all four children of the two
    gestures the operator and the third peer write their own `[ItemSpawn] materializing dogfood (id …)`, with
@@ -209,3 +206,7 @@ Full reading and evidence pointers:
 3. **The pins ran in this batch.** `AdoptTargetRuleTests` 9 passed / 0 failed and `AdoptTargetGateTests` 26
    passed / 0 failed under the `FullyQualifiedName~AdoptTarget` filter; the mutation that reads the rule's
    `!retired` clause red stays the fix cycle's process record (see the record's `Limits`).
+
+## Verification by build
+
+- **2026-10-07, build `2675221cc`**. Checks included `AdoptTargetRuleTests`, `AdoptTargetGateTests`. Cases — 2 passed. The mutation (`!retired` dropped from the rule) was run in the fix cycle and is a process, not re-run here — see `Limits`.

@@ -1,7 +1,7 @@
 # Snapshot size reduction
 
 - Status: Done
-- Acceptance (20261001-t): the string table, the direct-string fallback and the version bumps hold; the run's probe reproduced 25,732 -> 23,939 bytes for the 600-item checkpoint — record `docs/evidence/acceptance/snapshot-size-reduction-20261001.md`.
+- Acceptance on 2026-10-01: the string table, the direct-string fallback and the version bumps hold; the run's probe reproduced 25,732 -> 23,939 bytes for the 600-item checkpoint.
 - Priority: Low
 - Category: Networking observability / optimization
 - Source: original backlog — Open work
@@ -41,3 +41,7 @@ architecture/event-replay/entity-event/delivery gates pass.
   baseline landed.
 - No changes to the high-frequency state stream; if a future measurement shows
   that family dominates, a separate reduction ticket stays appropriate.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. Encode the same 600 repeated definitions with direct strings and with the table. The readings were 25,732 and 23,939 bytes against a 24,000-byte budget. All nine `KernelWireMapperTests` and four `NetworkTrafficBaselineTests` passed, including the unique-ID control and the malformed-index rejection.

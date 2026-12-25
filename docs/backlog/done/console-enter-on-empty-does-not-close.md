@@ -7,7 +7,7 @@
 - Finding (2026-10-25): Pressing Enter with an empty input field should close the console.
 
 ## Design
-| 3 | The console key still opens and closes; Tab still completes | **PASS 2026-11-01**: the real `/` key (VK 191, the game's own binding, focused window first) opened the overlay — frame `console-key-open.png` draws the panel with its history line, the suggestion list and the `>` prompt — and Escape closed it again (`console-key-closed.png`); Tab completion was judged at the same build in `done/console-completion-shows-no-suggestions` |
+| 3 | The console key still opens and closes; Tab still completes | **PASS 2026-11-01**: the real `/` key (VK 191, the game's own binding, focused window first) opened the overlay — the frame draws the panel with its history line, the suggestion list and the `>` prompt — and Escape closed it again; Tab completion was judged at the same build in `done/console-completion-shows-no-suggestions` |
 `docs/design/mechanics/console.md` states the overlay's key bindings and follows Minecraft's chat window (root `AGENTS.md` rule 17;
 decision 228 keeps the in-game `/` overlay the only command and chat surface): Enter with text sends, and Enter on an empty input closes
 the window. The behaviour lives in `ConsoleInputSession` — the class that owns the line's semantics — and the overlay's Return branch is
@@ -29,7 +29,7 @@ in the plain-chat opener or after the prefix is deleted.
 
 | Row | The check | State |
 |---|---|---|
-| 1 | Empty console + Enter closes it (frame before/after and the visibility state) | **passes** — `wasOpen=true, emptied="", consumed=true, isOpenAfter=false`; `row1-before.png` shows the panel and its suggestion list, `row1-after.png` shows it gone |
+| 1 | Empty console + Enter closes it (frame before/after and the visibility state) | **passes** — `wasOpen=true, emptied="", consumed=true, isOpenAfter=false`; the panel and suggestions were visible before Enter and gone afterwards |
 | 2 | Text + Enter executes and keeps the console open | **passes** — `input="/"`: `consumed=true, isOpenAfter=true`, and the panel printed its refusal |
 | 3 | The console key still opens and closes; Tab still completes | **residual** — the code is unchanged and Tab was judged at the same build in `done/console-completion-shows-no-suggestions.md`; the key toggle itself needs an OS-level key press |
 | 4 | Whitespace-only counts as empty and closes | **passes by test** |
@@ -41,7 +41,7 @@ in the plain-chat opener or after the prefix is deleted.
 
 ## Closed (2026-11-01), and one side effect the batch saw
 
-Row 3 was the last one and needed an OS-level key: a real `/` (VK 191) with the window focused first opened the overlay on a captured frame, and Escape closed it. The frames are `console-key-open.png` and `console-key-closed.png` in the acceptance frames directory.
+Row 3 was the last one and needed an OS-level key: a real `/` (VK 191) with the window focused first opened the overlay on a captured frame, and Escape closed it.
 
 The close frame also shows the cost that belongs to a DIFFERENT ticket: Escape reached the game too, so the pause menu came up behind the console that had just closed. The overlay consumes the event for IMGUI (`evt.Use()`) but the game reads its own `Input.GetKeyDown`, which a consumed IMGUI event does not stop. That is filed as `todo/escape-closing-the-console-also-opens-the-pause-menu.md` rather than fixed inside this ticket, whose subject is Enter on an empty line.
 ## The 2026-11-13 regression, and the fix that holds

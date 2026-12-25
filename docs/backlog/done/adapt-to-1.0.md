@@ -51,8 +51,7 @@ IP-direct transport with two local instances. - Host: the release install, launc
 - Guest: a byte copy of the install in a sibling folder (its own driver port and display name), launched directly; its
   driver answered `steamInit: true`; transport `IpDirect`, joined the host's address, role `Guest`.
 - Both read `inWorld: true, gateWaiting: false` — one world, two players, on 1.0.
-
-Evidence: `docs/evidence/acceptance/adapt-to-1.0-ip-direct-20261109.md`. The same batch closed the two runtime
+ . The same batch closed the two runtime
 differences (`SetBlock`'s overload pinned; the camera no longer reads the removed `following` field). What this does not
 read: the Steam lobby path (needs a second owning account) and a real network hop (both instances are loopback).
 
@@ -191,7 +190,7 @@ this machine and stay in the local acceptance rule file.
 The same row was re-read with the required protocol in place: the desktop host (IP-direct host) and the boxed offline
 guest (IP-direct guest) in one world, the guest given a bandage and customized (`item-provide` → `#22071489554` slot 0;
 `item-customize slot=0 label=Hermes swatch=3`), the host holding a drag with its pointer on the guest's body
-(`remote-backpack-open` → `isOpen true, focused 3202834456994919442`), and the host's displayed copy read
+(`remote-backpack-open` → `isOpen true, focused peer-1`), and the host's displayed copy read
 `{"id":"bandage","label":"Hermes","swatch":3}` while the guest's other four items read empty labels.
 
 The row therefore holds under the sandboxed offline IP-direct session, not only under the desktop second-instance
@@ -201,7 +200,7 @@ protocol it was first read on.
 
 In the same desktop-host + boxed-offline-guest session: the host gave itself a paincream (`/give @p paincream` →
 `#2937757630465`, slot 0), held it (`drag-start type=paincream`), put the pointer on the guest's body and opened the
-guest's displayed backpack (`remote-backpack-open` → `isOpen true, focused 3202834456994919442`), then released into it
+guest's displayed backpack (`remote-backpack-open` → `isOpen true, focused peer-1`), then released into it
 (`remote-gesture mode=release item=local0 cast=0 moved=1` → `dragAfter "none"`). The guest's inventory read
 `0:bandage|1:trashbag|2:paincream|3:lantern|4:dogfood|5:waterbottle` — the paincream arrived in its slot 2, and it had
 none before.
@@ -218,7 +217,7 @@ The fix (`77687d9ad`) mirrors the remote clones' template source: the local play
 (`PlayerCamera.main.body.gameObject`), with the demo name kept only as a fallback. The deploy and a fresh sandboxed
 offline IP-direct session then read:
 
-- `remote-wound-special mode=open target=15015695280591198704 limb=5` → `opened true, viewOpen true,
+- `remote-wound-special mode=open target=peer-2 limb=5` → `opened true, viewOpen true,
   displayBodyName "MedicalDisplay_D062774D1725D9F0"`.
 - The patient's limb seeded to `skinHealth -12.2` before the session's treatment row; the host released its paincream
   through the view (`remote-medical-release item=paincream limb=5` → `ok true, slot 0, limb 5`), and the patient's own
@@ -248,3 +247,7 @@ restored the world "with damage": `the snapshot was written in the IpDirect key 
 none of its 2 stored character(s) was claimed (decision 162)`. The IP-direct start also refuses while a world is
 running (`IP-direct start refused: a world is running or generating`), so the session must be created at the menu
 BEFORE the continue — the order is a protocol rule, not a fixture detail.
+
+## Verification by build
+
+- **2026-11-09, build `74c6bfd5`**. Start a 1.0 IP host in the Online UI and join from an isolated copy. Both clients entered the world using IpDirect. Loopback did not exercise a Steam lobby or a remote network.

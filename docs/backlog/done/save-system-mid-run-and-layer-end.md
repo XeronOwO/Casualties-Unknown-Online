@@ -171,15 +171,15 @@ of its own.
 
 | # | Criterion | What carries it |
 |---|---|---|
-| 1 | Layer-end save, quit, continue | `docs/evidence/acceptance/save-layer-end-20261108-a.md`: one player descends, the cut lands at the boundary (11 files, 12 item rows, 3 characters), every client quits, Continue restores the world, and a member rejoins on the new layer with the same items |
-| 2 | Mid-run save with mutated terrain | `docs/evidence/acceptance/save-mid-run-consistent-cut-20261108-n.md`: the chipped cell reads damage 20 and the broken cell block 0 before and after the Continue |
-| 3 | World items (ground, containers, carried, worn) | `docs/evidence/acceptance/save-mid-run-corpse-20261108-r.md`: the ground item, the carried slots, the worn pack and the nested container's child read the same after the cut and the Continue |
-| 4 | Opened/damaged entities, traps, fluids, enemies | `docs/evidence/acceptance/save-mid-run-rows-3-5-20261108-n.md`: the trap stays consumed, the entity counts agree, the enemy table is unchanged |
+| 1 | Layer-end save, quit, continue | `docs/backlog/done/save-layer-end-save-and-restore.md`: one player descends, the cut lands at the boundary (11 files, 12 item rows, 3 characters), every client quits, Continue restores the world, and a member rejoins on the new layer with the same items |
+| 2 | Mid-run save with mutated terrain | `docs/backlog/done/save-mid-run-consistent-cut.md`: the chipped cell reads damage 20 and the broken cell block 0 before and after the Continue |
+| 3 | World items (ground, containers, carried, worn) | `docs/backlog/done/save-mid-run-consistent-cut.md`: the ground item, the carried slots, the worn pack and the nested container's child read the same after the cut and the Continue |
+| 4 | Opened/damaged entities, traps, fluids, enemies | `docs/backlog/done/save-mid-run-consistent-cut.md`: the trap stays consumed, the entity counts agree, the enemy table is unchanged |
 | 5 | In-flight policy | the same file, plus `tests/CasualtiesUnknownOnline.Tests/Persistence/WorldSaveCutSeamTests.cs`: a live hold answers Deferred and the next frame takes the cut; a stuck one defers to `WorldCutDeferral.MaxFrames` and is named |
-| 6 | Multiple players | `save-layer-end-20261108-a.md` (a member stays through the cut and the continue) and `docs/evidence/acceptance/restore-stale-carried-rows-20261108-e.md` (an absent member's character stays unclaimed, the member rejoins as a new character, and custody returns to 0 mismatches) |
+| 6 | Multiple players | `docs/backlog/done/save-layer-end-save-and-restore.md` (a member stays through the cut and the continue) and `docs/backlog/done/restore-leaves-stale-carried-rows.md` (an absent member's character stays unclaimed, the member rejoins as a new character, and custody returns to 0 mismatches) |
 | 7 | Crash during save | `tests/CasualtiesUnknownOnline.Tests/Persistence/SaveArchiveContractFixesTests.cs`: a failed backup step leaves no staging folder; a crashed archive rename leaves no abandoned temporary file |
 | 8 | Corrupt or foreign-build save | `tests/CasualtiesUnknownOnline.Tests/Persistence/SaveArchiveDamageTests.cs`: a corrupt manifest falls back to the newest readable backup loudly; a damaged domain file loads the rest and names the path; a protocol mismatch opens repair mode |
-| 9 | Load twice, load, save, load | `save-mid-run-rows-3-5-20261108-n.md`: the world-entry fingerprint is identical across the quit, the relaunch and the continue |
+| 9 | Load twice, load, save, load | `docs/backlog/done/save-mid-run-consistent-cut.md`: the world-entry fingerprint is identical across the quit, the relaunch and the continue |
 | 10 | Content removed by a mod update | `tests/CasualtiesUnknownOnline.Tests/Persistence/SaveArchiveSalvageTests.cs`: an unknown entry is skipped and reported while the rest of the domain applies; `WorldSnapshotCodecTests.Decode_UnknownDomainFiles_AreReportedNotGuessed` |
 
 Limits: each reading above is one session on one deployed build; criterion 4's fluid row is the cut report's

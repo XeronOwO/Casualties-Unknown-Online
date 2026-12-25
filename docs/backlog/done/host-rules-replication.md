@@ -2,8 +2,7 @@
 
 - Status: Done — the mechanism, its census gate and the two-node cases landed 2026-10-14, recorded at the
   user's direction when the member console write closed (S1b of `todo/validation-and-source-checks.md`).
-  **Accepted 2026-10-16 in batch `20261016-a`**
-  (`docs/evidence/acceptance/host-rules-replication-20261016.md`): every row of the table below passes —
+  **Accepted 2026-10-16 in batch `20261016-a`**: every row of the table below passes —
   the announcement at admission, in a world and on the live change edge; the member's local refusal with
   nothing applied; the same verb forced past the local check and refused by the host; the session-end drop
   and the member's own rules when it hosts its own lobby; and the recruit affordance following the
@@ -171,3 +170,8 @@ acceptance batch is for.
 - Not a second verdict: the host's enforcement is unchanged, and no rule becomes a member-side authority.
 - Not the anti-cheat stage: `todo/validation-and-source-checks.md`'s S2 and S3 question the CONTENT of a
   report, which no announcement can do.
+
+## Verification by build
+
+- **2026-10-16, build `105bc6dbd`**. Repeat with `item-census`. Cases — 7 passed. In a world, run 3: then — the member's own reading flips to `announced=true, allowMemberItemDataWrite=true`, and carry the two `[Rules]` lines. Written here and reported to the host …`, so the local check did not fire → the host's own refusal: `Command admission refused (answered): UpdateItemStateCommand actor <member steam id> sender <member steam id>. Run 2: (the host changes the rule BEFORE the member joins) →, the member's FIRST reading: `announced=true, allowMemberItemDataWrite=true` — while the member's own config entry of the same name is `false`, which is the discriminating half (the two nodes hold opposite values). Shows the member's READ verb still answering while the write verb is closed (`#guest-item-1 bandage [carried by … slot 0] revision 1`). Reads `write=false, reviveFromTrader=true, permadeath=false` — the batch put the host's entries back where it found them.
+  - Passed — A process that was a MEMBER later hosts its own lobby: it judges and announces its OWN rules, never the ones it was told; a member that left one host stops refusing on that host's values. The affordance is read where the card registers it (`OnlineUiMemberListDrawer` adds `member.recruit.<steamid>` on `row.CanRecruit`), so the reading IS the rendered card's own action set.

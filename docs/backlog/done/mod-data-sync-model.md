@@ -3,7 +3,6 @@
 - Status: Done
 - Priority: Medium
 - Category: Mod ecosystem / architecture / multiplayer data
-- Acceptance record: `docs/evidence/acceptance/mod-data-sync-model-20260927.md`
 
 Define and implement a clear model for **mod data synchronization** that
 distinguishes:
@@ -79,3 +78,7 @@ generic channels.
 - Do not expose game/Unity types through Abstractions.
 - Do not let local-only mods write host-persistent or shared state.
 - Do not auto-replicate `IModData` values over a hidden framework wire.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ModDataTests`, `ProjectDirectionGateTests`. Cases — 9 passed.

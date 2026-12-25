@@ -87,7 +87,7 @@ and `WorldGeneration.cs:1036` /
 | THE ROUTING DECISION: a silent reset is swallowed and never reported on either side, and it writes NOTHING while the start gate holds the clock | `WorldTimeScaleCallTests.Route_DecidesWhoMayWriteTheClock` (17 rows: both roles, the gate, announced/forced/presentation/sleep, outside a session) | 15 passed |
 | The adapter executes that table, has exactly one ANCHORED reporting site, and the tables cannot grow silently | `WorldTimeScaleCallTests.TheAdapterExecutesTheRoutingTable` + `TheEnumCensusesAreDeclared` (source pin on `WorldTimeSync.cs`, enum census) | 2 passed |
 | A silent reset never overwrites a clock that is already right, is never restored into a lead window, and never re-asserts for another kind | `WorldTimeScaleCallTests.ShouldRestoreSessionSpeed_OnlyForASilentResetThatMovedThisScreen` (6 rows) | 6 passed |
-| The whole world-time family still holds | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~WorldTime|FullyQualifiedName~PlayerCameraSetTimeScale|FullyQualifiedName~PatchContract|FullyQualifiedName~PatchInventory|FullyQualifiedName~AdapterCapabilityCatalog|FullyQualifiedName~PatchBridgePort"` (the extra term belongs in the surface: this cycle changed the `IPatchBridge` seam; run recorded in `%TEMP%/cuo-focus4.txt`) | 155 passed / 0 failed |
+| The whole world-time family still holds | `dotnet test tests/CasualtiesUnknownOnline.Tests --filter "FullyQualifiedName~WorldTime\|FullyQualifiedName~PlayerCameraSetTimeScale\|FullyQualifiedName~PatchContract\|FullyQualifiedName~PatchInventory\|FullyQualifiedName~AdapterCapabilityCatalog\|FullyQualifiedName~PatchBridgePort"` (the extra term belongs in the surface: this cycle changed the `IPatchBridge` seam) | 155 passed / 0 failed |
 | The protocol bump's evidence anchors moved with it | `SyncCoverageGateTests` (W1/I6 quotes re-pointed) | passed |
 | The build, the gates and the whole suite hold | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` (with build) | main suite 3953/3953, normative gates 148/148 (the delivery-checklist case runs on its own: 149/149), 0 warnings / 0 errors; `dotnet format` exit 0 |
 
@@ -135,7 +135,7 @@ Unity/session dependencies above are. No reachable path was found this cycle, wh
 
 ## 6. Independent adversarial review (2026-09-25)
 
-Frozen tree, fresh context, read-only, FULL tier; report `%TEMP%/cuo-review-world-acceleration.md`
+Frozen tree, fresh context, read-only, FULL tier
 (2 major / 5 minor / 3 nit / 0 blocker). Disposition of every finding:
 
 | Finding | Disposition |

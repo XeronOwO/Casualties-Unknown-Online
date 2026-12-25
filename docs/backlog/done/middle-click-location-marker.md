@@ -2,7 +2,7 @@
 
 - Status: Done — accepted 2026-10-24 on two clients: the peer saw the sender's circle at the same position and
   type, a quick second placement upgraded and retargeted it to an exclamation, and both clients pruned it after
-  the lifetime (record `docs/evidence/acceptance/middle-click-location-marker-20261024-a.md`). The marker's look
+  the lifetime. The marker's look
   stays the user's judgement.
 - Priority: Medium
 - Category: Player interaction / UI / co-op coordination
@@ -71,3 +71,7 @@ location circle, quick second click = exclamation/alert.
 - Tests cover wire roundtrip, star relay/fan-out, source exclusion, double-click
   upgrade/reset, expiry, session end, local echo drop, invalid-kind drop, and
   direction classification.
+
+## Verification by build
+
+- **2026-10-24, build `5bc7241c`**. Place a circle at (12.5, -3.5), then place again within 400 ms. Both clients agreed on the marker, upgrade and retargeting. After seven seconds both reported zero markers for a five-second lifetime.

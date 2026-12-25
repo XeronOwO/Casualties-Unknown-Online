@@ -12,7 +12,7 @@ rendered frame and the real quake are the unified acceptance pass's rows.
 | # | Mechanism | Evidence (quoted) |
 |---|---|---|
 | 1 | The write | `WorldGeneration.Update` sets the clock back at a quake start: `Time.timeScale = 1f;` (reversing/Assembly-CSharp/Assembly-CSharp/WorldGeneration.cs:870, inside `if (this.earthquakeDelay < 0f && this.biomeOverride == ... && !this.body.sleeping)`) — a field write with no `PlayerCamera.SetTimeScale` call, so `WorldTimeScaleCall` cannot classify it and no native flag exists |
-| 2 | The other three writers | The census (`%TEMP%/cuo-census-quake-direct-write.txt`): `ConsoleScript.cs:815` (the console's `timescale` command), `PreRunScript.cs:64` (run start), `WorldGeneration.cs:1036` (`ReloadScene`); every other `Time.timeScale` mention in the assembly is a READ (the remaining mentions are comparisons and multipliers) |
+| 2 | The other three writers | The census: `ConsoleScript.cs:815` (the console's `timescale` command), `PreRunScript.cs:64` (run start), `WorldGeneration.cs:1036` (`ReloadScene`); every other `Time.timeScale` mention in the assembly is a READ (the remaining mentions are comparisons and multipliers) |
 | 3 | Who sees it | `WorldTimeSync.Update` → `AdoptDirectTimeScaleWrite` on the host (adopt + broadcast) and `EnforceAppliedSpeed` on a guest (back to the applied speed). A guest never runs the quake write at all: `WorldGenerationUpdatePatch`'s Prefix caps `earthquakeDelay` at `float.MaxValue` for a guest, so the `delay < 0` trigger "never fires and a guest quake never STARTS locally; the guest's earthquakeTime only ever turns positive through the host's broadcast" |
 | 4 | The HUD surface | `PlayerCamera.HandleTimescaleIcons` (PlayerCamera.cs:2146-2159, called from the camera's Update at :1333): the TEXT follows the live clock (`this.timescaleText.text = "x" + Mathf.RoundToInt(Time.timeScale).ToString();`) while the ICON row follows the field (`if (i != (int)this.curTimeScale) ... this.speedImages[i].color = ...`) |
 | 5 | The field's only writer | `PlayerCamera.SetTimeScale` assigns it (`this.curTimeScale = speed;`, PlayerCamera.cs:659) and the census shows exactly four mentions of `curTimeScale` in the whole assembly (that assignment, the switch on it, the icon comparison, the declaration) — no other writer, no other reader |
@@ -65,13 +65,13 @@ rendered frame and the real quake are the unified acceptance pass's rows.
 | 3 | The host's adoption re-states the game's own speed state, silently, in the right ORDER | the mechanism pin requires the ruled verdict, both speed assignments, exactly one re-state and one broadcast, and the order stored → re-stated → broadcast; the no-re-state, suppressed, old-applied-speed, re-ordered-re-state, fixed-speed-re-state and second-broadcast mutations are all asserted rejected |
 | 4 | The guest's correction goes through the rule | the pin's guest matcher (the ruled verdict plus exactly one apply); the rule's `Restore` rows |
 | 5 | The re-state reaches the game's own state and nothing else | `PlayerCameraSetTimeScalePatch` passes `Origin.WorldTimeApply` through to the native method; `switchSound: false` means no `PlayUISound` (PlayerCamera.cs:662-696 plays it only when the flag is set); the value written is the one the clock already shows |
-| 6 | The census is complete | `%TEMP%/cuo-census-quake-direct-write.txt`: four assignment sites, the routed `SetTimeScale` bodies, and every other mention a read |
+| 6 | The census is complete | four assignment sites, the routed `SetTimeScale` bodies, and every other mention a read |
 | 7 | Structure and gates | new Runtime type is one top-level type per file, 60 lines, pure; `WorldTimeSync` 511 → 526 lines (under the 600 gate); no state boolean added; the source-shape, backlog, decision and checklist gates are the ladder's own runs |
 
 ## 5. Red, ladder and the numbers
 
 Red: the mechanism pin against a Game Adapter whose two methods carry HEAD's bodies while the rule type
-is present — `8 failed / 16 passed / 24 total` (`%TEMP%/cuo-red-quake-direct-write.txt`). The eight are
+is present — `8 failed / 16 passed / 24 total`. The eight are
 the pin's: the two positive cases cannot find the ruled adoption or the rule-driven enforcement, four
 sample guards find that HEAD's body still IS the sample (`Assert.NotEqual` fails — the "the mutation did
 not silently no-op" guard), the reorder sample's precondition fails because HEAD has no re-state at
@@ -84,24 +84,22 @@ the frozen tree without that temporary revert, and the frozen-tree form of the s
 in-test pre-fix bodies plus the mutation samples.
 
 Ladder on the frozen tree: focused `FullyQualifiedName~WorldTimeDirectWrite` 24/24, exit 0
-(`%TEMP%/cuo-focused-quake-direct-write.txt`) → full suite WITH build 4027/4027 plus normative gates
-208/208, exit 0 (`%TEMP%/cuo-full-quake-direct-write.txt`; the gate run filters
+→ full suite WITH build 4027/4027 plus normative gates
+208/208, exit 0 (the gate run filters
 `DeliveryChecklist_NoIncompleteRequiredBoxes` because this cycle's checklist is reset while it is
 filled — the unfiltered gate project run afterwards is what proves it complete) → `dotnet format`
-exit 0 (`%TEMP%/cuo-format-quake-direct-write.txt`), with the working tree verified unchanged by it.
+exit 0, with the working tree verified unchanged by it.
 Mid-cycle gate runs: 208/209 with the checklist gate as the single failure (the expected mid-cycle
-state, `%TEMP%/cuo-gates-mid3-quake-direct-write.txt`), and an earlier 207/209 while decision 226 still
+state), and an earlier 207/209 while decision 226 still
 pointed at the ticket's `todo/` path — the backlog-reference gate caught the move, and decision 223's
 stale path was corrected in the same change. The final UNFILTERED run, after the checklist was complete:
-main 4027/4027 and normative gates 209/209, exit 0 (`%TEMP%/cuo-full-final-quake-direct-write.txt` and
-`%TEMP%/cuo-gates-final-quake-direct-write.txt`).
+main 4027/4027 and normative gates 209/209, exit 0.
 
 ## 6. Independent adversarial review and dispositions
 
 A fresh-context reviewer, read-only against the frozen tree, reproduced every number (focused, the full
 suite with build, the gates, and `dotnet format` with the tree verified unchanged) and every census
-claim, and reported **1 major, 5 minor, 2 nits, no blocker**; the full report and its interim section
-are in `%TEMP%/cuo-review-quake-direct-write.md`. Every finding landed in the same commit:
+claim, and reported **1 major, 5 minor, 2 nits, no blocker**. Every finding landed in the same commit:
 
 | # | Severity | Finding | Disposition |
 |---|---|---|---|

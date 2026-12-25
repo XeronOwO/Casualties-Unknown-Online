@@ -1,8 +1,6 @@
 # Host block damage reports: two native `DamageBlock` callers are not hooked
 
 - Status: Done — every row is read. Rows 1, 3, 4, 5 and 6 were verified in batch `20261002-d`; row 2's subject is read now: a cell damaged by 25 and still standing (blockBefore=blockAfter=14) reaches the second client with `damage=25` through `WorldGeneration.DamageBlock`, the choke point the spider's burrow uses. The spider ENTRANCE itself was never produced on this machine, and the ticket says so rather than claiming it.
-
-- Acceptance records: `docs/evidence/acceptance/unhooked-damage-block-callers-20261001-x.md`, `docs/evidence/acceptance/unhooked-damage-block-callers-20261001-y.md`, `docs/evidence/acceptance/unhooked-damage-block-callers-20261002-b.md`, `docs/evidence/acceptance/unhooked-damage-block-callers-20261002-c.md`, `docs/evidence/acceptance/unhooked-damage-block-callers-20261002-d.md`
 - Priority: Low-Medium
 - Category: World block damage / report coverage
 - Source: found while fixing `done/guest-hears-only-some-block-break-sounds.md` (the presentation half of the same report). The mechanism inventory for that fix censused every native `DamageBlock` call site and found two that never produce a report, because CUO patches only the `Vector2` overload.
@@ -78,9 +76,9 @@ red/green record are in the selfcheck's §9. Batch `20261002-d` re-ran the row o
 |---|---|---|---|
 | 1 | Host walks over a `health <= 1` block (footstep crush) | the guest hears the same break and receives the damage, not only the air write | **pass** — batch `20261002-d`: both peers presented all three crushed cells and the host answered no report (`d-b2-*`); the audible half is the user's residual |
 | 2 | Host's spider burrows through a wall | a wall the burrow only DAMAGES converges on the guest through the report (crack state follows before the snapshot); a wall it BREAKS is presented on the guest through the air write's claim, and the damage report that follows is discarded there because the cell is already air (`BlockBreakSync`'s `blockIsAir` guard — by design, damaging air would invent a transient row and play a sound for a block that is gone) | **blocked** — no reachable spider-burrow path on this machine; the report path is pinned by the gate and selfcheck §3, the two outcomes and the discard point are stated in selfcheck §8 |
-| 3 | Guest's own footstep crush, host listens | same, reverse direction | **pass** — batch `20261002-d`: the host applied the guest's break and the third client presented it (`d-b3-host.log`, `d-b3-alt.log`) |
+| 3 | Guest's own footstep crush, host listens | same, reverse direction | **pass** — batch `20261002-d`: the host applied the guest's break and the third client presented it |
 | 4 | A remote apply (the CUO applier's own `DamageBlock` roll) | no report, no echo | **pass** — batch `20261002-d` (two single-variable repetitions: presentation intact on the only peer, no host answer); the chain-query guards are pinned by `CallContextScopeCompositionGateTests` and `CallContextCompositionTests` |
-| 5 | Third peer | same cadence | **pass** — batch `20261002-d`: the third client presented the host's crush cells alongside the guest (`d-b2-alt.log`) |
+| 5 | Third peer | same cadence | **pass** — batch `20261002-d`: the third client presented the host's crush cells alongside the guest |
 | 6 | Report volume | the footstep path reports once per crushed cell, the burrow path stays on its own bite cooldown — no per-frame stream | **pass** — batch `20261002-d`: exactly one presentation line per peer per crushed cell; the native call sites stay discrete (`Body.cs:2704-2711`, `SpiderHandler.cs:215-218`) |
 
 ## Evidence
@@ -126,3 +124,24 @@ ENTRANCE stays unread while its EFFECT is.
 The coordinate trap that cost a few calls is worth recording for the next batch: `block-hit` takes offsets from the player's own
 CELL (`WorldToBlockPos(body.position) + dx/dy`), while `block-read-at` takes an ABSOLUTE cell - the same pair of numbers addresses
 two different cells, and `block-hit dx=0 dy=0 dmg=0` is how you read the player's cell to compute the offsets.
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**.
+  - Unverified — Host walks over a `health <= 1` block (footstep crush): the guest hears the same break and receives the damage. Not driven: the session closed before the crush setup (a low-health cell under a walking body) was staged. Host's spider burrows through a wall. No reachable path drives a spider's burrow against a wall on this machine (batch scope, named open).
+  - Unverified — Guest's own footstep crush, host listens. Same setup as row 1, not driven.
+  - Unverified — A remote apply produces no report and no echo. Not driven this session; the batch's race rounds did exercise remote applies, but no log query was taken against this row's shape before the run closed.
+  - Unverified — Third peer, same cadence.
+  - Unverified — Report volume: the crush path reports once per crushed cell, the burrow path stays on its cooldown.
+- **2026-10-01, build `4b28a64dd`**. Repeat with `crush-find`.
+  - Unverified — Host walks over a `health <= 1` block (footstep crush): the guest hears the same break and receives the damage. `skippedOutside: 0`, so the ±120 box sat fully inside the 1024×1024 world, and again at radius 200 in the layer entered later. No crush rolled, so the report cadence could not be read (0 matching lines on every client after each attempt).
+  - Unverified — Guest's own footstep crush, host listens.
+  - Unverified — A remote apply (the CUO applier's own `DamageBlock` roll). Host's spider burrows through a wall.
+- **2026-10-02, build `9c1b8ae89`**. Staged `thinice` under the host's feet at (511,992)-(513,992): the host's roll reported — `origin=OnBlockDamaged event=Break` ×3 at 00:46:40.594.596 and `FlushPendingBlockBreak Committed(0+0)` at 00:46:40.611. Host's spider burrows through a wall. No reachable spider-burrow path on this machine (declared before the batch; unchanged). Staged `thinice` under the guest's feet at (513,947)-(515,947): the guest's roll reported — `origin=OnBlockDamaged event=Break` ×3 at 00:48:31.510.517 and `FlushPendingBlockBreak Committed(0+0)` at 00:48:31.536.
+  - Unverified — A remote apply (the CUO applier's own `DamageBlock` roll): no report, no echo. The damage half held: no applying side emitted an `origin=OnBlockDamaged` roll for a relayed cell, and no damage report returned to the actor. The third client presented every relayed cell of both crushes — (511..513,992) at 00:46:40.610.619 and (513..515,947) at 00:48:31.560.572. Each crush produced exactly three rolls/reports, one per crushed cell (host ops 125/127/129; guest ops 2305/2307/2309) and exactly three presentations per peer; no per-frame stream was observed.
+- **2026-10-02, build `09a44f2d6`**.
+  - Passed — Host walks over a `health <= 1` block (footstep crush). Host's spider burrows through a wall. No reachable spider-burrow path on this machine (declared before the earlier batches; unchanged).
+  - Passed — Guest's own footstep crush, host listens.
+  - Failed — A remote apply (the CUO applier's own `DamageBlock` roll): no report, no echo. The single-variable experiment: the guest left the world so the third client was the ONLY peer. The host then crushed staged thin ice under its own feet twice (cells (511..513,976) and (510..512,975)).
+- **2026-10-02, build `b3aadc019`**. Cases — 5 passed, 1 blocked. Batch `20261002-d`: with the guest re-entered, both peers logged `presenting a relayed break` for all three crushed cells while the host's log carried no `answered` line.
+  - Blocked — Host's spider burrows through a wall. No reachable spider-burrow path on this machine (declared before the earlier batches; unchanged — the ticket stays open on it). Batch `20261002-d`: the host applied the guest's break (its own `presenting a relayed break` lines) and the third client presented it too. Two single-variable runs: the guest left the world so the third client was the ONLY peer. The host crushed staged thin ice under its feet (cells (512..514,1010) then (512..514,1009)). Batch `20261002-d`: exactly one `presenting a relayed break` per peer per crushed cell, three cells per crush, no per-frame stream; the row-4 window carries exactly three presentation lines and zero report lines at the same time.

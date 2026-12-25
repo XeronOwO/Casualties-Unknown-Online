@@ -1,7 +1,7 @@
 # Evidence matrix rows carry their whole evidence trail; the gate should point at the JSON instead
 
 - Status: Done
-- Acceptance (20261001-t): the anchor gate is green (12/12), the split preserved the 64 ids/order/verdicts/gap tickets and the measured table re-derives except the before-bytes (recorded) — record `docs/evidence/acceptance/evidence-matrix-fat-rows-split-20261001.md`.
+- Acceptance on 2026-10-01: the anchor gate is green (12/12), the split preserved the 64 ids/order/verdicts/gap tickets and the measured table re-derives except the before-bytes (recorded).
 - Priority: Low-Medium
 - Category: Evidence / gates / workflow efficiency
 - Source: workflow-iteration review 2026-09-17 — the rejection cycle could not read the E3 row
@@ -79,3 +79,7 @@ length is now decision prose rather than evidence text.
   mechanical-deletion residues (6 of them with lost meaning), two documentation claims the gate
   did not enforce, and the unbounded `(none)` marker — are all fixed in this same change; the
   first version of the split was rejected by that review.
+
+## Verification by build
+
+- **2026-10-01, offline check on `15ffc42a`**. Compare `9bc8dea7` with `bfe0189f`. All 64 IDs, their order, verdicts and gap tickets matched. The JSON declared and contained 821 entries. All twelve `SyncCoverageGateTests` passed. The earlier 250,032-byte figure did not reproduce. The previous blob measured 250,647 bytes with LF and 251,076 with CRLF.

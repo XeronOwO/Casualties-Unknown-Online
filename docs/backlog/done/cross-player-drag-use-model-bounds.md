@@ -1,6 +1,6 @@
 # Cross-player use by drag: aim at the player model, and say who it picked when two overlap
 
-- Status: Done — every row is read on a live session (batch `20261108-p`, `0.1.0+9869d734`): the pointer on a teammate's model box opens their displayed backpack (`remote-backpack-open` → `isOpen true, focused <the teammate>`), one unit outside leaves it closed for a fresh drag (`isOpen false, focused 0`), a release on the display's centre lands the use on the displayed player, a release off it takes the native world path, two overlapping boxes resolve to exactly one target and moving the pointer into the second box replaces the display ("last entered wins"), and a solo host opens nothing (`isOpen false, focused 0`). The one unread detail is row 3's candidate-count line (a Debug line this build's log channel did not emit even with `MinimumLevel = Debug`); the row's target is read from the view's own state. The reading is `docs/evidence/acceptance/cross-player-drag-use-model-bounds-20261108-p.md`.
+- Status: Done — every row is read on a live session (batch `20261108-p`, `0.1.0+9869d734`): the pointer on a teammate's model box opens their displayed backpack (`remote-backpack-open` → `isOpen true, focused <the teammate>`), one unit outside leaves it closed for a fresh drag (`isOpen false, focused 0`), a release on the display's centre lands the use on the displayed player, a release off it takes the native world path, two overlapping boxes resolve to exactly one target and moving the pointer into the second box replaces the display ("last entered wins"), and a solo host opens nothing (`isOpen false, focused 0`). The one unread detail is row 3's candidate-count line (a Debug line this build's log channel did not emit even with `MinimumLevel = Debug`); the row's target is read from the view's own state. The reading is [recorded checks](#verification-by-build).
 - Priority: Medium
 - Category: Player interaction / cross-player item use / targeting geometry
 - Source: User message (2026-10-06), reviewing the landed cross-player use-by-drag gesture.
@@ -23,7 +23,7 @@ already records for a sibling row. The sheet is therefore:
 - [x] **Step 2 — the pick's own coordinates.** `ring-buttons` answers where the ring's item buttons sit in client pixels (the host's ring read `bandage@504,452` and five others), and the projection now works too: `screen-point2` takes `(float)` of each numeric placeholder, spells `Vector3` unqualified and returns the client pixel (`{ ok:true, screenX:709, screenY:385, height:720 }` for the guest's body on the host's camera). The two failures before it were compile-unit mistakes, not arithmetic: a bare numeric placeholder arrives as a `double`, and a placeholder written inside the recipe's own comment counts as a second placement ("places 'x' more than once"). The committed `screen-project` recipe still carries the old mistakes and is left untouched; `screen-point2` is the working form.
 - [x] **Step 3 — read rows 1, 2, 3, 5** in that session: release inside the standing player's range (backpack opens), one unit outside it (nothing opens), across two overlapping ranges (the last entered wins), and over a body but off the backpack (native drop, no use). — **read in batch `20261108-p`** through the in-process drag path (`drag-start` + the transpiled `iteminteract` read + `remote-backpack-open`, which drives the adapter's own `AutoOpenRemoteBackpackForDrag`): the pointer on a model box → `isOpen true, focused <that teammate>`; one unit outside → `isOpen false, focused 0`; moving from one box into the second → the display switches to the second (`focused` guest → third-client); a release on the display's centre landed on the displayed player, a release off it took the world path (`mode World`, `[ItemDropped]`). The pick's own Debug line (`picked among N candidate(s)`) did not appear even with `MinimumLevel = Debug` set before the launch, so the count is the one unread detail and the row's target is read from the view's own state.
 - [x] **Step 4 — row 6** after leaving the world in the same run (solo, unchanged). — read: both members quit, the host alone in its world, a staged drag → `remote-backpack-open` → `isOpen false, focused 0`.
-- [x] **Step 5 — verdicts + bookkeeping.** One evidence record, the ticket moves to `done/` only if every row passes; otherwise it stays with the failing row and its reading named. Status, index row, census and inbound references move in the same commit. — done: the record is `docs/evidence/acceptance/cross-player-drag-use-model-bounds-20261108-p.md`; the ticket moved to `done/` with its status, the index row, the census rows (ticket, evidence claim, selfcheck claim) and the inbound references retargeted.
+- [x] **Step 5 — verdicts + bookkeeping.** One evidence record, the ticket moves to `done/` only if every row passes; otherwise it stays with the failing row and its reading named. Status, index row, census and inbound references move in the same commit. — done: the [recorded checks](#verification-by-build); the ticket moved to `done/` with its status, the index row, the census rows (ticket, evidence claim, selfcheck claim) and the inbound references retargeted.
 
 ## What stands today (audited 2026-10-06)
 
@@ -102,7 +102,6 @@ acceptance tool mid-batch. Try in-process calls first. Direct input requires spe
 stay unread and are named here rather than claimed: the batch that judges them starts from a one-time
 mouse/keyboard authorization for the two clients, or from a committed recipe that drives the native drag bracket.
 
-
 ## Non-goals now
 
 - Not the gesture's presentation: `done/cross-player-drag-use-feedback.md` owns the highlight, the label and
@@ -128,4 +127,8 @@ The 2026-10-24 shape (the clone's own box, the crouch rule) was read through the
 - Row 5: releases off the centre took the game's world path (`mode World`, `[ItemDropped]`), no use.
 - Row 6 (solo): unread.
 
-The reading lives in `docs/evidence/acceptance/cross-player-drag-use-model-bounds-20261108-p.md`.
+The reading lives in [recorded checks](#verification-by-build).
+
+## Verification by build
+
+- **2026-11-08, build `9869d734`**. Compare the display's focused target with releases at and away from its centre. Off-centre releases used the world drop path. With no peer the backpack remained closed.

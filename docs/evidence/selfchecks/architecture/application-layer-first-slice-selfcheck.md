@@ -5,7 +5,7 @@ Scope: ticket `docs/backlog/done/application-layer-first-slice.md` stages 1-3 â€
 `CasualtiesUnknownOnline.Application` project, the declared project-direction gate, the kernel
 command admission seam, and the kernel-replication move (stage 3: the ports plus the eight types that
 could move â€” see the stage 3 section below). Decisions 210 (the seam) and 211 (the move) record the
-rulings. Full-tier independent review of stages 1-2: `%TEMP%\cuo-review-application-layer.md`
+rulings. Full-tier independent review of stages 1-2
 (0 blockers / 3 majors / 7 minors / 4 nits, all majors fixed in that cycle); the stage 3 review report
 is named in the cycle handoff.
 

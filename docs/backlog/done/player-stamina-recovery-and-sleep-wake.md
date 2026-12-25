@@ -103,12 +103,11 @@ clients reported the refusal. Case-window warnings/errors were 0/0 on both
 clients. Startup had 1 host and 2 member warnings, with no errors. The physical
 install and Guest A sandbox each verified 54 files against artifact
 `0.1.0+b62d50346a7141dd6beb7ed86a781f51eb06cb69` on game build `27388784`.
-The raw report and 244 captured frames are under the local acceptance artifact
-named in [the acceptance record](../../evidence/acceptance/player-recovery-and-wake-layout-20261223.md).
+The run sampled 244 frames.
 
 **Visual gap found in the same run:** the read-only state probe reported the
 compact summary text and a fitting width, while the actual host and member
-frames `host-108.png`, `guest-107.png` and `guest-108.png` show the title area
+views show the title area
 without the expected Sleeping 1/2 counter in either language. The forced-sleep
 explanation and Details control are visible. This demonstrates that the
 current automated check confirms a text object's contents, not that its glyphs
@@ -172,3 +171,7 @@ Focused integration tests cover the current rule set at admission, live change,
 reconnect and late join. English, alternate UI scale, long-name and live
 reconnect/late-join screenshot captures remain evidence limitations for a later
 visual batch. No failing product behavior is carried forward by this ticket.
+
+## Verification by build
+
+- **2026-12-23, builds `b62d50346`, `03006b4b3`**. The initial 244 frames taken 250 ms apart showed no visible sleep summary despite the object state. After the correction, both Chinese clients showed one of two sleeping. The sample did not cover English, rejoin or other scales.

@@ -1,7 +1,6 @@
 # The console completes only what you may run
 
-- Status: Done — implemented and accepted in batch `20261024-c`
-  (`docs/evidence/acceptance/console-completion-hides-what-you-cannot-run-20261024-c.md`). The design was
+- Status: Done — implemented and accepted in batch `20261024-c`. The design was
   agreed with the user on 2026-10-24.
 - Priority: Medium-High
 - Category: Console / completion / permissions
@@ -128,10 +127,8 @@ fresh-argument inputs, because the driver trims a `-RecipeArg` pair.
 ## Accepted (batch `20261024-c`, 2026-10-24)
 
 All seven rows and the visual row passed on the deployed artifact
-`0.1.0+77510106c0860116d68c3a48bae321a3f86dcbb6` with three clients. The record is
-`docs/evidence/acceptance/console-completion-hides-what-you-cannot-run-20261024-c.md`; the frame is
-`r8-alt-suggestions.png` (the plain member's open list: `clear, data, help, players, rtt` and the three
-below the fold, no hidden verb). The recipe's `trail=space` was smoke-tested before the rows (16 rule names
+`0.1.0+77510106c0860116d68c3a48bae321a3f86dcbb6` with three clients. The plain member’s list showed `clear, data, help, players, rtt` and the three
+below the fold, with no hidden verb. The recipe's `trail=space` was smoke-tested before the rows (16 rule names
 with their values), and every rule value the completion offered was then entered and accepted.
 
 ## Limits
@@ -223,3 +220,9 @@ dispositioned below; all fixed ones landed in this commit.
 The review could not check the three-client acceptance (it had not run then), the in-game overlay's
 rendering/Tab insertion, vanilla Minecraft's exact suggestion behaviour (the recorded user ruling is the
 premise), or deployment.
+
+## Verification by build
+
+- **2026-10-24, build `77510106c`**. Repeat with `console-read`, `host-rules-read`. Cases — 8 passed. Plain member: `/ga` 0, `/k` 0, `/gi` 0, `/op` 0, `/trader` 0, while `/pl` → `players`. Host: `/ga` → `gamerule`, `/k` → `kick`, `/gi` → `give`.
+  - Passed — The same member's `/help` does not list them; `/help gamerule` answers the permission refusal, not "unknown command". 16 names in census order (`pvp_enabled` … `spectate_while_waiting_to_join`), `remote_backpack_access` described `Currently allow`, `allow,unconscious_or_dead,deny`, `allow,warn,require`, 0. All six values entered on the host answered `… is now set to: <the value>.` (`allow`, `unconscious_or_dead`, `deny`, `allow`, `warn`, `require`). `1: get`; (granted): `4: get,merge,modify,remove`, `4: get,merge,modify,remove`, the word `data` is still completed for the plain member.
+  - Passed — With the switch off (or the roster revoked) the granted member's suggestions drop back to the plain member's set. `Refused locally: … cheat roster … does not name you …`, the host-only sentence (the console refused it, has no `applied`), the same gate sentence for `/give`; still `allow`. The plain member's open console at `/` lists `clear, data, help, players, rtt` (the machine read names the same 8 candidates, including the ones below the visible fold: `save, spectate, whoami`), and no hidden verb is there.

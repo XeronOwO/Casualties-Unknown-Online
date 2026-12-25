@@ -28,7 +28,7 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   The host-local reconnect whitelist is written atomically to `CasualtiesUnknownOnline.cheat-whitelist.bin`.
   IP direct drops archived Steam grants and records the reason. The first revision restricted edits to Steam.
   Both transports now use their own verified identity for grants and whitelist entries.
-  [Direct reconnect](../../evidence/acceptance/ip-direct-cheat-grant-20261224.md) restored access for
+  [the recorded checks](#verification-by-build) restored access for
   the same key. The host could remove both entries and the guest had no editing controls.
 - **5c.** The inventory below covers the transport differences. The focused host ban, rules, announcement,
   replication and lobby tests passed 66 checks. The existing ban file retains its original name.
@@ -118,7 +118,7 @@ in the existing active detail. Do not change the preview, inserted token, or the
 ### Live results and Admin correction, December 24
 
 On build `6e42ee3f8` both clients loaded 54 matching files and verified 366 adapter targets.
-`.acceptance/identity-steam-20261224-1307z` contains the state and frame readings. The two-account Steam
+The two-account Steam
 launch used the desktop and its configured guest. Both logged the two-person friends-only limit. The earlier
 sandbox-host initialization failure is superseded.
 
@@ -129,8 +129,7 @@ sandbox-host initialization failure is superseded.
 | 5e, direct duplicate names | Both clients entered run 3. English and Chinese frames show the same 24-character name with distinct full IDs. The direct ID here has 19 digits. The 20-digit case passed in tests. Two Down presses reached the guest and Tab retained that exact ID. A bare duplicate was refused, with the console closed and input released. |
 | 5e, controls | The guest's Players view showed full peer IDs without administrative controls. The host granted, whitelisted, removed and revoked in the direct run. The member then received the roster refusal. |
 
-See `frames/host-live-candidates.png`, `host-guest-focused.png`, `guest-live-chinese.png`,
-`host-ip-authorized.png` and `guest-members-read-only.png`. These are in-process event and background
+These were in-process event and background
 window checks. Both processes exited and released their endpoints. The host had 6 warnings and the guest 10,
 both with zero errors. Warnings covered a new save index, example content, handshake retries, stale epochs
 and one guest item without a row. The custody observation stays with the existing custody evidence.
@@ -151,20 +150,23 @@ On `dc35931ec`, both isolated clients matched the 54-file deployment and loaded 
 The build had zero warnings and errors. All 910 repository checks and 8,074 runtime tests passed.
 Solution format verification passed with a workspace load warning.
 The following checks used the in-process driver and background window capture.
-See `.acceptance/identity-admin-20261224-1341z` and its `frames` directory.
 
 | Action | Observed result |
 | --- | --- |
-| Open Admin as two direct players named Pine | The host row says host and you, with no grant claim. The guest has no edit actions, sees no grant and receives the roster refusal. See `host-short.png` and `guest-short.png`. |
-| Grant access and change the host UI to English | The query succeeds. The guest sees the session grant. The host sees separate revoke and whitelist buttons. See `guest-granted.png` and `host-short-en.png`. |
-| Disable member cheat commands | The same guest receives the switch refusal. Both views retain the grant and explain the disabled switch. See `host-disabled.png` and `guest-disabled.png`. |
-| Restore the switch, revoke and return from Players | The query is refused by the roster. The guest's own row shows no grant in `guest-reopened.png`. |
-| Rejoin under the same 24-character name on each side | The guest retained its 20-digit ID. After grant and whitelist, both names and IDs fit. The English host sees separate actions under the guest. The Chinese guest sees only session access. See `host-long.png` and `guest-long.png`. |
+| Open Admin as two direct players named Pine | The host row says host and you, with no grant claim. The guest has no edit actions, sees no grant and receives the roster refusal. |
+| Grant access and change the host UI to English | The query succeeds. The guest sees the session grant. The host sees separate revoke and whitelist buttons. |
+| Disable member cheat commands | The same guest receives the switch refusal. Both views retain the grant and explain the disabled switch. |
+| Restore the switch, revoke and return from Players | The query is refused by the roster. The guest's own row shows no grant. |
+| Rejoin under the same 24-character name on each side | The guest retained its 20-digit ID. After grant and whitelist, both names and IDs fit. The English host sees separate actions under the guest. The Chinese guest sees only session access. |
 
 The host removed the whitelist entry and revoked the grant. Both verified clients exited and released
 their endpoints. The host had two warnings and the guest one, all from the fresh index and example content.
 Neither logged an error. The previous run's guest item mismatch cleared at the next sample, one second
-later, in `guest-excerpts.log`. No persistent discrepancy was observed in that run.
+later. No persistent discrepancy was observed in that run.
 
 Reports 5a–5e meet the evidence levels above. The tests and earlier live round trip cover cross-device
 and transport binding as described. No live second computer or new cold-start invitation is claimed.
+
+## Verification by build
+
+- **2026-12-24, build `18c7bc3b2`**. On an isolated IP pair the host granted cheat permission and whitelisted the guest. After reconnect both revocation actions were available only on the host. This did not exercise Steam, a disabled global switch or a live unauthorized command.

@@ -6,7 +6,6 @@
 - Category: Tooling / normative gates
 - Source: found on 2026-10-01 while adding the capability batch `20261001-y` recipes: a recipe file
   written with CRLF line endings fails `AcceptanceDriverGateTests`.
-- Acceptance record: `docs/evidence/acceptance/recipe-args-crlf-gate-20261002.md`.
 
 ## Problem
 
@@ -49,8 +48,7 @@ and does not depend on where `$` matches.
   one in a `\r`.
 - **CRLF samples pin it beside the LF ones.** A positive with a trailing newline, a positive without
   one, a negative that must still report an invalid kind, and a `none` declaration that must still be
-  accepted: the fixed matcher passes all four, and the reverted matcher fails the positives
-  (`20261002-a/red-samples-final.log`).
+  accepted: the fixed matcher passes all four, and the reverted matcher fails the positives.
 - **The family was swept, not just this file.** No capture reachable from repository text hands a
   parsed value a terminator: `PreflightToolHarness.ReadRow`'s raw `(?<detail>.*)$` capture does keep
   the `\r`, and `.Value.Trim()` removes it before the value is used, while its `BlockingIds` `[^;]+`
@@ -60,18 +58,16 @@ and does not depend on where `$` matches.
   `{{s:key}}`/`{{n:key}}` placeholders and the caller's `-RecipeArg`.
 - **Evidence (batch `20261002-a`, offline).** All 36 recipe working copies were converted to the CRLF
   the attributes declare (byte-verified: no lone CR in the backups, pure CRLF after), and the focus
-  gate ran red on the pre-fix matcher (`red-focus-crlf.log`), green on the same CRLF tree once fixed
-  (`green-focus-crlf-final.log`), and green on the LF tree (`green-focus-lf-final.log`); the recipes
-  were restored byte-for-byte afterwards. `dotnet format` exits 0 with the exit code in its log
-  (`format-2.log`).
+  gate ran red on the pre-fix matcher, green on the same CRLF tree once fixed, and green on the LF tree; the recipes
+  were restored byte-for-byte afterwards. `dotnet format` exits 0 with the exit code in its log.
 
 Mechanism × change × evidence (the cycle's self-check):
 
 | Mechanism | Change | Evidence |
 |---|---|---|
-| The `// args:` declaration read | capture stops at the line terminator | `red-focus-crlf.log`, `green-focus-crlf-final.log`, `green-focus-lf-final.log` |
-| The matcher's teeth | two CRLF positives, one negative, one `none` boundary sample | `red-samples-final.log` (the reverted matcher fails the positives) |
-| The declared CRLF working tree | simulated by byte conversion, restored after | `recipes-eol-before.txt`, `recipes-eol-crlf.txt`; no lone CR, pure CRLF |
+| The `// args:` declaration read | capture stops at the line terminator | the log |
+| The matcher's teeth | two CRLF positives, one negative, one `none` boundary sample | the log (the reverted matcher fails the positives) |
+| The declared CRLF working tree | simulated by byte conversion, restored after | The converted recipes contained CRLF only, with no lone CR. |
 | The test trees' other file-text captures | swept; none hands a parsed value a terminator | `PreflightToolHarness.ReadRow` (trims), `SourceShapeGateTests`, `RepositoryGateTests` |
 | The driver's argument contract | unchanged; it binds placeholders, not the declaration | `drive-in-process.ps1` `Expand-RecipeCode` |
 
@@ -84,3 +80,7 @@ Mechanism × change × evidence (the cycle's self-check):
   `item-floating`, `item-watch`) are LF on disk as well and are committed as LF, so the next checkout is
   the first place the disagreement this ticket names can actually bite.
 - `.gitattributes` - `* text=auto eol=crlf`; `.editorconfig` - `end_of_line = crlf`.
+
+## Verification by build
+
+- **2026-10-02, offline check on `9de1c888`**. Cases — 5 passed. Carries `format exit=0`; (299/299, the checklist gate excluded while the checklist was being filled) and (4,573 + 299, exit 0); (300/300 standalone after the fill).

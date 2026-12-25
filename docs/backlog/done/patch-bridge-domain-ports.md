@@ -5,7 +5,6 @@
 - Category: Architecture / adapter seam
 - Source: Loomi architecture review (2026-09-20), item 4
 - Related: `done/adapter-capability-ports.md`
-- Acceptance record: `docs/evidence/acceptance/patch-bridge-domain-ports-20260927.md`
 
 ## Problem (evidence)
 
@@ -123,8 +122,7 @@ bridge (`GameAdapterBridge`) until then.
 
 ### Independent review round (2026-09-22)
 
-An independent reviewer ran against the frozen tree (report:
-`%TEMP%\cuo-review-patch-bridge-domain-ports.md`, kept; it describes the tree BEFORE the fixes below).
+An independent reviewer ran against the frozen tree before the changes below.
 0 blocker, 1 major, 3 minor, 3 nits — all fixed in this same change:
 
 - **major — stale facts carried into the review folder and copied forward.** This ticket's Problem
@@ -158,3 +156,7 @@ An independent reviewer ran against the frozen tree (report:
   Integration-tagged because it loads the adapter through `GameAssemblyHost`.
 - `InternalsVisibleTo` is untouched: the port lives inside the adapter project, and decision 212's
   22-name census of Runtime internals still stands.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `PatchBridgePortShapeGateTests`, `PatchBridgePortContractTests`. Cases — 3 passed. The gate pins the aggregate's declared census as a `>= 90` floor plus equality between the parsed declarations and the pinned 96-name list — it does not pin the ticket's historical `104 → 96` figure. The ticket's own 2026-09-22 mutation control (not re-run by this batch) turned the census and public-surface cases red (18/19 and 16/19), and restoring the tree returned 19/19.

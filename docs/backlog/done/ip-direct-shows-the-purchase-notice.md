@@ -1,6 +1,6 @@
 # IP direct shows the purchase notice when Steam is not ready
 
-- Status: Done — the notice is built and read on the release build (2026-11-11, wording corrected the same day to the user's own meaning: with Steam not initialized the IP section shows one paragraph and a confirm button; `ip.create_host` refuses with "Read the notice above and continue" until it is confirmed, confirming removes both, and the verb then creates the session (`transport IpDirect, role Host`). The zh-CN paragraph is the agent's draft from the user's brief (decision 2026-11-11: the agent drafts, the user reviews later). Reading: docs/evidence/acceptance/ip-direct-notice-20261111-a.md.
+- Status: Done — the notice is built and read on the release build (2026-11-11, wording corrected the same day to the user's own meaning: with Steam not initialized the IP section shows one paragraph and a confirm button; `ip.create_host` refuses with "Read the notice above and continue" until it is confirmed, confirming removes both, and the verb then creates the session (`transport IpDirect, role Host`). The zh-CN paragraph is the agent's draft from the user's brief (decision 2026-11-11: the agent drafts, the user reviews later).
 - Priority: High
 - Category: UI / transport
 - Source: the user (2026-11-09): when Steam is not initialized and the player uses the IP-direct transport, the page shows a text and a button telling the player to support the official game; the acknowledgement lasts for this run only and must be clicked again after a restart. The simplified-Chinese text carries the extra paragraph about the discount the CUO localization wiki team negotiated for the China region, asking those who can to buy the official game.
@@ -39,3 +39,6 @@ notice should acknowledge the localization wiki team's work on a regional discou
 players who can afford it to support the game. Remove claims about licence checks and unrelated
 wiki copy. Both catalogue entries were updated and the build passed all 834 gates.
 
+## Verification by build
+
+- **2026-11-11, build `74fc5b3bd`**. With Steam offline, acknowledge the English notice and create an IP host. The controls disappeared after confirmation and the role became Host. Only control text was read. The Chinese rendering and a fresh-launch reset were not observed.

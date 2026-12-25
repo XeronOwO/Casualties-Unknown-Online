@@ -65,12 +65,12 @@ design: the ADAPTER does not read that location at all.
 - [x] 2. Write `ItemCustodyComparison` + its unit tests — evidence: `src/CasualtiesUnknownOnline.GameAdapter/Items/ItemCustodyComparison.cs`
       with seven tests in `tests/CasualtiesUnknownOnline.Tests/Items/ItemCustodyComparisonTests.cs` (object without row, live row without
       object, terminal row with no object, terminal row with a ghost object, this client's carried row is real, another member's is a
-      display, a world row is real on every client), 7/7 in `.acceptance/l521-test.log`.
+      display, a world row is real on every client), 7/7.
 - [x] 3. Wire it beside the existing stores (subscription only, no reader changed), log the comparison at 1 Hz — evidence:
-      `ItemCustodyProjection` ticks from `GameAdapter.Update`, and the two-client session `.acceptance/batch-custody2` read
+      `ItemCustodyProjection` ticks from `GameAdapter.Update`, and the two-client session `batch-custody2` read
       `[ItemCustody] rows=285 objects=285 mismatches=0` on BOTH clients (host 19:20:35.936, guest 19:20:41.172; the guest's first lines
       showed `objects=1`, the world still streaming, and it converged as the objects materialised).
-- [x] 4. Gates + one full run — evidence: `.acceptance/l523-full.log` 802/802 gates 6511/6511 behaviour; the shape gate's 600-line ceiling
+- [x] 4. Gates + one full run — evidence: 802/802 gates 6511/6511 behaviour; the shape gate's 600-line ceiling
       was met by trimming `ItemService` (one expression-bodied member) and by recording the adapter's own +4 lines in
       `docs/architecture-debt.json`.
 
@@ -87,20 +87,19 @@ correction came from the machine, not from a guess, and is now the rule the test
       in step. The slot a render needs is also the row's own fact — `ItemData.SlotIndex`, "the owner-local slot" — so a reader can ask the
       authority instead of its own table.
 - [x] 2. The query a reader uses — evidence: `ItemCustodyComparison.TryFindRowInSlot(rows, owner, slot)` answers the row a clone render
-      should show, never a Terminal one; two tests pin it (owner+slot, and a Terminal row never answering a slot), 9/9 in
-      `.acceptance/l530-test.log`.
+      should show, never a Terminal one. Both cases passed in the nine focused tests.
 - [x] 3. Switch ONE reader — `CloneInventoryRenderer.ApplyCloneInventory` — to the query, keeping the snapshot as the fallback for a row the
       kernel has not judged yet (a restore's first frames) — evidence: the selection rule now lives in
       `GameAdapter/Character/CloneItemSelection.cs` (`ItemInSlot`), the renderer asks it for both the slot and the worn/limb branch, and the
-      snapshot's own `SlotIndex` is the fallback only. Machine read: `.acceptance/batch-render`, host `[ItemCustody] rows=277 objects=277
+      snapshot's own `SlotIndex` is the fallback only. Machine read: `batch-render`, host `[ItemCustody] rows=277 objects=277
       mismatches=0` (19:35:19.557) and guest the same after its streaming settle (19:35:22.646), while the guest's clone render still draws
       the owner's item — `[CloneRender] apply 1 items to clone slots (6 slots)` at 19:35:41.988.
 - [x] 4. Switch `StandingItemMaterializer` to the authority — evidence: `StandingItemPlan.BuildFromRows(owner, items, isWorldRow, rows)` takes the
       SET from the kernel's rows for that owner (parent-before-child by the row's own `ParentItemId`) and the payload from the snapshot; a row
       the snapshot cannot describe is skipped, and an owner the kernel has no row for falls back to the snapshot walk so nothing blinks out
       while the authority catches up. Three tests pin those cases (`TheSwitchedPlan_TakesItsSetFromTheAuthority`,
-      `..._SkipsARowItCannotDescribe`, `..._FallsBackToTheSnapshotWhenTheKernelHasNoRow`), 8/8 with the existing ones in `.acceptance/l549-test.log`.
-      Machine read, `.acceptance/batch-standing`: the guest materialized the host's carried row (`[StandingItem] … 1 carried row(s) in the data,
+      `..._SkipsARowItCannotDescribe`, `..._FallsBackToTheSnapshotWhenTheKernelHasNoRow`), 8/8 with the existing ones.
+      Machine read, `batch-standing`: the guest materialized the host's carried row (`[StandingItem] … 1 carried row(s) in the data,
       1 standing object(s)` at 19:44:36.334) and both clients settled at `[ItemCustody] rows=233 objects=233 mismatches=0`.
 - [x] 5. Switch the arbitration's slot checks — evidence: **no code needed, the derivation already exists**, which is why this step is one
       citation rather than a rewrite: `ItemArbitration.RebuildCarriedTableFromKernel()` (`Runtime/Session/Items/ItemArbitration.cs`) rebuilds
@@ -145,11 +144,11 @@ stores still hold their own copy of "where is it" even though nothing needs that
       predicate is ONE shared function precisely so the two sources cannot drift by argument: the cache is rebuilt from the same rows
       (`RebuildCarriedTableFromKernel` keeps the `Kind == Carried` rows).
 - [x] The predicate pinned — evidence: `ItemCustodyRowsTests` (three cases: a carried row is its owner's, a world/terminal row is not carried,
-      an id with no row is not owned), 3/3 in `.acceptance/l574-test.log`.
+      an id with no row is not owned), 3/3.
 - [x] Dead custody query deleted — evidence: `ItemArbitration.IsTransferredToAnyGuest` had **zero** production or test consumers; it and its
       `_transferred.Values.Any(...)` scan are gone.
-- [x] **JUDGED 2026-10-26** (`.acceptance/batch-craftrow2`): a real craft from a guest reaching `ApplyGuestReport` — the fixture came from the recipe table itself: `craft-drive mode=materials index=<n>` named recipe 7 (`glowplantfruit` → `biochem`, ONE specific ingredient), the guest forged that fruit, `mode=list` then answered `craftable: 1`, and `mode=make index=7` crafted it. Both ends logged the chain: guest `[ItemTrace] op=45 origin=CraftReport`, `[PickUpResult] craftingbottle → slot 5`, `[Crafting] Craft committed: 1 entries, 1 products`; host `[CarriedSync] added craftingbottle (id guest-item-7)`, `[Crafting] Craft of guest: 1 entries, 1 products applied`, `Craft report (Craft) from guest` — i.e. the repointed reader (`OwnsCarriedItem`) answered on the real path. Custody stayed clean across it: host `275/275/0`, guest `269/269/0`', could not be driven in the batch
-      `.acceptance/batch-craft`: a fresh world reports `craftable: 0` with an empty material list (`craft-drive mode=list index=0`), so no craft
+- [x] **JUDGED 2026-10-26** (`batch-craftrow2`): a real craft from a guest reaching `ApplyGuestReport` — the fixture came from the recipe table itself: `craft-drive mode=materials index=<n>` named recipe 7 (`glowplantfruit` → `biochem`, ONE specific ingredient), the guest forged that fruit, `mode=list` then answered `craftable: 1`, and `mode=make index=7` crafted it. Both ends logged the chain: guest `[ItemTrace] op=45 origin=CraftReport`, `[PickUpResult] craftingbottle → slot 5`, `[Crafting] Craft committed: 1 entries, 1 products`; host `[CarriedSync] added craftingbottle (id guest-item-7)`, `[Crafting] Craft of guest: 1 entries, 1 products applied`, `Craft report (Craft) from guest` — i.e. the repointed reader (`OwnsCarriedItem`) answered on the real path. Custody stayed clean across it: host `275/275/0`, guest `269/269/0`', could not be driven in the batch
+      `batch-craft`: a fresh world reports `craftable: 0` with an empty material list (`craft-drive mode=list index=0`), so no craft
       is possible without a fixture that supplies materials. What the batch DID read: both clients at `[ItemCustody] rows=282 objects=282
       mismatches=0` (host 19:59:38.646, guest 19:59:41.167) with the changed line deployed — the projection was unaffected. The craft row is
       judged in a batch with materials on hand, and this box stays open until then.
@@ -178,7 +177,7 @@ order in which a mistake is cheapest to see.
 
 ### Stage 4, the craft row — a second attempt, and what it needs (2026-10-26)
 
-`.acceptance/batch-craftrow`: three clients in one world, the guest forged `stick` (slot 0), `scrapmetal` (slot 1) and `rope` (slot 2) with the
+`batch-craftrow`: three clients in one world, the guest forged `stick` (slot 0), `scrapmetal` (slot 1) and `rope` (slot 2) with the
 product's own grant path, and `craft-drive mode=list` still answered `craftable: 0` with an empty result list. So the blocker is not "no materials on
 the body" — it is that none of those three satisfies a recipe's material set.
 
@@ -189,9 +188,9 @@ Two ways forward, and the ticket needs one of them before that row can be judged
 What the batch DID confirm: the world entry and the guest's item creation are healthy, and `[ItemCustody]` stayed at `mismatches=0` on both clients
 while the three materials existed. The row stays open.
 
-### The two-ended reading the objective asked for (2026-10-26, `.acceptance/batch-custody-two-ended`)
+### The two-ended reading the objective asked for (2026-10-26, `batch-custody-two-ended`)
 
-Three clients in one world, `.acceptance/latest` logs read after the stream settled:
+Three clients in one world, `latest` logs read after the stream settled:
 
 | client | rows | objects | mismatches |
 |---|---|---|---|

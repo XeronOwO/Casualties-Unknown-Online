@@ -1,6 +1,6 @@
 # S2 — Layer-end save and restore
 
-- Status: Done — all six rows judged (2026-11-08). Rows 1 and 5 read in batch 20261108-a: a host and a member advanced a layer, the cut committed at the boundary, every client quit, Continue restored the world, and the member rejoined with the same items; the native save file stayed untouched. Row 6 read in batch 20261108-f: with the native save renamed away, the Continue entry was still lit (`hasSave=false, hasRestorableWorld=true, interactable=true`). Row 3's enemy half belongs to the mid-run cut (S3) by design; the member's stale pre-cut rows are closed in `done/restore-leaves-stale-carried-rows.md`. Readings: `docs/evidence/acceptance/save-layer-end-20261108-a.md`, `docs/evidence/acceptance/save-layer-end-row6-20261108-f.md`. Code and machine verification are complete (the 2026-09-11 host-restore gap was found while scoping S3.4b and fixed on top of this stage — see *In-game gap found while scoping S3.4b* below).
+- Status: Done — all six rows judged (2026-11-08). Rows 1 and 5 read in batch 20261108-a: a host and a member advanced a layer, the cut committed at the boundary, every client quit, Continue restored the world, and the member rejoined with the same items; the native save file stayed untouched. Row 6 read in batch 20261108-f: with the native save renamed away, the Continue entry was still lit (`hasSave=false, hasRestorableWorld=true, interactable=true`). Row 3's enemy half belongs to the mid-run cut (S3) by design; the member's stale pre-cut rows are closed in `done/restore-leaves-stale-carried-rows.md`. Code and machine verification are complete (the 2026-09-11 host-restore gap was found while scoping S3.4b and fixed on top of this stage — see *In-game gap found while scoping S3.4b* below).
 - Priority: High
 - Category: Persistence / save system
 - Source: Stage 2 of `docs/backlog/done/save-system-mid-run-and-layer-end.md` (design frozen 2026-09-10)
@@ -306,6 +306,14 @@ ticket's own text).
 
 ## Acceptance — batch 20261001-m (Run A)
 
-Run record: [save-layer-end-save-and-restore-20261001.md](../../evidence/acceptance/save-layer-end-save-and-restore-20261001.md).
+Run record: [the recorded checks](#verification-by-build).
 Rows 1, 2, 4, 5 and 6 pass; row 3 unproven (killed-enemy half: no live enemy on the layers the run entered).
 The ticket stays in `review/` until a later run reaches an enemy and closes row 3.
+
+## Verification by build
+
+- **2026-10-01, build `e86241a5`**. Cases — 5 passed, 1 unverified. Layer-end cut committed at the layer boundary, the two deliberate leaves commit `MenuReturn` cuts, and three `continue-run` cycles restore the character, run and item state; the restored reads are identical across the cycles. Residual: the player-visible "it all came back" half. The seeded bag keeps exactly two children after the first and the second restore: each `dogfood` appears once with `parentType=trashbag`, the bag lists both ids, no duplicate.
+  - Unverified — Terminal facts stay terminal. Enemy half not reached — no live `CrystalEnemy` on the layers entered, so "a located enemy is killed" was never set up. Two consecutive leaves + continues leave the three mutated cells identical and the item set identical (bag `host-item-512`, children `host-item-513`, `host-item-514`).
+  - Passed — A fresh native `save.sv` is ignored. Three continues report the pre-click reading from the CUO repository: `buttonOffered=true`, `buttonInteractable=true`, `buttonLabel="Continue"`.
+- **2026-11-08, build `71f65c4f`**. Take the layer-end cut, quit all three clients and continue. Host and returning member shared the layer, epoch and four carried items at the new spawn. The cut intentionally contained no enemies. The separate menu check covered button availability.
+- **2026-11-08, build revision unrecorded**. With the native save absent, the Continue control was interactable. Restoring the original native file preserved its 1,842 bytes and timestamp.

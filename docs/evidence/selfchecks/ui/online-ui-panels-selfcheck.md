@@ -72,21 +72,20 @@ game run can judge.
 
 ## 4. Verification — the ladder
 
-| Step | Result | Artifact |
-|---|---|---|
-| Red before the change | **39 failed / 44 passed / 83 total** with the new pins run against the pre-change source (`git stash` of `src/`, the two tests that reference the new Runtime types set aside). Caveat, recorded: four rows whose file did not exist pre-change (`OnlineUiPanelView.cs`) failed with a file-not-found rather than a matcher assertion, so the red file alone does not show those four failing for the right reason — their mutation controls do, on the frozen tree | `%TEMP%/cuo-s5-red.txt` |
-| Build | 0 warnings / 0 errors | `%TEMP%/cuo-s5-build5.txt` |
-| Focused run (`OnlineUi`, `AdapterCapabilityPortShape`, `OnlineMenuInputGuardContract`) | 341 / 341, exit 0 | `%TEMP%/cuo-s5-focus5.txt` |
-| Normative gates | 288 / 288, exit 0 (287/288 before the checklist was filled: the checklist gate itself) | `%TEMP%/cuo-s5-gates4.txt` |
-| Format | `dotnet format` exit 0, recorded in the artifact; the touched files are CRLF with 0 bare LF (checked at byte level, after `write` created two of them LF-only — the review's F11) | `%TEMP%/cuo-s5-format2.txt` |
-| Full suite WITH build | **4348 + 288 passed, 0 failed**, exit 0 | `%TEMP%/cuo-s5-full2.txt` |
-| Mutation controls | 20 real-source mutation rows in `OnlineUiPanelSurfacePinTests` + 16 in `OnlineUiInputBlockingPinTests`, each re-run on the frozen tree | the pin classes' own run |
+| Step | Result |
+|---|---|
+| Red before the change | **39 failed / 44 passed / 83 total** with the new pins run against the pre-change source (`git stash` of `src/`, the two tests that reference the new Runtime types set aside). Caveat, recorded: four rows whose file did not exist pre-change (`OnlineUiPanelView.cs`) failed with a file-not-found rather than a matcher assertion, so the red file alone does not show those four failing for the right reason — their mutation controls do, on the frozen tree |
+| Build | 0 warnings / 0 errors |
+| Focused run (`OnlineUi`, `AdapterCapabilityPortShape`, `OnlineMenuInputGuardContract`) | 341 / 341, exit 0 |
+| Normative gates | 288 / 288, exit 0 (287/288 before the checklist was filled: the checklist gate itself) |
+| Format | `dotnet format` exit 0, recorded in the artifact; the touched files are CRLF with 0 bare LF (checked at byte level, after `write` created two of them LF-only — the review's F11) |
+| Full suite WITH build | **4348 + 288 passed, 0 failed**, exit 0 |
+| Mutation controls | 20 real-source mutation rows in `OnlineUiPanelSurfacePinTests` + 16 in `OnlineUiInputBlockingPinTests`, each re-run on the frozen tree |
 
 ### 4.1 Full suite
 
 `dotnet test CasualtiesUnknownOnline.slnx` (WITH build, the final ladder step): **4348 passed / 0 failed**
-in `CasualtiesUnknownOnline.Tests` and **288 passed / 0 failed** in the normative gates, exit 0 —
-`%TEMP%/cuo-s5-full2.txt`.
+in `CasualtiesUnknownOnline.Tests` and **288 passed / 0 failed** in the normative gates, exit 0.
 
 ## 5. Limits — what this evidence cannot say
 
@@ -114,7 +113,7 @@ in `CasualtiesUnknownOnline.Tests` and **288 passed / 0 failed** in the normativ
 
 ## 6. The independent review, and how each finding was disposed of
 
-The review ran in a fresh context against the frozen tree (report `%TEMP%/cuo-review-s5.md`, 471 lines:
+The review ran in a fresh context against the frozen tree (
 1 MAJOR / 6 MINOR / 5 NIT, all CONFIRMED). It attacked the retirement's completeness, the action table's
 lifetime and id space, the panel view line by line, the placement maths, the census and its frame
 accounting, the canvas rect, every mutation row's slot, the gesture invariants, the docs against the code,

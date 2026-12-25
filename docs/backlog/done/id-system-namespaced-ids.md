@@ -1,7 +1,7 @@
 # Namespaced ID system
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/id-system-namespaced-ids-20261012-c.md`): every row passes — all eighteen grammar, discovery, resolution and completion cases pass.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — all eighteen grammar, discovery, resolution and completion cases pass.
 - Priority: Medium
 - Category: Architecture / Mod API / Content IDs
 - Source: User request (2026-09-07) — CUO IDs should use the `namespace:id` form,
@@ -114,3 +114,7 @@ namespaced vocabulary that every CUO layer can share:
   entity id the console vocabulary already used.
 - Changing wire ids, save ids, or the game's own item-table keys: the canonical
   id is a CUO vocabulary; the game item id stays the bare registration id.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ContentIdTests`, `ModDiscoveryTests`, `ModContentCatalogTests`, `ModContentTests`, `ResourceLocationCatalogTests`. Cases — 18 passed.

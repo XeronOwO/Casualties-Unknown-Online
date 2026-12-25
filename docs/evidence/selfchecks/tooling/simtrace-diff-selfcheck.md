@@ -61,7 +61,7 @@ the three matching strengths, leak handling and SimTrace regeneration.
    matcher (`-cne` → `-eq`) turned 5 of the 9 cases red (wrong matched line
    spans and false passes), then restoring the matcher returned 9/9 green.
 3. Static real-log evidence: the tool parsed
-   `2026-08-10-1.log.gz` (330 `[ItemTrace]` tokens) and an existing generated
+   the archived log (330 `[ItemTrace]` tokens) and an existing generated
    SimTrace from the replay suite; no crash, leak list and token lines
    reported. It correctly reports FAIL when the real log does not contain the
    replay's gesture sequence (that archived session predates the heater-cook

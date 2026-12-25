@@ -62,14 +62,14 @@ state, the protocol or the saves moves).
 | 5 | A blocked swap reports nothing, and a ran swap still reports all three facts | `BodyItemPatches.SwitchHandsPatch` | `...ThePostfix_ReturnsOnTheBlockedVerdict_BeforeItCanReport` — reads the COMPILED postfix: no blocked-verdict path may leave the method later than its first reporting call, and at least three reporting calls must still exist. Negative control: moving the three report statements above the verdict check (the mutation the independent review demonstrated against the previous text pin) turns this test red |
 | 6 | The focus hides the surfaces and the close path cannot skip the restore; the nap button is hidden, not merely disabled | `RemoteMedicalPatches.RemoteMedicalWoundViewBodyPatch`, `RemoteMedicalView.Close` | `...TheRemoteFocusHidesTheSurfaces_AndTheClosePathCannotSkipTheRestore` (presence + order, including restore-before-early-return) |
 | 7 | The new patch class is claimed by a capability | `RemoteMedicalPatches` (the Medical capability row already exists; the class is nested, so no catalog row had to be added) | the main suite's capability gate — an Integration-traited class the focused + gate ladder cannot see |
-| 8 | The full suite WITH build is green on the frozen tree | the whole change | `%TEMP%/cuo-full-verify.txt` (main suite + normative gates) |
+| 8 | The full suite WITH build is green on the frozen tree | the whole change | passed (main suite + normative gates) |
 
 ## 4. Verification design, and its honest boundary
 
 - **Reachable red**: the suite was written against the pre-fix tree and observed failing —
   `git stash push -u -- src` (the tree back at `HEAD`, the new tests untouched), the seven cases all
   failing (missing type, missing contract row, missing hide/restore wiring, the text pin the IL pin
-  replaced) in `%TEMP%/cuo-red.txt`; green after `git stash pop` (`%TEMP%/cuo-focused.txt`).
+  replaced); green after `git stash pop`.
 - **The reporting decision is read from the compiled method.** The first revision of this suite
   asserted the presence of three source substrings, and the cycle's independent review showed that
   moving the report statements above the verdict check keeps all three green — the very defect the

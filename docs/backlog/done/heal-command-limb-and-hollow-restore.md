@@ -1,8 +1,7 @@
 # Heal must restore severed limbs and clear the hollow moodle
 
 - Status: Done — the owed save/reconnect row (and the peer view of the same outcome) passes on the fixed
-  artifact (`0.1.0+ef05371c`); record:
-  `docs/evidence/acceptance/heal-command-limb-and-hollow-restore-20261018-v.md`. The ticket's earlier
+  artifact (`0.1.0+ef05371c`). The ticket's earlier
   readings are recorded in its own sections and in batch `20261018-u`'s H5 row.
 - Priority: Medium
 - Category: Player state / console commands / KrokMP parity
@@ -60,9 +59,7 @@
   scope.
 ## Step 1, done: what KrokMP actually adds, and the half it does NOT have (2026-10-18)
 
-Read field by field, and the reading changes the shape of the work: **KrokMP's `ResetHealth` does not touch any
-moodle at all.** Nothing in it mentions a moodle, a debuff or `MoodleManager`, so the user's second ask —
-clearing the hollow debuff — is not something KrokMP answers and cannot be copied from it.
+Read field by field, and the reading changes the shape of the work: **KrokMP's `ResetHealth` does not touch any moodle at all.** Nothing in it mentions a moodle, a debuff or `MoodleManager`, so the user's second ask — clearing the hollow debuff — is not something KrokMP answers and cannot be copied from it.
 
 **Limb restoration is KrokMP's own invention, not a native call.** `body.RegrowAllLimbs()` reads like a game
 method and is not one: it is an extension KrokMP defines itself
@@ -129,11 +126,7 @@ The evidence, read in order:
   `(this.mindWipe ? 0f : 1f)`, so the same component forces effective happiness to zero — which is what a player
   actually feels.
 
-So **the clear path is removing `MindwipeScript` from the body**, and that is exactly what KrokMP's `unmindwipe`
-arm does (`if (unmindwipe && body.TryGetComponent<MindwipeScript>(ref mindwipeScript)) Object.Destroy(mindwipeScript);`).
-The ticket's open question — "whether the hollow moodle is cleared by any native path at all today" — is now
-answered with the mechanism rather than a yes/no: **no path clears it, and the reason is that nothing removes
-the component**, which no game code does.
+So **the clear path is removing `MindwipeScript` from the body**, and that is exactly what KrokMP's `unmindwipe` arm does (`if (unmindwipe && body.TryGetComponent<MindwipeScript>(ref mindwipeScript)) Object.Destroy(mindwipeScript);`). The ticket's open question — "whether the hollow moodle is cleared by any native path at all today" — is now answered with the mechanism rather than a yes/no: **no path clears it, and the reason is that nothing removes the component**, which no game code does.
 
 **What that leaves for the implementation.** The removal is a mutation of the PATIENT's body, so by decision 184
 it belongs on the affected player's own client, and it has to reach the host and every peer to be worth
@@ -197,9 +190,7 @@ has none instead of doing nothing. Five cases pin the rule.
   subject was the heal, so it is named here.
 ## The owed row, attempted and re-aimed (2026-10-18)
 
-A probe now exists (`tools/acceptance/recipes/medication-component-probe.cs`: plant / read / clear-local on the
-local body) and a two-client batch ran it on the deployed artifact. It produced a reading, and the reading says
-the row was aimed at the wrong side.
+A probe now exists (`tools/acceptance/recipes/medication-component-probe.cs`: plant / read / clear-local on the local body) and a two-client batch ran it on the deployed artifact. It produced a reading, and the reading says the row was aimed at the wrong side.
 
 **What the run showed.** Planting worked (`sleepingPills=true` on the next read, `mindwipe=true active=true`
 after planting it), and six seconds of authoritative snapshots later both were **still there**. The batch
@@ -217,9 +208,7 @@ either; the red is the same defect in the fixture.
   body's previous component standing;
 - the **local body** when the host sends an authoritative result for it — which is the path a heal takes.
 
-The cleanest of the three to drive is the display clone: it needs the medical view open on a teammate, no
-combat, and its own read. The next row should plant on the INSPECTED player's body (or clear it there) and read
-the CLONE, which is the side that must follow.
+The cleanest of the three to drive is the display clone: it needs the medical view open on a teammate, no combat, and its own read. The next row should plant on the INSPECTED player's body (or clear it there) and read the CLONE, which is the side that must follow.
 
 **Also recorded**: the batch's first attempt read `missing` for every field — the recipe was passed a bare mode
 name where the driver requires `key=value`, so no answer file existed and every comparison fell to a default.
@@ -227,8 +216,7 @@ The verdict lines printed FAIL for a reading that was never taken. That is the s
 were taught to avoid: a check that reports an absence from a reading it has not shown it can make.
 ## The lever for the owed row, located (2026-10-18)
 
-The row needs the remote medical display clone, and the driver cannot open that surface today. What it CAN do
-is now known, so the next attempt is mechanical rather than exploratory:
+The row needs the remote medical display clone, and the driver cannot open that surface today. What it CAN do is now known, so the next attempt is mechanical rather than exploratory:
 
 - The view is opened from the Online UI's member list — `OnlineUiMemberListDrawer` calls
   `ctx.OpenRemoteMedical(steamId, name)` for a row — and from that row's context menu
@@ -248,11 +236,7 @@ The lever worked. The batch discovered the control from the client's own offered
 `offered: true`), and the host's log confirms the surface really opened:
 `[MedicalView] opened native medical view for <member>`. The discovery approach is proven.
 
-Then the reading failed for a reason worth writing down: **the display probe found no body at all**, and the
-name it looked for — `MedicalDisplay_{steamId:X}` — came from the review's call-site audit, not from a file I
-read myself. Matching on a name I had not verified is the same shape this cycle keeps meeting: the probe reports
-"nothing there" from a comparison it never showed it could make. The two possibilities it cannot distinguish are
-(a) the display body is created later or only in a sub-state of the view, and (b) it is named differently.
+Then the reading failed for a reason worth writing down: **the display probe found no body at all**, and the name it looked for — `MedicalDisplay_{steamId:X}` — came from the review's call-site audit, not from a file I read myself. Matching on a name I had not verified is the same shape this cycle keeps meeting: the probe reports "nothing there" from a comparison it never showed it could make. The two possibilities it cannot distinguish are (a) the display body is created later or only in a sub-state of the view, and (b) it is named differently.
 
 **The next step is therefore to LIST rather than MATCH**: a probe mode that enumerates every `Body` in the scene
 with its game-object name and parent, run right after the click. That answers both possibilities at once and
@@ -264,9 +248,7 @@ One more thing this run showed about the probe itself: its answer is assembled B
 touched — a fixture whose answer describes the wrong moment is how a run gets read backwards.
 ## Third attempt: the scene holds three bodies and none is the display body (2026-10-18)
 
-The listing tool earned its place immediately. After the host's click the log confirms the native view opened
-(`[MedicalView] opened native medical view for <member>`) and the member list control was discovered, not
-hardcoded — but the probe's answer is:
+The listing tool earned its place immediately. After the host's click the log confirms the native view opened (`[MedicalView] opened native medical view for <member>`) and the member list control was discovered, not hardcoded — but the probe's answer is:
 
 ```
 bodiesFound: 3
@@ -294,8 +276,7 @@ fail to compile, which surfaced as "every mode stopped answering", including the
 listing now reports each body's component names, so the next unexpected shape is visible instead of inferred.
 ## The contradiction, read in the source (2026-10-18)
 
-Reading `TryCreateDisplayBody` instead of running again produced the thing four runs could not: the creation
-path and the listing cannot both be right, and both were read.
+Reading `TryCreateDisplayBody` instead of running again produced the thing four runs could not: the creation path and the listing cannot both be right, and both were read.
 
 What the coordinator does when the view opens:
 
@@ -305,17 +286,9 @@ What the coordinator does when the view opens:
 - resolves `Body` with `GetComponentInChildren<Body>()`, **destroys the copy and warns** if there is none;
 - applies the snapshot and hands the body back.
 
-The log from the run that reached this point carries `[MedicalView] opened native medical view for <member>`,
-which the coordinator emits only AFTER that method returned true — so the body **was** created, named and
-marked. And the scene listing taken seconds later says three bodies exist, all named plain `Body`, and **none**
-carries `RemoteMedicalDisplayBody`.
+The log from the run that reached this point carries `[MedicalView] opened native medical view for <member>`, which the coordinator emits only AFTER that method returned true — so the body **was** created, named and marked. And the scene listing taken seconds later says three bodies exist, all named plain `Body`, and **none** carries `RemoteMedicalDisplayBody`.
 
-So one of these is true and the reading does not yet say which: the display body is destroyed between the open
-and the read; or `Resources.FindObjectsOfTypeAll` does not return an instantiated object under an inactive
-hierarchy the way this probe assumed; or the marker is on a different object than the one holding `Body` (the
-coordinator adds it to the instantiated ROOT while the body comes from `GetComponentInChildren`, so a template
-whose `Body` sits on a CHILD would put the two on different GameObjects — and the probe keys on the `Body`'s own
-object).
+So one of these is true and the reading does not yet say which: the display body is destroyed between the open and the read; or `Resources.FindObjectsOfTypeAll` does not return an instantiated object under an inactive hierarchy the way this probe assumed; or the marker is on a different object than the one holding `Body` (the coordinator adds it to the instantiated ROOT while the body comes from `GetComponentInChildren`, so a template whose `Body` sits on a CHILD would put the two on different GameObjects — and the probe keys on the `Body`'s own object).
 
 **The next probe should not search the scene at all.** CUO keeps the handle: `RemoteMedicalView.DisplayBody` is
 the field the wound view and the injection handler read, so asking the code for its own body answers "does it
@@ -325,8 +298,7 @@ elsewhere, and which the previous attempt learned the hard way when referencing 
 recipe fail to compile.
 ## The owed row is taken: the removal direction works on the side that follows (2026-10-18)
 
-Two clients, the HOST inspecting the MEMBER through the native medical view, sampling the display body that
-follows the member's reported state (`.acceptance/20261018-f/run7.log`):
+Two clients, the HOST inspecting the MEMBER through the native medical view, sampling the display body that follows the member's reported state (`20261018-f`):
 
 ```
 2. clone as it starts          [display/read] sleepingPills=false
@@ -339,20 +311,13 @@ the direction the fix added: before it, the apply side only ever added, so the c
 `sleepingPills=true` for good. **This closes the gap the adversarial review called major** — that nothing in the
 suite would fail if the removal arms were deleted — with a runtime reading instead of an argument.
 
-What the row needed, in the end, was not another guessed name but the right object: the coordinator adds its
-marker to the instantiated ROOT while the body comes from `GetComponentInChildren`, so both a name match and a
-marker match keyed on the BODY's own GameObject found nothing, and the listing that finally settled it showed a
-third, inactive body named plain `Body` — which is exactly what a child of the deactivated, renamed root looks
-like. Five runs went into that, and the four that failed each failed on a fact about the SCENE that could have
-been read from the source first.
+What the row needed, in the end, was not another guessed name but the right object: the coordinator adds its marker to the instantiated ROOT while the body comes from `GetComponentInChildren`, so both a name match and a marker match keyed on the BODY's own GameObject found nothing, and the listing that finally settled it showed a third, inactive body named plain `Body` — which is exactly what a child of the deactivated, renamed root looks like. Five runs went into that, and the four that failed each failed on a fact about the SCENE that could have been read from the source first.
 
 Still owed on this ticket: the heal itself (limb restoration and the hollow clear). The prerequisite and its
 proof are now both in place.
 ## Native healing and the item path have different scopes (2026-10-18)
 
-The report concerns the native `heal` command. It must both restore severed limbs and
-remove the Hollow effect. KrokMP also re-registers this command name. CUO's `/heal`
-is a separate entry point. Healing items retain their own behaviour.
+The report concerns the native `heal` command. It must both restore severed limbs and remove the Hollow effect. KrokMP also re-registers this command name. CUO's `/heal` is a separate entry point. Healing items retain their own behaviour.
 
 **It is at `ConsoleScript.cs`**: `ConsoleScript.Commands.Add(new Command("heal", "Fully heals the player
 character.", delegate(string[] args) { … }))`, writing each limb's fields and the body's, ending with
@@ -383,8 +348,7 @@ nothing in that class today, so extending it is a new entry rather than a change
    helper before KrokMP's procedure is copied.
 ## Stage A read on the machine: the game's own heal clears the hollow (2026-10-18)
 
-One client on the deployed artifact (`9a9be1d7`, `.acceptance/20261018-h/run1.log`), the component planted on the
-body the way the game installs one, then the native command's own delegate run in-process:
+One client on the deployed artifact (`9a9be1d7`, `20261018-h`), the component planted on the body the way the game installs one, then the native command's own delegate run in-process:
 
 ```
 1. plant-mindwipe   then  [read] mindwipe=true  active=true
@@ -395,13 +359,9 @@ body the way the game installs one, then the native command's own delegate run i
 nothing in the suite would fail if the change were deleted — the change now has runtime proof, and the proof runs
 through the game's own registered delegate rather than a CUO-specific path.
 
-One client is the right scope for this half, not a shortcut: `MoodleManager` draws the hollow moodle from the
-LOCAL body's component, so what the player sees is local. The replication of a removal was proven separately on
-the display clone (batch 20261018-f), which is the side that follows another player.
+One client is the right scope for this half, not a shortcut: `MoodleManager` draws the hollow moodle from the LOCAL body's component, so what the player sees is local. The replication of a removal was proven separately on the display clone (batch 20261018-f), which is the side that follows another player.
 
-Not judged by this batch: the vignette overlay the component installs on the main canvas (the review's second
-major, fixed in the same commit — the row would need to count canvas children), and the limb half, which is
-Stage B.
+Not judged by this batch: the vignette overlay the component installs on the main canvas (the review's second major, fixed in the same commit — the row would need to count canvas children), and the limb half, which is Stage B.
 
 ## What Stage A cost, and what it teaches
 
@@ -410,10 +370,7 @@ component installs a full-screen overlay that nothing in the game destroys, and 
 fail on the change at all. Both were found by asking the reviewer to attack the change rather than to read it.
 ## Read on the machine: the overlay goes too (2026-10-18)
 
-The hollow half was first read through the component alone, and the review that followed found the component
-ALSO installs a full-screen vignette on the player's main canvas which nothing in the game destroys. The fix
-removes both; this row separates the two readings so the fix is proven rather than assumed
-(`.acceptance/20261018-n/run1.log`):
+The hollow half was first read through the component alone, and the review that followed found the component ALSO installs a full-screen vignette on the player's main canvas which nothing in the game destroys. The fix removes both; this row separates the two readings so the fix is proven rather than assumed (`20261018-n`):
 
 ```
 before the heal: component=true  active=true  | overlays=1 canvas=true
@@ -429,8 +386,7 @@ Nothing is owed on this ticket's own subject now except the save/reconnect survi
 behaviour already read twice rather than code.
 ## Correction (2026-10-18): the CUO `/heal` is its own cheat command, not a duplicate to remove
 
-The user corrected two things after batch `20261018-t`, and the first correction also stands against this
-ticket's earlier note that the item-based console command was "a duplicate":
+The user corrected two things after batch `20261018-t`, and the first correction also stands against this ticket's earlier note that the item-based console command was "a duplicate":
 
 - The CUO console is an INDEPENDENT extension of the game's built-in console. The native `heal` existing
   does not mean CUO must not have its own `/heal`.
@@ -440,5 +396,8 @@ ticket's earlier note that the item-based console command was "a duplicate":
   `docs/backlog/done/heal-cheat-command-state-reset.md`; the item-based remote-medical treatment keeps its
   UI path and is not this command.
 
-The surface decision above (the vanilla `heal` command for the limb/hollow extension) is unchanged: it is
-the native command's own surface, and this ticket's rows do not depend on the CUO console command.
+The surface decision above (the vanilla `heal` command for the limb/hollow extension) is unchanged: it is the native command's own surface, and this ticket's rows do not depend on the CUO console command.
+
+## Verification by build
+
+- **2026-10-18, build `ef05371cc`**. Repeat with `game-console`. Cases — 1 passed. `/save` committed the cut and the archive's own character file carries limb 4 `dismembered=false skin=100 muscle=100`, `mindwipeScriptPresent=false`, `alive/conscious=true brainHealth=100 shock=0`.

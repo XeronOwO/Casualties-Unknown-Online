@@ -433,9 +433,9 @@ figures (§10.4); §2's method governs throughout.
 
 | Run | Suite cases | Gate project | vstest duration |
 |---|---:|---:|---:|
-| `.acceptance/test-full-1.log` | 5 790 | 695, 5 red, 12 s | 1 m 31 s |
-| `.acceptance/test-full-2.log` | 5 790 | 695, 1 red, 11 s | 1 m 37 s |
-| `.acceptance/test-full-3.log` | 5 798 | 695, 2 red, 11 s | 4 m 05 s |
+| 1 | 5 790 | 695, 5 red, 12 s | 1 m 31 s |
+| 2 | 5 790 | 695, 1 red, 11 s | 1 m 37 s |
+| 3 | 5 798 | 695, 2 red, 11 s | 4 m 05 s |
 
 The column is the runner's own duration — test execution, not shell overhead — so the 4 m 05 s was
 already a test-side number. The logs hold no per-class or summed data, so they cannot separate "the
@@ -450,7 +450,7 @@ cannot account for 148 s. That is the branch the ticket allowed one TRX run for.
 
 ```bash
 dotnet test tests/CasualtiesUnknownOnline.Tests/CasualtiesUnknownOnline.Tests.csproj \
-  -c Debug --no-build --logger "trx;LogFileName=wallclock-1.trx" \
+  -c Debug --no-build --logger trx \
   --results-directory TestResults/wallclock-1
 ```
 

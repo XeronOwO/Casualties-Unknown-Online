@@ -1,14 +1,13 @@
 # Enter should open the console as plain chat
 
 - Status: Done — the guard fixed 2026-10-24 and row E2 **passes** on the fixed artifact in batch
-  `20261024-a` (`docs/evidence/acceptance/enter-key-opens-plain-chat-20261024-a.md`: the closed game console
+  `20261024-a` ([recorded checks](#verification-by-build): the closed game console
   reads `guard=false` where the pre-fix build read `true`, and Return opens the CUO console with an empty
   field). The earlier rejection (batch `20261018-t`: row E2 **fails** — after
   the game's own console has been opened and closed, the event system still names its input as the selected object, so
   `IsATextFieldFocused` stayed true and the Enter/Slash opener was refused until
   something else takes the selection. The clean-state opener, the swallow, the submit, the chat delivery and
-  both no-open surfaces pass; record
-  `docs/evidence/acceptance/enter-key-opens-plain-chat-20261018-t.md`).
+  both no-open surfaces pass).
 - Priority: Low
 - Category: Online UI / input
 - Source: the user's 2026-10-07 backlog request — pressing Enter should open the command/chat input the same
@@ -120,10 +119,10 @@ its own ticket; this ticket's Limits state it rather than claiming coverage.
   opener refused after one use of the game console.
 
 The red was observed on the deployed pre-fix artifact `0.1.0+2dfe2071…` with a two-client world
-(`.acceptance/20261024-c/enter-red2.log`): baseline `guard=false`; the game console opened through its
+(`20261024-c`): baseline `guard=false`; the game console opened through its
 `console` bind (`active=true`, `selected=Console`, `selectedActive=true`, `guard=true`); closed
 (`active=false`, `selected=Console`, **`selectedActive=false`**, `guard=true`); after Return `guard=true` and no
-CUO console in the frame (`enter-red2-after-enter.png`). The green repeats the same steps on the fixed artifact.
+CUO console in the frame. The green repeats the same steps on the fixed artifact.
 
 Two committed probe recipes carry it, because no unit host can build the game console or the event system:
 `game-console-focus` reads the console's flag, the selection, its active state, the selected object's two input
@@ -151,4 +150,10 @@ Row E2 passed on `0.1.0+575ea2e3…`: in a two-client world, after the game's ow
 closed through its `console` bind, the guard read `false` (the pre-fix build read `true` in the same state) and
 a posted Return opened the CUO console in plain-chat mode — the frame shows the console's banner with an empty
 input line. E6's premise was re-read in the same run (`active=true` → `guard=true`). Record:
-`docs/evidence/acceptance/enter-key-opens-plain-chat-20261024-a.md`.
+
+## Verification by build
+
+- **2026-10-18, build `5566b0954`**. Cases — 6 passed, 1 failed. Shows the `/` input and the 17 `.` suggestions. Of the sibling console record reads the same opener. The first opening's field also carried a Tab-completion (`/ban/`).
+  - Failed — Enter opens plain-chat mode: empty field, no `/`. The guard `OnlineUiKeyboardFacts.IsATextFieldFocused` asks whether the SELECTED object carries a text field, not whether that field is focused. A closed console leaves its input selected, so the opener latches until some other selection clears it. After the opening Return the console is open, the input is empty and `history=1` — the `/help` sent earlier is the only entry, so no empty line was submitted. `/help` typed and submitted with Return clears the input and reads `history=1`, and carries the answer lines, the plain line `batch-t hello` submitted with Return clears the input and reads `history=2`. The member's own `ChatService.Recent` carries `batch-t hello` (count 1). The game's own console is opened through its `console` bind (`gameConsoleActive=1`, `selected=Console`), the posted Return does NOT open the CUO console (`open=0`) and the game console stays active. The guard is doing its job while the field is genuinely in use. With the Online UI window up, the posted Return leaves the CUO console `open=0`.
+- **2026-10-24, build `575ea2e35`**. Repeat with `key-hold`, `key-tap`. Baseline `guard=false`. Game console open `active=true selected=Console selectedActive=true guard=true`. Closed `active=false selected=Console selectedActive=false` **`guard=false`** (pre-fix the same state read **`guard=true`**). After Return `guard=false`.
+  - Passed — Enter does not open the console while the game's own console is active. `/` command mode, the swallow, submit inside the overlay, chat delivery, CUO-surface gating. Unchanged by this cycle; the shared opener gate is the only code touched, and E1's `/` path uses the same guard.

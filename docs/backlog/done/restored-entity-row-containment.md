@@ -15,7 +15,6 @@
   `src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/World/WorldBlockStateTable.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/World/GameBlockDamageTable.cs`
-- Acceptance record: `docs/evidence/acceptance/restored-entity-row-containment-20260927.md`
 
 ## The gap (as it was split out)
 
@@ -88,3 +87,7 @@ lifepod shower/heater and the crystal effect lookups) are closed by decision 175
 the blast radius when one does, not about a known failing path. The seam test's fake calls the rule
 itself, so it proves the RULE and the accounting path, not that the five production call sites are
 wired to it — that half is the read-only review the table above names.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ContainedRowLoopTests`, `RestoredWorldFactReplayTests`. Cases — 6 passed.

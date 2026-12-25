@@ -1,7 +1,7 @@
 # Session control convergence: lost readiness/control messages have no re-report
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/session-control-convergence-20261012-c.md`): every row passes — all ten convergence cases pass; the adapter's Unity half is named as a limit.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — all ten convergence cases pass; the adapter's Unity half is named as a limit.
 - Priority: Medium
 - Category: Network / sync coverage / session control
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` rows R3, R4, W7 marker finding)
@@ -275,3 +275,7 @@ with the review fixes).
 
 - Host migration, reconnect semantics changes.
 - The kernel checkpoint/journal recovery (already covered by rows K2/K3).
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `SessionControlConvergenceTests`, `HandshakeTests`, `ReconnectWorldSnapshotTests`. Cases — 10 passed.

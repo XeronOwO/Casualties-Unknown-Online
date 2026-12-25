@@ -4,8 +4,7 @@
   served (an `icepack`'s native limb action lands `ChilledLimb` on limb 2 on the treated side, and the
   operator's and third peer's displayed copies carry it), and a request naming a limb the patient's body does
   not have is REFUSED by the affected side with the item named, no limb touched and the item still carried.
-  The dismembered-between-pick-and-run variant was not staged (row (b)'s invalid-index shape was). Record:
-  `docs/evidence/acceptance/limb-tool-family-protection-gaps-20261023-a.md`.
+  The dismembered-between-pick-and-run variant was not staged (row (b)'s invalid-index shape was).
 - Priority: High
 - Category: Player interaction / cross-player item use (limb tools)
 - Source: the independent NARROWED adversarial review of the entry-mapping record cycle (2026-10-08),
@@ -116,3 +115,7 @@ peer's view of it.
   admission files, and the `DescendantNodes()` identifier walk.
 - `InjectionSemanticsTests` (the fallback pinned as the injection chain's own rule) and
   `RemoteHealApplication.ResolveLimbIndex` (its Runtime half).
+
+## Verification by build
+
+- **2026-10-23, build `44e263cc6`**. Repeat with `remote-medical-release`, `remote-wound-special`, `remote-gesture`, `item-provide`. Cases — 2 passed. The OPERATOR's displayed copy reads `components:"ChilledLimb"` on limb 2 and empty on limb 3. The THIRD client, which joined later for the other ticket's row, reads the same component on limb 2 and empty on limb 3 through its own medical view. The host called the production entry the gesture itself calls, `IPlayerInteractionControl.SendUseRequest(<guest>, host-item-252, 99, 0)`, and the host admitted it by name at 21:20:50.321 (`[ItemUse] <host> uses icepack (id host-item-252) on <guest> — the item's own limb action runs on the affected side.`, with no outcome line after it).

@@ -102,7 +102,7 @@ gate's own predicate.
   agree; the log still prints its own sentence, so they can disagree.
 - **The new sentences are not in the locale catalogue.** Recorded rather than decided.
 
-**Step 4 ran (2026-10-18)**: the record is `docs/evidence/acceptance/loading-screen-wait-text-20261018.md`.
+**Step 4 ran (2026-10-18)**: the [recorded checks](#verification-by-build).
 Two clients on the deployed artifact read the overlay's own line, and all three of the claims the review
 faulted the first wording for now hold live: a member is told what IT waits for (`Waiting for the host to
 start the run…`) and nothing about the host's phase, the last stage claims no arrival, and the host names
@@ -141,5 +141,9 @@ lobby admission (`active=false` on every re-join), so the host's gate never arme
 the three gate cycles the log shows belong to the guest side, whose own `WorldGeneration.world` is null while it
 waits (the fallback the previous paragraph describes). The row is named here rather than claimed: the batch that
 judges it needs a guest whose admission completes (the flow
-`docs/evidence/acceptance/loading-screen-wait-text-20261018.md` used) and reads the native line during the gate plus
+[recorded checks](#verification-by-build) used) and reads the native line during the gate plus
 the `[Gate] the loading text is handed back` line after it.
+
+## Verification by build
+
+- **2026-10-18, build `c13cebff9`**. The first launch used an older installation and was excluded. On the verified build the member waited for the host to start without asserting a host phase or claiming everyone had loaded. The host waited for the remaining players and showed elapsed seconds rather than a zero count.

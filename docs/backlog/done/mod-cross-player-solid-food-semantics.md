@@ -4,8 +4,7 @@
   read after that run measured that a frame cannot carry it at the parked spot (*Row 5's visual half,
   re-worded* below). Batch `20261008-a` had moved it back with that row `unproven` (its only frame was
   taken while the player was unconscious and under attack).
-- Acceptance record: `docs/evidence/acceptance/mod-cross-player-solid-food-semantics-20261011-i.md`
-  (the first run: `docs/evidence/acceptance/mod-cross-player-solid-food-semantics-20261008-a.md`)
+  (the first run: [recorded checks](#verification-by-build))
 - Priority: High
 - Category: Mod platform / cross-player item use / architecture
 - Parent: `docs/backlog/review/mod-cross-player-native-semantics.md` (Part B)
@@ -37,12 +36,7 @@ only remaining one.
 | No food data exists | `ItemInfo.cs:87-185` (no nutrition field), `LiquidItemInfo.cs:1-15` (capacity/autoFill/defaultContents only) | the amounts are literals in the delegate; the only exception is the `NonDescriptCan` component (`NonDescriptCan.cs:67-83`), which is not an `ItemInfo` |
 | The table is incomplete | **41** vanilla items whose `useAction` calls `body.Eat` / `body.Drink` (plus the component-driven `nondescriptcan`), against the table's 25 ids | mod food and the unlisted vanilla food have no cross-player semantics today |
 
-The fact that decides the design: **a food delegate writes the eating body AND the item it is handed**
-(`item.condition -= 0.34f`, `item.GetComponent<SpriteRenderer>()`, `body.DropItem(item)` in the two
-bucket cases), and the affected side's client has no item instance. The drink chain did not have this
-problem: `WaterContainerItem.Drink(Body body, float amount, string sound)` is a single divertible call
-whose effect is a liquid delegate that takes a `Body`, so the operator could measure it and the patient
-could run it.
+The fact that decides the design: **a food delegate writes the eating body AND the item it is handed** (`item.condition -= 0.34f`, `item.GetComponent<SpriteRenderer>()`, `body.DropItem(item)` in the two bucket cases), and the affected side's client has no item instance. The drink chain did not have this problem: `WaterContainerItem.Drink(Body body, float amount, string sound)` is a single divertible call whose effect is a liquid delegate that takes a `Body`, so the operator could measure it and the patient could run it.
 
 ## The design — settled 2026-10-08 by the user: objects follow data
 
@@ -190,7 +184,7 @@ This table is the **census**, not a first pass: every call site in the adapters 
 
 ### 5. Scale
 
-- The host's world table held 259 → 261 → 263 rows in one recorded session (the `w0/w1/w2-host-tables` reads in `docs/evidence/acceptance/second-drop-report-loses-its-world-object-20261007-b.md`), and the keyframe sent 266 and 286 rows in two others (`sandbox-client-null-reference-bursts-20261002-i.md`, `-j.md`; the j-run's own census read `total=289 withId=287 noId=2`). Those are world items — objects that already exist and already pay `Item.Update`.
+- The host's world table held 259 → 261 → 263 rows in one recorded session (the `w0/w1/w2-host-tables` reads in `docs/backlog/done/second-drop-report-loses-its-world-object.md`), and the keyframe sent 266 and 286 rows in two others (`docs/backlog/done/sandbox-client-null-reference-bursts.md`, `-j.md`; the j-run's own census read `total=289 withId=287 noId=2`). Those are world items — objects that already exist and already pay `Item.Update`.
 - The new objects are the **carried** rows: per remote player one per occupied slot, one per worn item and one per container content, recursively — the top-level half is `CharacterDataMsg.Items.Count` (slots and wearables only; `CharacterDataCapture` puts contents nested inside each entry), which the clone renderer logs as `[CloneRender] apply {Count} items to clone slots ({Slots} slots)` at Debug, so that line is a **lower bound** and the recursive set is what the acceptance rows must count. The per-session number is a runtime reading (see §7).
 - Per frame each new object adds one `Item.Update` plus the surviving components' work — the same per-object cost the game already pays for 260-290 world items, and the writing components are off (§6.3), so nothing here grows the game's per-frame *effects*. **No new wire traffic**: the data already travels (the 1 Hz character snapshot and the carried events carry condition and recursive contents), so the batch cost is unchanged; the 10 Hz / 5 s streams would only touch the new objects if the classification stays as it is (§3).
 
@@ -288,18 +282,11 @@ position stream while being invisible, non-colliding and unsimulated. Convert it
 and let the ordinary world path materialize a proper copy is the shape the rest of this ticket assumes — is
 step 2's call, made at those two sites.
 
-What that step deliberately left open, and where each one was answered: the materialize/update/destroy path
-(*The materialize path (step 2 of §6)* and *What landed* below), the host-as-eater use report (still step 3,
-a named refusal rather than a silently wrong route), the four container-swap foods, and the two container
-shapes of constraint 5 (decided by step 2: CUO-owned parent links under one holder). The category's
-per-frame cost is one component lookup per classification (the marker is tested before the data arm, so
-unmarked items pay one `GetComponent` and no table lookup).
+What that step deliberately left open, and where each one was answered: the materialize/update/destroy path (*The materialize path (step 2 of §6)* and *What landed* below), the host-as-eater use report (still step 3, a named refusal rather than a silently wrong route), the four container-swap foods, and the two container shapes of constraint 5 (decided by step 2: CUO-owned parent links under one holder). The category's per-frame cost is one component lookup per classification (the marker is tested before the data arm, so unmarked items pay one `GetComponent` and no table lookup).
 
 ## The materialize path (step 2 of §6) — the shape, decided before the code
 
-Step 1 made the category answerable and nothing creates a standing object yet. This is the shape step 2
-builds, with the two calls §6 deliberately left open — constraint 5's container form and the
-CARRIED→WORLD transition — made here together with the evidence each rests on.
+Step 1 made the category answerable and nothing creates a standing object yet. This is the shape step 2 builds, with the two calls §6 deliberately left open — constraint 5's container form and the CARRIED→WORLD transition — made here together with the evidence each rests on.
 
 **1. The data edge is the carried fact table, not a second observer of the wire.** Every item the data
 carries as a member's carried row is already in `CloneFactTable`: the 1 Hz snapshot per owner (wholesale
@@ -356,11 +343,7 @@ the copy) plus five more, each with its own evidence:
 | `GeigerCounterAudio` | the restored `active` flag plays the counter's clicks at the parked spot (`GeigerCounterAudio.cs:21-43`) |
 | `AutoPump` | the worn flag drives the LOCAL body's blood pressure |
 
-The last three, and the two flags before them, are the family the display proxy's own path already answered
-(`RemoteItemPresentation.Apply` disables `GrapplingHook`, `WatchScript` and `AutoPump` on a clone, and says
-why: "running it would NRE the moment the restored fired flag is true"). A standing object needs the same
-answer for the same reason, with one difference: it is invisible, so the presentation half of that helper
-(which re-draws the fired sprite and can switch the dynamite fuse child ON) must NOT run on it.
+The last three, and the two flags before them, are the family the display proxy's own path already answered (`RemoteItemPresentation.Apply` disables `GrapplingHook`, `WatchScript` and `AutoPump` on a clone, and says why: "running it would NRE the moment the restored fired flag is true"). A standing object needs the same answer for the same reason, with one difference: it is invisible, so the presentation half of that helper (which re-draws the fired sprite and can switch the dynamite fuse child ON) must NOT run on it.
 
 `BatteryItem`, `Item.Update`'s decay and the zero-condition destroy stay as they are: they run on the
 holder's own client too, so the data already carries their result, and §6.8 owns the bounded blink if one is
@@ -408,9 +391,7 @@ keeps its id-addressed lookups answering for a standing object (§3's decision),
 its own id → object record with the owner and the data parent, because the flat root gives Unity no
 hierarchy to walk back.
 
-What this step deliberately leaves open, unchanged: the host-as-eater use report (step 3), the four
-container-swap foods, and the measurements §7 lists — none of them is observable until a standing object
-exists in a live session, which is what this step changes.
+What this step deliberately leaves open, unchanged: the host-as-eater use report (step 3), the four container-swap foods, and the measurements §7 lists — none of them is observable until a standing object exists in a live session, which is what this step changes.
 
 ### What landed (step 2 of §6)
 
@@ -485,8 +466,7 @@ into a blind spot, which is why the fingerprint's doc says so and its test pins 
 
 ## What landed (step 3)
 
-The eat is the game's own code, run on the affected side, and the item it writes travels back to its
-owner. The pieces:
+The eat is the game's own code, run on the affected side, and the item it writes travels back to its owner. The pieces:
 
 | Piece | Where | What it is |
 |---|---|---|
@@ -535,9 +515,7 @@ subscribers.
 
 ## The earlier candidate designs (kept for the record)
 
-Both keep the invariants the migrated chains established: the host owns admission, the resource and the
-arbitration; the affected side judges on its own picture; the numbers come from the game, never from a
-CUO table.
+Both keep the invariants the migrated chains established: the host owns admission, the resource and the arbitration; the affected side judges on its own picture; the numbers come from the game, never from a CUO table.
 
 **A — the affected side runs the item's own delegate.** *Its scratch-object form and its
 transfer-the-item-first form are both rejected above.* What survives is the split the constraint
@@ -568,20 +546,15 @@ Two things now, and the first is the platform change the settled design needs:
 
 ## Hard acceptance
 
-Delete `RemoteConsumeCatalog` (both the table and the type) and every existing case of the chain stays
-green, with each deleted case's disposition listed in the self-check — the standard the injection,
-topical and drink chains were held to. The deleted cases are named one by one in the cycle's self-check
-(`docs/evidence/selfchecks/players/cross-player-solid-food-semantics-selfcheck.md` §6), together with
-their successors and the ones that have no successor by construction. The platform half carries its own
-acceptance: the side-effect investigation's findings are answered one by one, and a session shows what
-the change is supposed to show — the same **world** item count with no duplicate objects, the standing
-set matching the synchronized carried rows **recursively** (every nested `Contents` entry, not the
-top-level `Items.Count`), and no per-frame cost beyond one `Item.Update` per standing object against the
-pre-change baseline (the 2026-10-08 investigation's §5 fixes what that baseline is and §7 lists the
-readings the acceptance batch owes).
+Delete `RemoteConsumeCatalog` (both the table and the type) and every existing case of the chain stays green, with each deleted case's disposition listed in the self-check — the standard the injection, topical and drink chains were held to. The deleted cases are named one by one in the cycle's self-check (`docs/evidence/selfchecks/players/cross-player-solid-food-semantics-selfcheck.md` §6), together with their successors and the ones that have no successor by construction. The platform half carries its own acceptance: the side-effect investigation's findings are answered one by one, and a session shows what the change is supposed to show — the same **world** item count with no duplicate objects, the standing set matching the synchronized carried rows **recursively** (every nested `Contents` entry, not the top-level `Items.Count`), and no per-frame cost beyond one `Item.Update` per standing object against the pre-change baseline (the 2026-10-08 investigation's §5 fixes what that baseline is and §7 lists the readings the acceptance batch owes).
 
 ## Non-goals
 
 - Not a mod-API surface change: a mod still cannot author an item's `useAction` (Part 3 A of the ceiling
   ticket), so this ticket's content win is the vanilla items the table never carried.
 - Not a re-litigation of the drink chain's shape.
+
+## Verification by build
+
+- **2026-10-08, build `f416a1f26`**. Repeat with `log-level`, `container-read`, `item-provide`, `container-fill`, `remote-gesture`. Cases — 14 passed, 1 unverified. World 1 (host): data `topLevel:6, recursive:8` → 8 objects, the two nested rows (`geigercounter`, `exposedcore`) recorded with their data parent (`ParentId:guest-item-2` in the eight-entry `objects[]`); world 2: `topLevel:2, recursive:2` → 2, and the guest's side `topLevel:2, recursive:2` → 1 object + one id-less row. Unverified — Presentation: nothing visible, no dust/collision sound, no audio, no hover tooltip, no alt-hover label. Machine: every renderer in every subtree disabled (`renderers:{count:1,enabled:0}`), every collider disabled (`colliders:{enabled:0}`, `triggers:0`), and every component that PLAYS a sound disabled (`GeigerCounterAudio:"false"`, `WatchScript:"false"`, `CustomItemBehaviour:"false"`), with the items' own `LiquidAffect` and `BatteryItem` left enabled by design. The corner is the map's own edge (world 1024×1024, parked spot = cell 0,0): seeded cells (0,0) and (1,0) = 1 and the control (8,8) = 1. Host→guest: hunger 83.03 → 92.01, thirst 75.76 → 77.74, `weightOffset` 5.919 → 6.416. The two random rolls (20% vomit, 10% burp) did not fire in either bite and the talker reaction was not read — limits below. The guest's bread: 0.9979 → 0.658 → 0.3179 across two bites, logged on the owner's own client as `[ItemUse] local item guest-item-11 condition set to 0.66 by cross-player use.`. The host's bread: 0.991 → 0.6511.
+- **2026-10-11, build `46056270d`**. Repeat with `draw-at`. Cases — 15 passed. The host materialized **7** objects for the guest's 7 recursive rows. Every one reads `inItemList:true`, `classifierIs:"true"`, `worldRow:false`, `parent:"CUO Standing Items"`, and the materializer's own line reads `[StandingItem] <guest>: 7 carried row(s) in the data, 7 standing object(s) alive.` (host 20:46:36). The data side of the same pass: owner `<guest>` reads `topLevel 6, recursive 7`, the nested `geigercounter` (id guest-item-3) recorded under its data parent `trashbag` — and 7 objects stand; the guest's side reads `topLevel 4, recursive 4` with the `emergencylight` row at id `0` — and 3 objects stand. Final counts, read after both clients exited (0 game processes left): host **8,105** lines, `[ERR]` **0**, `Unity:Exception` **0**, `[WRN]` 18. Guest **14,267** lines, `[ERR]` **0**, `Unity:Exception` **0**, `[WRN]` 42. The warnings are named families — host: `SteamTransport` send-recovery 8, `CloneFactTable` 7, `HandshakeHandler` 2, `TrapEffectApplier` 1. Host→guest: hunger 67.44 → 75.85, thirst 65.57 → 66.75, `weightOffset` −11.146 → −10.742. The guest's bread 0.40 → 0.0598 with `[ItemUse] local item guest-item-4 condition set to 0.06 by cross-player use.` (guest log 20:49:23). The chain's own steps are in the same windows: `[Visibility] clear …`, `offers bread — the eat runs on the eater's own client`, and `ran the game's own eat of bread (id) on the local body`.

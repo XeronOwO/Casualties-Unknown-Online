@@ -111,25 +111,23 @@ factories) are called directly by the unit cases, so they cannot pass without th
 Ladder on the tree at this stage (the artifacts are the ones the independent review did NOT see, i.e. after
 its findings were fixed):
 
-- `dotnet build CasualtiesUnknownOnline.slnx` — 0 warnings, 0 errors (`%TEMP%/cuo-s2b-build9.txt`).
-- Focused `FullyQualifiedName~OnlineUi|FullyQualifiedName~AdapterCapabilityPortShape` — 232/232
-  (`%TEMP%/cuo-s2b-focus10.txt`).
+- `dotnet build CasualtiesUnknownOnline.slnx` — 0 warnings, 0 errors.
+- Focused `FullyQualifiedName~OnlineUi|FullyQualifiedName~AdapterCapabilityPortShape` — 232/232.
 - Normative gates — 287/288 before the checklist is complete, the single failure being this cycle's
-  deliberately reset delivery checklist (`%TEMP%/cuo-s2b-full2.txt`).
+  deliberately reset delivery checklist.
 - Full suite WITH build — tests project 4245 passed, gate project 287 passed of 288 with the
-  delivery-checklist gate failing on the reset (`%TEMP%/cuo-s2b-full2.txt`); the unfiltered run after the
+  delivery-checklist gate failing on the reset; the unfiltered run after the
   checklist is complete is recorded at the end of §6.
-- `dotnet format CasualtiesUnknownOnline.slnx` — exit 0, the exit code recorded in the log itself
-  (`%TEMP%/cuo-s2b-format3.txt`).
+- `dotnet format CasualtiesUnknownOnline.slnx` — exit 0, the exit code recorded in the log itself.
 
 ## 6. Independent adversarial review and dispositions
 
 A fresh-context reviewer read the FROZEN revision — it recomputed HEAD and all per-file md5s of
-`git status --porcelain` (41 paths) against `%TEMP%/cuo-s2b-freeze.txt` **before and after** its work and
+`git status --porcelain` (41 paths) against the initial working tree **before and after** its work and
 reported MATCH both times, so the revision it reviewed is provably the one these fixes were applied to. It
 re-derived the ladder independently (build, focused runs, the gate run, the full suite WITH build, the line
 counts), opened every decompiled citation by explicit path, executed the new mutation theory green, and
-diffed every page against HEAD. **No blocker.** Full report: `%TEMP%/cuo-review-online-ui-window-family.md`.
+diffed every page against HEAD. **No blocker.**
 
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
@@ -137,7 +135,7 @@ diffed every page against HEAD. **No blocker.** Full report: `%TEMP%/cuo-review-
 | m2 | minor | the placeholder for a missing prefab rendered nothing for every non-Label kind, contradicting its own docstring | landed: the placeholder takes the root caption for every kind (a button's stays clickable), the docstring says what it does, and the window logs the miss once per kind through the view's `UsesGamePrefab` — the way S2a's launcher reports its fallback |
 | m3 | minor | the wrap rule ignored the spacing its consumer applies, so a row summing to the content width would overflow by (n−1)×4 in the layout | landed: `LineOf(widths, contentWidth, spacing)` counts the gap, the adapter passes its own `LineSpacing`, two cases pin the arithmetic, and the pin's anchor and mutation moved with the signature |
 | m4 | minor | the "every control kind is dispatched" pin was five hand-written literals with no reflection, so a sixth kind could be dropped silently | landed: `DispatchesEveryIntentKind` enumerates `OnlineUiIntentKind` from the enum and requires a case label per member, so a new kind fails the pin instead of disappearing at runtime (all ten present kinds pass) |
-| m5 | minor | four self-check numbers did not reproduce (console-page cases 19→21, adapter new files 3→4, the overlay's draw call 20→21 parameters) and the `dotnet format` claim cited a log with no exit code | landed: all four corrected here and in the ticket, and the format claim now cites `%TEMP%/cuo-s2b-format3.txt`, whose last line is `exit=0` |
+| m5 | minor | four self-check numbers did not reproduce (console-page cases 19→21, adapter new files 3→4, the overlay's draw call 20→21 parameters) and the `dotnet format` claim cited a log with no exit code | landed: all four corrected here and in the ticket, and format returned `exit=0` |
 | m6 | minor | the surface pin's push anchor had been weakened from one whole expression to three substrings that need not be one statement | landed: the push is one source line again and the pin matches it whole, with the "pushes no window" mutation still failing it |
 | m7 | minor | `OnlineUiElementModel.Enabled` and the whole interactable path were unreachable in production — dead capability rather than a regression | landed: removed from the model, its factories, the builder and the adapter; the write-only-changes pin and its mutation were re-anchored to the width guard |
 | nit | nit | Admin's guest rule line and the Preferences profile status had lost HEAD's two-tone rich text | landed: both compose the state word in its own colour inside the body/muted line again |
@@ -153,9 +151,8 @@ correct), the mutation theory really discriminates, nothing is half-migrated, an
 holds (the plugin binds Runtime + GameAdapter only; the adapter is still the only `Assembly-CSharp`
 consumer; the port census is 14/19).
 
-The final unfiltered runs after the checklist is complete: the normative gate project 288/288, exit 0
-(`%TEMP%/cuo-s2b-gates-final.txt`), and the full suite WITH build — tests project 4245, gate project 288 —
-exit 0 (`%TEMP%/cuo-s2b-full-final.txt`).
+The final unfiltered runs after the checklist is complete: the normative gate project 288/288, exit 0, and the full suite WITH build — tests project 4245, gate project 288 —
+exit 0.
 
 ## 7. Limits — what this cycle does not prove
 

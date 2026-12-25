@@ -68,7 +68,7 @@ real items — the clone-edit path and the owner-side apply path are deleted, an
 ## Independent adversarial review of this stage (same commit)
 
 A fresh-context reviewer audited the frozen working tree against the design record, the game's own
-code and the test suites. Report: `%TEMP%\cuo-review-remote-inventory-stage1.md`. Verdict: the
+code and the test suites. Verdict: the
 architecture and the seam hold (the window state machine, the host half and the arbitration passed
 claim by claim; the clone-edit path is deleted with no leftovers in `src/` or `tests/`; all 18 new
 patch classes are catalogued), with **3 blockers / 7 majors / 10 minors**, all fixed in this same

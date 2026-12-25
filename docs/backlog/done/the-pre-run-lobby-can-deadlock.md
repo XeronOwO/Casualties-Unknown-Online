@@ -1,6 +1,6 @@
 # The pre-run lobby can deadlock: the host waits for the members, the members wait for the host
 
-- Status: Done — rows 1-2 were read in batch `20261106-a` on artifact `0.1.0+ef9d9c34` (a re-join before the run and a drop while the gate waited), and row 3 passed on 2026-11-01; the record is in `docs/evidence/acceptance/the-pre-run-lobby-can-deadlock-20261106-a.md`.
+- Status: Done — rows 1-2 were read in batch `20261106-a` on artifact `0.1.0+ef9d9c34` (a re-join before the run and a drop while the gate waited), and row 3 passed on 2026-11-01; the record is in [recorded checks](#verification-by-build).
 - Priority: High — it blocks every multi-client batch, and the player sees a lobby that never departs with no way to tell why.
 - Category: Session / lobby / pre-run handshake
 - Source: an acceptance session (2026-10-28): both peers dropped out of the world and rejoined the same lobby.
@@ -123,7 +123,7 @@ So the host waits for a member that never loads, and the member waits for a host
 The join entrance landed (`ReentryWindow.TryArmOnJoin`, armed from the member's session activation and from the host-world report, asking without a host state the member cannot see). On the same reproduction — a client restarted while the host kept its world, then joined to the lobby — the host log now shows the member's asks arriving and being answered:
 
 - first `[Reentry] guest is out of the world and asks to be taken back in` → the host answered `this host has no live world (entering or regenerating)`;
-- then, every cadence, the same ask → `asked to be taken back in but this host has no committed run baseline — refused: an entry now would hold the member's generation on params that …`. 
+- then, every cadence, the same ask → `asked to be taken back in but this host has no committed run baseline — refused: an entry now would hold the member's generation on params that …`.
 
 So the silence is gone: a member that joins now re-asks and the host answers with a NAMED reason each time. The next link is the reason itself — the host is in a world (its own `scene-read` answers `world=true, generating=false, worldExists=true` with the body at (0,488.62)) but `WorldService.HasCommittedRunBaseline` reads false, and that property is `_messages.Generations.Current`, i.e. `_authority.QueryRun() is { } run`. A host that is playing with no committed run in its kernel is either a start path that never commits the run for a solo host, or a commit that was dropped — and until it is committed the re-entry policy refuses every ask by design.
 
@@ -137,4 +137,8 @@ The reproduction — a member restarted while the host kept its world, joined to
 2. **The host refused every ask.** `ReentryPolicy` demanded a committed run baseline; a host that reached its world without the start-click capture has none (`WorldParams` null, `QueryRun()` null, epoch 1 — read by the new `run-baseline` recipe), and the refusal held the member out. The entry instruction carries `RunBaselineFollows = false` in exactly that case, so it is now sent (`InviteWithoutBaseline`) and the member joins a world that is already built, generating nothing.
 3. **The member could not accept the instruction.** A `WorldJoin` whose menu never produced `PreRunScript.instance` left the member in `JoinPending` — a phase only `Idle` leaves — so the invite that could have recovered it was refused by the phase machine itself. The wait is now bounded (8 s): the instruction is dropped, the phase returns to `Idle` with a log line, and the next ask brings a new one.
 
-The batch's own reading of the chain, on one member: `armed the bounded ask` → `asked the host to re-issue this member's world entry` (`1/12`) → host `this host's world is up — sent the entry instruction` → member `World join received — starting a run to follow` → `inWorld=true` on both sides with `gateWaiting=false`. Rows 1 and 2 were read on 2026-11-06 in batch `20261106-a` (a re-join BEFORE the run starts, and a member that drops while the gate waits); the failure the ticket was opened from is read end to end above. The record is in `docs/evidence/acceptance/the-pre-run-lobby-can-deadlock-20261106-a.md`.
+The batch's own reading of the chain, on one member: `armed the bounded ask` → `asked the host to re-issue this member's world entry` (`1/12`) → host `this host's world is up — sent the entry instruction` → member `World join received — starting a run to follow` → `inWorld=true` on both sides with `gateWaiting=false`. Rows 1 and 2 were read on 2026-11-06 in batch `20261106-a` (a re-join BEFORE the run starts, and a member that drops while the gate waits); the failure the ticket was opened from is read end to end above. The record is in [recorded checks](#verification-by-build).
+
+## Verification by build
+
+- **2026-11-06, build `ef9d9c341`**. Interrupt the guest long enough to exceed the 15 s silence timeout before starting the run. The guest rejoined, the host counted it again and both entry gates cleared.

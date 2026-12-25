@@ -4,7 +4,7 @@ Date: 2026-09-21
 Scope: ticket `docs/backlog/done/adapter-capability-ports.md` — the Game Adapter boundary
 (`src/CasualtiesUnknownOnline.Runtime/GameAdapter/IGameAdapter.cs`) split from one 21-member interface
 into ten capability ports with a frozen, member-free composition. Decision 212 records the ruling.
-Independent adversarial review of this cycle: `%TEMP%\cuo-review-adapter-capability-ports.md`
+Independent adversarial review of this cycle
 (0 blockers / 0 majors / 2 minors / 4 nits — every number reproduced independently, and all six
 findings fixed in the same commit: the dead `IGameAdapter` DI registration, four `current` selfcheck
 rows still naming pre-split members, the event-inclusive census, the exactly-once registration pin, one

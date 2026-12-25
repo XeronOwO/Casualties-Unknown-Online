@@ -7,9 +7,7 @@
 
 ## Goal
 
-A cross-player eat runs the game's OWN consume flow on the client that owns the body, so everything the local eat does happens:
-the item's own `useAction`, the peeling step a stone fruit requires, the bite-by-bite consumption and its condition change, the
-sound and the presentation. CUO routes the gesture; it must not apply a consume of its own.
+A cross-player eat runs the game's OWN consume flow on the client that owns the body, so everything the local eat does happens: the item's own `useAction`, the peeling step a stone fruit requires, the bite-by-bite consumption and its condition change, the sound and the presentation. CUO routes the gesture; it must not apply a consume of its own.
 
 ## Current behaviour (what the log already shows)
 
@@ -22,8 +20,7 @@ The host's chain for the pancake was
 [ItemUse] local item host-item-268 condition set to 0.71 by cross-player use.
 ```
 
-so the host reports the target as having "eaten" the item and adjusts the item's condition — and the user observed the whole pancake
-gone in one gesture, and the stone fruit eaten with no peeling step at all.
+so the host reports the target as having "eaten" the item and adjusts the item's condition — and the user observed the whole pancake gone in one gesture, and the stone fruit eaten with no peeling step at all.
 
 ## What the code actually does (read before answering the report)
 
@@ -44,9 +41,7 @@ That makes this ticket a DESIGN question rather than a missing call, and the rep
 3. **The peel step is a native action of its own.** A closed stone fruit (`stonefruitclosed`) must be peeled before it is eaten; if
    the game reaches that step only for a carried item, the standing-object shape skips it by construction.
 
-The corrected design this ticket exists to argue: the give puts the item into the eater's OWN inventory through the game's own
-container/pickup path (so the item IS the eater's carried item), and the eat then runs `Body.UseItem` on that carried item — with no
-standing object standing in for it. That is what "reproduce the native flow" means here, and it is the shape the rows below judge.
+The corrected design this ticket exists to argue: the give puts the item into the eater's OWN inventory through the game's own container/pickup path (so the item IS the eater's carried item), and the eat then runs `Body.UseItem` on that carried item — with no standing object standing in for it. That is what "reproduce the native flow" means here, and it is the shape the rows below judge.
 
 **With steps 1-2 read, the corrected shape is sharper than "run the native call":** the delegate's own steps are `SlotOf` →
 `DropItem` → `Instantiate` → `PickUpItem`, so the eat must run on a CARRIED item (the eater's slot), and the object the delegate
@@ -333,9 +328,7 @@ land on the eater (run sheet step 6).
   5. ✅ Red-first gate extended: the arrangement's existence, its position BEFORE the delegate call, and the `HandFeed` scope in
      both the eat and the patches.
 
-Failure branch: if step 2 shows the standing object IS the eater's carried item, the ticket's premise is wrong and it closes with that
-reading instead of a code change; if step 3 shows the give cannot land in a carried slot for a remote body, the ticket records that
-capability gap and stops at the design.
+Failure branch: if step 2 shows the standing object IS the eater's carried item, the ticket's premise is wrong and it closes with that reading instead of a code change; if step 3 shows the give cannot land in a carried slot for a remote body, the ticket records that capability gap and stops at the design.
 
 ## Acceptance rows
 
@@ -355,8 +348,7 @@ capability gap and stops at the design.
 
 ## Step 8 read in process (2026-10-26 21:22): the pancake half is judged, the peel still needs a hand
 
-Driven with `use-request` (the request `IPlayerInteractionControl.SendUseRequest` sends) from the giver's client at a teammate, on the deployed
-build — the eater ran the game's own eat out of the giver's hand:
+Driven with `use-request` (the request `IPlayerInteractionControl.SendUseRequest` sends) from the giver's client at a teammate, on the deployed build — the eater ran the game's own eat out of the giver's hand:
 
 ```
 21:22:42.351 (eater) [ItemUsed] pancake (id host-item-310) is a standing item object — the eat's outcome reported to the host for its owner
@@ -372,26 +364,15 @@ not a family this [gesture] carries"), so the closed fruit's delegate only runs 
 
 ## The closed fruit is a PEEL, and the classifier says so (2026-10-26, read at the source)
 
-The refusal the bare request met (`stonefruitclosed … is not a family this [gesture] carries`) is the classifier being RIGHT by its own definition, not
-a gap in it: `GameSolidFoodFacts` decides "is this a solid food" by reading the item's own `useAction` instructions for a `Body.Eat`/`Body.Drink` call,
-and the closed stone fruit's action calls `SlotOf`/`DropItem`/`Instantiate(stonefruitopen)`/`PickUpItem` — it PEELS, and the eating happens on the opened
-fruit afterwards, as a second gesture. `use-eligibility mode=one type=stonefruitclosed` answers `isUseItem false` while `type=pancake` answers `true`,
-which matches the natives.
+The refusal the bare request met (`stonefruitclosed … is not a family this [gesture] carries`) is the classifier being RIGHT by its own definition, not a gap in it: `GameSolidFoodFacts` decides "is this a solid food" by reading the item's own `useAction` instructions for a `Body.Eat`/`Body.Drink` call, and the closed stone fruit's action calls `SlotOf`/`DropItem`/`Instantiate(stonefruitopen)`/`PickUpItem` — it PEELS, and the eating happens on the opened fruit afterwards, as a second gesture. `use-eligibility mode=one type=stonefruitclosed` answers `isUseItem false` while `type=pancake` answers `true`, which matches the natives.
 
-So today the gesture is REFUSED BY NAME rather than run, and the ticket''s remaining question is a product one, not a code one: should a cross-player
-gesture be able to PEEL a closed fruit into the eater''s hand (a new family whose native action runs on the eater''s client and whose replacement the owner
-reports), or is "the fruit cannot be used on somebody" the accepted answer?
+So today the gesture is REFUSED BY NAME rather than run, and the ticket''s remaining question is a product one, not a code one: should a cross-player gesture be able to PEEL a closed fruit into the eater''s hand (a new family whose native action runs on the eater''s client and whose replacement the owner reports), or is "the fruit cannot be used on somebody" the accepted answer?
 
 ## The peel's refusal was the verdict's, and the user's ruling fixed the family (2026-10-26)
 
-Read on the live client: `use-request target=<guest> item=<closed stone fruit>` was refused with "stonefruitclosed … is empty or is not a
-family this gesture carries". The game's own data says the opposite — `usable = true` and a `useAction` (`Item.cs:2600-2621`) — so the refusal
-was `GameSolidFoodFacts`' feeding requirement: the delegate never calls `Body.Eat`/`Body.Drink`, and the verdict was keyed on that alone.
+Read on the live client: `use-request target=<guest> item=<closed stone fruit>` was refused with "stonefruitclosed … is empty or is not a family this gesture carries". The game's own data says the opposite — `usable = true` and a `useAction` (`Item.cs:2600-2621`) — so the refusal was `GameSolidFoodFacts`' feeding requirement: the delegate never calls `Body.Eat`/`Body.Drink`, and the verdict was keyed on that alone.
 
-The same decision applies to every usable item. Run its native action. The replacement is read
-FIRST, a replacing-but-not-feeding action answers `SolidFoodVerdict.Replaces`, `SolidFoodAdmission.IsFeedable` carries it, and the existing
-execution runs the affected side's `Body.UseItem` and reports the definition it became (so the owner's item becomes it in place — the same
-arrangement `EatsAndReplaces` already used). An action that neither feeds nor replaces stays `NotSolidFood`.
+The same decision applies to every usable item. Run its native action. The replacement is read FIRST, a replacing-but-not-feeding action answers `SolidFoodVerdict.Replaces`, `SolidFoodAdmission.IsFeedable` carries it, and the existing execution runs the affected side's `Body.UseItem` and reports the definition it became (so the owner's item becomes it in place — the same arrangement `EatsAndReplaces` already used). An action that neither feeds nor replaces stays `NotSolidFood`.
 
 Pinned by `SolidFoodAdmissionTests.AUseActionThatReplacesTheItemWithoutFeeding_IsThisFamily` (with a control: `scrapmetal` is still refused).
 **Owed**: the live row — the same `use-request` now peeling the fruit on the target, read from both clients' rows.
@@ -437,9 +418,7 @@ sets `newItem.ItemId = msg.ReplacementItemId` and keeps the identity — "the it
 22:26:52.325 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0) …
 ```
 
-The EATER''s client instantiated the replacement (the delegate''s own `Instantiate`), and that instantiation went through the CREATION-REGISTRATION path
-— a brand-new item with a brand-new id, reported as a world spawn — while the owner''s row for the closed fruit was destroyed (its condition was zeroed
-by the delegate, and the game''s own zero-condition destroy reported it). Two items for one event, one of them a phantom at the origin.
+The EATER''s client instantiated the replacement (the delegate''s own `Instantiate`), and that instantiation went through the CREATION-REGISTRATION path — a brand-new item with a brand-new id, reported as a world spawn — while the owner''s row for the closed fruit was destroyed (its condition was zeroed by the delegate, and the game''s own zero-condition destroy reported it). Two items for one event, one of them a phantom at the origin.
 
 So the fix is one shape: the object the eat delegate instantiates is a REPLACEMENT of the owner''s row, not a new item — its creation must not be
 registered as a world spawn (the definition travels in the outcome report instead, which the owner already applies in place). That is the
@@ -447,8 +426,7 @@ registered as a world spawn (the definition travels in the outcome report instea
 
 ## The instantiate guard alone is not enough: the PICKUP path reports the spawn, and the destroy still wins (2026-10-26 22:34, deployed `be57517a`)
 
-The replacement-creation scope (`CallContext.Origin.ItemReplacementCreation`) is in place and the eat runs inside it, yet the live run still shows a
-phantom spawn on the host — because the report does not come from the instantiate hook:
+The replacement-creation scope (`CallContext.Origin.ItemReplacementCreation`) is in place and the eat runs inside it, yet the live run still shows a phantom spawn on the host — because the report does not come from the instantiate hook:
 
 ```
 22:34:35.627 [ItemTrace] op=7 item=host-item-297 origin=OnItemDestroyed result=Committed(1) events=[Destroyed]
@@ -465,13 +443,11 @@ Two reports still escape, and both must answer the same scope:
    exists for exactly this and reads "the item either kept its definition … or it BECAME another definition in place", but the outcome that reached it
    carried the item's OLD definition (`[ItemUse] local item … condition set to 0.00 by cross-player use` is the non-replacing branch), so no swap ran.
 
-So the round is not done: both paths need the replacement scope, and the owner-side destroy must be suppressed for an item an eat is replacing (the
-outcome is the authority for that item's form).
+So the round is not done: both paths need the replacement scope, and the owner-side destroy must be suppressed for an item an eat is replacing (the outcome is the authority for that item's form).
 
 ## Neither the observation nor the scope fires, because the eat does NOT run through `NativeSolidFoodEat` here (2026-10-26 22:41, deployed `a7254f44`)
 
-The deployed build has both hooks guarded and the observation published, yet the run is unchanged: no `ran the game''s own eat` line on EITHER client,
-no `created inside the eat''s replacement window` line, and the same phantom spawn and empty slot on the host. What the logs do show:
+The deployed build has both hooks guarded and the observation published, yet the run is unchanged: no `ran the game''s own eat` line on EITHER client, no `created inside the eat''s replacement window` line, and the same phantom spawn and empty slot on the host. What the logs do show:
 
 ```
 host  22:41:36.062 [ItemSpawn] materializing stonefruitopen (id guest-item-5) at (0.0,0.0) …
@@ -480,10 +456,7 @@ guest 22:41:36.076 [ItemSpawn] stonefruitopen (id guest-item-5) already present 
 guest 22:41:37.892 [ItemTraffic] total 1; Spawn=1; … top: stonefruitopen×1
 ```
 
-So the replacement object is created and REPORTED by a path that is not the solid-food applier: the eat's own line never appears, which means the branch that
-ran is not `NativeSolidFoodEat.Apply` at all. The next read is therefore "who creates and reports the replacement" — candidates, in the order worth
-checking: the host-side fallback that logged `<guest> ate … of <host>; con…`, the `PlayerInteractionKernel`'s projected use the guest logged
-(`projected item use …`), and the `ItemReplacementCreation` scope never being entered because the delegate ran outside it.
+So the replacement object is created and REPORTED by a path that is not the solid-food applier: the eat's own line never appears, which means the branch that ran is not `NativeSolidFoodEat.Apply` at all. The next read is therefore "who creates and reports the replacement" — candidates, in the order worth checking: the host-side fallback that logged `<guest> ate … of <host>; con…`, the `PlayerInteractionKernel`'s projected use the guest logged (`projected item use …`), and the `ItemReplacementCreation` scope never being entered because the delegate ran outside it.
 
 That is the next cycle''s first read; the guard and the observation stay (they are right for the path they cover, and unit-pinned behaviour did not change).
 
@@ -497,10 +470,7 @@ That is the next cycle''s first read; the guard and the observation stay (they a
                        no admitted cross-player use of that item is in flight.                   ← the REPLACEMENT outcome, refused
 ```
 
-The eat sends its own outcome (`ItemUseSync`: "[ItemUsed] … the eat's outcome reported to the owner") and `PlayerInteractionApply` sends a SECOND
-message for the replacement after `NativeSolidFoodEat` returns. `ItemActionGrants` is keyed on (actor, item) and "an entry is consumed by the report it
-authorizes", so the plain outcome takes the grant and the replacement is refused — the owner's row keeps its old definition, its condition goes to zero,
-the game destroys the object, and the replacement never lands. Every previous hunt (the phantom spawn, the id, the slot read) was downstream of this.
+The eat sends its own outcome (`ItemUseSync`: "[ItemUsed] … the eat's outcome reported to the owner") and `PlayerInteractionApply` sends a SECOND message for the replacement after `NativeSolidFoodEat` returns. `ItemActionGrants` is keyed on (actor, item) and "an entry is consumed by the report it authorizes", so the plain outcome takes the grant and the replacement is refused — the owner's row keeps its old definition, its condition goes to zero, the game destroys the object, and the replacement never lands. Every previous hunt (the phantom spawn, the id, the slot read) was downstream of this.
 
 **The fix, next cycle**: one admitted use, ONE outcome — the replacement must ride the same report as the eat's own state (either the eat's report
 becomes the only sender and carries the replacement it observed, or the grant survives exactly one follow-up from the same pair inside the same window).
@@ -523,8 +493,7 @@ applied, and the write after it comes through the adapter's own apply (`ItemDefi
 still carries condition 0 for this item after the replacement — the plain report's row (`newItem.Condition` is supposed to be untouched for a replacing
 action now), the owner's character-data capture it triggers, or the adapter's apply of that capture.
 
-Also unchanged: the phantom `stonefruitopen` at the world origin with the same id every session — the guest still reports the object its delegate created,
-so the allocator refusal is not on that path yet. Both stay open on this ticket.
+Also unchanged: the phantom `stonefruitopen` at the world origin with the same id every session — the guest still reports the object its delegate created, so the allocator refusal is not on that path yet. Both stay open on this ticket.
 
 ## The third write is the SECOND report''s `ItemAfter` (2026-10-27, read from the code, not a new run)
 
@@ -532,9 +501,7 @@ so the allocator refusal is not on that path yet. Both stay open on this ticket.
 `replaced … in place` line is inside the same call. So the two lines `.225 replaced` and `.225 ate` belong to ONE report — the one that carried a
 replacement — and its result was applied at `.223` (`condition set to 1.00`, correct).
 
-The `.226 condition set to 0.00` is therefore the OTHER report: the follow-up whose `ItemAfter` (`destroyed ? null : CloneItem(newItem)`) still
-describes the item BEFORE the swap. `ItemDefinitionSwap.ApplyOwnerSide` takes that `after` and, since its definition equals the object''s current one,
-writes its condition straight onto the owner''s object — zeroing it, and the game destroys the item.
+The `.226 condition set to 0.00` is therefore the OTHER report: the follow-up whose `ItemAfter` (`destroyed ? null : CloneItem(newItem)`) still describes the item BEFORE the swap. `ItemDefinitionSwap.ApplyOwnerSide` takes that `after` and, since its definition equals the object''s current one, writes its condition straight onto the owner''s object — zeroing it, and the game destroys the item.
 
 **The next edit**: a follow-up report''s result must carry the row''s settled form (the replacement definition and its condition), not the pre-swap state
 — either `HandleOutcome` builds `ItemAfter` from the committed row for a follow-up, or a result that changes nothing but the definition is not sent as a
@@ -542,8 +509,7 @@ state write at all.
   **The batch's three clients are no longer all in a world (2026-10-28 23:20).** Read through the driver's own state: host `inWorld: true`, the guest and the alt both `inWorld: false` (the guest's own line says it is waiting for the host to load, which the host already did), and both peers answer `no-local-body` to a provide and `no-camera` to a ring read. So row 4's one-shot comparison cannot be taken on THIS session — the next attempt starts a fresh one (relaunch, lobby, run) with the giver being whichever body has a free slot, and reads `body-items` on both ends after a single feed.
 ## Row 4 PASSES on a clean one-shot feed (2026-10-29 00:35, fresh session on `b43734d7`)
 
-One pancake, one release on the teammate's body with the ring closed (`mode: DisplayedBackpack, focusedSteamId: guest` — the displayed
-backpack's CENTRE is the use, per the 2026-10-23 ruling). The host's log:
+One pancake, one release on the teammate's body with the ring closed (`mode: DisplayedBackpack, focusedSteamId: guest` — the displayed backpack's CENTRE is the use, per the 2026-10-23 ruling). The host's log:
 
 `[ItemUse] … offers pancake (id host-item-332) to …` → `[DragUse] used pancake on … (instance host-item-332)` → `… ate pancake (id …)` →
 `[ItemUse] local item host-item-332 condition set to 0.75 by cross-player use.` And the owner's own table, read straight after with `body-items`:
@@ -565,7 +531,8 @@ Both defects were read on a real dragged feed in session `20261106-g` (the user'
    first taking it out of the eater's slot, so an inventory snapshot or draw could see a replacement this client does not
    own. The object is now detached from the slot and hidden in the same frame, then destroyed.
 
-Readings on `0.1.0+39300598`: `[PickUpResult] stonefruitopen → slot (slot 0) at (4.0,493.3)`; `[ItemUse] local item
-stonefruitclosed (id host-item-290) became stonefruitopen in place at the same slot`; `[ItemTraffic] … Spawn=0; Drop=0;
-Destroy=0`; no custody mismatch. The user judged the visible result: the owner's fruit becomes the peeled one in place,
-nothing drops, and the teammate's backpack shows no flash.
+Readings on `0.1.0+39300598`: `[PickUpResult] stonefruitopen → slot (slot 0) at (4.0,493.3)`; `[ItemUse] local item stonefruitclosed (id host-item-290) became stonefruitopen in place at the same slot`; `[ItemTraffic] … Spawn=0; Drop=0; Destroy=0`; no custody mismatch. The user judged the visible result: the owner's fruit becomes the peeled one in place, nothing drops, and the teammate's backpack shows no flash.
+
+## Verification by build
+
+- **2026-11-06, builds `39300598b`, `e0ffff58`**. Offer a closed stone fruit to the guest. The owner's item changed to the open variant in the same slot after 50 ms. Spawn, Drop and Destroy all stayed at zero.

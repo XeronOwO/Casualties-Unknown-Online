@@ -14,7 +14,6 @@
   `src/CasualtiesUnknownOnline.GameAdapter/World/RecipeUnlockTable.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/WorldGen/GeneratedItemReconcile.cs`,
   `src/CasualtiesUnknownOnline.GameAdapter/World/GameRestoredWorldFactSink.cs`
-- Acceptance record: `docs/evidence/acceptance/restore-live-object-loops-containment-20260927.md`
 
 ## The gap (as it was split out)
 
@@ -141,3 +140,7 @@ inside the row's containment, not loops of their own.
 | the throwing rows are NAMED and the rows behind them land | the same seam test asserts the three error lines' identities and the applied counts | `FakeRestoredWorldFactSink`, the same test |
 | no-throw behaviour is unchanged | the matched-count rule is untouched, and the rule's own test asserts every object applied once with a silent log | `ContainedRowLoopTests` |
 | the production call sites really use the rule | read-only review of their bodies (game-typed, not bindable by the test host) | `KeypadCodeTable.cs`, `GeyserStateTable.cs`, `RecipeUnlockTable.cs`, `GeneratedItemReconcile.cs`, `GameRestoredWorldFactSink.cs` |
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ContainedRowLoopTests`, `RestoredWorldFactReplayTests`. Cases — 5 passed.

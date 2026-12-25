@@ -74,14 +74,14 @@ frame again showed the game's red injury presentation. The case logged no
 warning or error; the whole run had three warnings outside the case and no
 errors. The suite took 50.8 seconds including shared setup, with both owned
 clients closed by the runner. The raw report and 127 frames are under
-`../../.acceptance/direct-body-20261224-c/`.
+`direct-body-20261224-c`.
 
 ### Early liquid checks, December 21–24
 
 The first paired `body-fluid-forces` compared identical initial velocity on both owners.
 Water (1) gave (4.575, 0.600), glowing algae (2) gave (4, 2). After saturation the host
 fell. Comparing that state with an upright dry walk was invalid. On `c652c3b5d`
-(`.acceptance/direct-body-20261224-h`), a native unarmed swing took 0.200 s at stamina 100
+(`direct-body-20261224-h`), a native unarmed swing took 0.200 s at stamina 100
 and 0.345 s at stamina 10. Both clients read algae but both had set the cells themselves.
 The later owner-only exposure and same-character comparison below supersede that setup.
 
@@ -94,7 +94,7 @@ focused liquid, pose and recovery checks passed.
 
 ### Release and normal landings
 
-In `.acceptance/direct-20261221-carryfix-current` the verified no-clip rider kept the
+In the isolated run the verified no-clip rider kept the
 then-current (+0.35, +0.90) attachment across release and regained simulation after disabling
 flight. The older launch with the wrong plugin is excluded. The explicit carrier-root write
 on release is gone. `CarriedBodyReleaseTests` covers this boundary.
@@ -132,7 +132,7 @@ unless a change affects them. Six carry and liquid branches gained braces and pa
 ### Paired close-ups and controls, December 24
 
 The first four rows used the verified Standard acceptance build `dc35931ec`, with an isolated desktop host
-and boxed guest. Results are under `.acceptance/body-delivery-20261224-1352z`. Each client rendered a
+and boxed guest. Results are under `body-delivery-20261224-1352z`. Each client rendered a
 temporary separate camera in the live scene and wrote a PNG and rig coordinates in the same frame,
 under its own `saves.config/<role>/body-details`. Ordinary window frames remain under `frames`.
 The frame counter belongs to one client. A pair of images records the same task phase, with independent
@@ -221,8 +221,7 @@ unconscious, fatal and disconnected cases.
 
 `fall-and-current` ran on game 27388784 with the same dirty revision recorded above. The
 54-file verification matched the final adapter (SHA-256 prefix `A6DA0C65D80B979C`).
-Both clients exited after the 99.3 s suite. Use the recorded phase names in `report/timeline.txt`
-with the side-by-side images and native `frames` captures.
+Both clients exited after the 99.3 s suite. Repeat the named phases on both clients and compare the native frames side by side.
 
 | Report | Result |
 | --- | --- |

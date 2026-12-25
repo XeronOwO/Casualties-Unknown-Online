@@ -1,7 +1,6 @@
 # Runtime entity creation the host cannot represent must be REJECTED (and the creator's copy destroyed)
 
 - Status: Done (batch `20261003-a` — every acceptance row passes)
-- Acceptance record: `docs/evidence/acceptance/runtime-entity-creation-rejection-20261003-a.md`
 - Priority: High
 - Category: Network / sync coverage / world entities
 - Source: user review 2026-09-09 — the round-3/round-4 handling of an unmaterializable creation was rejected as a spec violation; spec corrected in `AGENTS.md` (accept-first precondition) + decision 161
@@ -153,3 +152,7 @@ implementation; the whole 6-case matrix then runs green (affected families 91/91
 - `docs/evidence/sync-coverage-evidence.json`: anchors for the new message, handler, DTO,
   channel entry point and adapter removal entry point.
 - `docs/backlog/README.md`: index entry moved to the Review section.
+
+## Verification by build
+
+- **2026-10-03, build `3b1da7dab`**. Repeat with `runtime-entity-kill`. Cases — 8 passed. `a2-guest-spawn-beacon1` created `acceptance.beacon` (`<third-client>:3222325306`). The host logged `cannot create acceptance.beacon … Utils.Create threw (missing prefab or template).` and `REJECTED acceptance.beacon … this host cannot materialize the prefab, so the creation is neither recorded nor relayed.` (`a2-log-host`). A creation was made inside an armed window on the reporter (`a4-blackout-on` → spawn → `a4-blackout-off`), so the first rejection could not land: the pending entry stood at `1` (`a3-tables-guest-1`) with the copy alive (`a3-census-guest-1`). A creation inside an armed window (its rejection lost) had its copy destroyed first while the creation record was deliberately left standing: `a4-kill-beacon3` (`mode=destroy`, `healthAfter=-1`) and `a4-census-after-kill` no longer list `:3222325307`, while `a4-tables-guest` still held the pending entry. A creation inside an armed window was then moved out of its creation cell: `a5-move-beacon4` moved `:3222325309` from `(-6.378,450.842)` to `(5.622,453.842)`, and `a5-census-after-move` still records the CREATION cell `(-7,450)` on its marker. The host's accepted table held `0` while every rejected key existed (`a2-tables-host`, `a7-heal-tables-host`) and later held only the accepted creations (`b7-tables-host`, `accepted=3`) — no rejected key ever entered it.

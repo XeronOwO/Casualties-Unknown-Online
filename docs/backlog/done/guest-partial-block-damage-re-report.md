@@ -6,8 +6,7 @@ the outstanding set, and the host merges per cell and answers every reported cel
 authoritatively — a zero answer clears a row this host's own cap/range rules refused.
 
 - Status: Done
-- Acceptance (20261003-f): rows 1–7 pass — the swallowed re-report healed on the steady 60 s step, two senders summed to 2 (never the maximum), a duplicate changed nothing, a break-before-report was ignored as air, the layer baseline re-applied no stale damage, a world re-entry with an outstanding cell agreed cell for cell, and the game's 128-entry list evicted its oldest row for the reported fresh cell. Record: `docs/evidence/acceptance/guest-partial-block-damage-re-report-20261003-f.md`.
-- Acceptance records: `docs/evidence/acceptance/guest-partial-block-damage-re-report-20261001-x.md`, `docs/evidence/acceptance/guest-partial-block-damage-re-report-20261001-y.md`
+- Acceptance (20261003-f): rows 1–7 pass — the swallowed re-report healed on the steady 60 s step, two senders summed to 2 (never the maximum), a duplicate changed nothing, a break-before-report was ignored as air, the layer baseline re-applied no stale damage, a world re-entry with an outstanding cell agreed cell for cell, and the game's 128-entry list evicted its oldest row for the reported fresh cell.
 - Priority: Medium
 - Category: Network / sync coverage / world blocks
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row W2); split out of `done/guest-block-mutation-re-report.md` when the W1 half landed
@@ -171,3 +170,11 @@ only remaining logic is the role-guarded answer hand-off in
   `Object.Destroy` — destructive local state removal that until this change only the air-write
   path performed). All of it rests on the pure `DecideMerge` rules plus the unified
   dual-client acceptance pass.
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**.
+  - Unverified — Game-side `blockDamages` cap (128): the boundary surfaces as a named answer/refusal, never a silent overflow. Not driven: filling the game's 128-entry list past its cap needs a 128-cell damaged-set setup this session did not run before it closed. Swallowed-report family: no message-swallow injection on this machine (batch scope, capability boundary). Named open. The row's scenario needs a PENDING damage re-report (a swallowed report) before the baseline move; without the swallow injection the state it judges cannot be produced.
+- **2026-10-01, build `4b28a64dd`**. Swallowed-report family: no message-swallow injection on this machine (the batch scope's capability boundary, unchanged). Its scenario needs a pending re-report before the baseline move, which needs the swallow.
+- **2026-10-03, build `76ef80c28`**. Repeat with `block-break-at`, `game-console`, `block-set-at`, `block-damage-fill`. Cases — 7 passed.
+  - Passed — Guest damages a block; the report is dropped — the host's accumulated damage converges to the guest's; a later hit breaks on both sides. A fresh hard block was placed at (520,985) and read `block=9, damage=-1` on all three. With the host's inbound cut at 10:03:49.682 the guest and the alternate each hit it for `dmg=1` (10:03:50.963, 10:03:52.143), each pending `damage=1`, while the host still read `-1`. Lifted 10:03:56.042. With the host's inbound cut at 10:06:42.104 the guest's lethal `block-break-at x=516,y=985,dmg=100000` at 10:06:43.187 took `blockBefore=10 → blockAfter=0`. The guest's pending carried the block-state channel only (`block=1, damage=1`) while the host still read `block=10, damage=-1`. Lifted 10:06:47.483. The guest's outstanding entry for (520,985) was created under a 4.5 s host-inbound cut (10:09:07.506–10:09:11.065). `game-console command=skiplayer,args=none` at 10:09:20.618 regenerated the layer and every client reached `layerIndex=1`. A fresh hard block at (520,995) read `damage=-1` on all three. Under a 4.1 s host-inbound cut (10:12:20.525–10:12:24.603) the guest's partial hit left it at `pending damage=1` while the host still read `-1`. The guest then left the world (10:12:39.822), left the lobby and rejoined and was back in world at 10:12:52.268.

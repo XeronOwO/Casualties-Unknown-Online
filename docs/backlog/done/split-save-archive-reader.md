@@ -56,7 +56,7 @@ depend on where its bytes live.
 - Unit 6744/6744, gates 836/836, `dotnet format` exit 0 (the source-shape and code-sweep gates
   that the debt entry had been holding are in that 836).
 - Real game: focused `save-continue` passed on deployed artifact `0.1.0+96b3f01d2`
-  (`.acceptance/savejoin-readersplit`, row 33.8 s, setup 14.1 s, case 19.1 s, suite wall 59.9 s).
+  (`savejoin-readersplit`, row 33.8 s, setup 14.1 s, case 19.1 s, suite wall 59.9 s).
   The restore loaded its cut through the extracted gate: `[SaveFacts] restored the live world:
   228 block-state row(s) written, 0 partial-damage row(s) applied, 49 keypad code(s) applied
   (the archive carried 49), 111 geyser type(s) applied (the archive carried 111), 138 recipe

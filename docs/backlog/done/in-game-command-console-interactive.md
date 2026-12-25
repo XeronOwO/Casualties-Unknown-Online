@@ -1,7 +1,7 @@
 # Interactive in-game command console
 
 - Status: Done — batch `20261018-t` judged all eleven derived rows on the current artifact and every one
-  passes (record `docs/evidence/acceptance/in-game-command-console-interactive-20261018-t.md`).
+  passes.
 - Priority: High
 - Category: Tooling / UI / Minecraft-style command console
 - Source: User rejection (2026-09-05) — the whole feature was rejected and has been redone in this cycle.
@@ -81,3 +81,7 @@ pause input in the same frame. The dedicated ticket is
 
 Phase plan: `docs/phases/command-console-interactive/README.md`.
 Selfcheck: `docs/evidence/selfchecks/ui/command-console-selfcheck.md`.
+
+## Verification by build
+
+- **2026-10-18, build `5566b0954`**. Cases — 11 passed. A bottom-centred overlay over the world, the history and the suggestions painted on a translucent dark strip. The history starts at the first line. `/` opens it and immediately shows live suggestions; typing narrows them. Shows the list above the input. Paint every history line at full alpha; the open overlay's `DrawHistory` path has no fade, and the frames show the lines down to the input row. The posted Escape leaves `open=0`, `paused=0`, `ime=Auto`; the BepInEx runtime log carries `Command console ESC consumed; closing overlay.` and the CUO log carries the one-frame modal line (the sibling ESC record lists both). The same reading is the sibling ticket's C1. With the console open, a posted `toggleinventory` (Tab) leaves `PlayerCamera.radialOpen=0`; the inventory ring does not open. With the console closed the same key drives the game again (the input smoke test). With `/he`, Tab completes the input to `/heal`, with the field cleared, Up recalls `/help` from the session's history. The `/help` answer line lists every command with its one-line purpose (`/clear`, `/players`, `/rtt`, `/whoami`, `/heal`, `/hostrules`, `/kick`, `/ban`, `/unban`, `/op`, `/deop`, `/spectate`, `/save`, `/data`, `/give`, `/summon`). `ime=On` while the console is open, `ime=Auto` after it closes (and after the game's own console was opened and closed).

@@ -2,8 +2,8 @@
 
 - Status: Done
 - Priority: Critical
-- Acceptance (20260930-e): row 7 `pass` (the third peer watching the carry) — record `docs/evidence/acceptance/carried-rider-own-body-stops-simulating-20260930.md`
-- Acceptance record: docs/evidence/acceptance/carried-rider-own-body-stops-simulating-20260927.md (batch `20260927-d`: rows 1/2/4/5/6/8 `pass`, row 3 a residual)
+- Acceptance (20260930-e): row 7 `pass` (the third peer watching the carry)
+  (batch `20260927-d`: rows 1/2/4/5/6/8 `pass`, row 3 a residual)
 - Category: Carry/piggyback presentation / own-client body simulation
 - Source: User acceptance finding (2026-09-21): the guest carries the host on their back; on the host's own screen the host's own medical panel shows an almost flat ECG although the heart rate is real (only occasional tiny waveforms), and the panel's limbs twitch with a frequency that keeps growing; releasing the carry restores normal behaviour.
 - Related: `done/carry-piggyback-rider-position-smoothing.md` (the same mechanism), `done/carried-player-idle-sit-suppression.md`, `done/carrier-sit-while-carrying.md`, `done/carry-piggyback-vertical-placement-asymmetry.md`, `done/remote-medical-panel-acceptance-issues.md`
@@ -99,8 +99,7 @@ not its simulation. Recorded as decision 216.
 
 ### Adversarial review round (same cycle)
 
-An independent reviewer (fresh context, frozen working tree; full report at
-`%TEMP%/cuo-review-carried-rider.md`) rejected the first cut with 3 High / 3 Medium / 4 Low
+An independent reviewer (fresh context, frozen working tree) rejected the first cut with 3 High / 3 Medium / 4 Low
 findings. Every finding was fixed in the same commit:
 
 - **H1/H2 — the movement gate could stay shut.** `RestoreLocalBody` handed the game's private
@@ -148,7 +147,6 @@ and its caller-level checks of `RemotePlayerRenderer`, `RunCoordinator`, `Sessio
 `RagdollPoseApplication` were outside its budget — those paths are unchanged by this cycle and
 remain covered by decision 216's reasoning and the clone code.
 
-
 ## Verification
 
 - Red before the fix, against a behaviour-preserving extraction of the pre-fix rule (the extraction
@@ -191,3 +189,16 @@ Named limits this cycle did NOT close, each with what would close it:
   appears next (`PlayerInteractionApply._pendingCarryState`) — deliberate for a world that is still
   generating, but a relation that ended during a scene change could re-attach to the next world's
   body. Closing it needs a session/scene edge for the pending state.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 6 passed, 1 reserved for judgment, 1 unverified. Both frames were read and show a clear QRS ECG that advanced between them (2 s apart). Host carries guest; the guest opens its own panel → same, reverse. The waveform advanced between the two. Judgment reserved — The carried rider's own screen shows normal limb animation, no twitching and no growing frequency. The world frames do not resolve the limbs at this zoom; the trace's per-second fields (`standing`, velocity, heart progression) are logged at Debug and were not enabled this run. A person can confirm the limbs, or a later run can enable `Logging.MinimumLevel=Debug` and read the trace. Both directions, moving: `u6/u7` and `w3/w4` — `pin=129`/`pin=138`, `drift=0`, `limbSep=0`, `mounted=true`, rider at carrier + `(0.35, 0.9)`. Vitals advance while carried (`z2→z5→z7`: brainHealth/consciousness `1.004 → 1.011 → 1.033`). `z8/z9` release: driver cleared, body back to its own state (`standing=false` ragdoll case); guest log `[Carry] rider simulation released … rbSimulated=True`.
+  - Unverified — A third peer watching the carry is unchanged.
+  - Passed — The suppression family is re-evaluated (each member kept or deleted with a reason).
+- **2026-09-30, build `751b6a915`**. Cases — 7 passed, 1 reserved for judgment.
+  - Passed — Guest carries the host; the host's own medical panel shows the real heart rate and a normal ECG.
+  - Passed — Host carries the guest; the guest's own panel shows the same. Judgment reserved — The rider's own screen shows normal limb animation, no twitching, no frequency growth.
+  - Passed — The rider stays attached while the carrier moves, turns and crouches.
+  - Passed — Breathing, moodles, facial state and the other per-frame values advance on the rider's own client.
+  - Passed — Release restores exactly the pre-carry state. The third client's clone state across both directions: `isCarrier`/`isCarriedRider` mirrored from the relation, `pinned-to-carrier` in 264/264 diagnostic windows, `limbSeparation=0` in every window, no `no pin` warning; participant views unchanged (host 112/112, guest 153/153 zero-drift windows, no warnings).
+  - Passed — The suppression family re-evaluated against the new mechanism.

@@ -1,7 +1,7 @@
 # An item can be operated on before its creation is registered
 
 - Status: Done
-- Acceptance (20261003-d): rows 1–7 pass — the creation is judged first (1/3); the refused creation's later operation is answered with `BlockAlreadyBroken` (2); the two-sender claim is refused as a conflict with no unknown-item window (4); the tombstone is cleared only by the real session end, and a late join still restores the table (5); the never-judged operation is recorded as a protocol violation (6); the generation-item/drop/crafting/trade regression is unchanged (7). Record: `docs/evidence/acceptance/item-creation-registration-first-20261003-d.md`.
+- Acceptance (20261003-d): rows 1–7 pass — the creation is judged first (1/3); the refused creation's later operation is answered with `BlockAlreadyBroken` (2); the two-sender claim is refused as a conflict with no unknown-item window (4); the tombstone is cleared only by the real session end, and a late join still restores the table (5); the never-judged operation is recorded as a protocol violation (6); the generation-item/drop/crafting/trade regression is unchanged (7).
 - Priority: Medium-High
 - Category: Network / sync coverage / items (creation-before-operation invariant)
 - Source: User ruling 2026-09-18 (design alignment session): the 500 ms pickup hold is a design smell, not a latency fix — creation registration must always come first, and multiple messages/events may be composed into one atomic operation. The host must never execute, wait on, or guess about an operation on an item whose creation it has not yet judged.
@@ -135,3 +135,11 @@ and a mixed session would have one side waiting on a window the other no longer 
 - Changing the partitioned id allocation (it is sound; only the ordering rule was missing).
 - Host arbitration of conflicting claims (user ruling: it stays host-authoritative).
 - Making the transport ordered (it already is).
+
+## Verification by build
+
+- **2026-10-03, build `44029e2a9`**. Cases — 7 passed.
+  - Passed — Guest creates an item, then operates on it — the host judges the creation first; the operation needs no wait.
+  - Passed — Creation and operation in flight together — judged as one unit (all-or-nothing outcome). The guest's local refused drop (`woodpanel`, id `third-client-item-3`). The host's tombstone (`count:1, remembered:true, reason:"BlockAlreadyBroken"`).
+  - Passed — Two senders, one item — no "unknown item" window is needed to order them. The real session end (host leaves the lobby, `lobby:0, role:None`. New lobby and run, `runEpoch:2`) cleared it: `count:0, remembered:false`.
+  - Passed — Unknown-item operation reaching the host — recorded as a protocol violation, not silently held. Generation/container baseline (world 245, carried 2, contained 0, terminal 0) with both members' local trees. Drops: the host drop above and the two break drops (`d-r2-*`, `d-r4-*`).

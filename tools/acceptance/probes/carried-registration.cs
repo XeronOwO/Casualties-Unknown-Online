@@ -13,7 +13,7 @@
 //    must rebuild.
 //  - mode=clear (host): removes one guest's entry map from the transfer table through
 //    the evaluator. This is the declared substitution for a swallowed registration
-//    frame (docs/evidence/acceptance/20260930-e-scope.md, Run B): the kernel facts are
+//    frame. The kernel facts are
 //    left untouched, which is exactly the state the fix heals from.
 //  - mode=arm (guest): opens the registration window through the public item control
 //    and reports whether the cadence wants a report now. Used only when the natural

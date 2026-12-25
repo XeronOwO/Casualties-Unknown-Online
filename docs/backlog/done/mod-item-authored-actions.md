@@ -5,7 +5,7 @@
   the registration face and the named-operation surface for the LIQUID half only, and
   `mod-declared-behaviour-with-no-function.md` recorded the item half as "the follow-on that ticket
   declares" while noting that `Abstractions` CAN carry a function now. **Accepted 2026-10-11 in batch
-  `20261011-k`** (`docs/evidence/acceptance/mod-item-authored-actions-20261011-k.md`): every row passes with
+  `20261011-k`**: every row passes with
   no residual — the use action runs through the game's own `Body.UseItem`, the limb action through the wound
   view, and CUO's cross-player limb-tool chain runs the item's own delegate on the TREATED player's own
   client. The run also turned up one defect in the same build site that this ticket does not own (a mod item
@@ -207,3 +207,9 @@ accessors or goes to the hatch.
   `docs/backlog/done/mod-item-wearable-declaration.md`) nor the remaining Part 3.A read-only fields
   (`rec`, `onlyHoldInHands`, `combineable`, `ignoreDepression`, `scaleWeightWithCondition`,
   `jumpHeightMultChange`, `slotRotation`) — each keeps its own consumer rule.
+
+## Verification by build
+
+- **2026-10-11, build `f95077714`**. Repeat with `item-provide`, `remote-gesture`. Cases — 8 passed. The mod's own verdict line on the host (22:25:22.715) and the guest (22:26:05.205). `example.dressing` `"usable":true,"usableOnLimb":true,"hasUseAction":true,"hasLimbAction":true`; `example.placebo` `"usable":true,"hasUseAction":true,"hasLimbAction":false`; the vanilla-shaped control `example.trophy` all false. A live `example.dressing` instance is created through the game's own creation path. `"instanceId":"host-item-259","slot":0,"picked":true`.
+  - Passed — The registered USE action runs through the game's own `Body.UseItem` and writes the game's own fields. Reads limb 2's `bandageSlow` as `0.242` seconds after the write of `0.5` (the game's own decay), where every limb read `0` before it.
+  - Passed — The registered LIMB action runs on the TREATED player's own client through CUO's cross-player limb-tool chain. Forced setup (`registered: true`, through `IModItemActions.TryRegisterUse` for `example.placebo`); (`usable: true`, `heldAfter: true` — the use completed) then `[ItemContent] cuo.example's use action for example.placebo threw — the gesture completed without it.` (p1, 22:33:21.132). p1/p2 as in the sibling: the two planted guard throws are row 7's own evidence; the `ItemInfo.HasTag` exceptions are the separate finding below, not this surface.

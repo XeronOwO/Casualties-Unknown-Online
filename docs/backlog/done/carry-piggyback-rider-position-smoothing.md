@@ -2,8 +2,8 @@
 
 - Status: Done
 - Priority: Critical
-- Acceptance (20260930-e): row 3 `pass` (the third-party view; its ≤1 px interpolation remainder is the residual) — record `docs/evidence/acceptance/carry-piggyback-rider-position-smoothing-20260930.md`
-- Acceptance record: docs/evidence/acceptance/carry-piggyback-rider-position-smoothing-20260927.md (batch `20260927-d`: rows 1/2/5/6/7 `pass`, row 4 a residual)
+- Acceptance (20260930-e): row 3 `pass` (the third-party view; its ≤1 px interpolation remainder is the residual)
+  (batch `20260927-d`: rows 1/2/5/6/7 `pass`, row 4 a residual)
 - Category: Player interaction / movement sync / carry-piggyback presentation
 - Source: User report (2026-09-04); rejected in review (2026-09-05) — the first fix only covered half of the carry presentation family; rejected again (2026-09-05) on host movement with a riding guest; reworked again with a final LateUpdate carrier-side re-pin; the user re-reported that the teleport still exists, so this cycle replaced the pin-only approach on the participant carrier side with a true transform-parent carry mount.
 
@@ -44,8 +44,7 @@ What the cycle's inventory found against that note's step 4:
 So "the limbs stay at the previous pose tick's world coordinates" is a hypothesis the current code
 contradicts, and it was never verified at runtime either (this ticket records that the teleport was
 not re-tested after 2026-09-07). A first cut of this cycle that shipped a per-frame re-anchor was
-deleted for exactly that reason: it wrote what the hierarchy had already written. The independent
-review that settled it is `%TEMP%/cuo-review-carry-limb-anchor.md` (session artifact).
+deleted for exactly that reason: it wrote what the hierarchy had already written.
 
 Landed — read-only instrumentation, no rendered frame changes:
 
@@ -350,3 +349,15 @@ each member had when it landed.
 - Not adding client prediction or remote-side simulation of the carrier.
 - Not changing carry/release authority, host rules, or the carry relation lifecycle.
 - Not creating a custom ride-pose UI or replacing the game's body presentation.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Checks included `CarriedRiderMountTests`, `CarriedLimbAnchorTests`, `CarriedBodyPoseTests`. Cases — 5 passed, 1 unverified, 1 reserved for judgment. Both directions ran a movement window: the carrier travelled (guest `36.607,414.616 → 40.597,409.615`). Crouched: `(0.35, 0.5)` (`a5/a6`). Facing was changed during the window. The pin readings stayed `drift=0`, `limbSep=0`, `mounted=true`.
+  - Unverified — Any third-party view keeps the rider attached within normal smoothing tolerance. Judgment reserved — The conscious/alive local rider's limbs render consistently with the remote rider clone. The clone/live limb rendering is not readable from the world frames at this zoom; the state reads (`limbSep=0` for the limp case) are the machine half. No carry code changed in this batch; relation lifecycle exercised repeatedly (`u`, `w`, `y`, `z` series) and every attach/release is in the logs with the expected mode.
+  - Passed — Existing carry/release/UI tests, build, format and repo gates pass. Those cases are inside the green suites above (`CarriedRiderMountTests`, `CarriedLimbAnchorTests`, `CarriedBodyPoseTests`).
+- **2026-09-30, build `751b6a915`**. Cases — 6 passed, 1 reserved for judgment.
+  - Passed — Participant views show no frame teleport during movement.
+  - Passed — The back offset holds through movement, facing and crouch. Its own logs show 264 pinned windows, 260 exactly zero and 4 reportable (0.018–0.079 world units), while the participant views read host 112/112 and guest 153/153 zero-drift windows with no warnings. Judgment reserved — The conscious rider's limbs render consistently with the remote clone.
+  - Passed — No carry authority or relation-invariant change.
+  - Passed — Build, tests, format and repo gates pass.
+  - Passed — Regression coverage includes the visual-standing rule and the shared placement path.

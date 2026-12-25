@@ -1,9 +1,8 @@
 # The archive's two id carriers can disagree about where one id is
 
-- Status: Done (accepted in batch `20261022-c`; the record is
-  `docs/evidence/acceptance/id-carriers-can-disagree-about-placement-20261022.md`). The disagreement was
+- Status: Done (accepted in batch `20261022-c`). The disagreement was
   REPRODUCED on the machine inside the report window before anything was changed
-  (`.acceptance/20261022-b/`), and all five acceptance rows below pass.
+  (`20261022-b`), and all five acceptance rows below pass.
 - Priority: Low
 - Category: Persistence / item identity / restore
 - Source: found by the independent adversarial review of `done/id-resume-sources-still-unseeded.md`
@@ -38,10 +37,7 @@ took `/save`:
   world item's slot);
 - `characters/steam-<member>.json` carries NO row for guest-item-6.
 
-The archived pair is the ticket's claim: one id, two carriers, different places. Artifacts:
-`20261022-b/p1-red-pickup-items.json`, `p1-red-pickup-character.json`, `probe.log`,
-`red-host-window.txt`, `red-guest-window.txt` (under the directory named by
-`acceptance-artifacts-dir`).
+The same ID had two placements, one in each carrier.
 
 **A second defect the probe turned up, fixed here too.** The host's saved-character table and the clone
 presentation's fact table held the SAME object: `CloneFactTable.ApplySnapshot` did `_cloneData[owner] =
@@ -73,11 +69,11 @@ carriers name, never about narrowing which ids exist.
 
 | # | Scenario | Expected | State |
 |---|---|---|---|
-| 1 | The fixed build, the member creates+carries an item and the host cuts inside the report window (the host's `CharacterData` receive closed for the attempt) | The member's character file carries the item (slot -1, unplaced) while `items.json` says carried, and the cut report names the placement correction | pass (`20261022-c`: `r1-pickup-cut-items.json` kind 2/slot -1, `r1-pickup-cut-character.json` slot -1, `r1a1-host-log.txt` names the add) |
-| 2 | Continue the cut of row 1 and let the member receive its character | The item is on the member's body (placed by the body's own rules) and no second copy of it exists in the world | pass (`r2-body-body.json` carries it once, `r2-kernel-kernel.json` carried=1 world=0) |
-| 3 | The member drops the item and the host cuts inside the window (the store still carries it) | The member's file no longer carries it, `items.json` says World, and the cut names the correction | pass (`r3-drop-cut-items.json` kind 1, `r3-drop-cut-character.json` no row, `r3-host-log.txt` names the removal) |
-| 4 | Continue the cut of row 3 | The item is in the world (not in the member's body) — one placement, no duplicate and no phantom | pass (`r4-body-body.json` no row, `r4-kernel-kernel.json` world=1) |
-| 5 | The probe reads the host's stored character after the clone presentation removed a carried item | The stored snapshot still carries it (the store's copy is its own), and the next cut corrects the file | pass (`r5-store-store.json` count 2 after the pickup cut, `r3-store-store.json` count 2 after the drop's carried-sync) |
+| 1 | The fixed build, the member creates+carries an item and the host cuts inside the report window (the host's `CharacterData` receive closed for the attempt) | The member's character file carries the item (slot -1, unplaced) while `items.json` says carried, and the cut report names the placement correction | pass (items kind 2, slot −1 in both files, host logged the addition) |
+| 2 | Continue the cut of row 1 and let the member receive its character | The item is on the member's body (placed by the body's own rules) and no second copy of it exists in the world | pass (body contained one, kernel carried=1 world=0) |
+| 3 | The member drops the item and the host cuts inside the window (the store still carries it) | The member's file no longer carries it, `items.json` says World, and the cut names the correction | pass (kind 1, no character row, host logged the removal) |
+| 4 | Continue the cut of row 3 | The item is in the world (not in the member's body) — one placement, no duplicate and no phantom | pass (no body row, kernel world=1) |
+| 5 | The probe reads the host's stored character after the clone presentation removed a carried item | The stored snapshot still carries it (the store's copy is its own), and the next cut corrects the file | pass (stored count stayed at 2 after pickup and after the drop’s carried sync) |
 
 Rows 1–5 are the batch's judgement. The layer-end cut's reconcile is covered in shape by
 `WorldCutCharacterReconcileTests.ALayerEndCutReconcilesTheMemberFileToo`; the batch stages a mid-run
@@ -171,3 +167,9 @@ The independent review ran against the frozen tree before the commit and found 5
   receive seam for one family). The natural window — up to one 1 Hz report — is what the code already
   has; the probe stretched it instead of racing it, and the ticket says so rather than claiming a
   natural race was won.
+
+## Verification by build
+
+- **2026-10-22, builds `d8bb0a164`, `7b9ddfe0`**. Repeat with `net-drop-message`. Cases — 5 passed. `ok:true id:<item> slot:0`. The host parked the family (`armed:true`) and released it after the cut (`dropped:8`). Row `location.kind=2`, owner = the member, `data.slotIndex=-1`.
+  - Passed — Continue the cut and let the member receive its character. `ok:true slot:0 dropped:true`; still carries the item right before the cut (`count:2`, the item at slot 0); row `location.kind=1` (World); has no row for the id; — `removed item <id> (bandage) (the kernel holds it in the world)` and `0 item(s) the character files were missing and 1 their stale copy`.
+  - Passed — Continue the drop cut. After the pickup cut: `count:2` with the item at slot 0 (the presentation's own copy was mutated, the store's was not); after the drop's carried-sync: still `count:2` with the item, so the next cut had to correct (row 3).

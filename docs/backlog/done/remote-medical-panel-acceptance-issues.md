@@ -4,7 +4,6 @@
   (`0.1.0+d960f05f…`): the fentanyl mood ramp advances with the committed dose (not at 1 Hz), the
   breathing-stop icon is `cantbreathe3` on the host's panel and the guest's display, the panel ECG reads
   the display body and stops at heart rate 0, and the other bottom icons equal the host's own set.
-  Record: `docs/evidence/acceptance/remote-medical-panel-acceptance-issues-20261023-b.md`.
 - Priority: High
 - Acceptance (20261005-c): the batch named this ticket, and its session closed on the sibling
   `remote-inventory-native-parity-rework` rows; the syringe-drag-on-a-remote-limb staging this ticket's
@@ -81,3 +80,7 @@ Selfcheck:
 - Deepest negative opiate clamp and `randomFibrillationVariation` /
   `defibShockedFrames` ECG presentation remain approximate/not carried in the
   display projection; they are outside the three reported acceptance issues.
+
+## Verification by build
+
+- **2026-10-23, build `d960f05f8`**. Cases — 4 passed. Guest injects fentanyl into the host; while viewing, the host's mood rises promptly with the committed dose, not at 1 Hz. Sessions op 4/5/6 applied fentanyl natively. Host forced to `respiratoryRate=0` (the game derives `breathing=false`). Guest display read `breathing=false, respiratoryRate=2.938`, moodles `[cantbreathe3,hunger0,hot0,wet1]`, the host's own panel the same `cantbreathe3`. Host forced to `heartRate=0`; guest display `heartRate=0`, `heartProg` identical over 2 s (delta 0), moodles `cardiacarrest3`; the panel's ECG visualizer answers the display body (`ecgDisplay=1`, the consciousness overlay stays local `ecgLocal=1`); frame shows the flat waveform and the red 0 heart readout. Restored to the measured 76.5 and the display converged. Paired state: host `sicknessAmount=20` → guest display moodles exactly `[confused2,hunger0,thirst0,sick0,hot0,wet0]`, the host's own panel the same set; frame shows the sick icon; after `sickness=0` it is gone from the display. The fentanyl state repeated the equality for `hypotension/hypoventilation/overdose/happy` on both clients.

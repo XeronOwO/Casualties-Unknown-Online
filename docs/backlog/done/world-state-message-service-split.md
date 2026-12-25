@@ -6,7 +6,6 @@
 - Source: recorded while landing S3.2 of `done/save-mid-run-consistent-cut.md` (the
   return-value change of `ApplyBlockState` pushed the type from 595 to 601 aggregate lines)
 - Related: `docs/architecture-debt.json` (the recorded baseline), `AGENTS.md` hard thresholds
-- Acceptance record: `docs/evidence/acceptance/world-state-message-service-split-20260927.md`
 
 ## Problem
 
@@ -43,3 +42,7 @@ overflow-logging latch, `ResetPendingBlockReports`).
 
 Source-shape and unit-level only; the in-game half stays covered by the W1 review's dual-client
 pass.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `SourceShapeGateTests`, `PendingBlockReportTableTests`, `GuestBlockReportRecoveryTests`. Cases — 2 passed. `src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStateMessageService.cs` counts 460 lines in the gate's own measurement (`File.ReadAllLines.Length`, the count the ceiling compares; 386 of them non-blank).

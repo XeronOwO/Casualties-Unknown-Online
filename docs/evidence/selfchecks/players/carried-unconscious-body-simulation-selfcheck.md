@@ -75,8 +75,8 @@ is the first thing a reviewer tries:
   else stayed — the new rule, its matrix and the pin — which is why the pure rule matrix passes on that
   tree.
 - Red, measured twice: **12 failed / 21 passed / 33** on the pre-review pin
-  (`%TEMP%/cuo-red-carried-vitals.txt`) and **14 failed / 23 passed / 37** on the DELIVERED pin, after
-  the review round widened the matchers (`%TEMP%/cuo-red2-carried-vitals.txt`) — the second is the
+  and **14 failed / 23 passed / 37** on the DELIVERED pin, after
+  the review round widened the matchers — the second is the
   record that describes this artifact. In both runs the 18 rule-matrix cases pass (the rule and its
   matrix are present on both trees); in the second run five pin cases pass as well, each for a reason
   that does not depend on the fixed file (`BodyFixedUpdatePatch`'s gate still reads
@@ -85,24 +85,22 @@ is the first thing a reviewer tries:
   the contract itself — the vitals-subset block is not in the file, `Limb.Update` is not ruled for
   local bodies — plus the eleven samples whose mutation anchors exist only in the fixed file, which is
   the pin's own "the sample would silently no-op" guard rather than a vacuous pass.
-- Green: the same filter on the restored tree = **37 passed / 0 failed**, exit 0
-  (`%TEMP%/cuo-focused3-carried-vitals.txt`).
+- Green: the same filter on the restored tree = **37 passed / 0 failed**, exit 0.
 
 ## 6. Verification
 
 | Claim | How it was checked | Result |
 |---|---|---|
 | The rule matrix and the mechanism pin pass | the focused filter above | 37 passed / 0 failed, exit 0 |
-| The carry/proxy family did not regress | `--filter "FullyQualifiedName~Carr\|FullyQualifiedName~RenderProxy"` | 273 passed / 0 failed (`%TEMP%/cuo-family2-carried-vitals.txt`) |
-| The repository gates hold | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (unfiltered, with every required checklist box ticked) | 209 passed / 0 failed (`%TEMP%/cuo-gates-final2-carried-vitals.txt`) |
-| The build is clean | `dotnet build CasualtiesUnknownOnline.slnx` | 0 warnings / 0 errors (`%TEMP%/cuo-build2-carried-vitals.txt`) |
-| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, no file changed (`%TEMP%/cuo-format2-carried-vitals.txt`) |
-| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` (with build) | 4054 main + 208 gate cases passed, exit 0 (`%TEMP%/cuo-full-carried-vitals.txt`) |
+| The carry/proxy family did not regress | `--filter "FullyQualifiedName~Carr\|FullyQualifiedName~RenderProxy"` | 273 passed / 0 failed |
+| The repository gates hold | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (unfiltered, with every required checklist box ticked) | 209 passed / 0 failed |
+| The build is clean | `dotnet build CasualtiesUnknownOnline.slnx` | 0 warnings / 0 errors |
+| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, no file changed |
+| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName!~DeliveryChecklist"` (with build) | 4054 main + 208 gate cases passed, exit 0 |
 
 ## 7. Adversarial review round
 
-An independent reviewer (fresh context, frozen working tree; full report at
-`%TEMP%/cuo-review-carried-unconscious-vitals.md`) returned **0 blocker / 2 major / 3 minor /
+An independent reviewer (fresh context, frozen working tree) returned **0 blocker / 2 major / 3 minor /
 3 nit**: it could not falsify the mechanism — the three-way owner, the stage set and its order, the
 freeze brackets and the "no change for the other populations" claim all survived its own reproduction
 (it reflected the compiled `Treatment` over all 16 inputs and re-implemented the pin's matcher outside
@@ -142,7 +140,7 @@ fixed in the same commit:
   skipped"), so only a body-less limb under a carried body changes, and such a limb would already
   throw inside its own `Update` on every other local body.
 
-The reviewer stated its own limits: it had shell (every write went to `%TEMP%`, the repository was left
+The reviewer stated its own limits: it had shell (all writes were temporary, the repository was left
 untouched) and used it for the pin run, the reflection and the mutation reproduction, but it ran no
 build, no full suite, no format and no game — so the numbers in §5/§6 remain this cycle's own runs.
 

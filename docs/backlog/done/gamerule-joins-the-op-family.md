@@ -1,7 +1,6 @@
 # `/gamerule` joins the op family
 
-- Status: Done — implemented and accepted in batch `20261024-b`
-  (`docs/evidence/acceptance/gamerule-joins-the-op-family-20261024-b.md`). The design was agreed with the
+- Status: Done — implemented and accepted in batch `20261024-b`. The design was agreed with the
   user on 2026-10-24.
 - Priority: Medium-High
 - Category: Host rules / permissions / cross-player request / console
@@ -123,8 +122,7 @@ Three clients (host, `/op`-granted member, plain member — the batch machinery 
 ## Accepted (batch `20261024-b`, 2026-10-24)
 
 All seven rows passed on the deployed artifact `0.1.0+f90529458c42804b31cb7e80cc0b37c0907b6b0e` with three
-clients (host, granted member, plain member). The record is
-`docs/evidence/acceptance/gamerule-joins-the-op-family-20261024-b.md`. Row 2's local ground was the ROSTER
+clients (host, granted member, plain member). Row 2's local ground was the ROSTER
 because this install's switch was already on; row 5a drove the switch's own ground. The member's own config
 file was SHA-256- and mtime-identical across its write (row 6), the host's file and query held the new value,
 and the host's log names the member's request as its actor (`[Rules] <member> set …`).
@@ -227,3 +225,7 @@ What the review could not check at all: the three-client acceptance (this ticket
 `review/` until it runs), the real in-game colours and the console's lobby reachability (M1's reachability
 was read from code), the real BepInEx `SettingChanged` timing for the immediate read-back (the tests fake the
 monitor; the prior batch proved only the deferred announcement edge), and the deployed plugin's behaviour.
+
+## Verification by build
+
+- **2026-10-24, build `f90529458`**. Repeat with `host-rules-read`, `console-read`. Cases — 7 passed. `Game rule remote_backpack_access is currently set to: allow.`, `… is now set to: unconscious_or_dead.`, `… is currently set to: unconscious_or_dead.`, `… is now set to: allow.`. `Granted the cheat verbs to <member> …`. Line 3: `Game rule remote_backpack_access is now set to: unconscious_or_dead.`, `… is currently set to: unconscious_or_dead.`, `remoteBackpackAccess=unconscious_or_dead, announced=true` (the plain member's own client, on the change edge). 5a: `… is now set to: false.`, `Refused locally: the host's cheat switch (AllowMemberCheatVerbs) is off …`; still `unconscious_or_dead`. 5b: `Revoked the cheat verbs from <member> …`, `Refused locally: the host's cheat roster (announced to this client) does not name you …`; still `unconscious_or_dead`. `Game rule remote_backpack_access is now set to: allow.`; the member's `CasualtiesUnknownOnline.cfg` hashed identically before and after the write AND kept its `LastWriteTimeUtc` (`guest-config unchanged=True mtime-same=True`), still reading `RemoteBackpackAccess = allow`; the host's own file reads `RemoteBackpackAccess = allow`; agrees. `Refused locally: the host's cheat roster (announced to this client) does not name you, so /give cannot land. The host grants it with /op. Nothing was done here.`; and the granted member's `/give` still lands, `Gave bandage (#) to <host> in slot 0.`.

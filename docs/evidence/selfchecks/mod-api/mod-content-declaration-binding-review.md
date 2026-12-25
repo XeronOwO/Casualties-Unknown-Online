@@ -262,7 +262,7 @@ bracketed MANIFEST amendment. Low priority — but it is the same failure mode, 
 - **`dotnet format` exit 0** — forbidden here (it rewrites the frozen tree), so that half of the checklist line
   is unverified by me; the CRLF half above is what I could substitute.
 - **The focused 151/151.** The record says "15 filter conditions each written in full" but records none of them
-  anywhere in the tree, and the `%TEMP%` transcripts other cycles leave behind are gone, so the exact command
+  anywhere in the tree, and the original transcripts are unavailable, so the exact command
   cannot be rebuilt. What I can say: the behaviour project enumerates 4876 cases, the three new classes hold 22
   of them, and the whole suite is green — the family's pass is not in doubt, the figure's decomposition is.
 - **The 571/573 mid-cycle pair.** The frozen tree is 573/573 GREEN (reproduced twice: once alone, once inside

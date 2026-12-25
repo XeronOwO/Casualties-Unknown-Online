@@ -1,7 +1,6 @@
 # A typo in a rule's config value silently widens it
 
-- Status: Done — implemented 2026-10-24 (shape 1) and accepted in batch `20261024-a`
-  (`docs/evidence/acceptance/config-clamp-silently-widens-rule-levels-20261024-a.md`): the capitalised
+- Status: Done — implemented 2026-10-24 (shape 1) and accepted in batch `20261024-a`: the capitalised
   spellings and the typo case read `deny`/`warn` on `0.1.0+2dfe2071…`.
 - Priority: Medium-High
 - Category: Configuration / host rules / fail-closed
@@ -80,7 +79,7 @@ The numeric range stays as it is (bound from the census, clamped, and the clamp 
 - **The red was observed before the fix.** With the deployed pre-fix artifact
   `0.1.0+77510106…`, a config hand-edited to `RemoteBackpackAccess = Deny` and
   `NativeBindingParity = Require` was read by the running host as `access=allow parity=Allow`
-  (`.acceptance/20261024-c/clamp-red.log`, against the batch's `verify.log` identity); the parity value
+  (`20261024-c`, against the verified build); the parity value
   moving from `Warn` to `Allow` is the clamp's first entry, since the parser would have answered
   `Require` and its fallback is `Warn`.
 - **Tests**: the BepInEx type itself is pinned — `new AcceptableValueList<string>(ChoicesForClamp(row))`
@@ -160,7 +159,7 @@ carries enums). All findings are dispositioned below; everything was fixed in th
 - The `MinimumLevel` and `Language` lists are outside this ticket: their clamp first entry is also their
   own fallback (`Information`/`en`), so an unrecognised value is no worse than the parser's answer; a
   case-insensitive `debug` becoming `Information` is a usability nit, not a fail-open.
-- The red observation was recorded from the deployed pre-fix artifact beside the batch's `verify.log`
+- The red observation was recorded from the deployed pre-fix artifact beside the batch's the log
   identity; the green run repeats it on the fixed artifact and prints the artifact line in its own log.
 
 ## Accepted (batch `20261024-a`, 2026-10-24)
@@ -169,4 +168,9 @@ The single-host probe ran twice on `0.1.0+2dfe2071…`, once with the capitalise
 (`RemoteBackpackAccess = Deny`, `NativeBindingParity = Require`) and once with a typo
 (`unconcious`/`strict`): the running process read `access=deny parity=Warn` in both cases, where the
 pre-fix artifact had read `allow`/`Allow` for the same edit. The stock values were restored and the
-client closed. Record: `docs/evidence/acceptance/config-clamp-silently-widens-rule-levels-20261024-a.md`.
+client closed.
+
+## Verification by build
+
+- **2026-10-24, build `2dfe20718`**. Repeat with `host-rules-read`. Cases — 4 passed. `access=deny parity=Warn ok=true` — the access rule now reads the fallback instead of `allow`, and the parity rule reads `warn` (the documented default) instead of `allow`. A typo: `RemoteBackpackAccess = unconcious`, `NativeBindingParity = strict`. `access=deny parity=Warn ok=true`.
+  - Passed — The clamp order is the census's, both rules at once, and the canonical values still read as themselves. The ticket's review section names every location. Both configuration pages (en/zh) say the value lands on the declared fallback and name the miscased-`require`→`warn` level.

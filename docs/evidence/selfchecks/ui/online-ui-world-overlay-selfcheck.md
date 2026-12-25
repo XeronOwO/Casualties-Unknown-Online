@@ -75,21 +75,21 @@ around it, what the independent review found, and what only a game run can judge
 
 ## 4. Verification — the ladder
 
-| Step | Result | Artifact |
-|---|---|---|
-| Red before the change | **36 failed / 27 passed / 63 total**, on the final test set: the two Runtime-referencing classes set aside, `git stash push --include-untracked -- src`, then the two pin classes run against HEAD's source — 35 of the failures in `OnlineUiWorldOverlayPinTests` and 1 in `OnlineUiSurfacePinTests` (the re-anchored frame push). Breakdown, counted from the log: 21 fail with a file-not-found stack (the rows that read `OnlineUiWorldOverlayView.cs`, which HEAD does not have) and 15 with the pin's own assertion. The first cut of this page stated 25+1 from a different scoping; the review could not derive it from the sentence, so the recipe is now stated exactly and the number is the one the recipe produces | `%TEMP%/cuo-s6-red2.txt` |
-| Build | 0 warnings / 0 errors | `%TEMP%/cuo-s6-build1.txt` |
-| Focused run (`OnlineUi`) | 369 / 369, exit 0 | `%TEMP%/cuo-s6-focus6.txt` |
-| Normative gates | 288 / 288, exit 0 (two earlier red runs are recorded rather than hidden: 287/288 while the fully-qualified-name gate held `System.StringComparison.Ordinal` in a new test file, and 286/288 while this stage's own documentation was still being written — the review's BL1) | `%TEMP%/cuo-s6-gates3.txt` |
-| Format | `dotnet format` exit 0 | `%TEMP%/cuo-s6-format2.txt` |
-| Line endings | every touched file re-checked at byte level after `dotnet format` and the last edits: the new and modified files are CRLF with 0 bare LF and 0 `\r\r`. Two touched markdown files (`done/middle-click-location-marker.md`, `ui/location-ping-selfcheck.md`) were LF-only BEFORE this change and stayed as they were — 179 of the tree's `docs/**.md` files are LF-only, so that is the repository's own mixture and not this stage's | shell check recorded in this session |
-| Mutation controls | 26 real-source mutation rows in `OnlineUiWorldOverlayPinTests`, each re-run on the frozen tree (every anchor present, every matcher false on its own broken source) | the pin class's own run |
+| Step | Result |
+|---|---|
+| Red before the change | **36 failed / 27 passed / 63 total**, on the final test set: the two Runtime-referencing classes set aside, `git stash push --include-untracked -- src`, then the two pin classes run against HEAD's source — 35 of the failures in `OnlineUiWorldOverlayPinTests` and 1 in `OnlineUiSurfacePinTests` (the re-anchored frame push). Breakdown, counted from the log: 21 fail with a file-not-found stack (the rows that read `OnlineUiWorldOverlayView.cs`, which HEAD does not have) and 15 with the pin's own assertion. The first cut of this page stated 25+1 from a different scoping; the review could not derive it from the sentence, so the recipe is now stated exactly and the number is the one the recipe produces |
+| Build | 0 warnings / 0 errors |
+| Focused run (`OnlineUi`) | 369 / 369, exit 0 |
+| Normative gates | 288 / 288, exit 0 (two earlier red runs are recorded rather than hidden: 287/288 while the fully-qualified-name gate held `System.StringComparison.Ordinal` in a new test file, and 286/288 while this stage's own documentation was still being written — the review's BL1) |
+| Format | `dotnet format` exit 0 |
+| Line endings | every touched file re-checked at byte level after `dotnet format` and the last edits: the new and modified files are CRLF with 0 bare LF and 0 `\r\r`. Two touched markdown files (`done/middle-click-location-marker.md`, `ui/location-ping-selfcheck.md`) were LF-only BEFORE this change and stayed as they were — 179 of the tree's `docs/**.md` files are LF-only, so that is the repository's own mixture and not this stage's |
+| Mutation controls | 26 real-source mutation rows in `OnlineUiWorldOverlayPinTests`, each re-run on the frozen tree (every anchor present, every matcher false on its own broken source) |
 
 ### 4.1 Full suite
 
 `dotnet test CasualtiesUnknownOnline.slnx` (WITH build, the final ladder step, after every review finding was
 disposed of): **4401 passed / 0 failed** in `CasualtiesUnknownOnline.Tests` and **288 passed / 0 failed** in
-the normative gates, exit 0 — `%TEMP%/cuo-s6-full2.txt`. The main suite grew by exactly this stage's 53 new
+the normative gates, exit 0. The main suite grew by exactly this stage's 53 new
 cases (13 facts + 26 mutation-theory rows in `OnlineUiWorldOverlayPinTests`, 3 facts + a four-case theory in
 `OffScreenArrowTextTests`, 7 facts in `OnlineUiWorldMarkerTests`) over S5's 4348.
 
@@ -129,7 +129,7 @@ cases (13 facts + 26 mutation-theory rows in `OnlineUiWorldOverlayPinTests`, 3 f
 
 ## 6. The independent review, and how each finding was disposed of
 
-The review ran in a fresh context against the frozen tree (report `%TEMP%/cuo-review-s6.md`, 662 lines:
+The review ran in a fresh context against the frozen tree (
 26 findings — 1 blocker / 4 major / 11 minor / 10 nit). It re-derived every claim from the working tree,
 re-ran the ladder, replicated the pin class's matchers in Python to test all 18 mutation rows mechanically,
 walked the pooled marker state machine and the surface's six apply/destroy paths, and checked the deletion's

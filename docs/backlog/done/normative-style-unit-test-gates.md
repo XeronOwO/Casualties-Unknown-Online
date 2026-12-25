@@ -7,7 +7,6 @@
   `tools/` gates or `AGENTS.md` prose, and which `.editorconfig` cannot express,
   should become unit-test-form gates. Official C# syntax/analysis libraries may
   be used to implement them.
-- Acceptance record: `docs/evidence/acceptance/normative-style-unit-test-gates-20260927.md`
 
 ## Problem
 
@@ -109,3 +108,7 @@ Cover at least:
   caught (`System.StringComparison`, `System.InvalidOperationException`,
   `System.Collections.Generic.IReadOnlyDictionary`).
 - Full `dotnet test` (2335 existing + 16 new) and `dotnet format` pass.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `FullyQualifiedNameGateTests`, `ApiSurfaceGateTests`, `SourceShapeGateTests`, `RepositoryGateTests`, `ProjectDirectionGateTests`. Cases — 5 passed.

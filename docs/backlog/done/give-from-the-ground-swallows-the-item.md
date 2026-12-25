@@ -99,7 +99,7 @@ transfer learns to name a WORLD item as its source (a protocol shape: the host m
 receiver's custody — the same custody change a pickup-then-give performs, in one command). The second is the smaller wire and the exact
 analogue of the native release that loads a dragged world item into a container; it is the shape to design first.
 
-## Built 2026-10-25 (`.acceptance/batch-groundgive2`): the receiver's own native pickup
+## Built 2026-10-25 (`batch-groundgive2`): the receiver's own native pickup
 
 The three steps above are implemented and deployed:
 

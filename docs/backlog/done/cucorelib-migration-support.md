@@ -18,5 +18,9 @@ inside this ticket.
 ## Evidence
 
 `docs/evidence/selfchecks/mod-api/*` (one self-check per seam) and
-`docs/evidence/acceptance/cucorelib-migration-support-20261012-c.md`. The row-by-row matrix detail this ticket used to
+[recorded checks](#verification-by-build). The row-by-row matrix detail this ticket used to
 carry is in its git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ModDiscoveryTests`, `ModHandshakeTests`, `ModLifecycleTests`, `ModCommandTests`, `ModMessageTests`. Cases — 24 passed.

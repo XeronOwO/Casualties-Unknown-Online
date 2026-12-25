@@ -5,7 +5,6 @@
 - Category: Network / sync coverage / audit
 - Scope (2026-09-07): Audit all synchronized state for both event delivery and periodic recovery. Use changes to world blocks as a concrete example.
 - Related: `done/world-determinism-world-fingerprint.md`, `done/global-adaptive-report-rate-flow-control.md`, `done/network-traffic-baseline.md`
-- Acceptance record: `docs/evidence/acceptance/sync-event-and-periodic-fallback-coverage-audit-20260927.md`
 
 ## Goal
 
@@ -145,3 +144,6 @@ Fixing the gaps is outside this ticket's scope, but the audit itself must not ch
 - **Stale historical evidence** (removed wire ids in dated self-checks) is listed in the matrix
   appendix; those files are dated snapshots, not current claims, and were not rewritten.
 
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `SyncCoverageGateTests`, `KernelProtocolServiceTests`. Cases — 5 passed. The matrix's own paragraph records the confirmed-then-closed finding: host → guest had the 60 s absolute re-send and the world-entry backfill, guest → host had no diff table and no periodic re-report, so a swallowed guest mutation was invisible to the host table and the absolute snapshot could not heal it.

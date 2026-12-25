@@ -2,10 +2,10 @@
 
 - Status: Done
 - Priority: Medium
-- Acceptance (20260927-d): row 4 `pass` from the run's suites; rows 1–3 are setup-gap blocked on a container scenario — record `docs/evidence/acceptance/guest-container-contents-ghost-drops-on-host-20260927.md`
-- Acceptance (20260930-f): rows 1–2 `pass` from this batch's container scenario (row 2 with the panel frames read); row 3 `unproven` — the rejoin never re-activated the session — record `docs/evidence/acceptance/guest-container-contents-ghost-drops-on-host-20260930.md`
-- Acceptance (20260930-g): row 3 `unproven` — the reconnect now re-activates the session (three attempts), but the carried container's contents did not survive the re-entry (the guest's body came back empty after the cleared-table cycle and the dog food was still missing in the control); this batch's artifacts are the evidence the reconnect half of *Root cause and fix* rests on — record `docs/evidence/acceptance/guest-container-contents-ghost-drops-on-host-20260930-g.md`
-- Acceptance (20260930-h): row 3 `pass` on the fixed build — after a reconnect that kept the table populated (so the restore's input stayed complete) the guest's container came back WITH its contents, the host's table and kernel were duplicate-free with the contained relation intact, the host's clone view had no orphan proxy, and neither log carried a `Conflict` — record `docs/evidence/acceptance/guest-container-contents-ghost-drops-on-host-20260930-h.md`
+- Acceptance (20260927-d): row 4 `pass` from the run's suites; rows 1–3 are setup-gap blocked on a container scenario
+- Acceptance (20260930-f): rows 1–2 `pass` from this batch's container scenario (row 2 with the panel frames read); row 3 `unproven` — the rejoin never re-activated the session
+- Acceptance (20260930-g): row 3 `unproven` — the reconnect now re-activates the session (three attempts), but the carried container's contents did not survive the re-entry (the guest's body came back empty after the cleared-table cycle and the dog food was still missing in the control); this batch's artifacts are the evidence the reconnect half of *Root cause and fix* rests on
+- Acceptance (20260930-h): row 3 `pass` on the fixed build — after a reconnect that kept the table populated (so the restore's input stayed complete) the guest's container came back WITH its contents, the host's table and kernel were duplicate-free with the contained relation intact, the host's clone view had no orphan proxy, and neither log carried a `Conflict`
 - Category: Item/container sync / remote presentation
 - Source: User report (2026-09-04) — a guest puts dog food into a trash bag, then while moving the host periodically sees a can of dog food drop from the guest's body; the guest's own view does not see it.
 - Selfcheck: `docs/evidence/selfchecks/items/remote-clone-display-content-id-free-selfcheck.md`
@@ -82,3 +82,16 @@ carries no container children, so a content the kernel already holds flat stays 
 
 - Not changing the game's container behavior outside CUO sync.
 - Not adding remote backpack interaction parity in this cycle (separate backlog ticket).
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 3 blocked, 1 passed.
+  - Blocked — No periodic dog food appears as a world drop on the host while the guest carries the trash bag. Needs a container scenario (a guest putting an item into a carried container and moving) that this batch does not carry; recorded as the ticket's blocker.
+  - Blocked — The guest view and host view show the dog food inside the container consistently.
+  - Blocked — No duplicate/ghost item id, no transfer-table resurrection, no dropped item after reconnection. The authoritative paths are unchanged by the fix, but the runtime claim needs the same scenario (and its reconnect half needs a reconnect run).
+  - Passed — Existing container/item sync tests and repo gates remain green.
+- **2026-09-30, build `7c4da9df8`**. No dog food appears as a world drop on the host while the guest carries the trash bag. The guest view and the host view show the dog food inside the container consistently.
+  - Unverified — No duplicate/ghost item id, no transfer-table resurrection, no dropped item after reconnection. The reconnect itself completed three times (both ends show the peer in the Steam lobby, session state `k_ESteamNetworkingConnectionState_Connected`, end-to-end handshake, world entry as seen from the lobby probe), so the batch-f blocker did not reproduce.
+- **2026-09-30, build `be0555a42`**. Repeat with `item-provide`, `container-fill`. No dog food appears as a world drop on the host while the guest carries the trash bag. The guest view and the host view show the dog food inside the container consistently. **Preconditions** (`h7-*`): the guest's body carried the trash bag `third-client-item-2` (slot 0) with the dog food `third-client-item-3` inside it plus the emergency light `third-client-item-1` (slot 3).
+- **2026-09-30, build `29b59c07b`**. Cases — 2 passed, 1 unverified. The host's world-item id set is identical across the three movement windows and all six reads (262 ids, one combined hash, `h2a/h2b`, `h3a/h3b`): the nested id never enters the world half, the contained half stays one entry whose parent is the bag in every read, and the terminal half stays empty. The guest view and the host view show the dog food inside the container consistently. Guest's own tree: the bag with one dog food child and non-zero ids.
+  - Unverified — No duplicate or ghost item id, no transfer-table resurrection, no dropped item after reconnection. The relaunched client rejoined the lobby, but its session never activated, so no reconnect state was reachable: guest session facts `active=false, members=[]`, scene `PreGen`, no world params; the host's member list held only the third peer. The host's carried-id table stayed empty after the offline clear. At that point the ticket remained under review.

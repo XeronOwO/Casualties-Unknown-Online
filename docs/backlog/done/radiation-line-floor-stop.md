@@ -1,6 +1,6 @@
 # The radiation line should stop above the layer floor, leaving a shared margin
 
-- Status: Done — the parked height is read on the machine (`docs/evidence/acceptance/radiation-line-floor-stop-20261017-g.md`), and the switch flips inside a live session through the host's own console.
+- Status: Done — the parked height is read on the machine, and the switch flips inside a live session through the host's own console.
 - Priority: Medium
 - Category: World hazard / layer progression / host rules
 - Source: the user's 2026-10-07 backlog request — KrokMP's radiation line does not descend all the way to
@@ -113,3 +113,7 @@ Read: `reversing/Assembly-CSharp/Assembly-CSharp/RadiationLine.cs` (the whole ty
   other `[HostRules]`/`[Respawn]` values and belongs in the run's rows.
 - **Named, not fixed**: the patch logs nothing, so the clamp's first bite is invisible in a log while both
   neighbours print the value they act on. The next change to this path adds the one-shot Debug line.
+
+## Verification by build
+
+- **2026-10-17, build `7d064d55`**. Cases — 5 passed. The line was stood at `timeGone=1021`, five units past the clamp, and the host then read `active=true timeGone=1016` — the clamp, not the value it was given. Host `timeGone=1016 clearance=10.957` beside member1 `timeGone=1016.217 clearance=10.782`: the same parked value, the small difference being the single frame between the two reads. The host's own console line, first `/hostrules {"RadiationLineStopsAboveTheFloor":true}` and then the same with `false`: `timeGone` moved 1016 → 1024.278 on the host and 1016.217 → 1025.019 on the member — the line descends again with no restart, and the member follows the host. Row 3 is that reading: the console reached the rule at all (`HostRulesConfigEditor.TrySet`'s new case) and the value took effect live (the entry inside `BepInExOptionsMonitor`'s watched set) — the two places the adversarial review found broken before this run. It reads ~11 on both views rather than 8, which is `8 - sin(timeGone * 0.66) * 3`: the native wave freezes with the line, exactly the ±3 the ticket names.

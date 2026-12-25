@@ -61,8 +61,7 @@ Tier 2 promise of `docs/api/advanced-modification-policy.md` §1.1.
 - **Full suite** (`dotnet test CasualtiesUnknownOnline.slnx`, build included): **3733 passed / 0
   failed** in the main project (51 s) plus **84 / 84** gates, the checklist-integrity case included.
 - **`dotnet format`**: exit 0.
-- **Independent adversarial review** (fresh context, frozen tree, report at
-  `%TEMP%\cuo-review-native-binding-parity.md`): 0 blocker / 1 major / 6 minor / 3 nit, all fixed in
+- **Independent adversarial review** (fresh context, frozen tree): 0 blocker / 1 major / 6 minor / 3 nit, all fixed in
   this change. The major was a real false green — the discovery → wire carrier was covered only by a
   stub, so deleting `NativeBinding = d.Manifest.NativeBinding` would have kept every test green while
   this file claimed evidence for it; the fix is `DeclaredBinding_RidesTheHandshakeInfo` over the real

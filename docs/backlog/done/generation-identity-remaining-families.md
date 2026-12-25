@@ -1,7 +1,6 @@
 # The remaining generation-relative report families
 
 - Status: Done (batch `20261003-b` — rows 1, 2, 4, 5, 6, 7 and 9 pass on the deployed artifact; rows 3 and 8 stand from batch `20261002-k`)
-- Acceptance records: `docs/evidence/acceptance/generation-identity-remaining-families-20261002-k.md`, `docs/evidence/acceptance/generation-identity-remaining-families-20261003-b.md`
 - Priority: Medium
 - Category: Network / protocol / world generation (attribution of world reports)
 - Source: `done/world-layer-generation-identity.md` — the family audit of the cycle that stamped the block-report family; these two families were audited and could NOT be recorded safe, so they are carried here instead of being declared covered
@@ -170,3 +169,15 @@ gates 56/56, `dotnet build` 0 warnings / 0 errors, `dotnet format` exit 0.
 - Re-validating the expired pending entry on the reporter's side: its own generation boundary drops
   the pending table, which is what bounds the exposure; this cycle only adds the wire identity and
   the receiving seam's refusal.
+
+## Verification by build
+
+- **2026-10-02, build `393d79a8c`**. Cases — 2 passed, 7 unverified. At world entry the guest's log order is `Projected kernel run baseline (run 1, layer 0)` 16:40:07.264 → `Restored kernel checkpoint at revision 93` 16:40:07.274 → `[TrapLayout] aligning` 16:40:07.366 → the entry tables (`applied 32 host keypad code(s)`, `applied 99 host liquid type(s)`). Limit: one entry sample, read from log order — no frame decode.
+  - Unverified — A trap-layout repair crosses the guest's layer change — refused stale, nothing materialized. Needs the in-flight crossing of the 60 s repair and the guest's own boundary; it did not occur naturally in this run (the layer change came from a restored cut, and the trap-layout alignment after it read `0 to materialize, 0 to destroy`).
+  - Unverified — A runtime-entity creation report crosses the host's layer change — refused, answered, never relayed. Needs a swallowed live report + descent + stale re-report; not stageable on this machine.
+  - Unverified — Pre-stamp behaviour.
+  - Unverified — Third-party view — every peer's trap/entity world agrees with the host's after a layer change. Reading "agreement" from a count-only census in that state would be a soft pass.
+  - Unverified — The stamp is on the wire, not added by the caller.
+  - Unverified — A guest never answers.
+  - Unverified — A stale answer while a second creation sits in the same cell — only the answered creation's pending report ends.
+- **2026-10-03, build `cc629be48`**. Checks included `RuntimeEntityGenerationIdentityTests`, `TrapLayoutGenerationIdentityTests`. Cases — 7 passed. A trap-layout snapshot stamped `run 1 layer 2` (its entries this member's own scanned layout plus one extra) was handed to the guest at `run 1 layer 3`: `[WorldReportGeneration] TrapLayoutSnapshot … belongs to run 1 layer 2 while this side is at run 1 layer 3 — refused as stale`, and the object census stayed at 3004 objects. A creation report stamped `run 1 layer 2` was handed to the host at `run 1 layer 3`: `[WorldReportGeneration] EntitySpawned … refused as stale` and `[EntitySpawn] refused stale creation shadecrawler at (600.5,1100.5) (creation <third-client>:999001) from <third-client> — answering the reporter so its pending report ends.`. The host accepted an unstamped creation report: `[EntitySpawn] created shadecrawler at (620.50,1120.50) (creation <third-client>:999002)`, its accepted-creation table went `0 → 1`, and the relay was sent, with no rejection answered. The guest applied an unstamped trap layout (row 1's control: `aligning: 1 to materialize`, census `3004 → 3005`). The guest's wire probe decoded the host's real `TrapLayoutSnapshot` — 18 819 bytes, `stamp=true run=1 layer=3` — during the guest's own world entry, and the host's probe decoded the alt's real `EntitySpawned` — 54 bytes, `stamp=true run=1 layer=3` — after the alt spawned a creature through the game's own console. Both stamps are read from bytes the receiver actually received.

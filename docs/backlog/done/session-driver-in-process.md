@@ -5,7 +5,7 @@
 - Category: Acceptance tooling / session automation
 - Source: Handoff after batch `20260927-b` (2026-09-27): 106 of the 113 `review/` tickets need a real two-client session, and the run has no committed way to reproduce a setup without a person at the keyboard. The boundary is already settled — the agent may drive a client from inside its own process through the HotRepl evaluator and must never take over OS-level keyboard or mouse.
 - Related: `done/agent-acceptance-workflow-foundation.md` (Stages 2–3), `docs/acceptance/workflow.md`, `docs/acceptance/dependencies.md`, `docs/acceptance/lessons.md` ("In-process control is the driver this machine allows"), `tools/acceptance/preflight.ps1`
-- Acceptance record: `docs/evidence/acceptance/session-driver-in-process-20260927.md` (batch `20260927-c`: rows 1–8 `pass`; `join-lobby` and `start-run` judged live)
+  (batch `20260927-c`: rows 1–8 `pass`; `join-lobby` and `start-run` judged live)
 
 ## Problem
 
@@ -73,7 +73,7 @@ ticket that needs a driven setup stays undecidable.
   offered set became the in-session controls) → `goto-page players` and back to Home → `quit`. The CUO
   log pairs every step (`Online UI modal open …`, `Requesting lobby creation…`, `Lobby created: …`,
   `Session role: Host (…)`, `Steam API shut down.`), the window frame was captured and read, and the
-  client the run started was quit cleanly. Local artifacts live under `.acceptance/driver/` in the
+  client the run started was quit cleanly. Local artifacts live under `driver` in the
   directory `AGENTS.local.md` names.
 - **`preflight.ps1`** now reports `input` as `present` when the helper and its template resolve (the row
   still decides no exit code); `docs/acceptance/dependencies.md`, `docs/acceptance/workflow.md`, the
@@ -112,3 +112,11 @@ ticket that needs a driven setup stays undecidable.
 - Not the rest of Stage 2: launching both clients, applying the shadow rule, frame capture and the log
   channels keep their own steps.
 - Not OS-level input, under any circumstance.
+
+## Verification by build
+
+- **2026-09-27, build `97173282f`**. Checks included `DriverToolTests`, `AcceptanceDriverGateTests`. Cases — 8 passed. Preflight output (`10 present`, `RESULT: OK - a full two-client run is possible`), exit `0`.
+  - Passed — `-Action state` against a running client.
+  - Passed — `-Action create-lobby` on the host applies `home.create_lobby`.
+  - Passed — `-Action join-lobby <id>` on the guest sets `home.lobby_id`, then applies `home.join`.
+  - Passed — `-Action start-run` on the host calls the game's own `PreRunScript.StartRun` through `GuestMenuGuard`; the world starts generating. This run drove `ping`/`state`/`create-lobby`/`click`/`join-lobby`/`start-run`/`quit` through the evaluator channel only.

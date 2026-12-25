@@ -68,17 +68,15 @@ The red was produced by writing the five files back to HEAD's text (the four mod
 backup the cycle took first, the deleted drawer from `git show HEAD:…`), running the pin, and
 restoring the working shapes immediately afterwards.
 
-- **Red** on the HEAD-shaped tree with the DELIVERED pin: **8 failed / 13 passed / 21**, exit 1
-  (`%TEMP%/cuo-red2-online-ui-console.txt`). The eight failures are the contract itself — the enum
+- **Red** on the HEAD-shaped tree with the DELIVERED pin: **8 failed / 13 passed / 21**, exit 1. The eight failures are the contract itself — the enum
   census, the tab row, the switch, the drawer trace, the command-buffer census, the window-state
   field and the key census — plus the window-state tolerance sample, which can only hold once the
   field is gone. The thirteen passes are the twelve negative samples (matcher self-tests, which hold
   on both trees by design) plus `BothLanguagesCarryEverySurvivingKey`, which holds at HEAD as well
   because the overlay's own key was never at issue.
-- **Green** after the restore: **21 passed / 0 failed**, exit 0
-  (`%TEMP%/cuo-focus6-online-ui-console.txt`).
+- **Green** after the restore: **21 passed / 0 failed**, exit 0.
 - The pre-review pin (15 cases, before the review round widened the matchers) recorded
-  **6 failed / 9 passed / 15** on the same tree (`%TEMP%/cuo-red-online-ui-console.txt`); the
+  **6 failed / 9 passed / 15** on the same tree; the
   delivered pin's record above is the one that describes this artifact.
 - What the red tree contained, exactly: HEAD's `OnlineUiPage.cs`, `OnlineUiWindow.cs`,
   `OnlineUiWindowState.cs`, `LocalizationCatalog.cs` and `OnlineUiConsoleDrawer.cs`, with the new pin
@@ -92,18 +90,16 @@ restoring the working shapes immediately afterwards.
 
 | Claim | How it was checked | Result |
 |---|---|---|
-| The pin passes on the delivered tree | `dotnet test … --filter "FullyQualifiedName~OnlineUiConsolePageRemovalPinTests"` | 21 passed / 0 failed, exit 0 (`%TEMP%/cuo-focus6-online-ui-console.txt`) |
-| The Online UI, localisation, command-console and input-session families did not regress | `--filter "FullyQualifiedName~OnlineUi\|FullyQualifiedName~Localization\|FullyQualifiedName~CommandConsole\|FullyQualifiedName~ConsoleInput"` | 178 passed / 0 failed (`%TEMP%/cuo-family2-online-ui-console.txt`) |
+| The pin passes on the delivered tree | `dotnet test … --filter "FullyQualifiedName~OnlineUiConsolePageRemovalPinTests"` | 21 passed / 0 failed, exit 0 |
+| The Online UI, localisation, command-console and input-session families did not regress | `--filter "FullyQualifiedName~OnlineUi\|FullyQualifiedName~Localization\|FullyQualifiedName~CommandConsole\|FullyQualifiedName~ConsoleInput"` | 178 passed / 0 failed |
 | The repository gates hold | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName!~DeliveryChecklist"` | 208 passed / 0 failed while this cycle's checklist is reset; the unfiltered run before the commit is below |
-| The build is clean | `dotnet build CasualtiesUnknownOnline.slnx` | 0 warnings / 0 errors (`%TEMP%/cuo-build4-online-ui-console.txt`) |
-| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` with its exit code captured and the tree compared before and after | exit 0, `git status --short` identical before and after — no file changed (`%TEMP%/cuo-format2-online-ui-console.txt`, `%TEMP%/cuo-status-before-format.txt` / `-after-format.txt`) |
-| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx` (with build), unfiltered | main 4075 passed + gates 209 passed, exit 0 (`%TEMP%/cuo-full4-online-ui-console.txt`); the first unfiltered attempt was red on the checklist gate, which caught one box whose continuation line had been given its evidence without the checkbox being flipped — the gate doing its job |
+| The build is clean | `dotnet build CasualtiesUnknownOnline.slnx` | 0 warnings / 0 errors |
+| Formatting is clean | `dotnet format CasualtiesUnknownOnline.slnx` with its exit code captured and the tree compared before and after | exit 0, `git status --short` identical before and after — no file changed |
+| The whole suite runs green with the checklist checked | `dotnet test CasualtiesUnknownOnline.slnx` (with build), unfiltered | main 4075 passed + gates 209 passed, exit 0; the first unfiltered attempt was red on the checklist gate, which caught one box whose continuation line had been given its evidence without the checkbox being flipped — the gate doing its job |
 
 ## 7. Adversarial review round
 
-An independent reviewer (fresh context, frozen working tree; full report at
-`%TEMP%/cuo-review-online-ui-console-removal.md`, with its matcher port and censuses kept under
-`%TEMP%/cuo-review-work/`) returned **0 blocker / 0 major / 4 minor / 6 nit**. It reproduced every
+An independent reviewer (fresh context, frozen working tree) returned **0 blocker / 0 major / 4 minor / 6 nit**. It reproduced every
 recorded number from the frozen tree (build 0/0, pin 15/15, family 103/103, gates 208/208, red
 6/9/15), ported the pin's matchers line for line outside the repository and ran a mutation battery
 against them, and closed the cycle's missing full-suite gap itself (main 4069 + gates 208, exit 0).

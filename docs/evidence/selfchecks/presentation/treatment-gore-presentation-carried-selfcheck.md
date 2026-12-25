@@ -80,18 +80,17 @@
 
 ## 5. The red and the ladder
 
-All runs are recorded under `%TEMP%` (kept, not deleted) and are quoted with the command that produced
-them.
+Each row gives the command and result.
 
 | Step | Command | Result |
 |---|---|---|
-| Red (FINAL gate content, `src/` at HEAD — stashed for the run) | `git stash push -u -- src/` then `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests"` | **3 failed / 26 passed / 29**, exit 1 — the new gore pin (its patch files do not exist), the widened `IsMedicalClip` census row (HEAD's policy lacks the clips) and the 2D scan-surface pin (it now reads the new patch files) (`%TEMP%/cuo-red-gore-presentation.txt`) |
-| Focused (gates) | same filter, after the change | **29 passed / 0 failed** (`%TEMP%/cuo-focus-gore-presentation.txt`) |
-| Focused (behaviour + gates, whole solution) | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~TreatmentSound\|FullyQualifiedName~SoundCaptureGateTests\|FullyQualifiedName~ItemImpact\|FullyQualifiedName~RemoteMedical\|FullyQualifiedName~Shrapnel"` | **56 passed** (gates) + **144 passed** (main suite), 0 failed, exit 0 (`%TEMP%/cuo-focused-gore-presentation.txt`) |
-| Gates project | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (checklist still open) | **287 passed / 1 failed / 288** — the one failure being this cycle's own checklist gate (7 boxes unchecked, the expected red) (`%TEMP%/cuo-gates-gore-presentation.txt`) |
-| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after (`%TEMP%/cuo-format-gore-presentation.txt`, `cuo-status-before-format.txt`, `cuo-status-after-format.txt`) |
-| Final full suite WITH build | `dotnet test CasualtiesUnknownOnline.slnx` (UNFILTERED, checklist filled) | **4132 + 288 passed / 0 failed**, exit 0 (`%TEMP%/cuo-full-final-gore-presentation.txt`), recorded on the delivery checklist's build line in the same commit |
-| Review-fix re-verification | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests\|FullyQualifiedName~SourceShapeGateTests\|FullyQualifiedName~AdapterCapabilityCatalogTests\|FullyQualifiedName~CharacterSoundPatchTests\|FullyQualifiedName~TreatmentSound"` after the review's findings were fixed | **93 passed** (gates) + **63 passed** (main suite), 0 failed, exit 0 (`%TEMP%/cuo-focus2-gore-presentation.txt`) — this run is what caught the architecture gate's 600-line ceiling on `RemoteMedicalOperationHandler` (601 after the first position fix; the fix moved the lookup out of it, back to 581) |
+| Red (FINAL gate content, `src/` at HEAD — stashed for the run) | `git stash push -u -- src/` then `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests"` | **3 failed / 26 passed / 29**, exit 1 — the new gore pin (its patch files do not exist), the widened `IsMedicalClip` census row (HEAD's policy lacks the clips) and the 2D scan-surface pin (it now reads the new patch files) |
+| Focused (gates) | same filter, after the change | **29 passed / 0 failed** |
+| Focused (behaviour + gates, whole solution) | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~CharacterSound\|FullyQualifiedName~TreatmentSound\|FullyQualifiedName~SoundCaptureGateTests\|FullyQualifiedName~ItemImpact\|FullyQualifiedName~RemoteMedical\|FullyQualifiedName~Shrapnel"` | **56 passed** (gates) + **144 passed** (main suite), 0 failed, exit 0 |
+| Gates project | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` (checklist still open) | **287 passed / 1 failed / 288** — the one failure being this cycle's own checklist gate (7 boxes unchecked, the expected red) |
+| `dotnet format` | `dotnet format CasualtiesUnknownOnline.slnx` | exit 0, and `git status --short` + `git diff --shortstat` byte-identical before and after |
+| Final full suite WITH build | `dotnet test CasualtiesUnknownOnline.slnx` (UNFILTERED, checklist filled) | **4132 + 288 passed / 0 failed**, exit 0, recorded on the delivery checklist's build line in the same commit |
+| Review-fix re-verification | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~ItemAndBodySoundCaptureGateTests\|FullyQualifiedName~SourceShapeGateTests\|FullyQualifiedName~AdapterCapabilityCatalogTests\|FullyQualifiedName~CharacterSoundPatchTests\|FullyQualifiedName~TreatmentSound"` after the review's findings were fixed | **93 passed** (gates) + **63 passed** (main suite), 0 failed, exit 0 — this run is what caught the architecture gate's 600-line ceiling on `RemoteMedicalOperationHandler` (601 after the first position fix; the fix moved the lookup out of it, back to 581) |
 
 Counting discipline: a `--filter`ed number is never quoted as a full-suite number — the excluded tests
 are named by their filter, and the unfiltered total is stated separately.
@@ -110,8 +109,7 @@ are named by their filter, and the unfiltered total is stated separately.
 
 ## 7. Review disposition
 
-Independent adversarial review, fresh context, frozen tree, no write access (the full text is
-`%TEMP%/cuo-review-treatment-gore-presentation.md`: 2 majors, 5 minors, 4 nits, 1 process observation).
+Independent adversarial review, fresh context, frozen tree, no write access (2 majors, 5 minors, 4 nits, 1 process observation).
 Every finding is dispositioned here, and every fix is in this same cycle.
 
 | Finding | Severity | Disposition |

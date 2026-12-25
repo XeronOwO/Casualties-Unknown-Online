@@ -7,7 +7,6 @@
   blacked out; after `mode=off` the host still read `1` at +12 s and read **`0` at +67 s** — the swallowed report healed by the
   fallback re-report, which is row 1/3's behaviour. The move landed with all seven citing documents re-pointed in the same
   change.
-- Acceptance record: `docs/evidence/acceptance/guest-break-drops-recovery-20261001-x.md`
 - Priority: Medium
 - Category: Network / sync coverage / items (guest-created drops)
 - Source: `done/guest-block-mutation-re-report.md` (W1) implementation — the block state now converges when a break's air write is lost, but the drops it carries did not
@@ -179,3 +178,7 @@ cycle, as the workflow requires.
 
 Supporting: `PendingDrop_IsQueryableUntilTheHostAnswers` (the protection
 surface) and `HostRole_NeverRecordsAPendingDropReport` (the guest-only gate).
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**. The R3 round shows the same shape with `third-client-item-2 (plasticchunk)`. The third client claims the winner's drops by item ids IDENTICAL to the host's registrations: `:6` `op=13 item=host-item-279` (21:04:16.940) against the host's `:4` `op=8 item=host-item-279 … Committed events=[DropCaptured]` (21:04:16.872), and `:8` `op=15 item=host-item-280` (21:05:13.816) against the host's `:9` `op=11 item=host-item-280` (21:05:13.734). One claim per id. The scenario needs a dropped report: this machine has no message-swallow injection (batch scope, capability boundary). Named open, not replaced by a weaker check. A payload-free report is never relayed (the host-side premise).

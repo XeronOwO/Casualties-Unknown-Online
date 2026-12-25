@@ -4,7 +4,7 @@
   destroyable materials and again with the wear slot occupied; every viewer applied the report's four
   `[CarriedSync] removed …` lines, the host apply line and the third peer's relay line sit in the same
   window, and **zero** `[CharSync] divergence` appears in any of the three 6 s windows. Rows 1–2 pass;
-  record `docs/evidence/acceptance/craft-carried-fact-retirement-20261025-d.md`)
+
 - Priority: Medium
 - Category: Crafting / clone fact table (carried-fact event coverage and report ordering)
 - Source: independent adversarial review of `done/snapshot-overtakes-item-reports.md` (2026-10-20) —
@@ -135,7 +135,7 @@ zero-divergence row is judged for the incumbent and the consumed materials.
 
 - This cycle's self-check, mechanism × change × evidence table and the independent review's dispositions:
   `docs/evidence/selfchecks/items/craft-carried-fact-retirement-selfcheck.md`.
-- The runtime half: `docs/evidence/acceptance/craft-carried-fact-retirement-20261025-d.md` — the member
+- The runtime half: [recorded checks](#verification-by-build) — the member
   crafted the wearable `slingbag` from four carried destroyable materials, and again with the wear slot
   occupied (native refusal); every viewer applied the report's four removals, the host apply line and the
   third peer's relay line are in the window, and **zero** divergence appears in any of the three 6 s
@@ -153,3 +153,7 @@ zero-divergence row is judged for the incumbent and the consumed materials.
 - The craft report is sent reliably but `PacketSender` drops a refused send without retry: if the report
   never arrives, the next 1 Hz snapshot announces the disappearance again (the pre-existing transport
   property; the retirement is not a convergence guarantee).
+
+## Verification by build
+
+- **2026-10-25, build `426f71beb`**. Repeat with `item-provide`, `item-world-read`. Cases — 2 passed. `crafted: true`, product `slingbag` id guest-item-6. Guest `.416` `[Crafting] Craft committed: 4 entries, 1 products.`, then `.418` `local body changed — immediate re-report` (the craft postfix's snapshot. No in-craft one). `crafted: false`, `result: slingbag`, reason "no product was picked up (the result may have landed on the ground)" — `RecipeResult.SpawnResult`'s `AutoPickUpItem` called `WearWearable`, which the occupied slot refused (native code in the ticket's correction). Guest `.243` `[Crafting] Craft committed: 4 entries, 0 products.`.

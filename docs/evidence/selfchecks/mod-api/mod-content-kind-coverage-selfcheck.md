@@ -77,8 +77,7 @@ binder's warning answers a kind written as a literal or invented by a mod.
 ## 6. Independent review
 
 Adversarial review in a fresh context against the frozen tree, read-only, FULL tier: **0 blocker, 1 major,
-4 minor, 8 nit**, every finding fixed in the same commit. The full report is
-`%TEMP%\cuo-review-mod-content-kind-coverage.md` (not committed). What it found and what changed:
+4 minor, 8 nit**, every finding fixed in the same commit. What it found and what changed:
 
 - **major — a live document the cycle itself cites still printed the old vocabulary.**
   `done/cucorelib-migration-support.md`'s implemented-base list still named `setting` and `locale`; its

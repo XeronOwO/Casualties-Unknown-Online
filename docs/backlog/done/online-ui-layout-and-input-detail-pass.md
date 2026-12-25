@@ -1,36 +1,31 @@
 # The Online UI's layout and input detail pass
 
 - Status: Done — batch `20261019-c` (2026-10-19) read the two rows batch `20261018-t` rejected on the
-  deployed artifact, and both **pass** (record
-  `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261019-c.md`); the failed batch's
+  deployed artifact, and both **pass**; the failed batch's
   record stays as the rejection it was:
-  `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261018-t.md`.
 - History: code-complete since the fifth pass below. Batch `20261015-b` judged the row that kept it rejected:
   in the ENGLISH UI the strip reads `Tabs rect=984.0x36.0` with the six tabs at 112 / 132.1 / 133.8 / 112 /
   119.5 / 191.2 units — 820.6 plus the five 4-unit gaps against the page's 984 — and in Chinese 112 each, both
-  read live on the deployed build (record
-  `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261015-b.md`). Rows 2 and 3 **pass** in
-  batch `20261015-a` (record `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261015-a.md`);
+  read live on the deployed build. Rows 2 and 3 **pass** in
+  batch `20261015-a`;
   rows 8–10 stayed `unproven` with the setups batch `20261001-k` named, and row 11's window half — the quick
   panel, the context menu and the overlays — needed a session; batch `20261018-t` has now read that half.
   **That rule landed in the fifth pass below** (`OnlineUiTabLayout`, with the room around a caption counted once).
   **Found 2026-10-14 by the user, after the batch**: this cycle routed the tabs through the width rule so the
   model's `TabWidth` floor would not go unread (the review's own finding), and the floor is not what decides a
   tab's width — the caption is, with the rule's padding counted twice. The live reading of the English page is
-  `Tabs rect=1038.7x36.0` against the page's 984 (`.acceptance/20261015-a/f1-admin-en-dump.txt`), and the frames
+  `Tabs rect=1038.7x36.0` against the page's 984 (`20261015-a`), and the frames
   that batch captured in English show the last tab ending past the window's right edge. The verdict recorded for
   row 3 in that batch's record ("`Preferences` fits inside its tab") is true and stays; what the run did not read
   is that the STRIP no longer fits the window, which is row 11's half.
-  **Rejected 2026-10-14 in batch `20261014-a`** (`docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261014-a.md`): rows 2 and 3 of the table below fail on the Admin page in BOTH languages — each rule row's label is one character wide, stacks down the row's left edge and paints over the rows below it, and the rows are taller than the tab strip's own height. The page was never photographed by the earlier judgements, which stand for the pages they read.
+  **Rejected 2026-10-14 in batch `20261014-a`**: rows 2 and 3 of the table below fail on the Admin page in BOTH languages — each rule row's label is one character wide, stacks down the row's left edge and paints over the rows below it, and the rows are taller than the tab strip's own height. The page was never photographed by the earlier judgements, which stand for the pages they read.
 - Re-judged before that (batch 20261001-k: the control internals ARE laid out now;
   rows 3, 5, 6 and the window third of row 11 pass against the deployed build)
 - Acceptance (20261001-k): rows 1, 2, 3, 4, 5, 6 and 7 pass; row 11 passes for the window half (the quick
   panel, the context menu and the overlays need a session) → the session half stays unproven; rows 8–10
-  unproven (setup gaps: a second peer, an OS-level drag, a canvas smaller than the frame) — record
-  `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261001-k.md`
+  unproven (setup gaps: a second peer, an OS-level drag, a canvas smaller than the frame) — the [recorded checks](#verification-by-build)
 - Acceptance (20261001-j, the rejection this pass answers): rows 1, 2, 4 and 7 pass; rows 3, 5, 6 and 11
-  fail (unlaid-out control internals); rows 8–10 unproven — record
-  `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261001.md`
+  fail (unlaid-out control internals); rows 8–10 unproven — the [recorded checks](#verification-by-build)
 - Priority: High
 - Category: Online UI / layout, presentation and input
 - Findings (2026-09-27): Investigate unresponsive text fields first, including possible overlap.
@@ -45,13 +40,7 @@
 
 ## The gap
 
-The overhaul put the game's own controls on the game's own canvas and that part is accepted — the style now
-reads as this game. What it did not do is re-cut the geometry those controls are placed in. Every row of a
-page is still one of the game's settings rows instantiated into a window it was never authored for: the
-prefab places its own children by hand for the game's own full-width settings screen, the window's shell
-still places its bands with the first cut's own sum, and the control sizes are the fixed hints a Chinese
-window needed. The user's run found what that produces — overlapping text, boxes that cannot be clicked,
-options behind the window, and a frame with no border.
+The overhaul put the game's own controls on the game's own canvas and that part is accepted — the style now reads as this game. What it did not do is re-cut the geometry those controls are placed in. Every row of a page is still one of the game's settings rows instantiated into a window it was never authored for: the prefab places its own children by hand for the game's own full-width settings screen, the window's shell still places its bands with the first cut's own sum, and the control sizes are the fixed hints a Chinese window needed. The user's run found what that produces — overlapping text, boxes that cannot be clicked, options behind the window, and a frame with no border.
 
 The findings, each with the code fact behind it:
 
@@ -187,8 +176,7 @@ The findings, each with the code fact behind it:
 
 ## Independent review dispositions (2026-09-27)
 
-The adversarial review (`%TEMP%/cuo-review-ui-detail.md`, session artifact) ran against the frozen tree and
-found four things, all fixed in the same round, plus findings it judged sound:
+The adversarial review ran against the frozen tree and found four things, all fixed in the same round, plus findings it judged sound:
 
 - **Fixed: an element that shared its line took the line's surplus.** The review read `FillsTheRow` as one
   write overwriting another; the two writes were in fact on two different objects (the element's own root and
@@ -264,17 +252,11 @@ The user ran the deployed window the same day and found two things this pass had
   `ControlHeight` are 36 now — the same single compact height for the strip and every page control, with
   room for the font's own line box.
 
-Verified on the deployed build: a probe of the live rects reads `Tabs = 984x36`, every tab `112x36` (the
-compact height the second look raised from 30), and the English `Preferences` `169.2x36` by its own longer
-caption; both clients' frames were captured and read, and a create/join smoke passed. Evidence: the local
-run artifacts (`ui-before-*`, `ui-experiment-*`, `ui2-fixed-*`, `ui3-*`) in the directory `AGENTS.local.md`
-names, captured per client window.
+Verified on the deployed build: a probe of the live rects reads `Tabs = 984x36`, every tab `112x36` (the compact height the second look raised from 30), and the English `Preferences` `169.2x36` by its own longer caption; both clients' frames were captured and read, and a create/join smoke passed. Evidence: the local run artifacts (`ui-before-*`, `ui-experiment-*`, `ui2-fixed-*`, `ui3-*`) in the directory `AGENTS.local.md` names, captured per client window.
 
 ## Third pass (2026-10-01): the width is declared, and a control shows one box
 
-Batch `20261001-j` rejected this ticket: a text field's value area read 0×0 and its own rect read
-hundreds of thousands of units wide, so a picked or typed value was never painted. This pass found the
-mechanism and reworked the two decisions that carried it (commit `968edee8`).
+Batch `20261001-j` rejected this ticket: a text field's value area read 0×0 and its own rect read hundreds of thousands of units wide, so a picked or typed value was never painted. This pass found the mechanism and reworked the two decisions that carried it (commit `968edee8`).
 
 - **The mechanism: the measurement fed itself.** uGUI measures a layout group's child by walking that
   child's own content, and content that is STRETCHED inside the box reports the width the group just
@@ -301,21 +283,16 @@ mechanism and reworked the two decisions that carried it (commit `968edee8`).
   inside its edge, so a field reads as the same family as a button on every page.
 - **The hairline is four one-pixel lines, not the game's sprite.** The first attempt drew the edge with
   `uiBlockNano` left untinted — the trick the window's own frame uses — and failed visibly: that sprite's
-  BODY is opaque, so the box came out white with no text (`style1-preferences.png`) and the frame rate
+  BODY is opaque, so the box came out white with no text and the frame rate
   fell to 12. The style needs a line, and a rect is what the pass already owns.
 
-Verified on the deployed build (`968edee8`, `verify-deploy.ps1` exit 0): every control 150–200 units wide
-(the runaway is gone), a field's text area `137.1×16` with its value painted, six tabs sized by their own
-captions (`Preferences` 169.2), `controls=4 worstControlWidth=200 zeroInteriors=0`, the six pages
-reachable, and the frame rate unchanged at 160–166. Evidence: `.acceptance/batch-k/` (`baseline-internals.json`
-for the runaway, `final-internals.json`, `final-values.json`, `final-census.txt`, `final-buttons.json`, and
-the page frames), and the record `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261001-k.md`.
+Verified on the deployed build (`968edee8`, `verify-deploy.ps1` exit 0): every control 150–200 units wide (the runaway is gone), a field's text area `137.1×16` with its value painted, six tabs sized by their own captions (`Preferences` 169.2), `controls=4 worstControlWidth=200 zeroInteriors=0`, the six pages reachable, and the frame rate unchanged at 160–166.
 
 ## Fourth pass (2026-10-14): the width a control is given
 
 Batch `20261014-a` rejected rows 2 and 3 because every rule row on the Admin page drew its label one character
 per line. The cycle that fixed it read the live geometry first (batch `20261015-a`, probe in
-`.acceptance/20261015-a/`), and the reading is the defect:
+`20261015-a`), and the reading is the defect:
 
 - **The rows had grown without bound.** Each rule row measured `7282.9 × 36` units, the last one `30537.1`
   units, inside a page that is 984 wide; the page's own content reported a preferred width of 30787. The
@@ -370,8 +347,6 @@ per line. The cycle that fixed it read the live geometry first (batch `20261015-
   `OnlineUiRowGeometry.LayOutControlRow` hides the row's own drawing — the same treatment a control's children
   already had — and the page's fill shows through; the rect and the raycast stay (a click inside the window still
   lands on CUO's surface), while the control's own box and every element that IS a control keep the game's art.
-  The capture after it is `e1-prefs-noframe.png` / `e3-admin-noframe.png` in the batch's own directory, against
-  `d4-prefs-after.png` / `d2-admin-after.png` before it.
 - **Limits.** Whether `32.8` units of checkbox reads as the game's own checkbox at the player's canvas scale is
   the acceptance run's judgement, and so is whether the rule rows now read as one column; the reading above is
   one host's window at one resolution, and this pass is the width the layout gives a control, not a re-cut of
@@ -379,11 +354,7 @@ per line. The cycle that fixed it read the live geometry first (batch `20261015-
 
 ## Fifth pass (2026-10-15): the strip's own width rule
 
-The user read batch `20261015-a`'s English frames and asked whether the tab widths add up to more than the
-window. They do: the live reading is `Tabs rect=1038.7x36.0` against a page that is 984 wide, with the six
-English tabs 138.6 / 172.1 / 173.8 / 143.6 / 159.5 / 231.2 units (130 each in Chinese, which fits) and the last
-one ending 55 units past the page's right edge. Two causes put it there, and both are the previous cycle's own
-work:
+The user read batch `20261015-a`'s English frames and asked whether the tab widths add up to more than the window. They do: the live reading is `Tabs rect=1038.7x36.0` against a page that is 984 wide, with the six English tabs 138.6 / 172.1 / 173.8 / 143.6 / 159.5 / 231.2 units (130 each in Chinese, which fits) and the last one ending 55 units past the page's right edge. Two causes put it there, and both are the previous cycle's own work:
 
 - **The room around a caption was counted TWICE on the element path.** `OnlineUiControlSizing.EffectiveWidth`
   asked for `CaptionWidthOrZero(caption) + (2f * typographySize)` while `CaptionWidth` already returned the
@@ -462,14 +433,11 @@ What landed:
 
 ## Sixth pass (2026-10-18): the two rejected rows
 
-Batch `20261018-t` read two defects on the deployed build; this pass found each one's cause and re-read the
-fix on the deployed build again, through the production code paths (one host client; the run's local
-artifacts are the `20261018-w` set named by `acceptance-artifacts-dir`).
+The October 18 host run exposed two defects. Repeating both paths on the deployed build confirmed the fixes.
 
 ### Row 4 — the open list was a negative rect at the window's top edge
 
-The layer itself was right (sorting `30001`, its own raycaster, no masked ancestor), but the template it took
-over had been re-cut TWICE by CUO before the game's own dropdown code saw it:
+The layer itself was right (sorting `30001`, its own raycaster, no masked ancestor), but the template it took over had been re-cut TWICE by CUO before the game's own dropdown code saw it:
 
 - `OnlineUiBoxGeometry.LayOutInterior` treated the template as one more container of the dropdown's box and
   wrote the row's insets onto it (`offsetMin = (10, 10)`, `offsetMax = (−10, −10)`). The template is
@@ -511,18 +479,16 @@ Live reading after the fix (Preferences, the language dropdown, a `150 × 36` fi
   it to `30001` (a read taken in the same eval as `Show()` sees `30000`; the frame captured after that frame
   sees `30001`), while its alpha is still fading in;
 - choosing `English` through the item's own `Toggle` — the listener TMP wires to `OnSelectItem` — applied at
-  once. The value changed from 1 to 0 and the next frame was English. Selecting Simplified Chinese restored the original language (`w-after-select.png`,
-  `w-final-zh.png`);
+  once. The value changed from 1 to 0 and the next frame was English. Selecting Simplified Chinese restored the original language;
 - the log-level dropdown (7 options) opens the same way under its own field (field `y 86.0..122.0`, list
   `y −107.4..86.0`), content `150.0 × 1010.1` with all seven items and the same mask and scroll;
 - on the row-10 canvas (the game's own `CanvasScaler.referenceResolution` set to `900 × 500`, the window
   fitted to `856.9 × 468`), with the language field's bottom 24 units above the canvas bottom
   (`y −226.0..−190.0`), the 193.4-unit list would have ended 169.4 units below the canvas: it opened ABOVE
-  the field instead — pivot `0.5, 0`, list canvas `y −190.0..3.4`, wholly on the canvas (`f-flip-read.json`,
-  `f-flip-frame.png`); the canvas was restored afterwards and the list hidden.
+  the field instead — pivot `0.5, 0`, list canvas `y −190.0..3.4`, wholly on the canvas. The canvas was restored afterwards and the list hidden.
 
 The readings above are the tree's build output deployed as
-`0.1.0+d145202eb6e5651f04d9d0068170fe24a0b109c4` (`tools/verify-deploy.ps1` exit 0, `verify2.log`: "Deployment
+`0.1.0+d145202eb6e5651f04d9d0068170fe24a0b109c4` (`tools/verify-deploy.ps1` exit 0, the log: "Deployment
 matches this tree's build output"); the earlier `w-…` readings are the same text deployed before the commit as
 `0.1.0+6065f67a05497f62f80fa937787ff93a82534309-dirty`.
 
@@ -564,13 +530,13 @@ that stays.
 | Mechanism | Change | Evidence |
 |---|---|---|
 | The dropdown's template rect (the list's factory) | The box pass skips it in both loops; the layer captures the prefab's authored height when it adopts it | `OnlineUiPopupLayerPinTests` (two mutation rows on the skip; the capture clause); live: template and list `150.0 × 193.4` |
-| The list's placement | The layer writes anchor, pivot and size every frame from the field's live box; the side is `OnlineUiDropdownPlacement.SideFor` | `OnlineUiDropdownPlacementTests` (7 cases), the popup pin's pivot and size rows; live: list under the field (`w-popup2.json`) |
+| The list's placement | The layer writes anchor, pivot and size every frame from the field's live box; the side is `OnlineUiDropdownPlacement.SideFor` | `OnlineUiDropdownPlacementTests` (7 cases), the popup pin's pivot and size rows; live: list under the field |
 | The list's sorting | The layer sorts at `30001`; the open list is normalised to it on every `Apply` | The popup pin's sorting and normalise clauses; live: `listCanvas=30001` after the next `Apply` |
 | The template's lifetime | One template per dropdown; pruned with a `Debug` line when its row is rebuilt | The popup pin's prune-log clause and its mutation row |
 | A second field's list | The layer closes every open list but the newest | The popup pin's `Hide()` clause and its mutation row |
 | The window's drag clamp | A pure Runtime rule: `Reach` of the frame on the bottom and sides, the title bar's own strip at the top | `OnlineUiWindowDragTests` (7 cases, red before the fix — 3 of 5 old ones failed); live: up `190`, down `−842` |
 | The drag's application | The handler reads the rule and keeps the IMGUI follow where there is no canvas | `OnlineUiWindowSurfacePinTests.TheTitleBarDragsTheWindow`, re-anchored |
-| The build and the suite | — | `dotnet build` exit 0; `dotnet format` exit 0; `dotnet test CasualtiesUnknownOnline.slnx` 5861 behavioural + 741 normative, all green (`full2.log`) |
+| The build and the suite | — | `dotnet build` exit 0; `dotnet format` exit 0; `dotnet test CasualtiesUnknownOnline.slnx` 5861 behavioural + 741 normative, all green |
 
 ### Limits (this pass)
 
@@ -586,17 +552,14 @@ that stays.
 
 ## Review dispositions (2026-10-18)
 
-The independent adversarial review (fresh context, frozen tree) found two blockers, one major, twelve minors
-and three nits; all were fixed or answered in the same commit as this section, and each is recorded here with
-the code it cites.
+The independent adversarial review (fresh context, frozen tree) found two blockers, one major, twelve minors and three nits; all were fixed or answered in the same commit as this section, and each is recorded here with the code it cites.
 
 - **B1 — the test-class size gate.** `TestClassSizeGateTests` read `OnlineUiLayoutDetailPinTests` at 43 cases
   (HEAD was exactly 40; the three new popup mutation rows took it over). Fixed by the split the gate asks for:
   the popup fact and its rows moved to `OnlineUiPopupLayerPinTests`, and the class now holds 34 cases.
 - **B2 — six dangling backlog references.** The move to `review/` left `docs/backlog/todo/...` in
   `docs/acceptance/lessons.md`, `docs/backlog/review/offscreen-arrow-label-clipping.md`,
-  `docs/evidence/acceptance/20261014-a-scope.md`, `20261015-a-scope.md`, `20261015-b-scope.md` and
-  `20261018-t-scope.md`; all six now point at `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`,
+  [recorded checks](#verification-by-build); all six now point at `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`,
   and `BacklogReferenceGateTests` is green.
 - **M1 — the list only opened downward, cancelling the game's own flip.** The layer now answers the same
   question the game does (`RectTransformUtility.FlipLayoutOnAxis` on a world corner that leaves the canvas,
@@ -627,8 +590,8 @@ the code it cites.
   and a mutation row holds the line.
 - **m11 — the live reading cited no build identity.** It is the tree's build output deployed as
   `0.1.0+6065f67a05497f62f80fa937787ff93a82534309-dirty` (`verify-deploy.ps1` exit 0 in the run's
-  `verify1.log`); the committed artifact was then built, deployed and re-read as
-  `0.1.0+d145202eb6e5651f04d9d0068170fe24a0b109c4` (`verify2.log`, the popup, the log-level popup, the drag
+  the log); the committed artifact was then built, deployed and re-read as
+  `0.1.0+d145202eb6e5651f04d9d0068170fe24a0b109c4` (the log, the popup, the log-level popup, the drag
   and the small-canvas flip all re-read on it), and the acceptance batch names it again.
 - **m12 — two open lists could be misplaced.** The layer now closes every open list but the newest
   (`adopted.Dropdown.Hide()`), which is what the game's own blocker would have done one step higher; a
@@ -639,8 +602,7 @@ the code it cites.
 
 ## Acceptance (2026-10-19, batch `20261019-c`) — the two rejected rows PASS
 
-The window-only batch re-read the two rows on `0.1.0+c9769177` with one host client and no session (record
-`docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261019-c.md`):
+The window-only batch re-read the two rows on `0.1.0+c9769177` with one host client and no session:
 
 - **Row 4 passes.** The language list is `150.0 × 193.4` under its field (`y −241.4..−48.0` against the
   field's `−48.0..−12.0`), width-matched, sorted on the popup layer (`30001`) after one frame, drawn over
@@ -651,8 +613,7 @@ The window-only batch re-read the two rows on `0.1.0+c9769177` with one host cli
   `20261018-t` read (the title bar 411 screen pixels above the canvas) is gone, and the down clamp keeps the
   title bar's strip.
 
-The run's limits are the batch's own: no OS pointer or wheel (the selection rode the item's `Toggle`, the
-drag the production `OnDrag`, and the long list's scroll was read, not wheeled), one client and no session.
+The run's limits are the batch's own: no OS pointer or wheel (the selection rode the item's `Toggle`, the drag the production `OnDrag`, and the long list's scroll was read, not wheeled), one client and no session.
 
 ## Non-goals
 
@@ -660,3 +621,13 @@ drag the production `OnDrag`, and the long list's scroll was read, not wheeled),
 - Not a change to the wire, the session, the save or any gameplay behaviour — this pass is geometry, input
   and presentation.
 - Not a UI framework for other mods' windows, and not a re-do of the overhaul's own migration.
+
+## Verification by build
+
+- **2026-10-01, build `968edee8f`**. Cases — 8 passed, 3 unverified. Every control reads `36` tall in (`GameSettingDropdown(Clone)` 984×36 with its `Dropdown` 150×36, `GameSettingInt(Clone)` 177.1×36 with its `Input` 157.1×36); the tab strip is the same 36. `Preferences` inside its tab with room on both sides (tab widths from: Home 76.6, Players 110.1, Network 111.8, Admin 81.6, Worlds 97.5, Preferences 169.2), and each row's caption ends before the control it names (the row label is 814 wide, the control starts after it). Show both dropdowns holding their value (`Information`, `English`); the popup path is unchanged by this batch and is covered by the S3 pins. The hex field reads `#40FF80` with its text area **137.1×16** and `areaRaycast=True`, and a typed profile name reads back `batch-k-check` with its area **220×16**; shows the value painted inside the box. The field mirrors the model (`#40FF80`) and is painted; the mirror rule itself is the S5 pin, unchanged here. Every frame of this batch shows the frame's light edge; the batch changed no frame art. Unverified — The launcher over the medical panel stays readable. Needs a second peer and the remote medical panel; this run brought up the host alone. Unverified — The title bar's drag clamp. Unverified — A canvas smaller than the frame clamps. The UI-scale path this row needs is unreachable on the title screen (`PlayerCamera.main` is absent).
+- **2026-10-01, build `cdc604cdf`**. Cases — 4 passed, 4 failed, 3 unverified. `Tabs` world rect `[312,538.7 → 968,562.7]`; the page's first active line `[312,512.9 → 968,532]` — 6.7 world units of gap, no overlap. Failed — An English page: wrapped text keeps its own row; nothing is cut mid-word. Failed — Click any text box: it takes the input and typing edits the value. The edit path works (`prefs.profile_name` reads back `batch-j-test`), but the field's internals are not laid out — `Text Area` 0×0 and the field rect reading 324→232,691 wide, so the typed value is not painted. Failed — Pick a palette colour, then Auto: the hex field shows the carried colour's canonical hex. The hex text followed every pick: `#E54D47` → `#4D8CF2` (blue) → `#B873E5` (Auto) → `#40FF80` (typed and read back); the field and the `Current:` line are invisible for the row-3 reason. Unverified — The launcher over the medical panel stays readable. Needs a second peer and the remote medical panel; this run brought up the host alone. Unverified — The title bar's drag clamp. Unverified — A canvas smaller than the frame clamps. `PlayerCamera.main` is absent on the title screen, so the UI-scale path this row needs is unreachable in this bring-up. Failed — No regression: the launcher, all six pages, the quick panel, the context menu and the overlays. The Preferences page's controls are unreadable (rows 3/5/6), and the quick panel/context menu/overlay half needs a session.
+- **2026-10-14, build `16c0d6034`**. Cases — 2 failed. Failed — Any page: every control is one height and nothing reads as a leftover of the game's own screen. The page's rule rows are wide empty boxes with their label drawn down the left edge one character per line ("P", "A", "A", "A", "A", "W", "P", "R" in the English view). Only the two rows whose control is the game's own dropdown ("Native binding parity" with its `Warn` box) render their label on one line.
+- **2026-10-15, build `5279880bf`**. Cases — 2 passed, 1 failed. Passed — Any page: every control is one height and nothing reads as a leftover of the game's own screen. Passed — `Preferences` fits inside its tab. No value is cut mid-word. Failed — No regression: the shell, the pages and the window's chrome behave as before. In Chinese the same six tabs are 130 units each and fit (800 of 984). The cause is this cycle's own change: routing the tabs through the width rule (the review's finding) applied a rule whose button branch is the caption plus FOUR times the font size, and the tab row neither shrinks nor wraps.
+- **2026-10-15, build `78a869618`**. Cases — 4 unverified. Unverified — 8 — a canvas smaller than. Unverified — 9 — an OS-level drag to the edge. Unverified — 10 — the launcher over the medical panel. Unverified — 11's window half — the quick panel, the context menu, the overlays. Needs a session; this batch judged the strip, which is the half that failed.
+- **2026-10-18, build `5566b0954`**. Repeat with `cuo-ui-dump`. Cases — 9 passed, 2 failed. The tab strip is `984.00x36.00` at `268.00..304.00`, the page viewport starts at `258.00` and its first line is `230.00..258.00`, so the first row clears the strip by 10 units. Every control row is `36` tall — a toggle `32.79x36`, the dropdown `120.00x36`, the paired value field `120.00x36`, the slider `820.00x36`, the same as the `36`-unit tab strip. Failed — Open the log-level or language dropdown: the list draws above the whole window, is not clipped, every option can be clicked; choosing one applies at once. The language dropdown reports `expanded=1 options=2`, the open list is `980.00x-20.00` with anchors `0.00,1.00..1.00,1.00` at world `313.3,600.0..966.7,586.7` — a NEGATIVE height at the canvas's top edge, not under the field; (the corrected full-window capture) shows no list at the language row. Passed — The game's own border is visible around. Failed — Drag the title bar towards an edge: the window follows, and a strip of it always stays on the canvas so it can be grabbed again. The four drags move the window to `1412,0`, `-1412,0`, `0,842`, `0,-842` — it follows and clamps. At the UP clamp the window's world box is `307,688..973,1155` against a canvas of `0,0..1280,720`: the 32-unit strip that stays inside is the window's BOTTOM, and the title bar (the only drag target) is at `312,1131..968,1149`, 411 units ABOVE the canvas top.
+- **2026-10-19, build `c9769177d`**. Cases — 2 passed. Language dropdown `expanded=1 options=2`. The list is `150.0x193.4` at `y -241.4..-48.0` under its field's `y -48.0..-12.0`, `underField=1 widthMatches=1`, with the viewport `150.0x193.4`, `mask=1 scroll=1`, and both option items `active=1`. At the UP clamp the window is `307,253..973,720` and the title bar `312,696..968,715` — wholly inside the canvas. The pre-fix reading had the title bar 411 screen pixels above it. The DOWN clamp keeps the title bar's `312,8..968,27` strip, and left/right keep the reachable strip. and are the up clamp left in place and its, showing the title bar and close button on screen.

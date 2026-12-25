@@ -4,15 +4,14 @@
 - Acceptance (20261002-l): the run's first committed cut moved the pointer to the run's own world, the
   Continue restored that world's mid-run layer-0 cut, and all three clients generated from the same
   decision entry state (`77B6B8…`) and applied the same modifier (index 5) with zero
-  `[LayerMod] baseline divergence` — record
-  `docs/evidence/acceptance/layer-mod-baseline-divergence-on-continue-20261002-l.md`
+  `[LayerMod] baseline divergence` — the [recorded checks](#verification-by-build)
 - Priority: High
 - Category: Persistence / save continue target (observed as a world-generation / layer-modifier divergence)
 - Source: agent acceptance batch `20261002-k` (2026-10-02) — observed while staging the late-join/reconnect
   rows of that batch; root cause attributed 2026-10-02 from the run's own artifacts and the local CUO
   repository
-- Related: `docs/evidence/acceptance/enemy-snapshot-binding-recovery-20261002-k.md`,
-  `docs/evidence/acceptance/world-determinism-world-fingerprint-20261002-k.md`,
+- Related: `docs/backlog/done/enemy-snapshot-binding-recovery.md`,
+  `docs/backlog/done/world-determinism-world-fingerprint.md`,
   `done/reenter-baseline-adoption.md` (the follow-up: a member that never left the session still generates
   before the host's restored baseline arrives), `done/save-system-mid-run-and-layer-end.md`
 
@@ -29,9 +28,7 @@ The host's enemy generation set stayed at 74 animals (69 shadecrawler + 5 trader
 85 (78 + 7) — the same set the entry census read — so `EnemySnapshot`'s all-or-nothing pairing failed on
 every repair cycle (`generation spawn pairing failed (74 host vs 85 guest generated enemies)` +
 `snapshot applied: -11 generated bound, 0 runtime spawns, mapping=False`). Observed with artifact
-`0.1.0+393d79a8c0d8f4a20320b667f6122884daa656ae` (commit `393d79a8`); artifacts
-`k-F-baseline-guest.log`, `k-F-baseline-alt.log`, `k-F-snapshot-latest-*.log`, `k-census-F-*.json` in the
-local acceptance artifact directory.
+`0.1.0+393d79a8c0d8f4a20320b667f6122884daa656ae` (commit `393d79a8`).
 
 ## Root cause (attributed 2026-10-02)
 
@@ -44,9 +41,8 @@ Continue pointer had never moved to the run's world:
 | The world the Continue actually opened | `w-20261001-6986` — live cut `layer-end` / `layer-advance` (2026-10-01), `layerIndex 1`, `biomeDepth 1`, `totalTraveled 307`, `run.randomState` `F8A3757E40C4B5DD365E347EF5B36E33` |
 | `saves/index.json` `lastOpenedWorldId` at the click | `w-20261001-6986` |
 
-The host applied `F8A3757E…` at the Continue click and again at its generation boundary
-(`k-F-world-host.log`), while both members regenerated from `30BFAA…` — byte-for-byte the run's own
-`run.json` baseline (`k-F-baseline-guest.log`: the generation stream was reset to it, and the local replay
+The host applied `F8A3757E…` at the Continue click and again at its generation boundary, while both members regenerated from `30BFAA…` — byte-for-byte the run's own
+`run.json` baseline (the log: the generation stream was reset to it, and the local replay
 read `depth=0`). `WorldSaveService.TryBeginRun`'s own comment, the S2 record
 (`review/save-layer-end-save-and-restore.md`: "the picker pointer moves on the first cut") and the test
 `TryBeginRun_CreatesAWorldAndPointsTheIndexAtIt` all claimed the pointer moved on the world's first cut;
@@ -106,3 +102,8 @@ agree. The `enemy-snapshot-binding-recovery` rows 3/4/8 are re-judged in the sam
   16:59:45.9, after their 16:59:29–44 generation). With the pointer fixed the two baselines coincide, so
   this run's shape is fixed; the general guarantee is the follow-up ticket
   `done/reenter-baseline-adoption.md`.
+
+## Verification by build
+
+- **2026-10-02, build `b6981ed43`**. Cases — 4 passed. The Continue target moves to the world a run plays, on that world's first committed cut. Pointer before the run `w-20261001-6986`. `Continue restored world w-20261002-5937: mid-run cut taken at frame-end, revision 729, layer 0, from the live snapshot`; `Continuing CUO world w-20261002-5937: …`; `Applied the RESTORED run baseline at the continue click (16 RNG bytes, depth 0)` and at the boundary `(depth 0, override 0, traveled 0)`.
+  - Passed — The members regenerate the same world and baseline — no layer-mod divergence. Entry census 76 animals (71 shadecrawler + 5 trader) on all three clients with identical trader positions.

@@ -8,7 +8,6 @@
   object's own semantics. No code is left. The host-dead and not-a-failure rows are settled by that ruling plus a
   reading of `LayerAdvanceCoordinator`'s code, not by a new runtime read; the runtime readings that do exist are in the
   record named below.
-  Record: `docs/evidence/acceptance/pod-descent-on-a-member-regenerates-locally-20261024-a.md`.
 - Priority: Medium
 - Category: World generation / layer transition / descent producers
 - Source: found by the family sweep of the 2026-10-07 cycle that landed
@@ -22,7 +21,7 @@
 
 ## Run sheet (cycle 2026-10-25: close the ticket)
 
-- [x] Every row is settled: two were shown not to be failure rows, the host-dead row resolves by the user's ruling applied to `LayerAdvanceCoordinator`'s code, and the readings live in `docs/evidence/acceptance/pod-descent-on-a-member-regenerates-locally-20261024-a.md`.
+- [x] Every row is settled: two were shown not to be failure rows, the host-dead row resolves by the user's ruling applied to `LayerAdvanceCoordinator`'s code, and the readings live in [recorded checks](#verification-by-build).
 - [x] File moved `review/` → `done/`; `Status` says `Done` and names which rows are ruling-settled rather than runtime-read.
 - [x] Index row moved into the Done section, inside the row budget, priority agreeing.
 - [x] Document census row points at the `done/` path.
@@ -169,4 +168,7 @@ generating, the session alive) that it CAN establish.
 
 With the ruling in, the ticket has no open code: the routing, the refusal answer, the two-layer step, the rider's
 own arrival effects and the three failure rows are all resolved, and the readings are
-`docs/evidence/acceptance/pod-descent-on-a-member-regenerates-locally-20261024-a.md`.
+
+## Verification by build
+
+- **2026-10-24, build revision unrecorded**. Have the member trigger the pod descent. The host advanced two layers and the member followed without independent regeneration. Host death, an absent rider and concurrent repair-kit use were not separately staged.

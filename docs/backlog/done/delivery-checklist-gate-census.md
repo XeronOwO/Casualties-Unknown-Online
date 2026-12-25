@@ -125,7 +125,7 @@ gates that merely cite a ticket in a comment are not record readers at all.
 - The ticket's six gate cases re-ran green in this cycle: `dotnet test
   tests/CasualtiesUnknownOnline.NormativeGates.Tests --filter
   "FullyQualifiedName~DeliveryChecklist|FullyQualifiedName~EventReplayMatrix"` → 6/6, 0 failed
-  (`.acceptance/20261024-c/gate-census-acceptance.log`). That set is the two census facts, the
+  (`20261024-c`). That set is the two census facts, the
   incomplete-box fact and the three contract samples this record names.
 - The two emptied-record PROBES were not re-run: they require deleting the boxes from the tracked
   checklist and the rows from the tracked matrix, which an acceptance run may not do. Their behaviour is

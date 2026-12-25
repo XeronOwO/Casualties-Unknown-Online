@@ -1,16 +1,12 @@
 # The Online UI's paired controls and its pages' scroll affordance
 
-- Status: Done — batch `20261018-t` re-read all five rows on the current artifact and every one passes
-  (record `docs/evidence/acceptance/online-ui-paired-controls-and-page-scroll-20261018-t.md`). The one
-  residual is the user's look at the Admin frame (`a11-admin-en.png` / `a6-admin-zh.png` in that batch);
-  a rejection returns the ticket to `todo/`.
+- Status: Done. All five checks passed on October 18. Final visual approval of the Admin page remained open at that check.
 - History: the four points of *The user's rejection* below were **implemented and passed on batch
-  `.acceptance/20261015-e/`'s own readings** (artifact `0.1.0+6dad2d41…`; the reading is the section
-  *The reading of the fix* below, and the run's record is
-  `docs/evidence/acceptance/online-ui-paired-controls-and-page-scroll-20261015-e.md`). S1 to S4 landed in the suite, and two real-machine passes re-read them. Batch `.acceptance/20261015-c/`
+  `20261015-e`'s own readings** (artifact `0.1.0+6dad2d41…`; the reading is the section
+  *The reading of the fix* below, and the [recorded checks](#verification-by-build)). S1 to S4 landed in the suite, and two real-machine passes re-read them. Batch `20261015-c`
   found the paired row's second line did not stretch (its reading is kept below); the fix that followed — the
-  row owns its line — is what batch `.acceptance/20261015-d/` measured and what the user rejected the LOOK of
-  (that run's record is `docs/evidence/acceptance/online-ui-paired-controls-and-page-scroll-20261015-d.md`);
+  row owns its line — is what batch `20261015-d` measured and what the user rejected the LOOK of
+  (see [recorded checks](#verification-by-build));
   the four points of that rejection, and the reuse direction that settles the slider's two, are below.
 - Priority: Medium-High
 - Category: Online UI / layout, presentation and input
@@ -21,13 +17,12 @@
   changes where the slider starts.
 - Related: `done/online-ui-layout-and-input-detail-pass.md` (the pass this follows: the row's geometry, the
   one compact control height and the row's own prefab art are its work), `done/online-ui-art-and-controls-overhaul.md`
-  (the surface these controls are built on), `docs/evidence/acceptance/online-ui-layout-and-input-detail-pass-20261015-a.md`
+  (the surface these controls are built on), `docs/backlog/done/online-ui-layout-and-input-detail-pass.md`
   (the frames that show the two shapes the asks are about)
 
 ## Layout issues still visible on 2026-10-15
 
-The hosted lobby's Admin page (`f6-admin.png` and `f5-admin-dump.json` in
-`.acceptance/20261015-d/`) exposed four issues.
+The hosted lobby's Admin page exposed four issues on October 15.
 
 1. **Content overlaps the scrollbar.** In the captured layout,
    the value box ends at `486.00` while the page's bar spans `482.00..490.00`, so 4 units of the box sit under
@@ -71,18 +66,15 @@ Fix the alignment and track inside the existing prefab. Inspect the other detail
 - **Not established yet, and the first thing the next cycle checks**: whether the prefab's own interior survives
   the compact 36-unit height untouched (its parts inside the row, nothing hanging out). If it does not, the
   re-cut stays but must be derived from the prefab's own proportions rather than from CUO's full-span numbers.
-  The reading to check it with is the same dump (`rect`, `anchor` and `span` per node; the dump of batch
-  `.acceptance/20261015-d/`, `g3-admin-dump.json`, is a worked example of it).
+  Compare each node's `rect`, `anchor` and `span` using `cuo-ui-dump`.
 
 **This was the work order for the cycle that landed it** (the four points are one cycle, not four, and the
 direction above decides how the slider's own two are done). What that cycle did, point by point, and what the
 next reader should judge it by, is *The reading of the fix* below.
 
-## The reading of the fix (batch `.acceptance/20261015-e/`, artifact `0.1.0+6dad2d41…`, one client, the same page)
+## The reading of the fix (batch `20261015-e`, artifact `0.1.0+6dad2d41…`, one client, the same page)
 
-The four points of *The user's rejection* above, judged on this batch's own readings —
-`a5-admin-dump.json` (recipe `cuo-ui-dump`), `a6-prefab.json` (recipe `cuo-ui-prefab`, added by this cycle)
-and `a7-admin.png` (the frame):
+The review compared the rendered frame with `cuo-ui-dump` and `cuo-ui-prefab` for each of the four reported issues.
 
 | # | The point | Reading | Verdict |
 |---|---|---|---|
@@ -99,7 +91,7 @@ shell's bands and the bar's own geometry (`8.00x596.00`, its handle `8.00x555.28
 Three consequences written down rather than hidden:
 
 - **A page's rows are 974 units wide now, not 984** — the row of *The re-taken reading (batch
-  `.acceptance/20261015-d/`)` above says "the row's box IS the page's width (984.00)"; that row is
+  `20261015-d`)` above says "the row's box IS the page's width (984.00)"; that row is
   **superseded** by the user's first point. The page's BAND is still 984 and the content gives up the bar's
   10 units of it: the next reader judges a row's box against `Viewport`'s span, not `Scroll`'s.
 - **A slider's draggable area is the game's own rail and knob** (28 and 36 units tall) rather than the
@@ -108,10 +100,10 @@ Three consequences written down rather than hidden:
   empty 10-unit gutter. Deliberate: taking it only while the bar is up would make the wrapping that decides
   whether a page overflows depend on its own answer.
 
-## What the 2026-10-15 pass (batch `.acceptance/20261015-c/`) already reads
+## What the 2026-10-15 pass (batch `20261015-c`) already reads
 
 Artifact `0.1.0+c496e4c9…` on the real machine, one client, the Admin page of a hosted lobby. The dump
-(`dump-admin-4.json`, recipe `tools/acceptance/recipes/cuo-ui-dump.cs`) is the reading:
+(recipe `tools/acceptance/recipes/cuo-ui-dump.cs`) is the reading:
 
 | What | Reading | Verdict |
 |---|---|---|
@@ -149,14 +141,14 @@ pass, whose fix is what this ticket now waits to have judged:
 `span` per node — its box in the WINDOW's own units — so that distance is read directly instead of being
 recomposed from two nodes' local `rect`/`pos`.
 
-## The re-taken reading (batch `.acceptance/20261015-d/`, artifact `0.1.0+ce9db539…`, one client, the same page)
+## The re-taken reading (batch `20261015-d`, artifact `0.1.0+ce9db539…`, one client, the same page)
 
 | What | Reading | Verdict |
 |---|---|---|
 | **The paired row's width** | `Line/GameSettingFloat(Clone)` `rect=984.00x36.00 span=-492.00..492.00` against the page's own `Content span=-492.00..492.00` — the row's box IS the page's width (was `132.00`) | **fixed** |
 | **The value box's margin** | `GameSettingFloat(Clone)/GameSettingInt(Clone)/Input` `span=366.00..486.00`: the value box ends exactly 6 units inside the page's right edge (`492.00`), with the field's own row flush at that edge (`352.00..492.00`) | **fixed** |
 | **The control column** | the row's own label keeps the column (`250.01`, `-486.00..-235.99`) and the slider starts at `-227.99` — the column the toggle rows' controls start at | **fixed** |
-| The slider's own reading | `Slider 571.99x36.00` (the control column to the value box), `Background 571.99x28.00` grey at alpha 1, the fill in the page's warm tone, the handle a light element; the frame `f6-admin.png` shows the track's thin line with both ends inside the page and the fraction filled to the value | S1 holds, with the handle's own rect a limit the record names |
+| The slider's own reading | `Slider 571.99x36.00` (the control column to the value box), `Background 571.99x28.00` grey at alpha 1, the fill in the page's warm tone, the handle a light element; the frame shows the track's thin line with both ends inside the page and the fraction filled to the value | S1 holds, with the handle's own rect a limit the record names |
 | The value beside the slider | `GameSettingInt(Clone)/Input` with `text=0.80`, the game's own field, its own box | S2 holds |
 | The paired row | the name is an element of its own (`984.00x28.00`) on one `Line` and the row that carries the control (and the value, inside it) is on the next | S3 holds |
 | The bar on a page that does not fit | the same as the first reading (`Content 644.00` against `Viewport 600.00`, the bar `8.00x596.00` with its handle `8.00x555.28`) | S4 holds |
@@ -240,9 +232,9 @@ the slider row and leave the other three kinds on one line until the user answer
 
 ## Evidence the stages start from
 
-- The live geometry of a slider row: `.acceptance/20261015-a/a2-admin-zh-dump.txt` — the slider `rect=120.0x36.0`
+- The live geometry of a slider row: `20261015-a` — the slider `rect=120.0x36.0`
   beside its label `780.0`, its `Value` child `56.0` wide, and the control's own children hidden.
-- The page that does not fit: `.acceptance/20261015-a/a6-host-prefs-zh.png` (the Preferences page scrolled to
+- The page that does not fit: the captured view (the Preferences page scrolled to
   its picker, with more content below) and the Admin page's own two-section list.
 - The row's own prefab art and the one-box rule: the layout ticket's *Fourth pass* section and
   `OnlineUiRowGeometry.HidePrefabBoxArt`'s summary.
@@ -253,3 +245,11 @@ the slider row and leave the other three kinds on one line until the user answer
 - Not a change to the wire, the session, the save or any gameplay behaviour: this is geometry, input and
   presentation, exactly as the layout pass was.
 - Not a general widget toolkit for other mods' windows.
+
+## Verification by build
+
+- **2026-10-15, build `ce9db5397`**. Repeat with `cuo-ui-dump`. Cases — 8 passed. The row `Window/Scroll/Viewport/Content/Line/GameSettingFloat(Clone)` reads `rect=984.00x36.00 span=-492.00..492.00`, and the page's own `Content` reads `span=-492.00..492.00` — the same box. The reading the ticket starts from had this row at `132.00`. `.../GameSettingFloat(Clone)/GameSettingInt(Clone)/Input` reads `span=366.00..486.00`, the page's right edge is `492.00`, so the value box ends exactly 6 units inside it. The field's own row is flush with the page's edge (`352.00..492.00`) and its 6-unit room inside is that margin. Before: the field was drawn 268 units past a 132-unit row. The row's own label takes the column (`250.01`, `span=-486.00..-235.99`) and the slider starts at `-227.99` — the same column the toggle rows' controls start at (`-227.99..-195.20`).
+  - Passed — The slider reads as a slider.
+  - Passed — The paired control is the two-line template. `Content` `644.00` against `Viewport` `600.00`, with `CUO Online UI Scrollbar 8.00x596.00` and its handle `8.00x555.28` both present; the same recipe on a page that fits reports no bar (batch `20261015-c`). `Tabs rect=984.00x36.00` with six `112.00`-wide tabs ending inside the window; a toggle row reads its old widths (`Label 250.01`, `Toggle 32.79` at `-227.99..-195.20`); the dropdown and field rows keep the column; the window's own bands are unchanged.
+- **2026-10-15, build `6dad2d413`**. Repeat with `cuo-ui-dump`. Cases — 6 passed. The viewport is `974.00x600.00 span=-492.00..482.00` and the page's `Content` the same width, while the bar is `8.00x596.00 span=482.00..490.00` — the content stops where the track begins. The value box `.../GameSettingInt(Clone)/Input` reads `span=356.00..476.00`, i.e. 6 units clear of the track. The row `Line/GameSettingFloat(Clone)/Slider` reads `820.00x36.00 span=-486.00..334.00`, which is the x every row's label starts at (`Line/GameSettingBool(Clone)/Label span=-486.00..-235.99`). The row's own label is `active=False` — the name is the element on the line above. Before: the slider started at `-227.99`, the page's control column. `Slider/Background 820.00x28.00` (grey, alpha 1) and `Slider/Fill Area/Fill 223.33x28.00` (the page's warm tone) — the same 28 units — with the fill inside the prefab's own `Fill Area` and its anchors driven to the value (`0.00,0.00..0.27,1.00`). Before, the name started at the page's edge, four units left of the labels. The dump agrees on the box (`CUO Online UI Label 974.00x28.00 flexW=1.00` — the line is still the label's box, the room is the text's own margin). `Tabs 984.00x36.00` with six `112.00` tabs inside the window; the toggle rows read their old widths (`Label 250.01`, `Toggle 32.79` at `-227.99..-195.20`); the dropdown and field rows keep the page's column; the shell's bands are unchanged and the bar's handle still reads `8.00x555.28`.
+- **2026-10-18, build `5566b0954`**. Cases — 5 passed. The page's `Content` is `804.00` tall against a `600.00` viewport, the bar `CUO Online UI Scrollbar` is `8.00x596.00` at `482.00..490.00` with a `8.00x444.78` handle. The bar was visible at the right edge. The Preferences page, which fits, carries the same 10-unit gutter and no handle (deliberate, recorded below). `Slider/Background` is `820.00x28.00` at `-486.00..334.00`, the fill `223.33x28.00` inside the prefab's own `Fill Area` at `-486.00..-262.67`, the handle `36.00x36.00` at `-276.93..-240.93`; shows the grey rail with the warm fill over it. Typing `0.55` into `admin.rule_piggyback_weight.field` moves the slider to `value=0.55` (fill `156.7`), setting the slider to `0.65` through its own `value` reads the field `INPUT[0.65]`, typing `abc` leaves the field `0.65` and the slider `0.65` — refused, nothing committed. The paired row is `974.00x36.00` at `-492.00..482.00`, its own label `active=0`, the slider `-486.00..334.00` starting at the page's left margin, and the value `Input` `356.00..476.00`, six units inside the content's right edge `482.00`; every one-line row's label starts at `-486.00`; shows the two-line shape. `a5b`: tabs `984.00x36.00` with six `112.00` Chinese tabs, the one-line rows `Label 318.97`/`Toggle 32.79` at the page's column, the bar `8.00x596.00` with its handle `8.00x444.78`.

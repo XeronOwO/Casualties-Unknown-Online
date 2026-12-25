@@ -1,7 +1,7 @@
 # Remove the duplicated command console page from the Online UI window
 
 - Status: Done
-- Acceptance (20261001-j): all five rows pass (no Console tab, the console's own open/suggest/submit path, the tree scan, and this batch's build+tests) — record `docs/evidence/acceptance/remove-the-online-ui-console-page-20261001.md`
+- Acceptance (20261001-j): all five rows pass (no Console tab, the console's own open/suggest/submit path, the tree scan, and this batch's build+tests)
 - Priority: Low-Medium
 - Category: Online UI / command console
 - Source: User finding and ruling (2026-09-21): asked whether the window's console page is worth keeping next to the in-game command line, the user ruled: delete the tab.
@@ -88,3 +88,7 @@ No wire protocol, save shape, host rule or command/chat behaviour changed.
 
 - Not changing the command registry, the chat domain or the console input session.
 - Not adding a different in-window console.
+
+## Verification by build
+
+- **2026-10-01, build `cdc604cdf`**. Checks included `OnlineUiConsolePageRemovalPinTests`. Cases — 5 passed. Open the window: no Console tab; the other six tabs unchanged. All six pages are reachable (`j09-*`). `isOpen=true`, input pre-filled `/`, 11 live suggestions (`ban`, `clear`, `heal`, `help`) and the hint text. `SetInput("/help")` + `Submit` → `True`, the input cleared, and the help output rendered as the console's command list. `OnlineUiConsoleDrawer.cs` is absent from the tree; no `tab.console`, `console.title`, `console.send` or drawer reference in `src/`; the pin suite (`OnlineUiConsolePageRemovalPinTests`, two-direction censuses with eight negative samples) is inside the green full suite. Full suite 300 normative gates + 4,529 tests passed. Focused `FullyQualifiedName~OnlineUi` filter 407/407.

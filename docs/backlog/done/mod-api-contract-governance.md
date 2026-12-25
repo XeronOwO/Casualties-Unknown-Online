@@ -5,7 +5,6 @@
 - Category: Mod API / compatibility governance
 - Source: Loomi architecture review (2026-09-20), items 7 and 8 and the visibility discussion
 - Related: `docs/api/mod-api.md`, `docs/decisions/active.md` (protocol numbering policy)
-- Acceptance record: `docs/evidence/acceptance/mod-api-contract-governance-20260927.md`
 
 ## Problem (evidence)
 
@@ -107,3 +106,7 @@ Self-check: `docs/evidence/selfchecks/tooling/mod-api-contract-governance-selfch
 Deliberately NOT in this ticket: splitting `Abstractions` into several assemblies, and building the
 full Mod SDK/tooling set (that stays in `future/phase5-tooling-ecosystem.md`). Both are real, both
 have no trigger yet, and both would be paid for now and used later.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ApiSurfaceGateTests`. Cases — 3 passed.

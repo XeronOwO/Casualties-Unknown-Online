@@ -29,12 +29,25 @@ per-row policy table, and the restore report names every row the archive carried
 clock or counter leaks into the domain tables), `WorldSaveCutSeamTests` (the resolved window, the deadline and the re-arm),
 and the acceptance rows that cut a world with open lockables and read it back.
 
-## Evidence
+## Verification
 
-`docs/evidence/acceptance/save-mid-run-consistent-cut-20261001.md`,
-`docs/evidence/acceptance/save-mid-run-consistent-cut-20261001-q.md`,
-`docs/evidence/acceptance/save-mid-run-rows-3-5-20261108-n.md`,
-`docs/evidence/acceptance/save-mid-run-consistent-cut-20261108-n.md`,
-`docs/evidence/acceptance/save-mid-run-open-lockables-20261107-v.md`,
-`docs/evidence/acceptance/save-mid-run-corpse-20261108-r.md`. The per-increment detail this ticket used to carry (scope by
+The per-increment detail this ticket used to carry (scope by scope, cycle by cycle) is in its Git history (`git log --follow -p`).
 scope, cycle by cycle) is in its git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-10-01, build `2efca14b8`**. Repeat with `container-fill`. Cases — 6 passed, 1 unverified.
+  - Passed — Mined/placed/quaked blocks + partial damage. Before the cut: ground `rosepod#host-item-267` World, `duffelbag#host-item-314`/`burger#host-item-315`/`scrapmetal#host-item-316` Carried. The cut's own files carry them (`characters/…json` 3 items, `items.json` World/Carried rows, verified against `live/` before the continue).
+  - Unverified — Buildings/traps/fluids/enemies. Run E2 staged all four in a live session and restored that cut: the cut carried `80 enemy row(s)` (79 live + 1 tombstone), `235 fluid chunk(s)`, `24 world-entity row(s)` = `building-health 20` + `trap-consumption 2` + `trap-state 2`, `330 item row(s)`, `1786 world-block row(s)`, 2 characters.
+  - Passed — In-flight states. Two in-session cut/continue cycles plus a fresh-process entry: every cycle restored the staged ids and the character restore applied 3 items (`d2-*-restore*`).
+  - Passed — Mid-frame cut consistency. Sibling; this batch's solo restores returned to layer 0 with the same layout reads.
+- **2026-10-01, build `e86241a5`**. Repeat with `item-drop`. Cases — 2 passed, 5 unverified.
+  - Unverified — World items (ground/container/hand). Carried + container halves pass: the bag and its two children keep identities/locations across restores; the ground resting was not driven (`item-drop`/`spawn` not exercised) and the worn resting is the ticket's named gap.
+  - Unverified — Buildings/traps/fluids/enemies. Buildings/traps half pass: the archive carries 3 `building-health` rows (two at health 0) and 4 `trap-consumption` + 4 `trap-state` rows, the restore applied all 12 world-entity rows, and the consumed trap's position is empty after the restore; fluids and enemies were not staged (no `floodfill`, `CrystalEnemy=0`), opened lockables are the named gap.
+  - Unverified — In-flight states. The run never took a cut across a deferred window: no lethal hit was applied before a `/save`, so the deferral/count report was not observed live.
+  - Unverified — Save → load → save → load. Three cut/continue cycles ran and the reads stayed stable (same item ids, same cells), but the fingerprint half needs a second fingerprint and this run has only the world-entry pair — see the sibling fingerprint.
+  - Unverified — Mid-frame cut consistency. The manifest/payload revision equality is visible (cut `revision 1597`, decoder `revision 1597`); the "cut across a container operation" half was not staged.
+- **2026-11-07, build `7f3c5cfe`**. Complete native lockpicking, take a mid-run cut and continue. The unlock sound and zero health marked the initial opening. The next cut retained the opened container facts.
+- **2026-11-08, build `99ed67d6`**. After a mid-run restore one block retained damage 20 and a second remained absent. The worn pack stayed equipped and the nested food had exactly one parent.
+- **2026-11-08, build `9869d734`**. After Continue the host had the four restored carried items. Rejoining members entered with fresh items. The test distinguished the living character's inventory from the corpse.
+- **2026-11-08, build revision unrecorded**. The explosion and save attempts bracketed the pending interval but missed it. One cut committed at revision 2235 after the drop flush. The live attempts did not prove rejection while a drop was pending.

@@ -2,12 +2,11 @@
 
 - Status: Done — accepted by batch `20261002-j` (all seven rows pass against `0.1.0+cfbf76d1`: the
   re-entry converges to the host's census with `noId` = the carried items only, `noIdWithComponent=0`
-  and `dupIds=0`; record
-  `docs/evidence/acceptance/sandbox-client-null-reference-bursts-20261002-j.md`)
+  and `dupIds=0`)
 - Priority: Low
 - Category: Runtime diagnostics / sandbox
-- Source: observed during agent acceptance runs — noted unjudged in `docs/acceptance/lessons.md` (2026-10-01), re-captured with context in batch `20261002-c` and again with a rolling-log stack frame in batch `20261002-d` (`docs/evidence/acceptance/20261002-c-scope.md`, `docs/evidence/acceptance/20261002-d-scope.md`)
-- Related: `docs/acceptance/lessons.md`, `docs/evidence/acceptance/20261002-c-scope.md`, `docs/evidence/acceptance/20261002-d-scope.md`
+- Source: observed during agent acceptance runs — noted unjudged in `docs/acceptance/lessons.md` (2026-10-01), re-captured with context in batch `20261002-c` and again with a rolling-log stack frame in batch `20261002-d`
+- Related: `docs/acceptance/lessons.md`, [recorded checks](#verification-by-build)
 
 ## Problem
 
@@ -17,26 +16,25 @@ also logs `System.ArgumentException: The Object you want to instantiate is null.
 points at the GAME's own code (`GroundBlood.Start ()`), so the throw is not CUO's — what is unknown is
 the state that leads into it and whether CUO's resets or the sandbox's environment are part of it.
 
-## Evidence (batch `20261002-c`, artifact ids in the directory named by `acceptance-artifacts-dir`)
+## Evidence from the October 2 session
 
 - Alternate (<sandbox-alt>), during its re-entry into the world: a burst of `NullReferenceException` lines,
   one carrying the stack `NullReferenceException: Object reference not set to an instance of an
   object` / `GroundBlood.Start () (at <ab887c07f51841c98ea015c9c29ae1af>:0)`, interleaved with the
   world's generation stream (`[GenStream] restore …`), plus ten `System.ArgumentException: The Object
-  you want to instantiate is null.` lines — artifact `c-sandbox-instantiate-alt.log` (read from the
-  full-log tail).
+  you want to instantiate is null.` lines at the end of the log.
 - Guest (<sandbox-guest>), later while out of the world: ~50 `NullReferenceException` lines inside ~5 ms,
   interleaved with `[WRN] [RemotePlayerRenderer] Remote body: no Body component in "Experiment"
-  clone.` — artifacts `c-sandbox-instantiate-guest.log`, `c-guest-exception-window.log`.
+  clone.`
 - Guest (<sandbox-guest>), during its world RE-ENTRY in batch `20261002-d`: a burst of `NullReferenceException`
   that the CUO ROLLING log carries with a stack FRAME —
   `(wrapper dynamic-method) Item.DMD<Item::Update>(Item)` — plus
   `System.ArgumentException: The Object you want to instantiate is null.` lines; the host logged
-  neither. Artifacts `d-guest-nre-burst.log`, `d-guest-exception-window.log` (read at the re-entry
+  neither. Artifacts the log (read at the re-entry
   mark). This is the first guest-side anchor: it names `Item.Update` as the throwing frame, and a world
   re-entry as the window that produced it.
 - The host's log carries no matching line in the same windows.
-- Batch `20261002-e` (2026-10-02, `docs/evidence/acceptance/20261002-e-scope.md`): a whole three-client
+- Batch `20261002-e` (2026-10-02, [recorded checks](#verification-by-build)): a whole three-client
   session logged ZERO `NullReferenceException` lines and zero `Item.DMD<Item::Update>` frames on every
   client, while each sandboxed client logged 176 `System.ArgumentException: The Object you want to
   instantiate is null.` lines at world entry. Those 176 are NOT this family: their stacks name CUO's own
@@ -52,11 +50,10 @@ The staged windows reproduced the family on BOTH sandboxed clients (guest in win
 251 `[BrokenItemUpdate] … (world-null) in 'PreGen' …` each, then a live `Item.DMD<Item::Update>` NRE
 stream that ran until the client re-entered the world (831,352 frame lines in the guest's window; the
 guest's rolling log 0.86 MB → 144.30 MB; the host logged neither). Full chain and artifact ids:
-`docs/evidence/acceptance/sandbox-client-null-reference-bursts-20261002-h.md`.
 
-Root cause (evidence: `h-materializing-rounds.txt` + `h-w2-alt-materializing.log` — the menu round's 251
+Root cause (evidence: the menu round's 251
 `[ItemSpawn] materializing …` lines at 11:39:09.743–10.081, then the 251 diagnostic reports at
-11:39:10.130–.179; `h-w2-alt-snapshot-received.log` — `World-item snapshot received (251 items)` every
+11:39:10.130–.179; the log — `World-item snapshot received (251 items)` every
 ~10 s; code — `ItemPositionAuthority.Update` → `ItemSnapshotService.SendPeriodicItemSnapshot`):
 
 1. A member that leaves the world keeps its session; the host's `SceneStateHandler` ends only the ENTITY
@@ -67,7 +64,7 @@ Root cause (evidence: `h-materializing-rounds.txt` + `h-w2-alt-materializing.log
 3. The out-of-world member applies the rows with no world scene; `RemoteItemSceneOps` finds no id hit and
    no generation-time bind target, so it materializes the whole table into the menu scene. Each client
    performed 505 materializations in three rounds (3 at entry, 251 in the menu, 251 at the re-entry
-   before the world was ready — `h-materializing-rounds.txt`); the 251 reports come from the diagnostic's
+   before the world was ready); the 251 reports come from the diagnostic's
    per-object dedupe (`ItemWorldSync._brokenUpdateReports`, a `HashSet<Item>`).
 4. Those items' `Item.Update` dereferences `WorldGeneration.world == null` every frame → the burst; the
    deduped diagnostic reports each object once. On re-entry the scene load destroys the menu copies and
@@ -82,8 +79,8 @@ the item move stream (`ItemService.SendItemMove`, also a broadcast); additionall
 a live world (`HarmonyTraverse.HasLiveWorld`) as defense in depth.
 
 Related finding, same root shape (recorded, not fixed): after re-entry the guest held 505 items
-(`h-w3-guest-dupcheck.json`; the census probe read 504 at its own moment) against the host's 254
-(`h-w3-host-dupcheck.json`; the census probe read 253) — 252 with a CUO id + 253 without, zero duplicate
+(the census probe read 504 at its own moment) against the host's 254
+(the census probe read 253) — 252 with a CUO id + 253 without, zero duplicate
 ids — the keyframe materializes copies before the re-entering member's own generation has produced the
 bind targets. The batch-`20261002-i` fix removed both 251-copy rounds (host targeting + the live-world
 apply gate), collapsing the armada to 9 / 14 unbound locals out of the host's 266 entries; the
@@ -139,9 +136,9 @@ duplicate (the guest's window left 6; `total=291 withId=283 noId=8`).
 - An earlier revision of this batch ALSO deferred such a row for a 2 s grace and retried adopting it
   (`DeferredWorldItemLanding` + `PendingWorldItemRows`, plus a sweep that skipped rows still
   waiting). The staging runs removed that revision: the guest's initial entry and the same client's
-  5 fps re-entry each deferred the SAME seven rows (`k-entry-sweep-guest.log`, `k-probe-window.log`)
+  5 fps re-entry each deferred the SAME seven rows
   and every `[ItemSpawn] deferred rows:` summary read `adopted 0 late` (the alternate's entry
-  deferred the same seven; `k-entry-sweep-alt.log`). Those seven local objects sat 1.8–3.6 units
+  deferred the same seven; the log). Those seven local objects sat 1.8–3.6 units
   from the authority row — outside the 1.5-unit adopt tolerance `FindExistingAt` shares — so for
   these seven rows neither the adopt retry nor the sweep's deferral guard could see them. The
   authority's copy then materialized and the sweep dropped the local object, converging to the
@@ -201,10 +198,29 @@ the host's entry beside them instead of adopting them.
 
 - Batch `20261002-j`'s landing is in the tree (adopt-first `SpawnWorldItem` plus the keyframe's
   late-local sweep; the deferred-queue revision was removed). What remains is the acceptance re-run —
-  `.acceptance/20261002-j/runbook-20261002-j.md` (two windows; a probe on each re-entering client
+  `20261002-j` (two windows; a probe on each re-entering client
   plus `dupcheck` on both sides) against the deployed artifact. Green means the re-entering client's
   `noId` count is the carried items only, `dupIds=0`, and both censuses sit at the host's.
 - Keep the diagnostic-first reading rule: a staged window is read for `[BrokenItemUpdate] … (reason) …`
   before the shape is re-derived from the bare `Item.DMD<Item::Update>` frame.
 - A burst whose stack names `Utils.Create` / `RuntimeEntityFactory` belongs to
   `done/enemy-runtime-spawn-classification.md`, not here.
+
+## Verification by build
+
+- **2026-10-02, build `9dd120fea`**. Cases — 3 passed.
+  - Passed — Window 1 — guest re-entry: the burst and its culprit.
+  - Passed — Window 2 — alt re-entry: the same family on the other sandboxed client.
+  - Passed — Peer control — the host in world logs neither line.
+- **2026-10-02, build `b67024837`**. Cases — 6 passed, 1 failed.
+  - Passed — Menu dwell: the out-of-world client receives no item rows (no `World-item snapshot received`, no `[ItemSpawn] materializing`) and the host targets the in-world member only.
+  - Passed — In-world peer control: the keyframe keeps arriving. Host and the third peer clean in the window. Close sizes (host 1.14 MB).
+  - Failed — Re-entry converges: no duplicate world items. Guest: 278 items (267 with id + 11 without) against: 269 (266 + 3) — `dupIds=0`, but 9 id-less world locals match host-bound objects within 1.6 units; the round: = 257 binds, = 9 materializations. Alternate: 283 (267 + 16) vs 269; = 252, = 14.
+  - Passed — Initial entry not regressed.
+  - Passed — Host sender log names the target set.
+- **2026-10-02, build `cfbf76d11`**. Cases — 7 passed.
+  - Passed — Menu dwell: the out-of-world client receives no item rows (no `World-item snapshot received`, no `[ItemSpawn] materializing`) and the host targets the in-world member only.
+  - Passed — In-world peer control: the keyframe keeps arriving.
+  - Passed — Host and the third peer clean in the window. `total=289 withId=287 noId=2 noIdWithComponent=0`; 289 (287+2) against 289 (286+3), `dupIds=0`, `extraCopies=0`.
+  - Passed — Initial entry not regressed: the generation publish still binds and no duplicate-of-entry class appears.
+  - Passed — Host sender log names the target set.

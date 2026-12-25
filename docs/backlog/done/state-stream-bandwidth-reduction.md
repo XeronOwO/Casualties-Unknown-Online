@@ -5,7 +5,6 @@
 - Category: Networking observability / optimization
 - Source: original backlog — Open work; measurement input landed as
   `docs/backlog/done/network-traffic-baseline.md`.
-- Acceptance record: `docs/evidence/acceptance/state-stream-bandwidth-reduction-20260927.md`
 
 ## What landed
 
@@ -35,3 +34,7 @@ Selfcheck: `docs/evidence/selfchecks/protocol/state-stream-bandwidth-reduction-s
 
 - `docs/backlog/done/snapshot-size-reduction.md` is still open and remains
   measurement-first.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `StateStreamBandwidthTests`. Cases — 4 passed.

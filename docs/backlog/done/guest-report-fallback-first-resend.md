@@ -9,7 +9,7 @@
   tests, 0 failures, on the current tree. The cadence is driven by the clock the class is handed, not by the environment, so a
   deterministic clock test is the honest reading for these two rows; claiming a live 5 s measurement for them would be a number
   the batch never took.
-- Acceptance record: `docs/evidence/acceptance/guest-report-fallback-first-resend-20261003-e.md` (batch scope: `docs/evidence/acceptance/20261003-e-scope.md`)
+  (batch
 - Priority: Low-Medium
 - Category: Network / sync coverage / world blocks
 - Source: Sync cadence review 2026-09-19 (`done/sync-cadence-review.md`, finding 4 — the same 60 s first-resend family, opposite direction)
@@ -190,3 +190,9 @@ ticket was written — the tree shares this policy across five windows under fou
 - Nothing covers this class today: `PendingReportFallback` has no test of its own, and the flat
   cadence and the clock-wrap branch are exercised only indirectly by the world-report simulations
   — the window test is ADDED rather than extended, and it should pin both phases and the wrap.
+
+## Verification by build
+
+- **2026-10-03, build `eef70481f`**. Cases — 4 passed, 2 unverified. The guest entered the world at ~09:31:06 (fresh re-entry). The break at 09:31:27.593 (block 11 → 0) with the host's inbound blacked out 09:31:27.264–29.177 (`s5b/s5c-*`). The guest's pending count read block=1, drops=1 at +1.5 s.
+  - Unverified — Guest creates a runtime entity inside the swallow window — the same first-resend latency. The batch's vocabulary can bind a mod content definition (`building-template-inject`) but has no drive that produces a genuine runtime entity creation; the creation half's 5 s step stays pinned by the ticket's tests. A live break at 09:31:55.715 (no blackout) was accepted by the host at 09:31:55.772 (**57 ms**); the guest's pending read 0 right after and no block re-report line follows it in the run (the next one is row 4's steady re-report). The steady-phase break at 09:32:12.650 (the entry phase had closed at ~09:32:06; a fresh block placed at 09:32:05.795, `s7a-*`), pending block=1, drops=1; the steady re-report at 09:33:12.710 — **60.06 s** — and the host's acceptance at 09:33:12.743; pending drained.
+  - Unverified — Clock wrap — the window re-bases instead of stalling. A `TickCount` wrap is not producible at runtime; the ticket's unit test pins the branch and the run names it as a limit. The entry phase healed on its **first** dense step (1 re-send, inside the declared ≤11 bound) and the steady re-report was one per minute.

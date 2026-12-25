@@ -5,7 +5,7 @@
   `done/mod-crafting-quality-labels.md`). The development half landed 2026-10-07 (see *What landed*);
   every acceptance row is judged by this repository's own suite, because all of them are load-time and
   client-local. What a real client's log file shows is named in *Limits*, not claimed here.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-content-kind-with-no-provider-20261012-c.md`): every row passes — the binder warning, the two coverage-gate cases, the three tombstones and the console-entry cases hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the binder warning, the two coverage-gate cases, the three tombstones and the console-entry cases hold.
 - Priority: Medium-High — a defect of a surface the API already promises, so it is filed ahead of the
   umbrella's capability entries (Part 3 C), as that ticket's promotion rule requires.
 - Category: Mod platform / content surface
@@ -138,3 +138,7 @@ The umbrella's Part 3 B measured one defect with two halves:
 - **A provider that accepts a definition and then declines to materialize it** is a different story and
   stays each provider's own refusal (already a Warning naming the definition). This ticket closes the
   case where no provider is reached at all.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ModContentBinderTests`, `ContentKindProviderCoverageGateTests`, `ItemWorldGenProviderTests`, `BuiltInResourceLocationSourceTests`. Cases — 5 passed.

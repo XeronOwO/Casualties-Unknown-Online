@@ -3,7 +3,7 @@
 - Status: Done — **was blocked on a staging capability** (this ticket stays here, not in review: one acceptance row has never been
   read). Opened 2026-10-18 by the audit inside the entity-event drop bound (the
   `NetMsg.EntityEvent` row of `docs/backlog/done/member-report-bounds.md`). All three slices are landed and deployed, and the
-  mechanism is read on the machine (`docs/evidence/acceptance/blast-marked-victims-20261024-r.md`: a member-pressed mine's
+  mechanism is read on the machine ([recorded checks](#verification-by-build): a member-pressed mine's
   report reaches the host, the host applies the same blast, and the scope marks every victim it damaged — 1 and 2 in two
   runs). **The count row is blocked on a staging capability, named here**: a building the host instantiates by hand is never
   reported to members (`WorldBuildingEntitySync` forwards damage/open/health for entities the world already has, keyed by
@@ -130,7 +130,6 @@ host-authored report channel.
 > repository's own rule says compatibility is never a design input and the protocol number simply follows the
 > change, so the host-authored report channel is the recommendation the ticket should have carried: a known hole is
 > never cheaper than a message. The ruling below is the corrected one.
-
 
 ## The ruling (user, 2026-10-24): the side that set it off owns the death, and the host reports its own
 
@@ -264,8 +263,7 @@ drop row.
 
 The `trap-trigger` recipe presses the nearest mine by setting `MineScript.pressed` — the field a player's step sets — so the
 game runs its own 0.8 s sequence, the member's client reports the `MineExploded` event through the ordinary patch, and the
-host applies it. Two blasts were read on the machine
-(`docs/evidence/acceptance/blast-marked-victims-20261024-r.md`):
+host applies it. Two blasts were read on the machine:
 
 | evidence | first blast | second blast |
 |---|---|---|
@@ -315,7 +313,7 @@ carrier BOTH clients already have, which points at a worldgen mine or a host-sta
 
 **The one missing capability, exactly**: run `WorldGeneration.CreateExplosion` from the member's client inside the
 evaluator. Everything else for the row is in place (descent, shared carriers, the reader, the trigger for mines).
-`docs/evidence/acceptance/blast-descent-and-roll-20261024-t.md` records the readings and the three evaluator shapes that
+[recorded checks](#verification-by-build) records the readings and the three evaluator shapes that
 fail.
 
 ## Batch 20261024-u: the count row PASSES, with one set of instance ids on both clients
@@ -333,7 +331,6 @@ drop roll included. `building-health-set` does that write; two descents reached 
 
 So **row 1 passes** (exactly one set of that building's drops, identical ids on every client) and **row 3 passes** (the
 host's own `[ItemSpawned]` line for that victim: zero times). Record:
-`docs/evidence/acceptance/blast-one-set-20261024-u.md`.
 
 **Row 2 (the chain) is still owed and here is exactly why**: the layers this session reached carry turrets only — four
 more descents gave 8 turrets, 8 turrets, then two empty layers, and **no `MineExploded` carrier**, while a hand-staged mine
@@ -369,7 +366,7 @@ afterwards). What each side did with the death:
 | both worlds after | **328 items on each**, same count, same ids |
 
 So **row 2 passes**: the blast killed a carrier both clients shared, the death rolled exactly one set on the side that set it off, and the host materialised that set instead of
-rolling its own. With rows 1 and 3 already judged in batch 20261024-u (`docs/evidence/acceptance/blast-one-set-20261024-u.md`), the ticket's acceptance is complete: the ticket
+rolling its own. With rows 1 and 3 already judged in batch 20261024-u, the ticket's acceptance is complete: the ticket
 moves to `review/`.
 
 **What made it possible, recorded so the next chain-shaped row does not start from zero**: `blast-at` reaches `WorldGeneration.CreateExplosion` by reflection (naming
@@ -393,3 +390,9 @@ error. The guest's scrapmetal row was destroyed while the trap still held
 its creation. `TrapDropPendingState` removes a destroyed unsent item before
 the composite flush, and its regression test checks the explosion and the
 surviving drop remain in the message.
+
+## Verification by build
+
+- **2026-10-24, build `19aeb2f5`**. After two descents both clients listed the same six turrets, each with 500 health and four drop rows. This established the fixture. The manual trigger left the turret alive and could not prove the drop count.
+- **2026-10-24, build `62cabe42`**. Trigger two member-side mines at different positions. After each native delay the host applied the reported explosion at the same position and marked the blast victims. Counting actual drops required the turret test.
+- **2026-10-24, build `19aeb2f5`**. Destroy a turret through native damage. The member flushed four drops and the host presented three scrap metal items and one circuit board. Both had 290 world items with the same four new IDs. Chained mine placement remained unit-tested.

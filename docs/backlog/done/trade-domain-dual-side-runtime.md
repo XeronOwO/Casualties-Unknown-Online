@@ -6,7 +6,7 @@
 - Category: Final acceptance
 - Reference: original backlog #59 / #93
 
-Dual-side runtime pass for the trade domain. The batch record it was opened from is `docs/evidence/acceptance/trade-domain-dual-side-runtime-20261003-e.md`.
+Dual-side runtime pass for the trade domain. The batch record it was opened from is [recorded checks](#verification-by-build).
 
 ## Rows 8 and 9: what the batch learned about the menu (2026-11-01, 14:45)
 
@@ -195,3 +195,9 @@ The earlier "the click applies and the guest stays dead" reading had a cause wor
 coordinate remembered from an older run, and the coordinator's own log says it plainly —
 `[TradeRecruit] no trader within 8 — request refused` (`TraderRecruitCoordinator.TryRequest`). The trader in THIS run is at (-102, 471);
 with the host there the same click revives. The coordinates are per-run and must be read from `trade-open`, never remembered.
+
+## Verification by build
+
+- **2026-10-03, build `eef70481f`**. Repeat with `trade-drive`. Cases — 7 passed, 2 unverified. Guest `trade-drive mode=give type=neuralbooster` at 09:32:21.662 credited locally 0 → 50; the guest's `[Trade] report action=GiveItem trader=(7.0,450.0) item=neuralbooster.` 09:32:21.945; the host's `[Trade] executed action=GiveItem … accepted=True` 09:32:21.979; the guest's authoritative state 09:32:21.998; both ends read valueGiven/totalValueGiven 50, stock 11. Host give at 09:33:56.620, `[Trade] host broadcast action=GiveItem trader=(7.0,450.0).` 09:33:56.901 and the guest's `[Trade] state received trader=(7.0,450.0) …` 09:33:56.918 (**17 ms** later); both ends read 52/10.
+  - Unverified — Trader recruit (#59): a living player at a friendly trader revives a dead teammate in place and grants 1–3 trader-stock items. The run did not produce the setup: a dead target visible to a requester standing inside a trader's 8-unit range, plus the Online UI recruit control drive. This world's nearest trader already passed the gate (reputation 100, hostility 0, build health 1250); the missing fixture is the death + proximity + control chain.
+  - Unverified — Hostile trader swing (#93): the one-shot swing presentation is replayed on the clients that did not run it. No hostile-trader or swing drive exists in the batch's vocabulary; the performance needs a frame at the swing moment. The fixture is named for the next cycle.

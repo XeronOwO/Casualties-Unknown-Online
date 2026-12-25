@@ -40,9 +40,9 @@ that shows it:
 
 | Row | The check | State |
 |---|---|---|
-| 0 | A console COMPLETION hint is a typed fact the reader's catalogue renders: `heal` and `help` read in Chinese on a Chinese client | **judged 2026-10-25** by `.acceptance/frames/console-zh.png` — the two hint rows read in Chinese (translated: "immediately fully restore the selected player(s) … (a cheat verb)" and "list available commands, or show one command's usage"), where they used to read in English (the user's report) |
+| 0 | A console COMPLETION hint is a typed fact the reader's catalogue renders: `heal` and `help` read in Chinese on a Chinese client | **judged 2026-10-25** by the captured view — the two hint rows read in Chinese (translated: "immediately fully restore the selected player(s) … (a cheat verb)" and "list available commands, or show one command's usage"), where they used to read in English (the user's report) |
 | 1 | A refusal of each family reaches a Chinese client as a Chinese sentence and an English client as an English one — read from the status line of one real batch, not from the key | **PASS 2026-11-01**: one batch, two clients. The usage refusal (`/give` with no arguments) read the Chinese catalogue's own usage sentence (quoted in translation: "Usage: …") on the Chinese host and `Usage: /give …` on the English guest; a refused give read the Chinese refusal sentence (quoted in translation: "there is no item definition named 'nosuchitemid' — the command needs a definition from the game's item table") on the Chinese host and `Refused locally: the host's cheat roster … /op. Nothing was done here.` on the English guest |
-| 2 | No status line, console reply, panel title or tooltip contains a run of the other language's words | **PASS 2026-11-01** for the console and panel surfaces: `lang-zh.png` (host) draws the Chinese refusal and the Chinese panel, `lang-en.png` (guest) the English refusal and the English panel; the only Latin in the Chinese frame is the identifier `nosuchitemid`, the item name and the game's own build banner |
+| 2 | No status line, console reply, panel title or tooltip contains a run of the other language's words | **PASS 2026-11-01** for the console and panel surfaces: the captured view (host) draws the Chinese refusal and the Chinese panel, the captured view (guest) the English refusal and the English panel; the only Latin in the Chinese frame is the identifier `nosuchitemid`, the item name and the game's own build banner |
 | 3 | A host-answered command (`/heal`, `/give`, `/summon`, `/gamerule`) reads in the member's language | **PASS 2026-10-27** (same batch): on the English member each family answered in English — `/heal` → "guest fully reset your state." + "Reset …: sent to that player's own client, which applies the full reset and re-reports the state."; `/give` → "Gave dogfood (#host-item-306) to … in slot 4."; `/summon` → the English usage refusal; `/gamerule` → the English unknown-rule refusal with its known list |
 | 4 | A key with no text in one of the two catalogues fails the gate | **met**: `LocalizationCatalogueGateTests` floor |
 
@@ -54,7 +54,7 @@ batch runs, the rows are unjudged rather than passed.
 
 ## The frame that judged row 0 also found the next gap (2026-10-25)
 
-`.acceptance/frames/console-zh.png` shows the completion hints in Chinese AND, one line above them, a console line still in English
+The captured view shows the completion hints in Chinese AND, one line above them, a console line still in English
 prose: "CUO new player: the world's own first-layer supplies (light) are already yours — CUO granted nothing on top." That is the
 ANSWER half of the console family (a text line rather than a keyed part), which is the same defect row 0 closed for completions.
 It is recorded here rather than fixed in the localisation commit because the answer path (`ConsoleAnswer` text lines) needs the

@@ -1,7 +1,7 @@
 # Global adaptive report-rate flow control — Stage 3: cumulative stream coalescing
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/global-adaptive-report-rate-stage-3-cumulative-streams-20261012-c.md`): every row passes — the coalescing rows and the cycle's self-check record hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the coalescing rows and the cycle's self-check record hold.
 - Priority: Medium
 - Category: Network / adaptive sync / flow control
 - Parent: `global-adaptive-report-rate-flow-control.md`
@@ -90,3 +90,7 @@ No wire-protocol version change: only message rate/coalescing changes.
 ## Remaining before final unified acceptance
 
 - Real dual-client acceptance remains the user's final unified acceptance pass.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `MedicalOperationSessionServiceTests`, `ShrapnelPositionStreamTests`, `AdaptiveStreamCatalogTests`, `AdaptiveStreamRateServiceTests`, `MedicalOperationIdAllocatorTests`. Cases — 7 passed.

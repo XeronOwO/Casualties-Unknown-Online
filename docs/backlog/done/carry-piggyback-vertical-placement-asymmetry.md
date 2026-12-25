@@ -4,7 +4,7 @@
 - Priority: Medium
 - Category: Player interaction / carry-piggyback presentation
 - Source: User report (2026-09-04) — when the host rides on a guest's back, the host's own view shows the host body higher than the guest, while the guest's view shows the host body lower than the guest. Suspected addition/subtraction/offset asymmetry. Record only; no code action taken yet.
-- Acceptance record: docs/evidence/acceptance/carry-piggyback-vertical-placement-asymmetry-20260927.md (batch `20260927-d`: rows 1–4 `pass`; frame-look half is a residual)
+  (batch `20260927-d`: rows 1–4 `pass`; frame-look half is a residual)
 
 ## Landed
 
@@ -68,3 +68,10 @@ Both paths add the same positive vertical offset, so a plain sign mismatch in `B
 - Not changing carry relation authority or release semantics.
 - Not merging into the general carry movement-smoothing ticket; this is a distinct placement/reference asymmetry.
 - The placement/reference fix landed in this cycle; see the selfcheck linked above.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 4 passed.
+  - Passed — Host-on-guest and guest-on-host show the same rider/carrier vertical relationship. Crouched offset `(0.35, 0.5)` with both bodies `crouching=true` (`a5/a6`: carrier `13.085,439.616`, rider `13.435,440.116`) — the vertical offset follows the crouch state the same way on both sides.
+  - Passed — Verified from both participants' perspectives.
+  - Passed — Existing carry/release/UI tests and repo gates stay green.

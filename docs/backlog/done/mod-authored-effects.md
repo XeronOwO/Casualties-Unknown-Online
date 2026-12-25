@@ -7,8 +7,7 @@
   `mod-content-ceiling.md`'s Stage 3 paragraph, with this ticket as its successor. **Order:** it follows
   `mod-content-typed-registration.md`, which retypes the content contract this surface registers into.
   **Landed 2026-10-11** (see *What landed*): the census, the contract, the Runtime rails, the Game Adapter
-  implementation, the docs and the decisions are in. **Accepted 2026-10-11 in batch `20261011-k`**
-  (`docs/evidence/acceptance/mod-authored-effects-20261011-k.md`): every row passes with no residual — the
+  implementation, the docs and the decisions are in. **Accepted 2026-10-11 in batch `20261011-k`**: every row passes with no residual — the
   registered drink effect lands on the drinking player's own body through CUO's own custom-byte handler, the
   load-time report names the half with no function, and both guards were driven with a run-planted throwing
   effect (the fixture ships none). A live session judged them, which is what the ticket said only a session
@@ -207,8 +206,7 @@ half stays the declared follow-on.
 
 ## The independent review (2026-10-11) and what it cost
 
-FULL-tier, fresh context, against the frozen tree, read-only; the report is
-`.agent-local/reviews/mod-authored-effects-review.md` (gitignored). It found no blocker and four majors,
+FULL-tier, fresh context, against the frozen tree, read-only. It found no blocker and four majors,
 all four fixed in the same commit:
 
 1. **The census said 72 liquids; there are 73.** Re-counted three ways (`new LiquidType`, `dictionary[…] =`,
@@ -239,7 +237,6 @@ site that runs an effect (`NonDescriptCan.Eat` picks a weighted random registry 
 the `IModEffectBody.Conscious` member — the one read with no census support, and the native-API projection
 already carries it for the local body, which is the only body an effect lands on, so it was removed rather
 than documented into the rule.
-
 
 ## Limits (as delivered)
 
@@ -308,3 +305,7 @@ than documented into the rule.
   item's own reachability rail (both native calls sit behind a flag the definition carries), its own small
   named-operation accessor (`IModEffectItem`: `Condition` / `AddCondition` / `SetCondition`), and the same
   `ModPermission.AuthorEffects` bit.
+
+## Verification by build
+
+- **2026-10-11, build `f95077714`**. Cases — 7 passed. `[Example] authored behaviour registered — dressing use=True, dressing limb=True, tonic drink=True.` on the host (22:25:22.715) and on the guest (22:26:05.205). `"liquid":{"id":"example.tonic","present":true,"hasOnDrink":true,"hasOnHealthUse":true,"healthUsable":true,"injectable":true}`. `[LiquidTileContent] allocated world byte 7 for example.tonic.pool.` (f1); reports `liquid 7, cell (512,986)`; `[LiquidTileDrink] drank custom liquid at=(512,986) type=7.` and `[Example] example.tonic drunk (200 ml): thirst 80.8 -> 60.8.` (f1, 22:27:12) — the effect landed on the client that drank, with the operation's own −20. Forced setup (`registered: true`, through `IModLiquidEffects.TryRegisterLimbUse`); the gesture + (`calls: "none"`, `dragAfter: "none"` — the release completed) then logged `[LiquidContent] cuo.example's limb use effect for example.tonic threw — the action completed without it.` (p1, 22:32:59.500). p1: `[LiquidContent] cuo.example's timed effect k-guard2 threw on a tick — that tick was skipped and the effect keeps its schedule.` at 22:33:24.148 AND 22:33:25.154 — two skipped ticks one second apart, so the loop survived the first throw; the same line was read once more for the liquid half's own timed body (`k-guard`, 22:33:01.487). Nothing came from the effect registration, the invoker's happy path or the tile handler.

@@ -1,6 +1,6 @@
 # Recursive crafting as a standalone mod
 
-- Status: Done — the resolver, the game half, the console command and the recipe panel's third state landed and are read on the machine (including the "two into one" merge); the on-screen look is read too (2026-11-08): the panel's name line renders the marker and the description carries the steps, with the native rendering kept (see *Stage 4*). Evidence: `docs/evidence/acceptance/recursive-crafting-mod-20261108.md`.
+- Status: Done — the resolver, the game half, the console command and the recipe panel's third state landed and are read on the machine (including the "two into one" merge); the on-screen look is read too (2026-11-08): the panel's name line renders the marker and the description carries the steps, with the native rendering kept (see *Stage 4*).
 - Priority: Low-Medium
 - Category: Mod / crafting / UI
 - Source: the user's 2026-10-07 backlog request — recursive crafting (a recipe whose ingredients are themselves
@@ -174,6 +174,10 @@ craft screen (two scrapmetal stacks at condition 0.5, a woodcube, two foliage an
 flimsyknife` answered `reachable through 1 step(s) — 1. rope.`), the panel's name line rendered `the fragile
 knife (+)` and the recipe's description ended `Reachable through other crafts: 1. rope` — the two surfaces the
 stage-3 design named, read from the panel's own rendered text and a frame crop
-(`docs/evidence/acceptance/recursive-crafting-mod-20261108.md`). With the rope held the same entry read
+. With the rope held the same entry read
 `craftable now` and the name carried no marker, so the third state fires only for a recursively reachable entry.
 The row keeps the panel's native rendering: the mod adds no colour. That closes the last residual.
+
+## Verification by build
+
+- **2026-11-08, build `9869d734`**. Provide the wood and foliage ingredients and remove the rope. The recipe panel marked recursive availability and listed the one missing step, making rope. The overlay partly obscured the descriptive text.

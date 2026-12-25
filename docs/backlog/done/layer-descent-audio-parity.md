@@ -1,6 +1,6 @@
 # Descent and per-layer ambience: does the guest hear what the host hears
 
-- Status: Done 2026-10-24 — no code to write. Both of the ticket's questions are answered by a runtime reading, and the located condition (`biomeDepth == 0`) says the deeper layers are silent BY DESIGN, so there is no difference to fix; what a headset would add over the reading is the user's own call. Record: `docs/evidence/acceptance/layer-descent-audio-parity-20261024-a.md`.
+- Status: Done 2026-10-24 — no code to write. Both of the ticket's questions are answered by a runtime reading, and the located condition (`biomeDepth == 0`) says the deeper layers are silent BY DESIGN, so there is no difference to fix; what a headset would add over the reading is the user's own call.
 - Priority: Low-Medium
 - Category: Audio / layer transition
 - Source: the user's 2026-10-07 backlog request — entering a layer plays a whooshing descent/landing wind, and
@@ -89,7 +89,7 @@ silent.
 ## Read on the machine: a member reaches the branch, and its clip runs (2026-10-18)
 
 Two clients on the deployed artifact, sampling the member's OWN live `WorldGeneration` while it loaded
-(`.acceptance/20261018-e/run1.log`). Three samples, and the middle two are the answer:
+(`20261018-e`). Three samples, and the middle two are the answer:
 
 ```
 [member] gen=true  inst=false depth=0 override=None genTime=1.342 podPlaying=true podTime=1.131
@@ -110,3 +110,7 @@ deeper layers are silent by design, so "parity" for them would be adding a behav
 That also means the three-client descent in the ticket's step 4 would only confirm a negative, and the non-goal
 "not an audio rework" already excludes inventing one. What a headset would add over this reading is the user's
 own half — "sounds right" is their call, not the machine's.
+
+## Verification by build
+
+- **2026-10-24, build revision unrecorded**. The original October 18 guest observation matched the game's first-layer sound branch. Later descents did not exercise that branch. Subjective loudness was outside the reading.

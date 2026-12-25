@@ -1,7 +1,7 @@
 # Host metal-scrap block placement sound not heard on guest
 
 - Status: Done
-- Acceptance (20261001-l): all eight rows judged — both directions and the third listener replayed `scrapmetal`/`ropeplace` once per placement, the moving-body gate produced none, and the source never replayed its own sound; the audible half is a residual — record `docs/evidence/acceptance/host-metal-scrap-block-place-sound-not-synced-to-guest-20261001-l.md`
+- Acceptance (20261001-l): all eight rows judged — both directions and the third listener replayed `scrapmetal`/`ropeplace` once per placement, the moving-body gate produced none, and the source never replayed its own sound; the audible half is a residual
 - Priority: Medium
 - Category: Block placement / character audio sync
 - Source: User report (2026-09-06) — when the host, while holding metal scrap, places a block into the world, the guest client does not hear the placement sound.
@@ -59,3 +59,8 @@ Code-complete and in `review/` for the final unified acceptance pass. The user w
 - Not adding voice chat or continuous audio streaming.
 - Not adding a new wire protocol for this sound; the existing one-shot event family carries it.
 - Not changing block hit/break sounds (they already replay through the native remote `DamageBlock` apply path).
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. Cases — 8 passed. One `replayed ItemPlacement scrapmetal for owner <host> at (4.8,499.6)`; probes, (aimed); the cell read shows block `3` at (516,1011) — the placement really happened. One `replayed ItemPlacement scrapmetal for owner <guest> at (3.8,499.6)`; probes.
+  - Passed — A third party hears it. One `replayed ItemPlacement ropeplace` each; probes. Scaffoldingpack. One `replayed ItemPlacement scrapmetal` each; probes `l-B4-*`. The native linecast pushes the target point back out into the air cell, so the body's own `canPlaceBlock` gate is the shape this run drives. The host's log carries 150 replays of other clients' sounds and **0** replays for its own owner id; the capture's local-action guard is pinned by the run's own suite. The run's own suite pins the session-active guard (`CharacterSoundSync.Report`), 300 gates + 4,538 tests exit 0; no solo client was launched.

@@ -1,10 +1,8 @@
 # The Online UI's art and controls are placeholders
 
-- Status: Done — **accepted in batch `20261015-a`**: all three rows batch `20261014-a` rejected pass (record
-  `docs/evidence/acceptance/online-ui-art-and-controls-overhaul-20261015-a.md`). The fix landed 2026-10-14; see
-  *What landed — the colour block's fill and width* below. All six stages remain landed.
-  **Rejected 2026-10-14 in batch `20261014-a`** (`docs/evidence/acceptance/online-ui-art-and-controls-overhaul-20261014-a.md`): the palette blocks render as the game's own button sprite tinted, so only the border takes the colour and the middle stays transparent, and each block measures 18.0 units wide against the 88 the drawer declares (`SwatchWidth`), with the `Auto` control below the row not visible at the host's window size.
-- Acceptance (20261001-j): row 1 residual, row 2 unproven, row 3 pass; the Preferences control internals are unlaid-out and are recorded on the sibling ticket's record — record `docs/evidence/acceptance/online-ui-art-and-controls-overhaul-20261001.md`
+- Status: Done on 2026-10-15. All three failures from October 14 passed after the fix.
+- The October 1 review had left the palette judgment open and the control layout unverified.
+
 - Priority: High
 - Category: Online UI / presentation and interaction
 - Scope (2026-09-26): Use the native game's art as the reference throughout the Online UI.
@@ -14,8 +12,7 @@
 
 ## The gap
 
-Three asks, one family: the Online UI is hand-rolled IMGUI in a theme of its own, and it ignores the
-game's own visual language.
+Three asks, one family: the Online UI is hand-rolled IMGUI in a theme of its own, and it ignores the game's own visual language.
 
 1. **Art.** `OnlineUiTheme` is a flat dark panel with a 1 px border, a system font and a palette chosen
    when the window was built. It does not read as this game, whose own screens use its sprites, fonts
@@ -56,7 +53,7 @@ game's own visual language.
 
 ## Reconnaissance (2026-09-26)
 
-The fact base the overhaul is built on (full report `%TEMP%/cuo-ui-recon.md`, session artifact):
+The fact base the overhaul is built on:
 
 - **The "dropdown" is confirmed**: `OnlineUiPreferencesDrawer.DrawDropdown` renders a `GUILayout.Button`
   showing the current value and, when open, one more button per option **inline in the page's flow** — no
@@ -86,8 +83,7 @@ The fact base the overhaul is built on (full report `%TEMP%/cuo-ui-recon.md`, se
 
 ## Stages
 
-Each stage is a cycle of its own: red where behaviour changes → implement → gates → independent
-adversarial review → one commit.
+Each stage is a cycle of its own: red where behaviour changes → implement → gates → independent adversarial review → one commit.
 
 1. **S1 — facts and host.** A read-only runtime probe for the four unknowns (the active `TMP_FontAsset`,
    a live settings row's `Image.sprite` / `Image.type` / `pixelsPerUnitMultiplier`, the chrome colours,
@@ -124,9 +120,7 @@ adversarial review → one commit.
 
 ## What landed — S1 (2026-09-26)
 
-The stage's premise was that the four unknowns need a runtime reading and that the host which can take
-one is adapter-side, because only the adapter may reach the game's canvas. Both landed; the reading
-itself needs one game run (self-check: `docs/evidence/selfchecks/ui/online-ui-native-facts-selfcheck.md`).
+The stage's premise was that the four unknowns need a runtime reading and that the host which can take one is adapter-side, because only the adapter may reach the game's canvas. Both landed; the reading itself needs one game run (self-check: `docs/evidence/selfchecks/ui/online-ui-native-facts-selfcheck.md`).
 
 - **The probe.** `IOnlineUiNativeFactsQuery.Capture()` (Runtime port, adapter implementation) builds a
   CUO canvas under the game's own main canvas, instantiates `Special/GameSettingDropdown` and
@@ -562,7 +556,7 @@ Self-check: `docs/evidence/selfchecks/ui/online-ui-world-overlay-selfcheck.md`.
   carries is a run fact; the fallback is what keeps a marker readable either way.
 - **The one silent branch is observable.** A marker the canvas cannot map is skipped (see the pool below)
   and reported once, at Warning; a frame with no main camera is the ordinary pre-run state and is reported
-  once, at Debug — the two branches that could otherwise make a marker vanish with nothing in the log.
+  once, at Debug — the two branches that could otherwise make a marker vanish with nothing.
 - **No input, and the two suppression states survive the move.** The layer is a bare `RectTransform` with no
   graphic, every label refuses the raycast and the view reports nothing back, so the pointer census and the
   two world input paths are exactly as S4 and S5 left them. The models are suppressed in the two states the
@@ -628,7 +622,7 @@ Self-check: `docs/evidence/selfchecks/ui/online-ui-world-overlay-selfcheck.md`.
 
 Batch `20261014-a` rejected the ticket on the colour picker: the blocks did not read as a palette and measured
 18.0 units against the 88 its drawer declares. Both halves were read before they were touched, in batch
-`20261015-a` (probe in `.acceptance/20261015-a/`):
+`20261015-a` (probe in `20261015-a`):
 
 - **The sprite carries no colour to show.** `uiBlockNano` is 16×16 with a border of `1,2,1,3` and a body of
   `0,0,0,1` — opaque BLACK, sampled off the asset's own texture. Laying a colour over the row's graphic
@@ -653,15 +647,14 @@ Batch `20261014-a` rejected the ticket on the colour picker: the blocks did not 
 - **The third rejected row, and the picker's own frame.** The row that failed was "the picker fits the page it
   is drawn on": the earlier capture caught the palette row at the page's bottom edge with `Auto` below the fold.
   With the declared widths the picker reads as one block — the preview, the hex field, the eight blocks and
-  `Auto` are all inside one viewport when the page is scrolled to it (`e1-prefs-noframe.png` in the batch's own
-  directory), and the row is one line (8 × 88 + 7 × 4 = 732 units of the page's 984).
+  `Auto` all fit in the same viewport when scrolled into view. The row fits on one line (8 × 88 + 7 × 4 = 732 of 984 units).
 - **The pins.** `AColourBlockIsTheGamesOwnRowWithItsColourInside` (renamed from `…Tinted`) holds the fill, the
   untinted frame and the call site, with three mutation rows; the sibling ticket owns the element's own width
   write.
 - **Limits.** Whether eight blocks read as a palette and whether the fill's edge reads as the game's own border
   at the player's canvas scale are the acceptance run's judgement. The sprite's own left border is ONE texel
   (`1,2,1,3`), so the two units `FrameBorder` leaves clear show a thin dark seam along a block's left edge inside
-  the fill — visible as a hairline in the zoom `d8-palette-zoom.png`, and what the run's frames must judge.
+  the fill — visible as a hairline at higher magnification, and what the run's frames must judge.
 - **What the width change moves on the surfaces this cycle did not photograph.** A button-like element now takes
   the width the rule declares instead of the width its caption group measured (its own 9 + 9 padding), so the
   buttons of the Home, Players, Worlds and Network pages, the member card, the quick panel and the player context
@@ -673,3 +666,9 @@ Batch `20261014-a` rejected the ticket on the colour picker: the blocks did not 
 - Not a mod-facing UI API and not a window framework for other mods' windows.
 - Not a change to the game save, the session, the wire or any gameplay behaviour. A local UI preference
   is in scope — see the scope call above.
+
+## Verification by build
+
+- **2026-10-01, build `cdc604cdf`**. Cases — 1 reserved for judgment, 1 unverified, 1 passed. Judgment reserved — The surfaces read as this game — panel shapes, palette, typography, control look. The six pages `j09-*`. Unverified — Choice controls behave like real controls — opens, tracks the pointer, closes on click-away, Escape and selection; the colour input takes any colour. Proven: the list opens over the whole window; a selection applies (log level 2→3→2, language zh→en); the colour field takes an arbitrary value (`#40FF80` read back). Not proven: pointer tracking, click-away close and Escape close — this run has no pointer or OS-key path. The launcher's fade read `0.12` and toggled (`window.close` + `open-window`).
+- **2026-10-14, build `16c0d6034`**. Cases — 3 failed. Failed — The colour picker's palette blocks read as a palette of colours. Failed — A block's own size is the size the drawer declares. Measured from by (the batch's own measuring script): the CUO window's own frame edges span 666 px, which is the 1000 units `OnlineUiWindowLayout` declares, so the frame measures **0.666 px per unit**. The palette row's blocks then measure **12 px = 18.0 units** wide each. Failed — The picker fits the page it is drawn on. In the palette row is the last visible row of the page's area and the `Auto` control the drawer adds below it is not visible at this window size; the row reads as cut off rather than as a picker.
+- **2026-10-15, build `5279880bf`**. Cases — 3 passed. Passed — The colour picker's palette blocks read as a palette of colours. Passed — A block's own size is the size the drawer declares. The picker fits the page it is drawn on. Nothing is clipped and the row no longer sits at the fold.

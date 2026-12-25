@@ -1,13 +1,12 @@
 # The host classifies world-generated enemies as runtime spawns
 
-- Status: Done — accepted by batch `20261002-g` (all five rows pass; record
-  `docs/evidence/acceptance/enemy-runtime-spawn-classification-20261002-g.md`)
+- Status: Done — accepted by batch `20261002-g` (all five rows pass)
 - Priority: Medium
 - Category: Entity sync / enemy runtime-spawn classification
 - Source: agent acceptance batch `20261002-e` (2026-10-02) — both sandboxed clients logged 176 contained
   materialization failures at world entry while the host logged none; the batch's rolling logs show the
   classification damage behind that warning (recorded in the scope page's post-hoc reading,
-  `docs/evidence/acceptance/20261002-e-scope.md`)
+  [recorded checks](#verification-by-build))
 - Related: `done/runtime-entity-spawn-backfill.md`, `done/enemy-snapshot-binding-recovery.md`,
   `done/sandbox-client-null-reference-bursts.md`, `20261002-g` acceptance record
 
@@ -88,8 +87,7 @@ here they disagreed about all 80 enemies.
 
 ## Rejection — batch `20261002-f` (2026-10-02)
 
-The batch's three-client session (record:
-`docs/evidence/acceptance/enemy-runtime-spawn-classification-20261002-f.md`) confirmed the fix's
+The batch's three-client session (the [recorded checks](#verification-by-build)) confirmed the fix's
 classification half and failed row 1's `zero generation spawn pairing failed` clause:
 
 - The entry edge passes: the host bound all 85 generation animals as `host bound generation animal`
@@ -159,8 +157,7 @@ anchors against the guests' CURRENT positions, index-by-index and all-or-nothing
 
 ## Limits
 
-- The pre-fix evidence is batch `20261002-e`'s rolling logs, recorded in the scope page's post-hoc reading
-  (`docs/evidence/acceptance/20261002-e-scope.md`); the fix's own evidence must come from the batch that
+- The pre-fix evidence is batch `20261002-e`'s rolling logs, recorded in the scope page's post-hoc reading; the fix's own evidence must come from the batch that
   judges the matrix above.
 - The adapter shell (Unity scene, `transform`/`GetComponent`) is not exercisable in the test host, so the
   rule's truth table is pinned by `EnemyRuntimeSpawnArbitrationTests` while the WIRING (which event records,
@@ -183,3 +180,18 @@ anchors against the guests' CURRENT positions, index-by-index and all-or-nothing
   finished; a member whose copies are still unbound pairs against that anchor, so an animal the host
   first captured after it moved can still fail the whole set. `EnemyStateCapture` can only report the
   missing-anchor case loudly — there is no reference to compare a late anchor against.
+
+## Verification by build
+
+- **2026-10-02, build `8d70de365`**. Cases — 1 failed, 4 passed.
+  - Failed — World entry: generation enemies are not classified as runtime spawns; guests bind the generated set. Entry half passes; every in-session repair then logs `generation spawn pairing failed` + `mapping=False` on both guests.
+  - Passed — Enemy census on every client.
+  - Passed — Trader census before/after the entry backfill.
+  - Passed — A genuine runtime creation.
+  - Passed — Regression half.
+- **2026-10-02, build `9dd120fea`**. Cases — 5 passed.
+  - Passed — World entry and the in-session repair: generation enemies are not runtime spawns; guests bind the generated set.
+  - Passed — Enemy census on every client.
+  - Passed — Trader census before/after the entry backfill.
+  - Passed — A genuine runtime creation.
+  - Passed — Regression half.

@@ -1,14 +1,14 @@
 # A restored container's refused child is destroyed and its instance id reported dead
 
 - Status: Done — the refused child is dropped into the world and reported (`52e3bde3`); batch `20261023-i` read
-  all three rows (record `docs/evidence/acceptance/restore-refused-child-keeps-its-id-20261023-i.md`).
+  all three rows.
 - Priority: Low-Medium
 - Category: Items / restore paths / item identity
 - Source: Split out of the give ticket (`done/give-item-to-another-player.md`) when its row-4 loss was fixed (2026-10-19,
   batch `20261021-a`). That fix split one policy in two: the give ladder now HANDS ON the object a refused
   container materialized, while the bulk restore keeps discarding it. The discarded half is this ticket.
 - Related: `done/give-item-to-another-player.md` (the fix and its live reading),
-  `docs/evidence/acceptance/give-item-to-another-player-20261021-a.md` (the loss this family produces when a
+  `docs/backlog/done/give-item-to-another-player.md` (the loss this family produces when a
   refused child is destroyed), `done/item-identity-across-transforms.md` (an item keeps its id across the
   moves this family makes)
 
@@ -86,3 +86,8 @@ id as a world item instead of storing it terminal. The destroy is removed from t
 - `RemoteItemSceneOps.ApplyAuthoritativeState` is the second caller of that policy and applies an authoritative
   tree onto an object that already exists — it may need the same answer as the bulk path or a different one,
   which is why the ticket asks the question before the edit.
+
+## Verification by build
+
+- **2026-10-23, build `52e3bde30`**. Repeat with `container-read`. Cases — 3 passed. The host materialized the report as a world item: `[ItemSpawn] materializing toolbox (id guest-item-8) at (2.9,496.3), vel (0.0,0.0), container 0.`.
+  - Passed — The same restore with every child accepted: unchanged, every child present with its id. Read with row 1's own outcome: the reported spawn is materialized by the host as a world item (`[ItemSpawn] materializing … container 0`) and the host's terminal set does not gain the id. The container is a character-carried one in this run, not a world item's.

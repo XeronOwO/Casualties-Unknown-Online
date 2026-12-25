@@ -3,7 +3,6 @@
 - Status: Done
 - Priority: Medium
 - Category: Tooling / UI / Mod API
-- Acceptance record: `docs/evidence/acceptance/command-registration-attribute-refactor-20260927.md`
 
 Current command registration is hard-coded in
 `CommandConsoleService.RegisterBuiltIns()`; each built-in command is a
@@ -38,3 +37,7 @@ Landed:
   context are separate responsibility units; architecture gates pass.
 
 Selfcheck: `docs/evidence/selfchecks/ui/command-console-selfcheck.md`.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ModConsoleCommandTests`, `SourceShapeGateTests`. Cases — 3 passed.

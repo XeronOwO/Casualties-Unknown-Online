@@ -1,10 +1,10 @@
 # A block-break log line names the lost-air-write shape on every accepted break
 
-- Status: Done — read on the machine in batch `20261017-d` (`docs/evidence/acceptance/block-break-log-shape-20261017-d.md`): the headline names the `Fresh` shape and agrees with the applier's line. Found by batch `20261016-c` run 2 while reading the S2b captured-rows half; what it distorts
+- Status: Done — read on the machine in batch `20261017-d`: the headline names the `Fresh` shape and agrees with the applier's line. Found by batch `20261016-c` run 2 while reading the S2b captured-rows half; what it distorts
   is not the bound but the diagnosis of which shape ran.
 - Priority: Low
 - Category: Diagnostics / world
-- Source: `docs/evidence/acceptance/validation-and-source-checks-s2b-20261016.md` — the host's own window
+- Source: `docs/backlog/done/validation-and-source-checks.md` — the host's own window
   carries the line on a break whose air write DID land, beside the applier's accurate Debug line.
 - Related: `todo/validation-and-source-checks.md` (the S2a/S2b stages that own this path),
   `docs/architecture/member-report-validation.md` (`NetMsg.BlockDamaged`'s row)
@@ -46,3 +46,10 @@ left in this file.
 The red is the recorded window above; the fix's own reading is the next batch's break step.
 **The next edit splits it**: `BlockBreakSync.cs` is 594 lines after this change — six under the architecture
 gate — so the next change that is not a wording tweak splits the class first instead of tripping the gate.
+
+## Verification by build
+
+- **2026-10-17, build `04970242b`**. Cases — 3 passed.
+  - Passed — The headline names the shape the judgement actually reached.
+  - Passed — It no longer contradicts the applier's own line, which is what the red consisted of.
+  - Passed — The old sentence is gone from the product.

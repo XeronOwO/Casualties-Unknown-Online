@@ -107,7 +107,7 @@ it reads Unity singletons, so the actual in-world → menu leave, the one extra 
 ## Acceptance — batch 20261001-q (Run D solo + Run E host + guest)
 
 Run record:
-[save-solo-menu-exit-trigger-20261001-q.md](../../evidence/acceptance/save-solo-menu-exit-trigger-20261001-q.md).
+[the recorded checks](#verification-by-build).
 Rows 1, 2, 3, 5, 6 and 7 are judged from this run's evidence: the solo leave takes one `MenuReturn` cut
 at the frame-end seam (revision 325); a leave outside a world cannot be invoked (no `PlayerCamera`) and
 writes nothing; a host's directed leave with a guest present takes the cut (revision 1982, the guest is
@@ -115,3 +115,7 @@ pulled out); the refused cut (save root renamed aside) logs `StageFailed` and st
 teardown verdict is suite-pinned; and the tutorial entry gets no archive and writes no cut on its leave.
 Row 4 (a guest's leave) is judged in the second session: the guest left to the menu and the host wrote
 no cut at all (its world's backups stayed 0).
+
+## Verification by build
+
+- **2026-10-01, build `2efca14b8`**. Checks included `RunMenuReturnPolicyTests`. Cases — 7 passed. `Cut MenuReturn armed … the pump takes it at the frame-end seam`, `Cut MenuReturn committed for world w-20261001-95ec … revision 325`, then `Leaving the world to the main menu`; reads `inWorld: false`. Outside a world there is no `PlayerCamera` (`no-camera`), so the patched instance call is unreachable by construction. Run E: (`Cut MenuReturn committed for world w-20261001-b0d7 … revision 1982 … 678 enemy row(s), 243 fluid chunk(s), 37 world-entity row(s), 2 character(s)`, then `Leaving the world to the main menu`; the guest pulled out). Run E2: (`Cut MenuReturn committed for world w-20261001-6986 … revision 913 … 80 enemy row(s), 235 fluid chunk(s), 24 world-entity row(s), 2 character(s)`). The guest left the world and stayed in the lobby; the guest's own log carries its coordinator's `Leaving the world to the main menu`; the host wrote **no cut** — its world's backups stayed 0 → 0 and its log has no `Cut` line for the window. Injection: the saves root renamed aside plus a same-name file at its path, `Cut MenuReturn of world w-20261001-95ec failed at StageFailed: <root>: Cannot create '<root>' because a file or directory with the same name already exists`, immediately followed by `Leaving the world to the main menu`. Reads `inWorld: false`. `RunMenuReturnPolicyTests.DecideFlush_TeardownRequestedAgainstANewSession_IsDropped`.

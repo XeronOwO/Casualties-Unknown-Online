@@ -40,12 +40,12 @@ runtime type name"), and so does the comment on the row.
 The crystal hazard does not exist in the current build: the seven prefabs `WorldGeneration.PlaceCrystals`
 loads (`BloodCrystal`, `SoothingCrystal`, `ReliefCrystal`, `TurbulentCrystal`, `OxygenCrystal`,
 `EmissiveCrystal`, `DigestionCrystal`) carry no `CrystalBehaviour` component at all — a runtime prefab probe
-answers `hasBehaviour=false` for every one (`probe-crystal-prefabs.json`), two scanned layers carry 28
-crystal-prefab buildings with zero components (`probe-crystals-guest.json`, `probe-crystals-layer1.json`),
+answers `hasBehaviour=false` for every one, two scanned layers carry 28
+crystal-prefab buildings with zero components,
 and nothing in the assembly adds one (`AddComponent<CrystalBehaviour>` appears nowhere). So the scanner's
 crystal arm cannot fire on this build for a reason deeper than the runtime-type bug above — but that bug is
 still real for the day a prefab carries the component, and this ticket's fix (read the effects list) is still
-the right shape then. Evidence: `docs/evidence/acceptance/member-report-bounds-entity-event-drops-20261019-b.md`.
+the right shape then. Evidence: `docs/backlog/done/member-report-bounds.md`.
 
 The `member-report-bounds` ticket's fragile-crystal acceptance row was withdrawn for this same build fact
 (its ruling is in `docs/backlog/done/member-report-bounds.md`). This ticket stays open because the

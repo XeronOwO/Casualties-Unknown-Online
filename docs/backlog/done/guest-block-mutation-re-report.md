@@ -6,7 +6,6 @@ authoritative partial-damage table is now the GAME's own `WorldGeneration.world.
 read at snapshot time. References to `BlockDamageRegistry.cs` below are historical.
 
 - Status: Done (batch `20261002-o` — every row of the acceptance matrix passes: rows 1–4, 6, 8, 9 and 10 in this batch, row 5 in batch `20261002-k`, row 7 in batch `20261001-y`)
-- Acceptance records: `docs/evidence/acceptance/guest-block-mutation-re-report-20261001-x.md`, `docs/evidence/acceptance/guest-block-mutation-re-report-20261001-y.md`, `docs/evidence/acceptance/guest-block-mutation-re-report-20261002-o.md`
 - Priority: High
 - Category: Network / sync coverage / world blocks
 - Scope (2026-09-07): Check whether world block changes can recover periodically if an event goes missing. See rows W1 and W2 of the [sync coverage audit](../../evidence/sync-coverage-matrix.md) dated 2026-09-09.
@@ -188,7 +187,7 @@ recorded in `done/guest-break-drops-recovery.md`.
 
 ## Acceptance attempt 2026-10-02 — batch `20261002-o`
 
-Record: [`docs/evidence/acceptance/guest-block-mutation-re-report-20261002-o.md`](../../evidence/acceptance/guest-block-mutation-re-report-20261002-o.md).
+Record: [the recorded checks](#verification-by-build).
 
 The three-client run armed the inbound blackout on the host for a few seconds per scenario, so the
 guest's report of each marker write was genuinely swallowed while the sessions stayed alive — the
@@ -230,3 +229,12 @@ stricter review would want.
 
 The runbook and the batch's three recipes (`block-read-at`, `block-set-at`, `block-break-at`) stay with
 the batch record.
+
+## Verification by build
+
+- **2026-10-01, build `725fe0f4d`**.
+  - Unverified — Guest reconnect: the host's table and the guest's world agree; mined blocks are not resurrected. The guest's lobby rejoin did NOT re-activate its session (`role:Guest, active:false, inWorld:false`. The same for the third client), and a clean relaunch that rejoined the same lobby stayed inactive as well: the recorded this-machine rejoin wedge reproduced.
+  - Unverified — Layer regeneration: the table resets with the new baseline; no stale re-report. Not driven in this session — no `skiplayer` descent was run before the run closed.
+  - Unverified — Solo → lobby → guest joins: the accumulated difference is handed over exactly once. The host was solo in the world while both guests sat in the lobby, and after the host's re-entry the mined cells arrived as air on both guests (same artifacts as row 6): the difference was delivered, but "exactly once" was not instrumented and the delivery path was the host's re-entry fan-out, not the row's own lobby-join edge. The scenarios need a dropped report (or a 65 536-entry fill): this machine has no message-swallow injection (batch scope, capability boundary). Named open.
+- **2026-10-01, build `4b28a64dd`**. Repeat with `game-console`. Immediately before the descent all three clients held the same 128 damaged rows. Swallowed-report family and an unreachable table fill (the batch scope's capability boundary, unchanged).
+- **2026-10-02, build `f6aa2162d`**. Repeat with `block-read`, `block-hit`, `net-receive-blackout`, `block-report-pending-count`, `block-read-at`. Cases — 8 passed. Guest broke `(512,967)` `8 → 0` inside the window, guest pending `block` stayed `≥1` after disarm, then `0` with the guest log's `[BlockSync] re-reported 2 unacknowledged block mutation(s) to the host.`; host log `[BlockBreak] …remote damage broke the block at (512,967) without an air-write report…` and all three clients read `(512,967)=0`. Guest wrote `(510,968)` `0 → 2` inside the window, guest pending `block` held `2`; on re-read host, guest and the third client all read `2` — the swallowed placement converged; a later host quake removed the cell. Host wrote `(510,966)=3` first (guest applied the relay); the guest's `=2` write inside the window diverged it to `2` while the host stayed `3`; when the fallback re-reported, the host's value stood and the guest converged to `3` — host `3/3/3`, guest `3`, third client `3`, pending drained to `0`, no oscillation in repeated reads. The isolated `GuestBlockReportBookkeeping` instance reached the product's own cap: `filled=65536, atCap=65536, refused=true, latch=true, updateExisting=true, cleared=0, latchAfterReset=false`, and the client's real log carries the full-table warning and the reset account line; the evidence is the isolated instance, not the live table. The host started a run with no lobby (solo) and broke `(514,512)` (`1 → 0`). It then created the lobby from inside the world and the guest joined.

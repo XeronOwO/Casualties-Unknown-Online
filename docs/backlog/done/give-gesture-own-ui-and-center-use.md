@@ -3,9 +3,7 @@
 - Status: Done — rows 1, 2, 3, 5, 6, 8, 9 and 10 passed in batch `20261023-f`, row 4's defect was fixed in
   `b232be74` and re-read in batch `20261023-g`, and row 7 passed in batch `20261023-j` on the artifact that
   carries `/gamerule` (`a2ba208d`; records
-  `docs/evidence/acceptance/give-gesture-own-ui-and-center-use-20261023-f.md`,
-  `docs/evidence/acceptance/give-gesture-own-ui-and-center-use-20261023-g.md` and
-  `docs/evidence/acceptance/give-gesture-own-ui-and-center-use-20261023-j.md`).
+  [recorded checks](#verification-by-build)).
 - Priority: Medium-High
 - Category: Cross-player gesture / UI precedence / native parity
 - Blocked by: nothing — all ten rows are read.
@@ -147,8 +145,7 @@ here with what it changed; the blocker and the majors were fixed in the same cha
 ## Acceptance (batch 20261023-f, 2026-10-23) — the machine rows
 
 Driven on the deployed `0.1.0+9226c020abb665adda8bf676d63aac973511d39f` artifact with the real pointer in one
-two-client session (plus the alternate sandbox for row 8); the record
-`docs/evidence/acceptance/give-gesture-own-ui-and-center-use-20261023-f.md` carries each verdict with its log
+two-client session (plus the alternate sandbox for row 8); the [recorded checks](#verification-by-build) cover each verdict with its log
 lines and artifacts.
 
 | # | Row | Verdict |
@@ -159,7 +156,7 @@ lines and artifacts.
 | 4 | Centre wear of a wearable on the displayed player | pass — re-read on `b232be74`, batch `20261023-g` |
 | 5 | Centre with an item that has no use/wear action — nothing happens, the item stays in hand | pass — centre release of a `bandage` wrote no `[DragUse]`/`[ItemUse]` line; the cue hid, the item stayed in hand (batch `20261023-f`, row 5) |
 | 6 | A centre release is a USE/WEAR (`[DragUse] used …`), and the cue names the displayed player | pass |
-| 7 | View-only displayed backpack — the centre use/wear is refused with one line | pass — batch `20261023-j` (record `give-gesture-own-ui-and-center-use-20261023-j.md`) |
+| 7 | View-only displayed backpack — the centre use/wear is refused with one line | pass — batch `20261023-j`  |
 | 8 | B → C — the last entered range displays | pass — member B at `(3, 491.615)`, C at `(-3, 491.615)`; dragging into C's range displayed C's bag at 22:47:45.497 (batch `20261023-f`, row 8) |
 | 9 | The local wound panel open — no remote backpack | pass — own wound view open (`woundViewOpen:true`) and no remote bag opened during the drag (batch `20261023-f`, row 9) |
 | 10 | One press closes the displayed bag, the second opens the own ring | pass — one Tab press answered `viewOpen=false radialOpen=false buttonCount=0`, the second opened the own ring (batch `20261023-f`, row 10) |
@@ -205,3 +202,11 @@ never passed by a weaker check (`docs/acceptance/workflow.md`'s Limits names the
   point-in-time and are not re-pointed.
 - Batch `20261023-f` drove each row once (row 8's third client joined a running session); a race inside the gate is
   not excluded by one repetition per row.
+
+## Verification by build
+
+- **2026-10-23, build `9226c020a`**. Repeat with `item-provide`, `body-place`. Cases — 8 passed, 1 failed, 1 unverified.
+  - Failed — Centre wear of a wearable: the displayed player wears it, the giver's body does not. **The cause is a pre-existing defect in the placement resolver**: `GameWearPlacement.TryResolve` read `info.wearSlotId`.
+  - Unverified — View-only displayed backpack: a centre use/wear is refused with one line and nothing moves. A view-only display only exists under the host rule `RemoteBackpackAccess=unconscious_or_dead`, and the run could not set that rule: the admin page's rule row is a native `TMP_Dropdown` whose option list carries no CUO control ids. The row read "allow". With `<member B>` at (3, 491.615) and `<member C>` at (-3, 491.615), the drag opened `<member B>`'s backpack at 22:47:45.497 (`focusScreenX` 686), and moving the pointer into `<member C>`'s range wrote `[BackpackView] opened native backpack view for <member C>— operable.` and its entry line at 22:47:50.986, with `focusScreenX` now 594. The own wound view was opened with the game's own `ToggleWoundView` (`woundViewOpen:true`), the drag stayed live (`dragItem:painkillers` — the probe answers the item's `id`), and with the pointer's world point `(2.937, 491.375)` against `<member B>`'s `(3, 491.615)` — 0.25 units, inside the range — the display stayed closed (`viewOpen=false`,).
+- **2026-10-23, build `b232be742`**. Repeat with `item-provide`, `body-place`. Cases — 1 passed. On the artifact batch `20261023-f` used, the same gesture was refused before the placement ran — that record's row-4 evidence is the red.
+- **2026-10-23, build `a2ba208dd`**. Repeat with `remote-gesture`, `item-provide`. Cases — 1 passed. The host set `remote_backpack_access` to `unconscious_or_dead` through its own console (record above, row 2. The member's announced value read `unconscious_or_dead`).

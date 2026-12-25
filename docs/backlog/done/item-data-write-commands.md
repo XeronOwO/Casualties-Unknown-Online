@@ -2,7 +2,7 @@
 
 - Status: Done — the verb, the member route and the host's rule for it landed 2026-10-14 (S1b of
   `todo/validation-and-source-checks.md`).
-  **Accepted 2026-10-14 in batch `20261014-a`** (`docs/evidence/acceptance/item-data-write-commands-20261014-a.md`): every row passes — the host's own writes on a carried item, a component field, a liquid stack and a world item, both sides of the host's rule for a member's write (refused and settled back / admitted and recorded), the record-gap refusal, the four refused targets, and the written values surviving a save, a restore and a rejoin.
+  **Accepted 2026-10-14 in batch `20261014-a`**: every row passes — the host's own writes on a carried item, a component field, a liquid stack and a world item, both sides of the host's rule for a member's write (refused and settled back / admitted and recorded), the record-gap refusal, the four refused targets, and the written values surviving a save, a restore and a rejoin.
 - Priority: Medium-High
 - Category: Command surface / item state
 - Source: Stage B of `done/item-and-entity-data-commands.md`, cut off 2026-10-14 — the first write verb
@@ -222,3 +222,9 @@ One two-client session, host and guest both in a world:
 - Not a raw memory editor: only the properties the capture carries are addressable, and a field the codec
   does not whitelist never left its process to be written.
 - Not a new player-facing page: the surface is the console's own `/help`, generated from the registration.
+
+## Verification by build
+
+- **2026-10-14, build `16c0d6034`**. Cases — 8 passed. `#host-item-280 emergencylight: condition 1 -> 0.5 — written and reported as this client's own item state`; and — BOTH peers read `condition 0.5` at `revision 4`. `component CustomItemBehaviour state 0 -> 7`; — `liquid water 500 ml -> 500 ml`. Both peers read `#host-item-281 trashbag [world (4.84, 501.028)] revision 5`, `condition 0.5`.
+  - Passed — A member's console write with the host's rule CLOSED (its default). `Updated 1 host rule(s).`— ZERO admission-refusal lines in the window; — `converged on its first report`. The fixture: (a geigercounter placed in slot 1 without the pickup report), (the body census shows it carried in slot 1), (the record lists slots 0 and 2 only). The row: — `No item is recorded for … in slot 1 yet — a carried item joins the record on the holding client's first report of it (a use, a move or a drop).`. `No item #999999 is recorded in this session.`. The `@a slot 0` target answers a refusal because the item is carried — a write is the holder's own act, and no route edits another player's carried item yet..
+  - Passed — `/save`, continue (restore) and a rejoin after the written values.

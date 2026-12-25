@@ -1,6 +1,6 @@
 # Remote medical parity — Stage 2: multiplayer shrapnel removal
 
-- Status: Done — every row is read on a deployed artifact. Rows 1 and 3 on `0.1.0+c93f074b`; row 2 on the same with the user's refusal decision (a piece stays with the operator who took it); row 5 in both halves on the same; row 6 on the same; row 7 on `0.1.0+39300598` (batch `20261106-h`); row 4 re-read as non-interference on `0.1.0+e0727f8f` (batch `20261106-n`: the bystander's client runs no minigame while the host's runs `ShrapnelMinigame`); row 9 read in both halves — the isolation half on `0.1.0+273b9fb3` (the host's own pair drained 1.00 → 0.99, the other's stayed 1.00) and the symmetric half on `0.1.0+e0727f8f` (Guest B's own drag created session 2 with Guest B as operator and drained Guest B's pair 1.00 → 0.99). Readings: `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-h.md`, `-k.md`, `-l.md` and `-n.md`.
+- Status: Done — every row is read on a deployed artifact. Rows 1 and 3 on `0.1.0+c93f074b`; row 2 on the same with the user's refusal decision (a piece stays with the operator who took it); row 5 in both halves on the same; row 6 on the same; row 7 on `0.1.0+39300598` (batch `20261106-h`); row 4 re-read as non-interference on `0.1.0+e0727f8f` (batch `20261106-n`: the bystander's client runs no minigame while the host's runs `ShrapnelMinigame`); row 9 read in both halves — the isolation half on `0.1.0+273b9fb3` (the host's own pair drained 1.00 → 0.99, the other's stayed 1.00) and the symmetric half on `0.1.0+e0727f8f` (Guest B's own drag created session 2 with Guest B as operator and drained Guest B's pair 1.00 → 0.99).
 - Priority: High
 - Category: Remote medical / multiplayer shrapnel / concurrent ownership
 - Parent: `remote-medical-native-minigame-parity.md`
@@ -10,7 +10,7 @@
 
 Batch `20261025-d`, one live session with three clients (host, guest operator, alt). Artifact `0.1.0+c08c99ad…`.
 
-- [x] **The break-grasp path is drivable** (row 8's substance): `grip-slip-drive` seeds shrapnel, starts the shared special session and breaks the grasp, and the slip's damage appears identically on the patient's own limb and the operator's display (recorded in `cross-player-item-use-random-determinism-20261025-b.md`).
+- [x] **The break-grasp path is drivable** (row 8's substance): `grip-slip-drive` seeds shrapnel, starts the shared special session and breaks the grasp, and the slip's damage appears identically on the patient's own limb and the operator's display (recorded in `docs/backlog/done/cross-player-item-use-random-determinism.md`).
 - [x] **Row 7 — all pieces removed — NOT driven, and the missing capability is exact.** The `pieces` probe shows the started minigame's piece count, but the minigame's lifetime is shorter than one driver round trip in this state: a `start` immediately followed by `pieces` answered `-1` twice tonight, and the next `pieces` call answered `current=none`, so a batch cannot break piece after piece inside the window. A same-call variant was tried and **also fails for a sharper reason**: starting the session inside the `break` call and breaking piece 0 in the same evaluation answered `ok` while the limb kept all five pieces and no damage appeared on either side (`display shrapnel=5 skin=100`, `host local shrapnel=5 skin=100`) — the session the start creates has no pieces yet in that frame, so the break lands on an empty game. What the row needs is a coroutine that starts the session, waits frames until the pieces exist, and breaks them one by one while the game keeps running (shaped like `cpr-rhythm`).
 - [x] **Rows 1–6 and 9** need two operators acting on the same limb inside that same window (leases, force-ungrab, cancel and disconnect), so they inherit row 7's capability.
 - [x] **Row 10 — judged by reading the path, and the old hack is gone.** `RemoteMedicalPatches` routes the four allowed remote specials
@@ -210,7 +210,6 @@ idled out (`session 1 timed out after 15016 ms idle`, `terminal TimedOut`) even 
 The row-7 reading: `session 3 created … (5 pieces)`, five `grip slip` + `break-grasp applied` pairs, five
 `piece N removed`, then `session 3 terminal Completed` (20:31:08.399); the display limb reads `shrapnel 0` and
 `minigame-end` answers `before:"none"` — the screen closed itself. Record:
-`docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-h.md`.
 
 Rows 1-6/9 remain: they need two operators on the same limb at once (leases, force-ungrab, cancel, disconnect). A
 second operator client (the alt) is the fixture that batch needs, and the `shrapnel-break6` instrument is the shape a
@@ -219,7 +218,7 @@ two-operator case reuses.
 ## Batch 20261106-i — two-operator fixture notes
 
 Artifact `0.1.0+39300598`, three clients in one world (host 18590, guest 18591 as the patient, alt 18592 as the second
-operator), lobby `109775243632123666`. Both operators opened the display wound view on the same limb and read
+operator), lobby `session`. Both operators opened the display wound view on the same limb and read
 `opened:true, viewOpen:true, displayBodyName:"MedicalDisplay_guest"`.
 
 Readings that shape the next cut: the host's first `mode=special` was refused (`[Shrapnel] refused start … No line of
@@ -248,10 +247,8 @@ the same pieces.
 
 ## Batch `20261106-k` — two operators in one session (row 1)
 
-Reading: `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-k.md`.
-
-Artifact `0.1.0+c93f074b` (acceptance build). Batch dir `.acceptance/20261106-k`. Host 18590, guest 18591 (the patient),
-alt 18592 (second operator). Lobby `109775243634693983`; all three clients read `inWorld=true`.
+Artifact `0.1.0+c93f074b` (acceptance build). Batch dir `20261106-k`. Host 18590, guest 18591 (the patient),
+alt 18592 (second operator). Lobby `session`; all three clients read `inWorld=true`.
 
 The fix under test releases CUO's own observer shrapnel screen when the same client starts its operator share, so the one
 native minigame slot is no longer a refusal.
@@ -304,8 +301,6 @@ until they answer it.
 Row 4 now means: with two operators driving, the bystander's client (a) opens no minigame, (b) reports no error, and
 (c) keeps receiving the world state. The reading is owed on the build that removed the copy.
 
-
-
 ## Row 4 fix — withdrawn (2026-11-06): the observer screen built from the state's pieces (batch `20261106-l`)
 
 Root cause: `TryStartObserver` refused when the display body's limb copy did not carry shrapnel
@@ -334,9 +329,7 @@ after:  0:8000.0, 1:-316.9, 2:-316.9, 3:8003.0, 4:8004.0
 
 The host removed piece 0 in between (`21:35:18.562 session 6 piece 0 removed by host.`). The watching
 client moved that piece to the host's removal marker (`8000 + index`) and left the live pieces and the constructor's
-hidden rows alone. Row 4 passes in both halves on `0.1.0+f9bee6a1`; the full record is
-`docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-l.md` (it also records the three bystander restarts
-the poisoned evaluator forced, and the batch's limits).
+hidden rows alone. Row 4 passed in both halves on `0.1.0+f9bee6a1`. The evaluator required three bystander restarts, which limited the run.
 
 ## Row 9 fix (2026-11-06, written; the in-game reading is the last open row)
 
@@ -363,7 +356,7 @@ After `e0727f8f` removed the invented bystander copy: the guest's hand carried t
 guest, and the host started the session (`started:true, shrapnel:3`). `minigame-live` at the same moment read
 `{"hasMain":true,"kind":"ShrapnelMinigame"}` on the host's client and `{"hasMain":true,"kind":"none"}` on the
 bystander's — the operator runs the native screen, the bystander runs nothing and keeps reporting state. Row 4 passes on
-the meaning the row actually has. Record: `docs/evidence/acceptance/remote-medical-stage-2-shrapnel-20261106-n.md`.
+the meaning the row actually has.
 
 ## Batch `20261106-n` — row 9, the symmetric half
 
@@ -378,3 +371,12 @@ With the isolation half (`## Row 9 fix`), each operator's use drains only the ac
 
 - Other multiplayer-capable minigames (amputation/CPR) are later stages or future.
 - CPR remains future.
+
+## Verification by build
+
+On 2026-11-06 the build had no warnings or errors. All 35 focused shrapnel tests, 6,598 behaviour tests and 816 normative gates passed. Formatting passed.
+
+- **2026-11-06, build `39300598`**. Remove all five pieces of shrapnel. The shared operation ended as Completed with the final limb state after the last removal.
+- **2026-11-06, builds `c93f074bc`, `39300598`**. Two operators worked on different pieces. A non-owner move on piece 1 was rejected. The fixture timed out after 15 s idle, so this run did not show normal completion.
+- **2026-11-06, builds `f9bee6a1f`, `c93f074b`**. The observer check originally expected a bystander minigame. That expectation was withdrawn. The instrumented session reached its timeout and did not establish normal completion.
+- **2026-11-06, build `e0727f8f6`**. After correcting the expectation, both operators had a minigame and the bystander had none. Dragging reduced only the acting operator's tweezers condition. The other pair remained at 1.00 until used.

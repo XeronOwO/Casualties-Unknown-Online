@@ -5,7 +5,6 @@
 - Category: Tooling / documentation gates
 - Source: Independent adversarial review of the contracts documentation cycle (2026-09-25)
 - Related: `docs/contracts/README.md`, `tools/item-features.ps1`, `tools/entity-features.ps1`
-- Acceptance record: `docs/evidence/acceptance/feature-matrix-tool-path-gate-20260927.md`
 
 ## Problem (evidence)
 
@@ -86,3 +85,7 @@ change with its own matcher contract, so the reviewer recorded it instead of fol
   stay with `EntityFeaturesDocConsistencyTests` and with review.
 - The column counts are pinned at 12 and 9 because the reference pages state them in prose; a deliberate
   change updates the pages and this gate together.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `FeatureMatrixToolPathGateTests`, `EntityFeaturesDocConsistencyTests`. Cases — 3 passed.

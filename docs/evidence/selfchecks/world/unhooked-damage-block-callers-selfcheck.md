@@ -97,39 +97,35 @@ delivery tree).
 - **Red** (frozen gate, unmodified `src/`): 2 failed / 8 passed / 10 — the anchor test named the
   forwarder `DamageBlock(Vector2, float, bool, bool)` and the seam test named `Vector2` in
   `IPatchBridge.cs`; the 8 passing cases are the matcher's own samples, which is what proves the
-  predicate rejects the old anchor for the right reason. `%TEMP%/cuo-red-anchor-gate.txt`.
+  predicate rejects the old anchor for the right reason.
 - **Green** (after the change): the focused set of 51 cases across
   `DamageBlockHookCoverageGateTests`, `SyncCoverageGateTests`, `BlockBreakPresentationGateTests` and
-  `PatchBridgePortShapeGateTests`. `%TEMP%/cuo-green-anchor-gate.txt`.
+  `PatchBridgePortShapeGateTests`.
 - **Family**: the block-break/damage family — 10 gate cases + 109 behaviour cases (net48), 0 failed.
-  `%TEMP%/cuo-family-anchor.txt`.
-- **Ladder**: `dotnet format` exit 0 with `git status --short` byte-identical before and after
-  (`%TEMP%/cuo-format-anchor.txt`, `cuo-status-before-format-anchor.txt`,
-  `cuo-status-after-format-anchor.txt`); the full suite WITH build, unfiltered except the mid-cycle
-  delivery-checklist gate: 4075 + 244 passed, exit 0 (`%TEMP%/cuo-full-anchor-prereview.txt`), while the
-  gate-project run of the same moment totals 245 with that one gate red by design
-  (`%TEMP%/cuo-gates-anchor2.txt`). After the review fixes: a second `dotnet format` (exit 0,
-  status identical — `%TEMP%/cuo-format2.txt`) and the FINAL unfiltered full suite with build,
-  checklist complete: 4075 + 248, exit 0 (`%TEMP%/cuo-full-anchor-final.txt`).
+- **Ladder**: `dotnet format` exit 0 with `git status --short` byte-identical before and after; the full suite WITH build, unfiltered except the mid-cycle
+  delivery-checklist gate: 4075 + 244 passed, exit 0, while the
+  gate-project run of the same moment totals 245 with that one gate red by design. After the review fixes: a second `dotnet format` (exit 0,
+  status identical) and the FINAL unfiltered full suite with build,
+  checklist complete: 4075 + 248, exit 0.
 
 ## 6. Verification table
 
-| # | Command | Result | Artifact |
-|---|---|---|---|
-| 1 | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~DamageBlockHookCoverageGateTests"` (before the change) | 2 failed / 8 passed / 10 | `%TEMP%/cuo-red-anchor-gate.txt` |
-| 2 | focused gate set (after the change, before the review fixes) | 51 / 51 | `%TEMP%/cuo-green-anchor-gate.txt` |
-| 2b | `--filter "FullyQualifiedName~DamageBlockHookCoverageGateTests"` (after the review fixes) | 13 / 13 | this row's run |
-| 3 | block-break/damage family | 10 gate + 109 behaviour, 0 failed | `%TEMP%/cuo-family-anchor.txt` |
-| 4 | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests/…csproj` (mid-cycle) | 245 total: 244 passed + 1 failed — the reset delivery checklist, by design | `%TEMP%/cuo-gates-anchor2.txt` |
-| 5 | `dotnet format CasualtiesUnknownOnline.slnx` (twice: before and after the review fixes) | exit 0, `git status --short` identical before/after both times | `%TEMP%/cuo-format-anchor.txt`, `%TEMP%/cuo-format2.txt` |
-| 6 | full suite with build, `--filter "FullyQualifiedName!~DeliveryChecklist_NoIncompleteRequiredBoxes"` | 4075 + 244 passed, 0 failed, exit 0 | `%TEMP%/cuo-full-anchor-prereview.txt` |
-| 7 | Independent adversarial review | see §7 | `%TEMP%/cuo-review-unhooked-damage-block-callers.md` |
-| 8 | FINAL unfiltered full suite with build, checklist complete (the gate project now runs its checklist case too) | 4075 + 248, exit 0 | `%TEMP%/cuo-full-anchor-final.txt` |
+| # | Command | Result |
+|---|---|---|
+| 1 | `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~DamageBlockHookCoverageGateTests"` (before the change) | 2 failed / 8 passed / 10 |
+| 2 | focused gate set (after the change, before the review fixes) | 51 / 51 |
+| 2b | `--filter "FullyQualifiedName~DamageBlockHookCoverageGateTests"` (after the review fixes) | 13 / 13 |
+| 3 | block-break/damage family | 10 gate + 109 behaviour, 0 failed |
+| 4 | `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests/…csproj` (mid-cycle) | 245 total: 244 passed + 1 failed — the reset delivery checklist, by design |
+| 5 | `dotnet format CasualtiesUnknownOnline.slnx` (twice: before and after the review fixes) | exit 0, `git status --short` identical before/after both times |
+| 6 | full suite with build, `--filter "FullyQualifiedName!~DeliveryChecklist_NoIncompleteRequiredBoxes"` | 4075 + 244 passed, 0 failed, exit 0 |
+| 7 | Independent adversarial review | see §7 |
+| 8 | FINAL unfiltered full suite with build, checklist complete (the gate project now runs its checklist case too) | 4075 + 248, exit 0 |
 
 ## 7. Review disposition
 
 Independent adversarial review, fresh context, frozen working tree
-(`%TEMP%/cuo-review-unhooked-damage-block-callers.md`, 304 lines). It re-ran the new gate (10/10) and the
+. It re-ran the new gate (10/10) and the
 delivery-checklist gate (1/1) on the frozen tree and confirmed `git status --short` was byte-identical
 before and after. Verdict: no BLOCKER — anchor coverage, the no-echo property, the frozen-guest-clone
 answer, the `ignoreLoot` reading and the removed position conversion were all verified, and it found no
@@ -180,7 +176,7 @@ showed the peer's PRESENTATION write being reported back and answered — the pe
 `[BlockBreak] presenting a relayed break at (511,976)…` followed by
 `[BlockSync] host answered (511,976) — dropped the pending report`, and the host logged
 `[BlockSync] answered …'s report at (511,976) with the authoritative block 0`
-(`docs/evidence/acceptance/unhooked-damage-block-callers-20261002-c.md`).
+(`docs/backlog/done/unhooked-damage-block-callers.md`).
 
 - **Mechanism.** `CallContext.Current` answers the INNERMOST origin, and this patch's Prefix pushes
   `DamageBlockOrigin` on top of the caller's `RemoteApply` for the whole roll. Every guard that asked
@@ -199,6 +195,5 @@ showed the peer's PRESENTATION write being reported back and answered — the pe
   `CallContextCompositionTests` pins `Current` innermost, `IsWithin` through a nested scope, `LocalAction`
   at depth 0 and Dispose restoration. Red on the frozen pre-fix tree: 3 failed / 12 passed / 15 (gate) and
   3 failed / 1 passed / 4 (composition); green after: 15/15 and 4/4, gate project 315/315, full suite
-  4577/4577 with build. Artifacts `d-red-gate.log`, `d-red-composition.log`, `d-full-test-1.log` in the
-  batch artifact directory. The dual-client verdict for row 4 is the batch-`20261002-d` acceptance run
-  (`docs/evidence/acceptance/unhooked-damage-block-callers-20261002-d.md`): pass, twice.
+  4577/4577 with build. The October 2 two-client run passed row 4 twice. See the
+  [block caller ticket](../../../backlog/done/unhooked-damage-block-callers.md).

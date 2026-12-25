@@ -17,7 +17,7 @@ The host opens a teammate's backpack, drops an item out of it, then drags that g
 player's slots. The item disappears from the open backpack, and the machine says it landed in the HOST's own slot 2: the gesture's destination and the
 custody change disagree, and the player cannot find the item because it is behind the open panel, in their own body.
 
-## What the machine says (2026-10-26 21:25-21:26, `.acceptance` logs)
+## What the machine says (2026-10-26 21:25-21:26, client logs)
 
 The drop chain fired in full on the host:
 

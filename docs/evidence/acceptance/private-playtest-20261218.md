@@ -7,12 +7,10 @@ Retail 1.1.0, Steam build `27388784`, Windows x64, `Assembly-CSharp.dll` SHA-256
 See [installation](../../en/start/install-and-play.md) and the
 [original controls](private-playtest-20261217.md#ground-items).
 
-## Current private packages
+## December 18 private builds
 
-The `Full` Standard and Pinyin archives in
-`artifacts/playtest/friends-20261218-final/` are private friend-test packages,
-not a public release. The package builder was run from a clean signed commit;
-its revision is embedded in both install notes and the plugin build identity.
+The `Full` Standard and Pinyin archives were built for private testing.
+The package builder ran from a clean signed commit. Its revision is embedded in both install notes and the plugin build identity.
 Each archive has 56 or 58 entries respectively, including BepInEx 5.4.23.4 x64,
 `steam_appid.txt` (`4576490`), the CUO plugin folder, and separate English
 `CUO-install.txt` and Simplified Chinese `CUO-install.zh-CN.txt`. Standard omits
@@ -54,7 +52,7 @@ cold friends-only join, reconnect, Steam-to-IP-to-Steam handoff, expired-lobby
 rejection and joining the replacement lobby. `/heal @a` showed player names,
 not numeric IDs. `/save`, a 30-point tile-damage change and one ordered menu
 return were followed by Continue in a new lobby; the marked items and tile state
-persisted. The Steam client remained running in Steam1 after the game test exited.
+persisted. The Steam client remained running in guest after the game test exited.
 
 The warning audit covered the test logs rather than treating every warning as a
 failure. All 68 item-custody windows in the full-run rollup resolved in the same

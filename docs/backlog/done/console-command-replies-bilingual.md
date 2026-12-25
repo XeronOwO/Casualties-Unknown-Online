@@ -4,8 +4,7 @@
   builds now carries a catalogue key (`console.ready`, `console.session_ended`, `console.command.host_only`,
   `console.command.empty`, `console.command.unknown`, `console.chat.not_sent`), an answer may name its key so a command's
   refusal travels with its reason, the overlay resolves a keyed line through the same `T("console.…")` reads the catalogue gate
-  counts, and a pin fails the build if a catalogued console key is never resolved. Batch `20261025-e` read the live clients
-  (record: `docs/evidence/acceptance/localization-live-read-20261025-e.md`): the host's console buffer holds a line keyed
+  counts, and a pin fails the build if a catalogued console key is never resolved. Batch `20261025-e` read the live clients: the host's console buffer holds a line keyed
   `console.ready` while its service answers Chinese, the guest's the same key with English. The pixels were read too, with the new
   `capture-frame` recipe. The host saw the Chinese CUO launcher label and the guest saw `CUO ONLINE`. One thing stays open and is
   named, not silently dropped: the host's ANSWER STRINGS for `/heal`, `/give`, `/summon` and `/gamerule` arrive over the wire as
@@ -52,7 +51,7 @@ change lands at that funnel and nowhere else:
 - [x] **Step 2 — the catalogue.** `console.ready` and `console.session_ended` in English and Chinese, in the embedded JSON files the UI already reads.
 - [x] **Step 3 — the overlay.** `ConsoleLineText.Resolve` renders a keyed line through the localization service (every key is a literal `T("console.…")` call, so the catalogue gate sees the reader), and an unkeyed line keeps its own text.
 - [x] **Step 4 — the emission sites.** Every sentence the console itself builds now carries a key: the dispatcher's (empty, unknown, host-only), the chat-not-sent line, the ready and session-ended lines, and an answer may name its key so a command's refusal travels with its reason. What remains outside this ticket is named in the status: the host's ANSWER STRINGS arrive over the wire.
-- [x] **Step 5 — verify on the machine.** Batch `20261025-e` read the live clients (record `docs/evidence/acceptance/localization-live-read-20261025-e.md`): each console buffer holds a line keyed `console.ready` — Chinese on the host, English on the guest, same build. The chat box's pixels are the user's frame-level residual.
+- [x] **Step 5 — verify on the machine.** Batch `20261025-e` read the live clients: each console buffer holds a line keyed `console.ready` — Chinese on the host, English on the guest, same build. The chat box's pixels are the user's frame-level residual.
 - [x] **Step 6 — tests, gates, deploy, record.** The catalogue gates are green with the six keys, a pin proves every catalogued console key is resolved by the overlay, the build is deployed and verified (`0.1.0+7605a140…`), and the record is written.
 
 ## Acceptance this ticket owes
@@ -60,3 +59,7 @@ change lands at that funnel and nowhere else:
 The console speaks the client's language: a refusal and a grant read in Chinese on a Chinese client and in English on an
 English client, from the identical action, with the fallback proven by a key that has no entry (the line still prints its
 text).
+
+## Verification by build
+
+- **2026-10-25, build `7605a140`**. Compare a Chinese host and English guest on the same build. Both listed the two languages and showed localized navigation, console readiness and a keyed refusal with the typed token substituted.

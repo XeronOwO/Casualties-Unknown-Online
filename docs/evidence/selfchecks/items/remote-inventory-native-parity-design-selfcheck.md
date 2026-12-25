@@ -54,7 +54,7 @@ Every row was read from the decompiled game; the anchors are `reversing/` paths 
 ## Adversarial review round
 
 An independent reviewer with a fresh context and shell access checked the design record against the
-decompiled tree (full report: `%TEMP%/cuo-review-remote-inventory-design.md`). It verified 61 anchors:
+decompiled tree. It verified 61 anchors:
 60 matched exactly (line, method, condition and callee), and it confirmed the branch inventory is
 neither missing a mutation nor duplicating one, the ownership model agrees with
 `done/remote-interaction-local-gating.md`, and the four ticket verdicts are supported.

@@ -98,8 +98,7 @@ cycle lands the catalog and the probe that answers it, with installation behavio
   boolean state field; no dead mechanism left behind.
 - The delivery checklist was reset for this cycle (the documented deliberate multi-line exception: item
   lines only, prose verified intact) and then checked one Edit per box, each with its evidence suffix.
-- Independent adversarial review (fresh context, frozen tree, 2026-09-20, full report
-  `%TEMP%\cuo-review-adapter-capability-catalog.md`): **PASS WITH FINDINGS — no blocker** (3 majors,
+- Independent adversarial review (fresh context, frozen tree, 2026-09-20): **PASS WITH FINDINGS — no blocker** (3 majors,
   6 minors, 3 nits). Fixed in this commit: (1) a THROW in the install path recorded no failure fact, so
   a refused install printed an all-OK capability list — `PatchInstallLifecycle` now records the throw as
   a blocking fact; (2) the dynamic installer's two abort paths left the remaining targets unattempted AND

@@ -61,9 +61,9 @@ compatibility boundary).
   predicate back to `IsContinuousGesture`, the native no-op answer not recorded, and the host refusing
   the kinds as unknown) the focused run failed **11/87** — the fifteen new capture cases except the
   four refusal cases, plus `TwoItemIntent_WithBothItemsOfTheOwner_IsForwarded` and
-  `TraderHandIn_WithAPosition_IsForwardedToTheOwner` — output `%TEMP%\cuo-red-stage3.txt`. The probe
+  `TraderHandIn_WithAPosition_IsForwardedToTheOwner`. The probe
   was a working-tree-only edit; after restoring it the whole-tree fingerprint was byte-identical
-  (`sha256 90387dff…` before and after, `%TEMP%\cuo-stage3-fingerprint-{before,after}.txt`).
+  (`sha256 90387dff…` before and after).
 - Focused after the review-freeze edits: `RemoteItemInteractionCaptureTests` (16 cases: the radial
   use and the wear/use pair, the two-item operands with both cross-owner and id-less refusals, the
   battery load/unload operand shapes, the favourite store beside the frame's drain, the
@@ -87,8 +87,7 @@ compatibility boundary).
 
 A fresh-context reviewer audited the frozen working tree against the design record, the game's own
 code and the suites, and independently reproduced the build (clean `--no-incremental` too), the
-focused families, the normative gates and the full suite. Report:
-`%TEMP%\cuo-review-remote-inventory-stage3.md`. First-pass verdict: **0 blockers / 1 major / 4
+focused families, the normative gates and the full suite. First-pass verdict: **0 blockers / 1 major / 4
 minors**, and no claim of this self-check was falsified — every number the reviewer could re-measure
 reproduced. Confirmed sound: the favourite candidate set really is the native store's write set (with
 the destroyed item, the closed view, the requester's own item, the id-less proxy and a throwing native

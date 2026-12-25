@@ -61,7 +61,7 @@ baseline a joiner regenerates from.
 - Artifact: `0.1.0+2a7b6e7e1` (deployed with the acceptance channel; `tools/verify-deploy.ps1` reports the install
   matches this tree's build output).
 - Case: `host-after-continue` (`RunsInBatch => false`, so the recorded 39-row wall-time baseline is untouched), focused
-  run `.acceptance/hostafter5`, **PASS**, case 29.2 s, suite wall 57.4 s, host 12/0 and member 9/0 outside-case log
+  run `hostafter5`, **PASS**, case 29.2 s, suite wall 57.4 s, host 12/0 and member 9/0 outside-case log
   errors.
 - Readings, in order:
   - `22:47:02.607 host standing in the restored world`: `role=None, active=false, inWorld=true, runId=2` — a solo
@@ -71,14 +71,14 @@ baseline a joiner regenerates from.
   - Host log: `IP-direct hosting opened over the solo world that is already running.`
   - Host log: `World join sent to 1 member(s) (tutorial: False, run 2, baseline follows: True).`
   - `22:47:07.565 member joined the running world`: `role=Guest, active=true, inWorld=true, runId=2, hostId=1`.
-  - Host roster after the load: `5055416881145696052` — the member the host accepted.
+  - Host roster after the load: `peer-1` — the member the host accepted.
 - Harness change: `AcceptanceCase.RunsInBatch` (default true) plus the batch selection honouring it, `--list` printing
   `batch`/`by-name`, and the report header naming the by-name cases. This keeps rule 14's baseline honest while a case
   that gives up the session and restores a world runs on its own.
-- Full batch, same artifact: `.acceptance/full-after-host2` — **39 of 39 green, 0 failed**, report wall 301.6 s (suite
+- Full batch, same artifact: `full-after-host2` — **39 of 39 green, 0 failed**, report wall 301.6 s (suite
   wall 302.4 s), shared pair setup 25.8 s, host 69/0 and member 133/0 log errors; the row table keeps
   `save-continue 37.9, last-layer-gate 23.0, character-choice 18.7, role-clearing 19.4`. An earlier batch on the same
-  pair (`.acceptance/full-after-host`) read 318.8 s with `last-layer-gate` at 35.7 s against its usual 23-25 s; the
+  pair (`full-after-host`) read 318.8 s with `last-layer-gate` at 35.7 s against its usual 23-25 s; the
   second run read that row at 23.0 s, so the first reading was variance, not this change.
 
 ## Run sheet
@@ -104,7 +104,7 @@ the guest log said it was waiting for a character selection. The fixture now con
 checking world entry.
 
 On game build `27388784` and `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd`,
-`.acceptance/host-after-continue-final-20261222-2205` passed `host-after-continue` in 45.0 s, with 0 errors and 2
+The isolated run passed `host-after-continue` in 45.0 s, with 0 errors and 2
 warnings per client. After the solo Continue and host adoption, the returning member joined that same run. After that
 session ended, the member confirmed native character 0, entered run 5 with the host, and was no longer held at the
 start gate. This verifies the next-run path for a first-time member when its native choice is confirmed.

@@ -7,7 +7,7 @@
   twin (`Usable` / `UsableWithLmb` with no `useAction`), and Part 3.A's own rule — fix the family, not the
   reported case — puts both halves in this one cycle. Landed 2026-10-08 (see *What landed*): the code half is
   complete and the independent review raised no blocker or major. **Accepted 2026-10-11 in batch
-  `20261011-k`** (`docs/evidence/acceptance/mod-declared-behaviour-with-no-function-20261011-k.md`): every
+  `20261011-k`**: every
   row passes with no residual — the declared item with no action and the declared liquid with no limb effect
   both report instead of throwing, and CUO's own custom-byte drink handler refuses a registry entry that
   carries no delegate at all.
@@ -236,3 +236,7 @@ Not in scope, by the parent ticket's own gate: giving mods the function itself �
   (`done/mod-item-authored-actions.md`): `Usable` / `UsableWithLmb` / `UsableOnLimb` now have authorable
   `useAction` / `useLimbAction` functions, so the reporting no-op this ticket installed is the "no action
   registered" path rather than the only path.
+
+## Verification by build
+
+- **2026-10-11, build `f95077714`**. Cases — 6 passed. `example.placebo` `"hasUseAction":true`; `example.tonic` `"hasOnDrink":true,"hasOnHealthUse":true` — the second one although only the drink half is registered. 22:26:32.784: `[ItemContent] example.placebo declares Usable/UsableWithLmb and carries no Tool or Gun behaviour, and no mod registered a use action for it — using the item will do nothing. Register one through IModItemActions in Bind.`; the liquid half's own line is in the sibling (row 4). Gesture + (`calls: "none"`, `dragAfter: "none"`) then `[LiquidContent] example.tonic was used (limb use, 100.0 ml) with no effect — no mod registered one for that half.` (p1, 22:32:18.004) — the application's own reported dose is the 100.0 ml a real effect would have received, which is what the delegate's line carries. Forced setup: the probe cleared the live delegate (`hadDelegate: true`), wrote byte 7 into the body's cell, drank it through `FluidManager.DrinkLiquid` and restored the delegate — `byteBefore 7, byteAfter 7, restored: true`. The handler's own line, landed as: `[LiquidTileDrink] custom liquid at=(512,512) type=7 carries no onDrink delegate — the drink is refused.` (22:34:38.958). p1/p2: the reporting paths and the tile handler logged warnings by design and nothing at error level.

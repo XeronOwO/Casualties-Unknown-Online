@@ -136,7 +136,7 @@ The two release windows counted host/member warnings of 1/0 and 1/1, all
 expected refusal lines, and zero errors. The run took 85.5 s through cleanup;
 Steam, display and the checked native files were unchanged. This verifies
 the original refusal without a draw through the displayed-pack centre. The
-[drink-measurement record](../../evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md)
+[related findings](../../backlog/done/drink-measurement-destructive-use-action.md)
 covers a separate historical refusal for non-injectable refills.
 
 ### Supported draw and controls

@@ -4,7 +4,7 @@
   A mod submits a typed definition. Turning it into bytes at registration forces every
   consumer to infer the type at runtime. Retain that type throughout registration
   so the compiler can check each consumer.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-content-typed-registration-20261012-c.md`): every row passes — the typed registration, the provider cast refusal and the tombstoned serialization surface hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the typed registration, the provider cast refusal and the tombstoned serialization surface hold.
 - Priority: Critical
 - Category: Mod platform / mod API
 - Related: `docs/backlog/done/mod-api-no-opaque-envelopes.md` (step 2 of the same ruling: the surfaces where a
@@ -137,3 +137,7 @@ references; this is the same judgement aimed at its own internals.
 - Not the mod-packet / runtime-data / status payloads: those cross a boundary and stay opaque.
 - Not the effects surface itself — that is `mod-authored-effects.md`, and it is designed on top of this shape.
 - No compatibility shim: the old overload does not survive beside the new one.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `ModItemDefinitionTests`, `ModContentTests`, `ModContentNullCollectionBindingTests`, `StatusMoodleContentProviderTests`, `ModContentResourceLocationSourceTests`. Cases — 6 passed.

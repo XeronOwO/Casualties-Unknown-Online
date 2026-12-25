@@ -5,8 +5,7 @@
   resumed at `364.8` of the cut's value (host live read `364.77`; the guest converged to `364.8` through
   the in-world message path), an archive whose optional `layerTimeSpent` property was dropped decoded as
   `layer time absent` and the continued layer restarted from zero without inventing a value, and a layer
-  advance kept the game's own accounting (`0.65 → 36.57`, limit `3600`) — record
-  `../evidence/acceptance/save-layer-time-not-carried-20261001-n.md`
+  advance kept the game's own accounting (`0.65 → 36.57`, limit `3600`) — the [recorded checks](#verification-by-build)
 - Priority: Low-Medium
 - Category: Persistence / save system (game state no CUO domain owns)
 - Source: the S3.4a independent adversarial pass; pre-existing and native-parity-consistent. Landed in
@@ -87,3 +86,11 @@ the apply of a message that reaches a member already in the world; the member-si
   dependency, so it is not executed by a unit test; the seam ordering is asserted through the fake's
   recorded writes, and the real write was observed in batch `20261001-n` (`the layer timer 364.8s
   (written) — the world finished generating`).
+
+## Verification by build
+
+- **2026-10-01, build `9f79f25a`**. Repeat with `layer-time-set`, `game-console`. Cases — 3 passed. `layer-time-set seconds=360` reported `before 192.5876 → after 360`. The MenuReturn cut that followed carried `layer time 364.8`. The world-entry write logged `the layer timer 364.8s (written) — the world finished generating` and the live value read `364.7701` after a pre-write sample of `2.229084`.
+  - Passed — An archive without the row restarts the timer and says why. After `game-console skiplayer`, the next layer's timer restarted at `0.6484709` and accumulated normally to `36.56904` with the game's own limit (`maxTimePerLayer 3600`).
+- **2026-10-01, build `e86241a5`**. Repeat with `layer-time-set`, `game-console`. Cases — 1 failed, 1 unverified, 1 passed.
+  - Failed — The timer resumes at 6 of 10 minutes. The forced precondition was written and archived — `layer-time-set seconds=360` reports `before 126.73 → after 360`, the cut that follows carries `layerTimeSpent 373.9` and the applier logs "the layer timer 373.9s (written)".
+  - Unverified — An archive without the row restarts the timer and says why. Not staged: the run never continued from a layer-end cut (the archive without the `layerTimeSpent` property), so the "restart + named absence" behaviour was not observed. After the restore, `game-console skiplayer` to the next layer restarts the timer and keeps the game's own limit: `layerTimeSpent 0.0121`, `maxTimePerLayer 3600` on the host, `1.23` on the guest.

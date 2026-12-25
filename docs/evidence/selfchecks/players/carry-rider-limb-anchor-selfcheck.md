@@ -45,7 +45,7 @@ not. That is the number a re-anchor would have to remove.
 
 The first cut of this cycle shipped `FollowPinnedRoot`: it translated every captured limb to
 `offset + pinned root` on every rendered frame and reported the root travel it removed as
-`limbReAnchor`. The independent review (`%TEMP%/cuo-review-carry-limb-anchor.md`, 1 blocker /
+`limbReAnchor`. The independent review (1 blocker /
 4 major / 6 minor / 4 nit) showed that this is idempotent by construction and therefore writes what
 the transform hierarchy has already written — the change's own "safe whatever the hierarchy does"
 wording was the same fact stated positively — and that it rested on the unverified step 4 above. The

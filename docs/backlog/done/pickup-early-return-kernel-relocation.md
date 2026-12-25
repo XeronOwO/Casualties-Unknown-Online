@@ -3,8 +3,7 @@
 - Status: Done (batch `20261025-b`, 2026-10-20: the member took a bag child onto a ring slot, then loaded
   another item into the bag — the bag's report did not charge the child, the host's kernel record stayed
   `Carried`, and a later slot move of it was accepted; the radial wear of a bag child landed on the limb and
-  left the same clean record. Rows 1–4 pass; record
-  `docs/evidence/acceptance/pickup-early-return-kernel-relocation-20261025-b.md`).
+  left the same clean record. Rows 1–4 pass).
 - Priority: Low-Medium
 - Category: Item sync / kernel locations (the host's own carried-fact carriers)
 - Source: the independent adversarial review of the container-move kernel-fact fix (2026-10-06), which
@@ -51,7 +50,7 @@ the ids of that branch, which is how a session shows it.
 
 Batch `20261006-f` (three clients, one lobby) drove a focused owner's container child onto a ring slot
 through the remote-inventory intent, and the OWNER's log carries the bracket — the record
-`docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-f.md` holds the trace lines
+`docs/backlog/done/drop-pending-single-slot-overwrite.md` holds the trace lines
 `[ItemTrace] op=46 begin item=guest-item-4 origin=OnItemUnloadedFromContainer event=Unload` and
 `[ItemTrace] op=46 … result=Cancelled events=[RePick]`; the full
 `[ContainerUnload] dogfood … left its container into the world from the CarriedInventory side — the drop
@@ -168,13 +167,12 @@ New behaviour tests, run green on the deployed-artifact commit's tree:
 Three clients, one world. On the owner's body, in process (`Body.PickUpItem` / `Body.WearWearable`, the
 `body-call` shape the note below names): the member took the bag child out onto a ring slot, then loaded
 another item INTO the bag. The host logged no `[ContainerSync] … no longer names …` warning for the child,
-the child's kernel row stayed `Carried` (`a1b-host-table.json`), and a slot move after the report was
-accepted (`a1c-*`). The third client read the child at its slot, not inside the bag (`a1-alt-clone.json`).
+the child's kernel row stayed `Carried`, and a slot move after the report was
+accepted (`a1c-*`). The third client read the child at its slot, not inside the bag.
 The radial wear of a bag child landed on the limb (`parentAfter: UpTorso`, `origin: limb1`, `wearable:
 true`) and left the same clean record (`a2-*`). The wear's window does carry the clone-fact monitor's
 in-flight pair — the carrying fact is applied 1–3 ms after the snapshot — which is a separate ordering
 defect filed as `done/snapshot-overtakes-item-reports.md`, not a terminal record. Full
-reading: `docs/evidence/acceptance/pickup-early-return-kernel-relocation-20261025-b.md`.
 
 ## Limits
 
@@ -187,3 +185,8 @@ reading: `docs/evidence/acceptance/pickup-early-return-kernel-relocation-2026102
   defect above.
 - The send order (report before the slot fact) is a design choice, not an observed requirement: both orders
   end with the data on the owner's row, and no test distinguishes them.
+
+## Verification by build
+
+- **2026-10-25, build `23a3cdb01`**. Cases — 4 passed. `ok: true`, `applied: true`, `[SlotMoved] dogfood (id guest-item-3) → slot 0 (Hands) reported.` and `[SlotMoved] trashbag (id guest-item-2) → slot 1 (Hands) reported.`, no `[ItemReject]`, no `rejected` line, the dogfood still `Carried`, `terminal: []`, both carried facts applied (21:51:29.269.270). The dogfood proxy is top-level (`parentType: ""`), the bag's proxy holds only the autopump (`parentType: trashbag`); reads the same.
+  - Passed — The radial wear of a bag child lands on the limb and leaves the same clean.

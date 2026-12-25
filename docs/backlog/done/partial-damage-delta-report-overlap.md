@@ -8,7 +8,7 @@ no-op, two senders add up instead of taking a per-cell maximum, and a delayed
 delta cannot be counted twice.
 
 - Status: Done
-- Acceptance (20261003-f): rows 1–7 pass — a delta followed by its absolute re-report and the reverse each counted once, two senders summed on the host (never the maximum), a duplicate resolved to no increment, a cell that had broken ignored the report as air, the game's 128-entry cap evicted its oldest entry for the reported fresh cell, and the third peer read the same total at every staging. Record: `docs/evidence/acceptance/partial-damage-delta-report-overlap-20261003-f.md`.
+- Acceptance (20261003-f): rows 1–7 pass — a delta followed by its absolute re-report and the reverse each counted once, two senders summed on the host (never the maximum), a duplicate resolved to no increment, a cell that had broken ignored the report as air, the game's 128-entry cap evicted its oldest entry for the reported fresh cell, and the third peer read the same total at every staging.
 - Priority: Low-Medium
 - Category: Network / sync coverage / world blocks
 - Source: Independent adversarial review of the W2 landing (2026-09-18) — the landing's recorded limitation described only the under-count half
@@ -165,3 +165,7 @@ world position they stored existed only to build the wire message).
   any block write, which is what the per-sender accounting needs).
 - Optional members / relay re-sends (`done/sync-event-and-periodic-fallback-coverage-audit.md`).
 - Cadence tuning (`done/sync-cadence-review.md`, landed).
+
+## Verification by build
+
+- **2026-10-03, build `76ef80c28`**. Cases — 7 passed. On the shared cell (520,985) the guest's inbound was cut at 10:05:15.097 so the host's answer could not clear the entry. The guest's live hit took both sides to `damage=3` while the entry stayed at `pending damage=1`. Lifted 10:05:20.779. The host resolved the later delta to exactly one increment: host, guest and alternate all read `damage=4`. The delta-then-report and report-then-delta interleavings are rows 1–2 above. The exact retransmitted-delta interleaving is unit-pinned and named as such. The re-report at 10:06:16.105 was a duplicate of an already-accounted contribution: it changed nothing (host stayed `damage=3`) and the answered entry stopped re-sending. A fresh hard block was placed at (512,995) and its contribution staged under a host-inbound blackout (10:10:47.241–10:10:54.015). The report at 10:11:53.381 took the fresh cell and evicted the oldest — `tableCount=128`, (512,993) absent, (512,995) present — and every side converged on the fresh cell at `damage=1`. The alternate read the same number as the host at every staging: `damage=1` after the swallowed re-report, `damage=2` after the two-sender sum, `damage=3` after the duplicate, `block=0, damage=-1` after the break-before-report, `damage=4` after the delayed delta, `damage=1` for the cap cell and the cell-for-cell agreement after the world re-entry.

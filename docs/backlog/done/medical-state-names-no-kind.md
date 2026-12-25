@@ -1,16 +1,14 @@
 # A medical operation state that names no kind is read as an injection
 
 - Status: Done — the fix is verified: batch `20261011-b` accepted rows 1-3, and batch `20261011-c` accepted
-  row 4 after the same-family defect that had failed it was fixed
-  (`docs/evidence/acceptance/medical-state-names-no-kind-20261011-c.md`; the first run's record is
-  `docs/evidence/acceptance/medical-state-names-no-kind-20261011-b.md`).
+  row 4 after the same-family defect that had failed it was fixed; the first run is covered in the [recorded checks](#verification-by-build)).
   **Acceptance, batch `20261011-b`, three clients: rows 1-3 PASS and row 4 FAILS.** The patient's OWN limb
   takes the authority's write (94.217 / 0.928 against a committed `skin -5.783163 bleed +0.9278045`), the
   authority's stored copy still holds it ~17 s later, and a third client's displayed limb advanced to the
   same values 8.7 s BEFORE the session's terminal. Row 4 — the Stage-3 family regression — failed on a
   different, pre-existing defect in the same family that its own drive exposed
   (`docs/backlog/done/medical-removal-limb-component-not-applied.md`); this ticket's fix is verified in
-  `docs/evidence/acceptance/medical-state-names-no-kind-20261011-b.md` and returns to `done/` once that
+  [recorded checks](#verification-by-build) and returns to `done/` once that
   defect is fixed and row 4 re-runs. The defect was found 2026-10-11 by the acceptance run of batch
   `20261011-a`, as the open half of
   `docs/backlog/done/cross-player-item-use-random-determinism.md`'s row 1: the authority committed a grip
@@ -35,9 +33,9 @@
   `docs/backlog/done/remote-medical-stage-3-other-actions.md` (the family's third builder, which always
   named its kind — that is what made the omission look like a working pattern),
   `docs/backlog/review/remote-medical-treatment-operations.md`,
-  `docs/evidence/acceptance/cross-player-item-use-random-determinism-20261011-a.md`.
+  `docs/backlog/done/cross-player-item-use-random-determinism.md`.
 - Source: the agent's own two-client run, batch `20261011-a`.
-- Acceptance record: `docs/evidence/acceptance/medical-state-names-no-kind-20261011-b.md` — rows 1-3 pass,
+  — rows 1-3 pass,
   row 4 fails; the failing half and the ticket that now owns it are named there.
 
 ## What the run showed
@@ -189,3 +187,10 @@ could have caused and must be re-run rather than argued.
 | the receiver's silence | a kind-less message warns and takes the generic branch; a non-Stage-3 start request is rejected by name instead of returning silently | source shape only — no L0 harness for the adapter; both named in *Limits* |
 | recurrence | `MedicalOperationKindGateTests` over `src/`, census 16 | mutation-checked by deleting the new assignment |
 | the verdict's owner | unchanged: the authority still derives and writes its own values, and the operator's numbers stay evidence | the parent ticket's implementation, untouched here |
+
+## Verification by build
+
+- **2026-10-11, build `c6a35bb9`**. Repeat with `limb-read`, `seed-shrapnel`, `remote-wound-special`, `seed-splint`, `grip-slip-drive`. Cases — 3 passed, 1 failed. The authority committed `skin -5.783163 bleed +0.9278045 pain +11.24498` at 12:31:26.570.571. The patient's own limb 1 reads `skinHealth 94.217, bleedAmount 0.928`: 100 − 5.783163 = 94.216837 and 0 + 0.9278045 = 0.9278045, exact at the precision the driver prints. The guest body's copy is report-driven, so this is the reading that failed before the fix.
+  - Passed — A third client's view of the same limb advances from the session's state, without waiting for the terminal.
+  - Failed — The family regression: a Stage-3 action (bandage or splint removal) still writes the target's own body through the same receiving path. The driven SplintRemoval reached the receiving path (`[MedicalOps3] started SplintRemoval operation 4`, `awarded removed splint (id host-item-2147483648) to <host> in slot 0`, `terminal Completed`).
+- **2026-10-11, build `7c5646bd`**. Cases — 1 passed. A second Stage-3 action of the sibling kind (tourniquet removal, limb 3) took the same path at 13:28:48.500.542.

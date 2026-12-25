@@ -27,8 +27,11 @@ possible. It hides on release and on an ineligible item. Both display-name fallb
 `src/CasualtiesUnknownOnline.GameAdapter/LocalUseItemEligibility.cs`; the sibling ruling on where the release counts and who
 it picks is `done/cross-player-drag-use-model-bounds.md`.
 
-## Evidence
+## Verification
 
-`docs/evidence/acceptance/cross-player-drag-use-feedback-20261108-p.md` and
-`docs/evidence/selfchecks/items/cross-player-item-use-selfcheck.md`. The row-by-row detail this ticket used to carry is in
+See the [item use analysis](../../evidence/selfchecks/items/cross-player-item-use-selfcheck.md). The row-by-row detail this ticket used to carry is
 its git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-11-08, build `9869d734`**. Open one teammate's backpack with another teammate at the same position. Both the displayed target and the actual release selected the owner of the open view. Automatic opening was outside this check.

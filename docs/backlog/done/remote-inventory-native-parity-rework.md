@@ -2,7 +2,7 @@
 
 - Status: Done — batch `20261011-f` judged matrix row 7's **favourite half** against the criterion decision
   258 landed, and it was the ticket's last row without a verdict; the table in
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-f.md` names the batch behind
+  [recorded checks](#verification-by-build) names the batch behind
   every other row. Previous state, batch `20261011-d`, 2026-10-11: **row 8 and row 7's combine, battery-LOAD and
   worn-item halves now `pass`**; row 7's **favourite half stays `unproven`** — the native store reads
   `Input.GetKeyDown(favourite)` on the first inventory button the frame's own UI casts contain, the remote
@@ -16,14 +16,13 @@
   cycle has LANDED (decision 258)**: the favourite half is now a CODE FACT (a local mark that rides the
   marking player's own character record, with the `ToggleFavourite` path deleted), so this ticket's row 7
   needs one acceptance pass over the new criterion rather than a development cycle.
-  Record: `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-d.md`. Previous
+  . Previous
   rejection, batch `20261006-g`, 2026-10-06: matrix row 6's OCCUPIED-destination half — the
   swap the fix cycle below targets — now **passes** on every client of the deployed artifact, and its
   EMPTY-destination control still passes with zero divergence on either viewer. Rows 7 (battery-load,
   combine, favourite halves) and 8 (held remote item from the medical panel) stay `unproven`: this session
   staged no battery receiver, no combineable pair, no favourite key and no treatable limb, so the ticket
-  stays open on them alone. Record:
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-g.md`; the swap's own monitor
+  stays open on them alone. The [recorded checks](#verification-by-build); the swap's own monitor
   reading is filed on `done/container-content-event-gap-on-repick.md`. Previous rejection, batch
   `20261006-f`, 2026-10-06, drove matrix row 6's two halves on three clients:
   the EMPTY-destination half passes (the item lands in the owner's slot, no divergence), and the
@@ -34,8 +33,7 @@
   answer `HoldingItem(int)` from the displayed clone while `Body.GetItem`'s own body still indexes the LOCAL
   body's slot transform — so an empty local slot at an index the clone has occupied throws before any CUO
   seam can absorb the call, the release produces no intent and no refusal line, and the drag is never
-  cleared (`dragAfter` still set after the abort; the ring had closed and the batch's probe cleared it). Record:
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-f.md`. Rows 7 (battery-load,
+  cleared (`dragAfter` still set after the abort; the ring had closed and the batch's probe cleared it). Rows 7 (battery-load,
   combine, favourite halves) and 8 (held remote item from the medical panel) stay `unproven`, and the
   container-child route's carried facts carry a monitor gap filed as
   `done/container-content-event-gap-on-repick.md`; the swap half's seam asymmetry is fixed in the cycle
@@ -45,16 +43,15 @@
 - Source: User acceptance findings (2026-09-21) plus the same day's ruling: operating another player's items must feel exactly like operating one's own — the same functions, the same item animations, the same UI feedback and the same sounds. The current implementation is rejected as a whole and is to be replaced, not patched again.
 - Related: `resolved/remote-backpack-native-interaction-parity.md` and `resolved/remote-backpack-item-projection-acceptance-issues.md` (the rejected deliveries this ticket replaces, absorbed here in stage 0), `review/unified-remote-display-projection-rework.md`, `done/global-projection-framework.md`, `done/tab-backpack-open-close-immediately.md`, `done/guest-container-contents-ghost-drops-on-host.md`
 - Design: `docs/architecture/remote-inventory-native-parity.md` (stage 0 record, decision 217)
-- Acceptance records: `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-f.md` (row
+  (row
   7's favourite half `pass`, and the batch behind every other row named), and
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-d.md` (row 8
+  [recorded checks](#verification-by-build) (row 8
   `pass`, row 7's combine / battery-LOAD / worn-item halves `pass`, its favourite half `unproven`),
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-g.md` (row 6's
+  [recorded checks](#verification-by-build) (row 6's
   occupied-destination half and its empty-destination control both `pass`, matrix row 2's transfer half
   `pass`; rows 7 and 8 `unproven`),
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-f.md` (row 6's
+  [recorded checks](#verification-by-build) (row 6's
   empty-destination half `pass`, its occupied-destination half `fail`; rows 7 and 8 `unproven`),
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261005-d.md`
   (rows 3, 7, 9, 13, 14; rows 4 and 8 stay `unproven`); batch `20261006-a` planned two further halves of
   this ticket and staged NEITHER: row 8's battery-LOAD half (that run's fixture set carried no
   installed-battery receiver) and row 14's multi-item insert series (its own plan said "driven only if the
@@ -71,8 +68,7 @@
 
 ## Why patching again cannot reach parity (root cause)
 
-An operation is currently executed in TWO worlds that only meet at the 1 Hz character snapshot and
-the item event stream:
+An operation is currently executed in TWO worlds that only meet at the 1 Hz character snapshot and the item event stream:
 
 - The host re-implements the inventory semantics on a serialized clone of the owner's character
   data: `PlayerRemoteInventoryService.HandleDrop`, `HandleMoveToContainer` and `HandlePour` each
@@ -82,9 +78,7 @@ the item event stream:
 - The owner's client executes the operation natively for a DIFFERENT subset of kinds only — the
   `RemoteInventoryApplyMsg` family in `RemoteInventoryOperationApply`.
 
-A local edit to a display copy disappears with the next report from the real body.
-This explains why items taken out of a trash bag seemed to vanish. Different rules
-on each side also explain the asymmetry between the two transfer directions.
+A local edit to a display copy disappears with the next report from the real body. This explains why items taken out of a trash bag seemed to vanish. Different rules on each side also explain the asymmetry between the two transfer directions.
 
 The gesture side has the same shape: `PlayerCameraDragUsePatch` and the router in
 `RemoteBackpackOperationHandler` classify a native release through a hand-written ordering
@@ -97,10 +91,7 @@ by construction rather than by omission.
 
 ## Goal
 
-One mutation site and one truth: the OWNER's client runs the operation through the game's own code
-path, the host decides only whether a peer may do it, and the viewer's backpack is a projection of
-the owner's facts. The operator's screen shows the native result — the native animation, UI
-feedback and sounds.
+One mutation site and one truth: the OWNER's client runs the operation through the game's own code path, the host decides only whether a peer may do it, and the viewer's backpack is a projection of the owner's facts. The operator's screen shows the native result — the native animation, UI feedback and sounds.
 
 ## Design principles (the implementation cycle turns these into the design record)
 
@@ -154,9 +145,7 @@ What it settled, one line each:
 
 ## Stage 1 — the native intent path (landed)
 
-The wire, the capture seam, the owner-side replay and the host half replaced the clone-edit path in
-one change, with `ProtocolVersion.Current` bumped (35 → 36, the handshake stays the compatibility
-boundary) and decision 218 for the seam's shape.
+The wire, the capture seam, the owner-side replay and the host half replaced the clone-edit path in one change, with `ProtocolVersion.Current` bumped (35 → 36, the handshake stays the compatibility boundary) and decision 218 for the seam's shape.
 
 What it settled, one line each:
 
@@ -266,11 +255,7 @@ one line each:
 
 ## Stage 4 — family audit and acceptance preparation (landed)
 
-No runtime behaviour changed in this stage. The acceptance matrix was audited row by row against the
-mechanism that implements it, the test that pins it and the part only a session can settle; every
-verdict and its anchors are in the cycle evidence
-(`docs/evidence/selfchecks/items/remote-inventory-native-intent-stage4-audit.md`), together with
-decision 221. What it settled, one line each:
+No runtime behaviour changed in this stage. The acceptance matrix was audited row by row against the mechanism that implements it, the test that pins it and the part only a session can settle; every verdict and its anchors are in the cycle evidence (`docs/evidence/selfchecks/items/remote-inventory-native-intent-stage4-audit.md`), together with decision 221. What it settled, one line each:
 
 1. **The craft screen cannot consume a remote item (row 15).** The recipe's material search reads the
    LOCAL body and a world overlap that needs an enabled collider, and every clone render disables its
@@ -298,11 +283,7 @@ decision 221. What it settled, one line each:
    owner-side release animation. The checklist carries them as explicit questions, because none of them
    can be settled without a decision this ticket does not take.
 
-The acceptance checklist
-(`docs/evidence/selfchecks/items/remote-inventory-native-parity-acceptance-checklist.md`) carries the
-reported behaviour, the rows that need a session, the three judgement items and the build-identity
-step. With this stage the ticket's development work is complete; the run itself is the user's
-release-cycle action.
+The acceptance checklist (`docs/evidence/selfchecks/items/remote-inventory-native-parity-acceptance-checklist.md`) carries the reported behaviour, the rows that need a session, the three judgement items and the build-identity step. With this stage the ticket's development work is complete; the run itself is the user's release-cycle action.
 
 ## Staged plan
 
@@ -339,10 +320,7 @@ release-cycle action.
 | 14 | Move a water bottle, dog food, a lantern and metal scrap into the remote trash bag | Every item the native weight and tag rules allow enters immediately and stays (the absorbed selective-insertion finding) |
 | 15 | Craft screen from a remote item, and opening a remote container's window | Native local UI on the viewer: no native inventory intent and no host round trip for the remote item (the craft consumes the operator's own materials and so still rides the landed craft report), and no proxy mutation |
 
-The two absorbed tickets' remaining rows are covered by rows 3-9 above: the trash-bag take-out and
-re-insert vanish (rows 3-4), pour and edge drop (row 5), main-hand and other slot placement (row 6),
-double-Tab transfer to the requester (row 2 with `TransferToBody`), and the held-remote-item medical
-chain (row 8). Their original text stays in git and in the two `resolved/` records.
+The two absorbed tickets' remaining rows are covered by rows 3-9 above: the trash-bag take-out and re-insert vanish (rows 3-4), pour and edge drop (row 5), main-hand and other slot placement (row 6), double-Tab transfer to the requester (row 2 with `TransferToBody`), and the held-remote-item medical chain (row 8). Their original text stays in git and in the two `resolved/` records.
 
 ## Verification
 
@@ -356,8 +334,7 @@ build-identity check — in
 
 ## Acceptance readings (batch `20261005-d`, 2026-10-05)
 
-Rows 7, 9 and 13 gained their verdicts here (all `pass`), and rows 3 and 14 were re-read beside the
-carrier fix that batch also judged:
+Rows 7, 9 and 13 gained their verdicts here (all `pass`), and rows 3 and 14 were re-read beside the carrier fix that batch also judged:
 
 1. **Row 7's use and wear halves pass**, driving the radial CENTRE action the previous batch named as its
    gap: the committed recipe stages the drag (`mode=hover`) and casts the centre target
@@ -406,8 +383,7 @@ The same three-client session that re-read the container-move fix judged three m
 
 ## Acceptance readings (batch `20261006-f`, 2026-10-06)
 
-The batch drove matrix row 6's two halves, one release each, on three clients (operator = physical-machine
-host, owner = sandbox guest, third peer = the alternate sandbox):
+The batch drove matrix row 6's two halves, one release each, on three clients (operator = physical-machine host, owner = sandbox guest, third peer = the alternate sandbox):
 
 1. **Row 6's swap half cannot run on this build.** Releasing the displayed clone's own item onto an
    OCCUPIED slot of that clone reaches the native R8 branch — the run confirms it, because the throw happens
@@ -475,14 +451,11 @@ What this means for the rows, stated as verdicts rather than expectations:
   cannot leave `camera.body` on a clone and silently disarm the redirect this fix is built on. Both are
   recorded with their limits in the self-check.
 
-Evidence: `docs/evidence/selfchecks/items/display-body-query-seam-selfcheck.md` (mechanism inventory, the
-change, the verification table and its limits).
+Evidence: `docs/evidence/selfchecks/items/display-body-query-seam-selfcheck.md` (mechanism inventory, the change, the verification table and its limits).
 
 ## Acceptance readings (batch `20261006-g`, 2026-10-06)
 
-The batch re-drove `20261006-f`'s own recipe against the fix on the deployed artifact and added the control
-rows this matrix was missing. Operator = physical-machine host, owner = sandbox guest, third peer = the
-alternate sandbox:
+The batch re-drove `20261006-f`'s own recipe against the fix on the deployed artifact and added the control rows this matrix was missing. Operator = physical-machine host, owner = sandbox guest, third peer = the alternate sandbox:
 
 1. **Row 6's swap half passes.** Releasing the owner's `bandage` proxy (id `guest-item-2`) onto the OCCUPIED
    slot 3 of its clone ends the release with `calls: "none"` and `dragAfter: "none"` (batch `20261006-f` read
@@ -508,9 +481,7 @@ alternate sandbox:
 
 ## Acceptance readings (batch `20261011-d`, 2026-10-11)
 
-The batch staged the fixtures every earlier batch had named as its limit and drove rows 7 and 8 with the
-owner on the physical host and the operator in the first sandbox. Record:
-`docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-d.md`.
+The batch staged the fixtures every earlier batch had named as its limit and drove rows 7 and 8 with the owner on the physical host and the operator in the first sandbox. Record:
 
 1. **Row 7's combine half `pass`es in two native shapes.** Two `bandage`s of one id took the condition
    merge (`CombineItems captured` → `replayed native CombineItems`), and a `smallmagazine` + `9mmround`
@@ -541,9 +512,7 @@ owner on the physical host and the operator in the first sandbox. Record:
 
 ## Acceptance readings (batch `20261011-f`, 2026-10-11)
 
-Row 7's favourite half was the ticket's last row without a verdict; it is judged here against the criterion
-the user re-ruled it onto (decision 258; `done/favourite-marks-are-local-and-saved.md`). Record:
-`docs/evidence/acceptance/remote-inventory-native-parity-rework-20261011-f.md`.
+Row 7's favourite half was the ticket's last row without a verdict; it is judged here against the criterion the user re-ruled it onto (decision 258; `done/favourite-marks-are-local-and-saved.md`). Record:
 
 1. **Row 7's favourite half `pass`es, as a native gesture that is nobody else's edit.** The operator's press
    over the owner's `paincream` proxy — with the ring button read under the pointer first
@@ -568,3 +537,13 @@ the user re-ruled it onto (decision 258; `done/favourite-marks-are-local-and-sav
 - No per-frame item state stream and no client-side prediction of the owner's body.
 - Not keeping any part of the clone-edit path alive "for compatibility": the pre-release policy
   applies, and a wire change bumps the protocol in the same change.
+
+## Verification by build
+
+- **2026-10-05, build `f15d3fa18`**. Repeat with `item-provide`. Cases — 10 passed, 1 reserved for judgment, 4 unverified. Take that item back out. The reported "comes out and then disappears" did not reproduce. Host moved the guest's bandage to an empty ring slot: (cast at slot 5) → guest `item bandage now holds the owner's slot 5` + `replayed native PickUpToSlot on item guest-item-4 (container 0, slot 5)`. Judgment reserved — The operator's own screen during the rows above. Unverified — Not reached: the use/wear branch is the radial CENTRE action (`PlayerCamera.cs:1638`), whose buttons exist only inside the native while-dragging, and a synchronous eval cannot stage that. No weaker check was substituted. Unverified — Held remote item, backpack closed, used from the medical panel. Not reached: the row needs the medical-panel fixture (held remote item + a limb) that this session did not build; the ticket's own matrix marks it as the landed `ApplyToLimb` route. Unverified — A gesture the native rules refuse. Not reached: no refusal fixture (a full container, a blocked slot, a radial no-op) was staged. The run did observe the window's refusal path once — the unstaged first attempt logged `produced no intent — unclassified native gesture` — but that is the guard refusing a pointer outside the ring, not the row's fixture. Unverified — Owner's item at 75 % condition seen by the viewer. Not reached: the run has no staging step that sets an item's condition, so the fixture could not be built.
+- **2026-10-05, build `77139b170`**. Cases — 5 passed, 2 unverified. Guest released the host's dogfood onto the bag's button: owner `item dogfood entered container host-item-281 through the native guard` + `replayed native MoveIntoContainer`; the viewer's own render carries it nested under `trashbag(Clone)`. Radial CENTRE drives, the mechanism batch `20261005-c` could not stage: use — guest `UseItem captured for item host-item-283` → owner `[ItemUsed] bread (id host-item-283) — host fact broadcast.` + `replayed native UseItem` (`cm31`). Guest released the host's lantern onto the owner's bag: owner `[RemoteIntent] move refused by the native container guard: item lantern did not enter container host-item-281 (weight, tag restriction or distance).` — a named refusal, not a silent no-op. The viewer's own proxy read then returned `{"type":"soup","id":"host-item-285","owner":<host>,"condition":0.75}`. Unverified — Take that item back out. Not driven: the take-out needs the container window's own drag-out and this session did not stage it. `20261005-c` judged this row pass on the empty-space release; no weaker check was substituted. Unverified — A held remote item used from the medical panel with the backpack closed. Not driven: the row needs a limb fixture the person's own panel can treat plus the wound-view staging; the session did not build it.
+- **2026-10-05, build `cdd93044b`**. Driven in both owner directions through the container's own contents window. Guest `[RemoteIntent] UnloadBattery captured for item host-item-239 of <host>` → owner `[PickUpResult] mediumbattery → slot (slot 1) at (7.6,437.5).` + `[RemoteIntent] the native unload ejected item aed's battery onto the owner's body.` + `replayed native UnloadBattery`. Unverified — `LoadBattery` from the remote view. Not driven: it needs a battery item in the owner's ring AND a receiver item with a battery slot, and this session's fixture budget went to the unload half (whose first two attempts the native guard refused because a `Utils.Create`d copy carries the battery component without `hasBattery`). Four items into the remote trash bag. The dog food insert of this batch was read twice (before the take-out and as the re-insert) and is silent on both viewers; the four-item series itself was not re-driven, so the ticket's earlier reading stands for water bottle, lantern and metal scrap. Held remote item, backpack closed, used from the medical panel. Needs the treatable-limb fixture and the wound-view staging; unchanged from batch `20261005-d`.
+- **2026-10-06, build `f53b2d205`**. Cases — 2 passed, 1 failed, 2 unverified. F4: — `PickUpToSlot captured for item guest-item-5 of <guest> (… slot 2)`. Failed — Slot move onto an OCCUPIED destination slot: the swap runs on the owner's body. Nothing reaches the owner: no `[RemoteIntent]` replay line and no item change in its tree apart from an item dropped later through the world path. Passed — A container child released onto a ring slot of its owner lands there and the item that left the destination slot reaches the world on every client. Unverified — The battery-load half, the combine half and the favourite sub-kind keep the limits batch `20261005-e` recorded; this session staged no battery receiver, no combineable pair and no favourite key. Unverified — Held remote item used from the medical panel.
+- **2026-10-06, build `c2eb9e99b`**. Cases — 4 passed, 2 unverified. The operator's release over the occupied slot 3 ends with `calls: "none"` and `dragAfter: "none"` (batch `20261006-f` read `TargetInvocationException` and a drag that was never cleared). The operator logs `[RemoteIntent] SwapSlots captured for item guest-item-2 of <guest> (container 0, slot 3)` and forwards it. Passed — The same row re-driven with the third peer in the world. `castSlot: 2`, `castItem: "none"`, `calls: "none"`, `dragAfter: "none"`; the operator logs `PickUpToSlot captured for item guest-item-2 … slot 2` and forwards it; the owner logs `[SlotMoved] bandage (id guest-item-2) → slot 2 (Drag) reported.`, `[PickUpResult] bandage → slot (slot 2)` and `replayed native PickUpToSlot`; **zero** `divergence` lines on either viewer. The operator's own ring is open, the remote backpack view is closed, and one call drags the owner's proxy and releases it onto the operator's slot 2: `[PickUpResult] bandage → slot (slot 2)`, `[RemoteIntent] TransferToBody captured for item guest-item-2 of <guest> (container 0, slot 2, body <host>)`, forwarded to the owner, and the drop is reported with `calls: "none"`. Unverified — No battery receiver, no combineable pair and no favourite key were staged; the verdict carries over from batches `20261005-d`, `20261005-e` and `20261006-f`. Unverified — Held remote item used from the medical panel.
+- **2026-10-11, build `7c5646bd`**. Repeat with `remote-gesture`, `item-provide`, `item-wear`. Cases — 5 passed, 1 unverified. Passed — Combine — the two-item merge branch. Swapped the pair for a `smallmagazine` (`host-item-270`) and a `9mmround` (`host-item-271`) (`g20-*`). Before the release the owner read `smallmagazine … ammo=Magazine/Pistol rounds=0/17` and the round sat in slot 1. Fixture: an `aed` (`host-item-262`) whose slot is emptied by the native unload and the `mediumbattery` the unload ejects (`host-item-268`, then `host-item-269`). The owner's worn `autopump` (`host-item-266`, `item-wear slot=3` → `worn: true`) renders in the operator's ring as its own button holding the proxy (button 0, `itemId host-item-266`). Unverified — The favourite key over an item. The store's own gate is `Input.GetKeyDown(favourite)` on the first `InvButton` the FRAME's UI casts contain, inside `HandleWhileDragging` (`reversing/…/PlayerCamera.cs:1745`), and in the remote view the ring is anchored to the displayed clone's screen position (CUO's own anchor), while the game turns the ring off when its x sits more than `600 * uiScale` from the pointer's x. The operator's paincream proxy survived closing the ring (`radialOpen: false`).
+- **2026-10-11, build `d305ba9ca`**. Repeat with `remote-gesture`. Cases — 18 passed, 1 reserved for judgment. Every operation this row names is one of the rows below, each driven by the operator against the owner's own items and judged by its own batch; the ticket's readings list them, and this batch adds the favourite gesture to that set. Passed — Host opens the guest's backpack and operates an item. Passed — Drag an item into a nested container. Passed — Take that item back out. Passed — The radial CENTRE action on a remote item. Passed — The two-item merge branch. Passed — The battery slot. Passed — A wearable dropped and re-worn remotely. The operator's census reads that proxy `favourited=true` while the OWNER's own item reads `favourited=false` and the third peer reads the same instance id `favourited=false`. The owner's log carries no mark line and no `[RemoteIntent]`. Passed — Held remote item, backpack closed, used from the medical panel. Passed — A gesture the native rules refuse. Passed — A third peer watches the result. Judgment reserved — The operator's own screen during the rows above. Passed — Owner's item at 75 % condition seen by the viewer. Passed — Four items into the remote trash bag. Passed — Craft screen from a remote item; a remote container's window.

@@ -1,7 +1,7 @@
 # A display proxy reports its own spawn as a world item
 
 - Status: Done — the spawn report refuses display proxies on `0.1.0+1920fd4c`; the storm-shaped session
-  produced no report. Evidence: `docs/evidence/acceptance/display-proxy-spawn-storm-20261107-p.md`.
+  produced no report.
 - Priority: High — the loop made the game unplayable in about three minutes (user report, `m15419`).
 - Opened: 2026-11-07, from batch 20261107-o's storm.
 
@@ -45,3 +45,7 @@ Commit `fa86b7ab`; gates 815 passed; suite 6598 passed; format clean.
 The guard's own line is Debug and the client log runs at Info, so row 1 is read from the absence of the
 report line beside the `CarriedSync` proof that the proxy existed. The 17:46 session is not re-created field
 by field; a future storm is checked with the same two readings.
+
+## Verification by build
+
+- **2026-11-07, build `1920fd4c`**. With three clients, create a real carried-item display and observe spawn reports. The display existed without reporting its own spawn. The earlier burst of 215 spawns in about three minutes did not recur during this session.

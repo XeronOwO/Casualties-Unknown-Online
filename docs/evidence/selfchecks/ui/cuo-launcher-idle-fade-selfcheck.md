@@ -86,7 +86,7 @@ fix. Two adjacent facts are recorded rather than changed:
 | # | Claim | Evidence |
 |---|---|---|
 | 1 | The rule's contract holds: opaque through the idle window, linear ramp to the floor, immediate full opacity on hover, the idle window restarts after a hover, equal timestamps are idempotent, a backwards clock is activity, and the alpha never leaves `[0.35, 1]` | `OnlineUiLauncherFadeTests`: 6 rule facts (boundary values at `age == IdleDelayMs` and `fadeAge == FadeMs`, the monotone ramp, the hover restore, the restart, 10 repeated evaluations at one timestamp, the wrap, the 41-sample range sweep) |
-| 2 | The blindness was real and the pin discriminates: the mechanism pin fails on the pre-fix draw path | red `%TEMP%/cuo-red-launcher-fade-pin2.txt` (`1 failed / 9 passed`, the failure naming the body that draws the frame without the alpha); the pre-change body is an in-test negative sample |
+| 2 | The blindness was real and the pin discriminates: the mechanism pin fails on the pre-fix draw path | red (`1 failed / 9 passed`, the failure naming the body that draws the frame without the alpha); the pre-change body is an in-test negative sample |
 | 3 | The alpha reaches both visible halves | the pin requires `OnlineUiTheme.DrawBackground(rect, alpha);` and `OnlineUiTheme.Launcher(alpha)` in the draw body; the theme folds the alpha into `Panel`/`Border` and the style's text colours |
 | 4 | The alpha does not travel through the ambient tint, which the explicit-colour `DrawTexture` overload ignores | the pin requires the absence of `GUI.color` on the path; the first cut of this cycle used exactly that tint and left the panel at alpha 0.96 (review finding B1) |
 | 5 | The draw pass allocates nothing in the launcher's steady states (the 4 s opaque window, the translucent floor, a hover) | the label comes from `OnlineUiWindowState.LauncherLabel` (rebuilt only when the translation changes), `T(key)` returns a stored catalogue string, the rule is arithmetic on two fields, and the style is touched only when the alpha changes; the pin forbids the per-pass concatenation. Residual: while the 600 ms ramp runs, each `style.normal`/`hover`/`active` access allocates one `GUIStyleState` wrapper — see §7 |
@@ -95,29 +95,25 @@ fix. Two adjacent facts are recorded rather than changed:
 
 ## 5. Red, ladder and the numbers
 
-Red: the mechanism pin on the pre-fix implementation — `1 failed / 9 passed`
-(`%TEMP%/cuo-red-launcher-fade-pin2.txt`). Before that, the cycle's first contract case ran against a
-tree whose `src/` was still at HEAD and failed for the same reason (`1 failed / 0 passed`,
-`%TEMP%/cuo-red-launcher-fade.txt`); that earlier file revision is not in the tree, so the
+Red: the mechanism pin on the pre-fix implementation — `1 failed / 9 passed`. Before that, the cycle's first contract case ran against a
+tree whose `src/` was still at HEAD and failed for the same reason (`1 failed / 0 passed`); that earlier file revision is not in the tree, so the
 reproducible red is the pin's negative samples plus the captured output above.
 
 Ladder on the frozen tree: focused `OnlineUiLauncherFadeTests` 17/17, exit 0
-(`%TEMP%/cuo-focused-launcher-fade-final4.txt`) → full suite WITH build 4003/4003 plus normative gates
-208/208, exit 0 (`%TEMP%/cuo-full-launcher-fade-fix4.txt`; the gate run filters
+→ full suite WITH build 4003/4003 plus normative gates
+208/208, exit 0 (the gate run filters
 `DeliveryChecklist_NoIncompleteRequiredBoxes` because this cycle's checklist is reset while it is
 filled — the unfiltered gate project run afterwards is what proves it complete) → `dotnet format`
-exit 0 (`%TEMP%/cuo-format-launcher-fade-fix4.txt`). An earlier unfiltered gate run measured 209/209
-before the checklist reset (`%TEMP%/cuo-gates-launcher-fade.txt`); the same project afterwards reports
+exit 0. An earlier unfiltered gate run measured 209/209
+before the checklist reset; the same project afterwards reports
 208/209 with the checklist gate as the single failure, which is the expected mid-cycle state, and the
-final unfiltered run after the checklist was complete reports 209/209
-(`%TEMP%/cuo-gates-final-launcher-fade.txt`). The intermediate figures of this cycle's earlier fix
+final unfiltered run after the checklist was complete reports 209/209. The intermediate figures of this cycle's earlier fix
 rounds (focused 10/10, 13/13 and 16/16; full 3996/3996, 3999/3999 and 4002/4002) are superseded by the
 numbers above; the review reproduced each round it saw.
 
 ## 6. Independent adversarial review and dispositions
 
-A fresh-context reviewer, read-only against the frozen tree; full report and its fix-verification
-section in `%TEMP%/cuo-review-launcher-fade.md`. It reproduced the numbers (focused, the full suite
+A fresh-context reviewer checked the frozen tree and reproduced the numbers (focused, the full suite
 with build, the gate counts) and corrected one of them.
 
 | # | Severity | Finding | Disposition |

@@ -73,8 +73,7 @@ landed separately: `pinyin-console-completion-selfcheck.md` (decision 200).
   `0.1.0+74a171e3232691883241c4bf4879cbb2c9e89166` == this change's commit, so what runs on the
   machine is this tree's build output.
 - **Two independent adversarial review rounds** (fresh contexts, frozen tree, reviewers wrote nothing
-  into the tree; the second round's full report is on disk at
-  `%TEMP%\cuo-review-pinyin-stage1.md`):
+  into the tree):
   - Round 1: 0 blocker / 4 major / 4 minor / 2 nit — mechanism, scope safety, guard and all three
     numbers reproduced independently; the findings were the missing failure signal (a silently
     inert hook) and a user-visible over-claim (the switch text promised the console surface).

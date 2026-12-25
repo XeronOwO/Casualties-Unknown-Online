@@ -2,8 +2,7 @@
 
 - Status: Done — FIXED and read on the machine (2026-10-24, deployed `0.1.0+8b5baee6`): with the member's body forced
   unconscious and the host's conscious, both lines advanced at the host's rate (delta 6.142 vs 6.174 over the same
-  window) instead of the member's own `0.3` units/s. Record
-  `docs/evidence/acceptance/radiation-rate-and-panel-20261024-h.md`. **User finding (2026-10-24)**: watching a member's
+  window) instead of the member's own `0.3` units/s. **User finding (2026-10-24)**: watching a member's
   screen during a run, the radiation line's descent rate looked wrong. The reading below says it was not the rate the
   host decided, but the rate the member's OWN body gave the native formula between the host's 5 Hz resends.
 - Priority: Medium
@@ -47,3 +46,7 @@ A two-client run: place both bodies at the same depth under an active line, make
 consciousness=0`), and read the line's `timeGone` on both clients over a few seconds (a `radiation-line-state` recipe
 reading `RadiationLine.line`'s `active`/`timeGone`). Before the fix the two diverge by the multiplier and snap every
 200 ms; after it they stay within the resend delay's worth of motion.
+
+## Verification by build
+
+- **2026-10-24, build `8b5baee6`**. Over about 4.1 s the conscious host advanced by 6.174 and the unconscious guest by 6.142. The offset stayed near 1.59. Compare the change in time on each client, since equal absolute values were not established.

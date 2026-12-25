@@ -1,7 +1,7 @@
 # Trap-layout snapshot has no in-session recovery
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/trap-layout-snapshot-recovery-20261012-c.md`): every row passes — six cases pass and the prefab-skip row is read from the committed adapter branch.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — six cases pass and the prefab-skip row is read from the committed adapter branch.
 - Priority: Medium
 - Category: Network / sync coverage / world entities
 - Source: Sync coverage audit 2026-09-09 (`docs/evidence/sync-coverage-matrix.md` row W6, after the independent adversarial review reclassified it from OK)
@@ -127,3 +127,7 @@ one member is in world, so the refusal warning cannot be drowned by menu-time sc
 / 0 fallback-only / 9 transient); the gap-list entry is closed with this ticket; the
 inline anchors that quoted the moved sends were re-pointed to the new owner
 (`WorldEntryFanout.SendInSessionRepair`) and three W6 anchors were added (824 entries).
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `TrapLayoutSimulationTests`, `TrapLayoutMaterializationTests`, `ReconnectWorldSnapshotTests`, `TrapLayoutAlignTests`, `TrapLayoutEntryFreshnessTests`. Cases — 7 passed.

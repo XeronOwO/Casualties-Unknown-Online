@@ -1,7 +1,7 @@
 # The world-entry trap-layout fanout can carry an entity the host has removed
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/trap-layout-entry-snapshot-staleness-20261012-c.md`): every row passes — all five entry, reconnect, repair, fail-safe and third-party cases pass.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — all five entry, reconnect, repair, fail-safe and third-party cases pass.
 - Priority: Low-Medium
 - Category: Network / sync coverage / world entities
 - Source: the W6 landing record (`done/trap-layout-snapshot-recovery.md`) — the in-session repair re-derives the table from the live scene, the entry fanout still sends it as last derived
@@ -155,3 +155,7 @@ live scan comes back empty.
 the recorded entry-fanout residual closed, the feature cell names the two new files, anchors
 21 → 27 (`docs/evidence/sync-coverage-evidence.json` 982 → 988 entries); decision 191 records
 the rule; the W6 landing record names this ticket as the successor of its residual.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `TrapLayoutEntryFreshnessTests`, `ReconnectWorldSnapshotTests`. Cases — 5 passed.

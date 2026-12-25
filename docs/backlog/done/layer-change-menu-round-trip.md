@@ -3,8 +3,7 @@
 - Status: Done (batch `20261021-i`, 2026-10-21: all four rows pass — the members stay in the world scene,
   run their own new-layer generation from the host's baseline and enter within 13 ms of the host; the
   dropped-edge fallback also recovers through the ordinary `WorldJoin` with the group still released
-  together. Record: `docs/evidence/acceptance/layer-change-menu-round-trip-20261021-i.md`.)
-- Acceptance record: `docs/evidence/acceptance/layer-change-menu-round-trip-20261021-i.md`
+  together.)
 - Priority: Medium
 - Category: World generation / layer transition / loading choreography
 - Source: the user's 2026-10-21 report while watching batch `20261021-g` — after the host descended one
@@ -57,17 +56,14 @@ the menu round-trip without re-introducing the drop/re-entry race that ticket fi
 ## The reading (batch `20261021-h`, 2026-10-21) — the member really is in the main menu
 
 One native `skiplayer` descent on the pre-fix artifact (`0.1.0+03cc1099…`), host + two members, all three
-in a settled world. The batch's own probes (`attribution-r*-guest-read.json`) and per-client window frames
-(`attribution-r0*-{guest,alt,host}.png`) are beside the log windows
-(`attribution-{host,guest,alt}-log.txt`), all under the directory named by `acceptance-artifacts-dir`.
+in a settled world.
 
 **The member's screen is the game's cover, not the loading screen.** The guest's own frame one second
-after the command (`attribution-r01-guest.png`) shows the main-menu cover with the Online UI and a
-generation label; `attribution-r02-guest.png` shows the same cover alone. Its probe answers
-`scene:"PreGen"`, `world:false`, `body:false` at t+2.5 s and t+5.5 s and t+9.5 s after the edge
-(`attribution-r01/r02/r03-guest-read.json`), while the host's own probe in the same rounds answers
-`scene:"SampleScene"`, `generating:true`, `loadingActive:true` (`attribution-r01-host-read.json`). The
-host's frame `attribution-r01-host.png` is the loading screen.
+after the command shows the main-menu cover with the Online UI and a
+generation label; the captured view shows the same cover alone. Its probe answers
+`scene:"PreGen"`, `world:false`, `body:false` at t+2.5 s and t+5.5 s and t+9.5 s after the edge, while the host's own probe in the same rounds answers
+`scene:"SampleScene"`, `generating:true`, `loadingActive:true`. The
+host's the frame is the loading screen.
 
 **The menu return is CUO's own decision, taken 1 ms after the host's report.** Guest timeline (local
 time, guest log): `21:29:04.031 Peer <host> scene state: InMenu (PreGen)` → `04.034 [Reentry] the host
@@ -93,7 +89,7 @@ parallel and stays on its loading screen instead of taking the menu round-trip f
 
 - **What the member's screen shows today**: the real main-menu scene (`PreGen`), because
   `RunMenuReturnCoordinator` loads it; the loading screen CUO keeps is shown on top only for the first
-  frames (`attribution-r01-guest.png`), then goes with the menu scene.
+  frames, then goes with the menu scene.
 - **Which client performs the member's new-layer generation**: the member's own, through the game's own
   `WorldGeneration.RegenerateWorld` — the same coroutine a solo descent runs. It does not need the
   scene reload `StartRun` does, so the body and its carried items survive (the host log's
@@ -245,3 +241,7 @@ descent — is named in Limits rather than guessed at.
 4. The degraded path is unchanged: with the new edge dropped on one member only, that member still
    recovers through the ordinary `WorldJoin` and the gate (the pre-fix behaviour), and the group still
    loads together once it is in.
+
+## Verification by build
+
+- **2026-10-21, build `a495c742c`**. Repeat with `net-drop-message`. Cases — 4 passed. None is the cover. The probes at the same round read `scene:"SampleScene"`, `world:true`, `generating:true`, `loadingActive:true`, `depth:1` on all three. No in the session reads `PreGen` (the guest's own A log has no PreGen line), and the guest's local scene report at 06.561 names `SampleScene`. Host entry `Scene state: InWorld (SampleScene)` 22:10:14.637. Guest `World ready — start playing` 14.650. Alt 14.650 — 13 ms skew. Both members: `roster adopted: 82 rows (0 kept, 82 reused, 0 built) — aligned=True` (guest 14.804, alt 14.802). The members' carried items are the same three ids before and after (`guest-item-1, third-client-item-1, host-item-269`). The session A guest/alt logs contain no `RunMenuReturnCoordinator: Leaving the world to the main menu.` and no `PreGen`. No `WorldReady never arrived` on any client. No `[ERR]` in any A window. `msg=LayerDescent, armed=true, dropped=1` (the off answer confirms exactly one frame dropped).

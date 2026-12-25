@@ -53,17 +53,15 @@ the input box are misaligned"), so this is the regression it describes.
 `background` cleared. One origin (`rect.x + style.padding.left`), zero padding, no per-token frame — the text and the caret cannot disagree, and the
 row keeps the single frame it already drew.
 
-## Judged (2026-10-25, `.acceptance/batch-caret2`)
+## Judged (2026-10-25, `batch-caret2`)
 
 The row was judged by capturing the client's own frame with the text in the field, twice — before the background half of the fix and after:
 
-- **before** (`.acceptance/frames/caret-fix.png`): three rounded boxes, one per token (`/give`, `waterbottle`, `@a`);
-- **after** (`.acceptance/frames/caret-fixed2.png`): one text run `/give waterbottle @a`, no per-token frames, and the caret is a thin bar at the
+- **before**: three rounded boxes, one per token (`/give`, `waterbottle`, `@a`);
+- **after**: one text run `/give waterbottle @a`, no per-token frames, and the caret is a thin bar at the
   end of `@a` on the same baseline — exactly where the next character goes.
 
 **Residual, not judged:** the CJK half of row 1. The in-process driver cannot deliver Chinese text: a CJK token arrives as three unrelated glyphs (a transport artifact of the batch PowerShell-to-JSON-to-eval, not of the console). Judging the caret after an IME composition needs the user's own keyboard, so it stays a named residual.
-
-
 
 ## Acceptance rows
 

@@ -1,7 +1,6 @@
 # World/layer generation identity is missing from the wire
 
 - Status: Done (batch `20261003-b` — rows 1, 2, 4, 5, 6, 7 and 8 pass on the deployed artifact; row 3 stands from batch `20261002-k`)
-- Acceptance records: `docs/evidence/acceptance/world-layer-generation-identity-20261002-k.md`, `docs/evidence/acceptance/world-layer-generation-identity-20261003-b.md`
 - Priority: Medium
 - Category: Network / protocol / world generation (attribution of world reports)
 - Source: `done/guest-break-drops-recovery.md` — the limitation its 2026-09-18 review round forced: a break report naming a cell the host still holds is REFUSED, because without a generation identity a stale previous-layer report cannot be told apart from a legitimate one
@@ -149,3 +148,15 @@ gates 56/56, `dotnet build` 0 warnings / 0 errors, `dotnet format` exit 0.
 - The item-domain drop bookkeeping (W1's `PendingBreakDropTable` and its 60 s window).
 - The two remaining generation-relative families (trap layout, runtime-entity creation) — audited
   above and carried by `done/generation-identity-remaining-families.md`.
+
+## Verification by build
+
+- **2026-10-02, build `393d79a8c`**. Cases — 1 passed, 7 unverified.
+  - Unverified — The air-write report is lost but the drops report arrives in the SAME generation — accepted; drops survive. Needs a dropped air write (no packet-loss injection on this machine, scope §3).
+  - Unverified — A previous layer's break report arrives after the layer change — refused as stale; the new layer's cell untouched. The genuine in-flight case needs a report stamped before a descent and delivered after it; the run could not stage it deterministically (and its layer change came from a restored cut, not a live descent).
+  - Unverified — A stale `BlockDamageReport` row set for a regenerated cell — not applied.
+  - Unverified — No cross-run attribution. The run never ended a session or started a new run; the observed layer move kept `run 1` (`Projected kernel run baseline (run 1, layer 1)`), so the new-run reset was not staged.
+  - Unverified — Third-party view after a layer change — every peer refuses the other generation's relay, no re-attribution. No stale relay was produced; what the post-layer-change windows show instead is a layer-modifier baseline divergence on both guests — a different failure, filed separately.
+  - Unverified — The stamp is on the wire, not added by the caller.
+  - Unverified — Never treated as current (pre-stamp behaviour).
+- **2026-10-03, build `cc629be48`**. Repeat with `wire-generation-probe`. Cases — 7 passed. The guest's pending tables then read `block=1, drops=1`, and the product's own block-table reset (`block=1, damage=1, drops=0` → `block=0, drops=1`) left the drop carrier as the surviving report. An absolute damage report stamped `run 1 layer 2` was handed to the host's receive seam at `run 1 layer 3`: `[WorldReportGeneration] BlockDamageReport … refused as stale`, no answer was sent, and the host's live damage table read 2 rows before and 2 rows after. The run was ended for real (the host left the lobby and created a new one. Both members left the old lobby and joined the new one) and a new run started: host and guest read `run 2 layer 0` and all three clients' object censuses are identical afterwards. A relay-shaped break stamped `run 1 layer 2` was handed to the guest's receive seam at `run 1 layer 3`: `[WorldReportGeneration] BlockDamaged from <host> … refused as stale` and `[BlockBreak] the host's relay at (480,984) belongs to another world generation — not applied and its drops not materialized.`. Frame decode on the host: armed `wire-generation-probe kind=block`, the guest mined (512,1000) and the host decoded **two real frames from the guest** — `BlockPlaced` (13 B) and `BlockDamaged` (16 B) — both with `stamp=true run=1 layer=0`, the guest's own baseline read at send time. The probe reads the bytes the host received; no caller passes a stamp.

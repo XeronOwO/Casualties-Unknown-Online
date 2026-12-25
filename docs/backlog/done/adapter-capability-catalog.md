@@ -129,7 +129,7 @@ What the player must see when a REQUIRED capability's hook is missing: the CUO w
   `FAULT INJECTION reports Medical treatment, wounds and the remote medical view (medical) as broken on purpose; unset
   CUO_FAULT_CAPABILITY to restore the real install.` and the install refuses with
   `Game Adapter patch verification FAILED — 1 required target(s) not applied`; the variable is inert when unset.
-- The frame (`.acceptance/refusal-notice/host-menu-localized.png`, 1298x767, captured from the window handle): the red Home
+- The frame (1298x767, captured from the window handle): the red Home
   line reads, translated, "CUO cannot start multiplayer right now: this game update broke Medical treatment, wounds and the
   remote medical interface. The rest of the game still runs." — with the system names rendered from the Chinese catalogue
   keys (the reader's language), above the Steam block, with the rest of the menu working (Steam initialised, no character,
@@ -147,7 +147,7 @@ What the player must see when a REQUIRED capability's hook is missing: the CUO w
 
 **Read at boot on `0.1.0+fb1d1d733ba9c721c14ad3bb544901aff1518942`, with `[Adapter] DisabledCapabilities = diagnostics`.**
 
-- The suite now reads this report on every run by name: `capability-report` (PASS 0.2 s on `.acceptance/capability-report3`,
+- The suite now reads this report on every run by name: `capability-report` (PASS 0.2 s on `capability-report3`,
   2026-11-18) requires one row per catalogue id, the report's own count line, the install-and-verify line before it, and an
   available verdict with no FAILED row — so a report that claims a unit is installed while its hooks are not can no longer
   pass unnoticed.
@@ -187,6 +187,9 @@ whose failure mode would be worse than a restart. A is recorded as the condition
 **Why not B alone:** B without C reads as a promise the code cannot keep ("retry" implies an action the player can
 trigger). The wording above is B's fact with C's scope on it.
 
-**Evidence kept:** `docs/evidence/acceptance/adapter-capability-catalog-20261024-a.md` (stage 1's own acceptance row)
+**Evidence kept:** [recorded checks](#verification-by-build) (stage 1's own acceptance row)
 and `docs/evidence/selfchecks/tooling/adapter-capability-catalog-selfcheck.md` (the catalog's self-check).
 
+## Verification by build
+
+- **2026-10-24, build `5bc7241c`**. The startup probe on one client listed all 13 capabilities, 269 patch contracts and 9 dynamic entries. The suites passed 6,395 behaviour cases and 779 gates. Degradation and installation units were separate stages.

@@ -1,7 +1,7 @@
 # Global adaptive report-rate flow control — Stage 2: per-peer/per-stream traffic & bandwidth estimates
 
 - Status: Done
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/global-adaptive-report-rate-stage-2-traffic-bandwidth-20261012-c.md`): every row passes — the traffic and bandwidth rows are green in this run.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the traffic and bandwidth rows are green in this run.
 - Priority: Medium
 - Category: Network / adaptive sync / flow control
 - Parent: `global-adaptive-report-rate-flow-control.md`
@@ -73,3 +73,7 @@ No wire-protocol version change: only local measurement and rate decisions.
 ## Remaining before final unified acceptance
 
 - Real dual-client acceptance remains the user's final unified acceptance pass.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `NetworkTrafficTrackerTests`, `PacketTrafficMonitorTests`, `AdaptiveStreamRateServiceTests`, `AdaptiveStreamWireMapperTests`, `AdaptiveTrafficEstimatorTests`. Cases — 7 passed.

@@ -4,9 +4,8 @@
   `Diagnostics:LatencyInstrumentation=true`, two 45 s windows compared each client's own `[Latency] Frame`
   lines, and the guest's update pump ran MORE often and cost LESS than the host's in both windows (guest
   69.3/75.7 calls per second, 3.97/3.68 ms average; host 63.1/69.9 calls per second, 6.96/6.24 ms average).
-  The reported guest deficit did not reproduce on this artifact in that session. Record:
-  `docs/evidence/acceptance/guest-frame-rate-lower-than-host-20261021-a.md`. The four landed-work rows were
-  judged by batch `20261012-c` (`docs/evidence/acceptance/guest-frame-rate-lower-than-host-20261012-c.md`).
+  The reported guest deficit did not reproduce on this artifact in that session. The four landed-work rows were
+  judged by batch `20261012-c`.
 - Priority: Medium
 - Category: Performance / guest-side runtime
 - Source: User report (2026-09-05) — the guest's frame rate is noticeably lower than the host's and the guest experiences frame drops.
@@ -48,3 +47,8 @@
 
 - Not assuming the host is the performance baseline; the goal is first to
   identify the guest-only cost and then reduce/remove the avoidable overhead.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `LatencyInstrumentationTests`, `StateStreamTests`, `SourceShapeGateTests`, `RepositoryGateTests`. Cases — 4 passed.
+- **2026-10-21, build `c9769177d`**. Compare the host and guest Update pump over two quiet 45 s intervals using latency instrumentation. Mean calls per second were 63.13 vs 69.26 and 69.93 vs 75.65. Mean times were 6.96 vs 3.97 ms and 6.24 vs 3.68 ms. The guest showed no slow frames. Each host sample had one. This did not reproduce the symptom or measure rendered FPS directly.

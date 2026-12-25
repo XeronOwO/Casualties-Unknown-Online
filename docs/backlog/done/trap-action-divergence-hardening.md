@@ -1,7 +1,7 @@
 # Trap/entity action divergence hardening
 
 - Status: Done
-- Acceptance (20261003-f): both acceptance bullets pass — the Runtime-seam containment half re-ran green (`RestoredWorldFactReplayTests` 24/24) and the classification half re-ran green (`TrapActionClassificationTests` 4/4) against the deployed tree; the ticket's own shy-crystal pairing residual is carried (no committed instrument exposes a per-crystal position, and the live drive attempt produced no trip). Record: `docs/evidence/acceptance/trap-action-divergence-hardening-20261003-f.md`.
+- Acceptance (20261003-f): both acceptance bullets pass — the Runtime-seam containment half re-ran green (`RestoredWorldFactReplayTests` 24/24) and the classification half re-ran green (`TrapActionClassificationTests` 4/4) against the deployed tree; the ticket's own shy-crystal pairing residual is carried (no committed instrument exposes a per-crystal position, and the live drive attempt produced no trip).
 - Priority: Low-Medium
 - Category: Sync / restore accounting
 - Source: the S3 gap-3 cycle (`TrapActionOutcome` + `TrapActionVerdict`); the reviewer restated these
@@ -117,7 +117,6 @@ The three replays' `observerlaugh` / `crystalenemylaugh` / `crystalemp` calls al
 `Sound.Play` flags INVERTED against the game's own calls (`true, false` = 2D + no pitch shift,
 `Sound.cs:52`; the other five crystal calls already matched) and now match them.
 
-
 **Two siblings considered and deliberately left** (same audit, opposite answer, with the rule stated
 in their code docs): `ApplyScrapEater` and `ApplyMedStation` keep `Applied` — their patches report the
 entity's own latch/value (`TrapScrapEaterPatch.cs:21-27` reports every successful feed's gauge,
@@ -224,3 +223,8 @@ ticket.
   contract rows, a dead accessor, and the remaining wording errors; its BLOCKER was the
   delivery-checklist box, which had been deliberately reset and re-checked line by line before the
   review landed.
+
+## Verification by build
+
+- **2026-10-03, build `76ef80c28`**. Repeat with `world-object-census`, `move-drive`. Cases — 2 passed.
+  - Passed — The two crystal ACTION bodies are not host-drivable and the reason is recorded.

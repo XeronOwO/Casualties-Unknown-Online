@@ -4,7 +4,7 @@
 - Priority: High
 - Category: Body pose sync / remote presentation (systemic)
 - Source: User report (2026-09-05) — when the host is severely sleepy, the host's body cannot stand straight (posture is visibly slouched/bent), but the guest's view shows the host standing straight.
-- Acceptance record: docs/evidence/acceptance/host-severe-sleepiness-posture-desync-20260927.md (batch `20260927-d`: rows 2–3 `pass`; row 1 is a residual)
+  (batch `20260927-d`: rows 2–3 `pass`; row 1 is a residual)
 
 ## Landed (2026-09-05)
 
@@ -84,3 +84,8 @@ path and likely a rewrite/unified model rather than another local patch.
 - Not accepting local/remote posture divergence in any remaining pose family.
 - Not stopping with "the normalized pose looks close enough"; the remote view
   must match the owner's actual posture.
+
+## Verification by build
+
+- **2026-09-27, revision `72fdb446`**. Cases — 1 reserved for judgment, 2 passed. Judgment reserved — With severe sleepiness the host's own posture is slouched, not standing straight.
+  - Passed — The guest's view of the host matches (no standing-straight proxy). The pose input travels as the owner's `legSpeedMult`. Before the change the clone had no owner value to read.

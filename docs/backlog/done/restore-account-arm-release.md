@@ -2,8 +2,7 @@
 
 - Status: Done
 - Acceptance (20261001-o): all ten rows are the batch's own suite step — the four named classes ran
-  66/66 (`arm-release-suite.txt`) and each row's case was re-read as passed; record
-  `../evidence/acceptance/restore-account-arm-release-20261001-o.md`
+  66/66 and each row's case was re-read as passed; the [recorded checks](#verification-by-build)
 - Priority: Low
 - Category: Persistence / save system (the restore account)
 - Source: recorded by the restore-ATTEMPT-identity cycle of
@@ -116,3 +115,7 @@ invariant is exactly: "a new APPLIED restore supersedes the previous attempt".
 - The full-suite evidence `ACancelledReconcile_ReportsTheLossInsteadOfWaitingForever` (the release
   METHOD) and the four new port-wiring cases are the machine half; the item half's live-world
   landing (the reconcile against the regenerated layer) still needs a running game.
+
+## Verification by build
+
+- **2026-10-01, build `c3e2c6fcc`**. Checks included `WorldSaveContinueTests`, `WorldEntityProjectionTests`, `WorldRestoreAuditTests`, `RestoredWorldItemContractTests`. Cases — 10 passed. `WorldSaveContinueTests.SessionEnd_ReportsTheWorldFactHalfTheRestoreStillOwed` — passed in the batch's focused run. `.SessionEnd_ReportsTheWorldFactHalfEvenWhenOnlyTheAdapterHoldsIt` — passed. `WorldEntityProjectionTests.SessionEnd_ReportsTheWorldEntityHalfTheRestoreStillOwed` — passed. `WorldRestoreAuditTests.AHalfThatReportsTwice_IsCountedOnce` — passed. `.AHalfTheAccountDoesNotOwe_DoesNotStandInForTheOneItWaitsFor` — passed. The applier's list of owed halves. `.LiveWorldHalves_NameTheWritersThatAreActuallyArmed` — passed. `WorldSaveContinueTests.TryContinue_SupersedesThePreviousAttemptsItemReconcile` — passed. A layer-end cut replaces the armed item half. `.ALayerEndRestore_DropsTheItemHalfBeforeTheAccountOpens` — passed. An applied attempt is abandoned. `.AbandonRestore_CancelsTheArmedItemReconcileToo` — passed. `RestoredWorldItemContractTests.ASessionEnd_EndsTheItemExpectationThroughTheServicesOwnSubscription` — passed.

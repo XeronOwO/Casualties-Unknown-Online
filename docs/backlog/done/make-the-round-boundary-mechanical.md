@@ -10,7 +10,7 @@
 
 The workflow has two measured holes.
 
-**A step record never expires.** `.acceptance/step-reads.txt` is one file shared by every round; the entry printer keeps
+**A step record never expires.** Every round appends to one file; the entry printer keeps
 older lines and the commit hook matches a step by its SHA alone. Measured 2026-11-05: the file's own header still read
 `2026-11-03 00:10` and carried steps 03-13 while that round had printed only steps 00, 01 and 02, so a change touching
 `src/`, `tests/` or `tools/` would have been gated by a record two days old. `check-step-read.ps1` already carries a

@@ -25,7 +25,7 @@ over the 600-line ceiling. The class owned two jobs: reporting this side's own d
 
 ## Acceptance reading (2026-11-18)
 
-**PASS** on the deployed `0.1.0+94f886c43a52d7db923a4ec3fd6acdf6cbee40d0` (`.acceptance/blocksync-split`):
+**PASS** on the deployed `0.1.0+94f886c43a52d7db923a4ec3fd6acdf6cbee40d0` (`blocksync-split`):
 
 - `block-sync` PASS — `InRun`, case `1.0` s, total `1.5` s, host 0/0 and member 0/0 log errors, suite wall `26.9` s.
 - Host break at (3,489): `blockBefore 1, blockAfter 0`; the member's `block-read-at` then read `block 0` on the same
@@ -49,3 +49,7 @@ over the 600-line ceiling. The class owned two jobs: reporting this side's own d
 The `BlockBreak` log lines the ticket originally asked to compare were not emitted at Information level on this
 run, so "identical log lines" is not claimed; the row's own assertions (both directions of the break) are what the
 reading proves.
+
+## Verification history
+
+On 2026-11-18 the solution built with two existing MSB3270 warnings. All 6,747 behaviour tests and 836 normative gates passed. Formatting passed.

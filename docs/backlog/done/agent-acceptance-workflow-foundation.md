@@ -5,7 +5,7 @@
 - Category: Process / verification tooling
 - Source: User instruction (2026-09-27): build the agent's own acceptance workflow so the tickets in `review/` are accepted automatically; the technical documents live in a dedicated area under `docs/`; local machine information stays out of git and uses `AGENTS.local.md`; a missing acceptance dependency (Steam, the game, Sandboxie, HotRepl, and anything else the run needs) is raised with the user instead of silently weakening the run. Same day, two further instructions: the run must **capture its own lessons** (pitfalls, experience) so the acceptance area keeps improving, and acceptance must **not be bound to the single-ticket workflow** — it is expensive, so one run accepts a **batch** of tickets instead of starting a develop/accept loop per ticket.
 - Related: `future/adapter-shell-verification-harness.md` (its live-game half is promoted by this work), `docs/acceptance/AGENTS.md`, `docs/acceptance/workflow.md`, `docs/acceptance/dependencies.md`, `tools/acceptance/preflight.ps1`
-- Acceptance record: `docs/evidence/acceptance/agent-acceptance-workflow-foundation-20260927.md` (batch `20260927-a`: every Stage 1 criterion `pass`, no residuals)
+  (batch `20260927-a`: every Stage 1 criterion `pass`, no residuals)
 
 ## What landed
 
@@ -87,7 +87,7 @@ returning what fails to `todo/` with `- Status: Rejected`.
   logs, artifacts; `pending` for the staged input helper; `missing` rows only for facts the local file
   did not carry — which is what drove the derivation fix above.
 - Gate suite: `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests/...csproj` green.
-- Independent adversarial review (fresh context, frozen tree, read-only; full report in `%TEMP%`):
+- Independent adversarial review (fresh context, frozen tree, read-only):
   0 blockers, 3 major, 7 minor — all fixed in this same cycle, including the false `missing` above and
   the detection claims in `dependencies.md`.
 
@@ -102,3 +102,7 @@ returning what fails to `todo/` with `- Status: Rejected`.
   6 563 bytes — less than the 19 456-byte user-level instruction file, so the loader still drops that
   file; restoring it needs 12 893 bytes of cuts from the root pair. A separate decision, recorded in
   `docs/acceptance/lessons.md`.
+
+## Verification by build
+
+- **2026-09-27, build `fdd72c842`**. Checks included `RepositoryGateTests`. Cases — 8 passed. Run output: `9 present, 1 pending`, `RESULT: OK - a full two-client run is possible`, exit `0`. `-FactsPath` pointed at a file without the section: `14 missing`, `RESULT: MISSING - game, steam, sandboxie, logs, artifacts`, exit `2`. Two runs with identical rows; read-only verb audit of the whole script (review report §B.3). `RepositoryGateTests.NoAbsolutePaths_NoTrackedMachinePaths` green; the same scan over 3,068 candidate files returned 0 hits (review §B.13). Gates 288/288: always-loaded pair 58,973 ≤ 65,536 bytes, every nested instruction file ≤ 5,120, both new area files asserted as discovered. The two id sets reconcile in both directions (review §B.4), and the Detection column now states what each check really decides. Run output: `program (sandboxie-exe), guest sandbox root, SbieSvc and SbieDrv resolve` (the key is also filled in the local facts).

@@ -3,7 +3,7 @@
 - Status: Done — rows 1-5 and 7-8 passed on the deployed artifact in batch `20261023-b`, and row 6 (the trade menu) is read on 2026-11-01: the remote panel does NOT open while the trade menu is up, so the two surfaces never coexist and the trade menu's character line cannot take a peer line. See the row-6 section for the three readings
 - Priority: High
 - Category: Remote medical / native HUD / character speech subtitle
-- Acceptance record: `docs/evidence/acceptance/remote-medical-panel-speech-text-desync-20261023-b.md` (the batch record for rows 1-5 and 7-8).
+  (the batch record for rows 1-5 and 7-8).
 - Finding (2026-10-19, batch `20261023-b`): The medical panel displays the viewer's own speech
   in place of the patient's subtitles. It appears only while the panel is open and disappears on close.
 - Related: `done/sync-player-pain-vocalizations-and-bark.md` (the audio sibling), `done/remote-player-medical-panel.md`, `done/remote-medical-panel-header-shows-viewer-identity.md`, `done/remote-medical-panel-alarm-follows-viewed-player.md`
@@ -98,3 +98,8 @@ The trade menu was opened through its own entry (`trade-open mode=open` answerin
 - **After closing it** (`trade-open mode=close` answering `menuActive=False`): the same call answers `opened=True, nativeOpen=True`, and the panel's own line reads the game's text for that body (`talk-text-read` answering `hasText=True, enabled=True`).
 
 So row 6's expectation holds by construction rather than by a takeover rule: the panel cannot sit over the trade menu, therefore the trade menu's character line cannot receive a peer line from a panel that is not open, and after the menu closes the panel behaves exactly as rows 1-5 already recorded. The refusal line is the evidence, not an assumption about intent.
+
+## Verification by build
+
+- **2026-10-23, build `a509264f3`**. Cases — 7 passed, 1 unverified. Guest subtitle `enabled=true, text='HOSTSUB-AAA'`, clone `talk='HOSTSUB-AAA'`; the same string the host's own body spoke. Host subtitle `enabled=true, text='GUESTSUB-CC'` (the typed prefix of `GUESTSUB-CCC`), clone `talk='GUESTSUB-CC'`. After the host's line clears: guest subtitle `text=''` while the remote focus is still open. Guest speaks `GUESTSUB-BBB` while viewing the host: the guest subtitle stays `text=''` — the viewer's own line never replaces the viewed player's. Exact blocker order (`t-speech6`): the peer line was in the label (`text='HOSTB1-AA'`); 300 ms after `medical-view-close` the label was `enabled=false, text=''`, still empty at 1 s, and opening the LOCAL panel while silent read `enabled=true, text=''` — the peer's line did not reappear.
+  - Unverified — Trade menu open, remote panel opened over it. No trader fixture was staged in this run; the label and the restore path are shared (`charTalkText`, `woundView.activeSelf \|\| tradeMenu.activeSelf`), but the trade-menu order was not observed. The guest quit; the coordinator closed the focus, the host subtitle read `enabled=false, remoteOpen=false, text=''`. `enabled=false` after `medical-view-close`; the native enabled rule is untouched.

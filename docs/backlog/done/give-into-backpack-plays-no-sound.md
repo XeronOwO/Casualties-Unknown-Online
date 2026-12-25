@@ -110,7 +110,7 @@ private bool CarryForGive(Item? dragItem, ulong itemId)
 
 Its name promises "carry the item into the body for the give"; its body only logged the ground-item refusal. So `ReportLocalReleaseOntoProxy`
 answered false for EVERY item, the intent never left the giver's client, and the sound could not play: not because the clip was missing, but
-because **the give never happened**. The machine said so twice before the fix (`.acceptance/batch-givesound`):
+because **the give never happened**. The machine said so twice before the fix (`batch-givesound`):
 
 ```
 20:05:15.707 [RemoteIntent] refused the release of the ground item emergencylight(Clone) (id guest-item-1) …
@@ -125,7 +125,7 @@ The second one is the proof it was a misclassification, not a ground item: the w
 a genuine world item keeps the refusal (that path is the sibling ticket `give-from-the-ground-swallows-the-item`). `IItemControl` gained the one
 member so the adapter can ask it.
 
-**Machine evidence after the fix** (`.acceptance/batch-givefix`, deployed and verified):
+**Machine evidence after the fix** (`batch-givefix`, deployed and verified):
 
 ```
 20:10:20.422 [RemoteIntent] GiveToBody captured for item guest-item-1 of guest (slot 0, body host)

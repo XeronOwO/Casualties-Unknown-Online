@@ -14,8 +14,8 @@ backlog item. No protocol or world-state change.
 | 3 | SteamTransport logs every failed send with session state/end reason — one warning per failed ping | SteamTransport.cs:45-67 |
 | 4 | The entity state stream already stops for a removed member: `OnMemberRemoved` drops the entity before the next 20 Hz broadcast can include it | EntitySyncService.cs:371-389 |
 | 5 | The other periodic streams iterate `_session.Members` and gate on `SessionActive`; member removal clears presence, so they stop too | ItemService.cs:125-135, EnemySyncService.cs:274-284 |
-| 6 | Real-log evidence: host `2026-08-10-24.log.gz` line 732 removes member `<third-client>` at 15:52:24, then lines 758-776 and 794-802 show 1/s `ConnectFailed` to the same ID at 15:52:45-54 and 15:53:11-15 | real game log (host) |
-| 7 | Correlation: sandbox `2026-08-10-33.log.gz` shows the same guest restarting and re-entering the lobby at 15:52:39-42, still un-handshaken; the host's warm-up pump is the sender, not a stale entity stream | real game log (sandbox guest) |
+| 6 | Real-log evidence: host the archived log line 732 removes member `<third-client>` at 15:52:24, then lines 758-776 and 794-802 show 1/s `ConnectFailed` to the same ID at 15:52:45-54 and 15:53:11-15 | real game log (host) |
+| 7 | Correlation: sandbox the archived log shows the same guest restarting and re-entering the lobby at 15:52:39-42, still un-handshaken; the host's warm-up pump is the sender, not a stale entity stream | real game log (sandbox guest) |
 
 Whole-family audit: the host has exactly one periodic sender that targets
 un-handshaken peers — `SendPeerWarmup`. The guest-side `RetryHandshakeIfNeeded`

@@ -3,7 +3,6 @@
 - Status: Done
 - Priority: Medium
 - Category: Tooling / UI / Mod API
-- Acceptance record: `docs/evidence/acceptance/command-tree-resource-location-selector-20260927.md`
 
 Landed the second console completion slice:
 
@@ -38,3 +37,7 @@ Frame 040 on both clients shows four sort choices above the prompt with the nati
 renderer returned Chinese descriptions for `nearest`, `furthest`, `random` and `arbitrary`. Both clients
 accepted `nearest` then `]`, leaving `/data get @a[sort=nearest]`. Both IME anchors coincided with the
 bottom of the input at y=584.78, with 14 pixels between the prompt and the native controls.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ConsoleCommandTreeTests`, `CommandConsoleCompletionTests`, `ResourceLocationCatalogTests`, `ModContentResourceLocationSourceTests`, `VanillaItemResourceLocationSourceContractTests`. Cases — 5 passed.

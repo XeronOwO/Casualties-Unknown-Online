@@ -55,8 +55,7 @@ the same change — its doc comment in `ProtocolVersion.cs` is the per-number lo
 ## 4. Verification design, and its honest boundary
 
 - **Reachable red**: the routing pins in `BlockBreakPresentationGateTests` were written first and
-  observed FAILING on the pre-fix tree (`src/` restored to HEAD, the pure machine absent) — see
-  `%TEMP%/cuo-red.txt`. They pin the routing surface the defect lives on (the claim's producers, the
+  observed FAILING on the pre-fix tree (`src/` restored to HEAD, the pure machine absent) — see. They pin the routing surface the defect lives on (the claim's producers, the
   apply paths, the applier's native roll), not a patch parameter list.
 - **Behavioural core**: `RemoteBreakPresentationTests` locks every row of the decision table,
   including the once-only property and the lethal-damage arithmetic.

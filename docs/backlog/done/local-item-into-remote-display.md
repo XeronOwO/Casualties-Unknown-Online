@@ -6,8 +6,7 @@
   item and the target, the owner's item tree is byte-identical to the pre-gesture one, both viewers stay quiet, the
   empty-slot half is refused the same way, and the local control still runs the native move. History: batch
   `20261006-d` found it while attributing batch `20261006-c`'s local control; fixed by `6e07b388` and read on
-  `0.1.0+6e07b3882bdfa4733eff30b5dfd93d72daf041ca`. Record
-  `docs/evidence/acceptance/local-item-into-remote-display-20261006-e.md`.)
+  `0.1.0+6e07b3882bdfa4733eff30b5dfd93d72daf041ca`.)
 - Priority: Medium
 - Category: Item sync / call identity (a drag's TARGET, the mirror of the proxy-drag guard)
 - Source: agent acceptance batch `20261006-d` (2026-10-06), found while attributing batch
@@ -18,14 +17,12 @@
   `done/remote-inventory-native-parity-rework`, `Patches/PlayerCameraDragUsePatch.cs`,
   `Patches/RemoteDragMutationPatches.cs`, `Patches/ContainerItemPatches.cs`,
   `Character/CloneInventoryRenderer.cs`
-- Acceptance record: `docs/evidence/acceptance/local-item-into-remote-display-20261006-e.md`
 
 ## Symptom (evidence)
 
 The owner drags one of its OWN carried bags while its inventory ring is focused on another player's
 backpack, and releases it on a ring slot that shows that player's bag. The native container move ran and
-the local item was loaded INTO the other player's display proxy: batch `20261006-d`'s
-`m1-host-release-onto-proxy.json` reads the release's own target as `castItemProxy: true`,
+the local item was loaded into the other player's display proxy. At release the target read `castItemProxy: true`,
 `castItemOwner: <guest>`, `castIsContainer: true`, `castContentsBefore: 0` →
 `castContentsAfter: 1`, `childInCast: true`, the child's parent becoming `trashbag(Clone)`, at a `toCast`
 distance of 0.178 units.
@@ -91,9 +88,9 @@ anywhere the player meant it to.
 
 | Row | What was driven | Verdict | Evidence |
 |---|---|---|---|
-| E1 | The owner releases its own bag onto the ring slot showing the other player's bag proxy, expansion key held | pass | `m1-host-release-onto-proxy.json` (`castItemProxy: true`, `castContentsAfter: 0`, `childInCast: false`), one refusal line in `e1-host-window.txt`, owner tree unchanged (`m7` = `m5` by SHA-256), viewers quiet |
-| E2 | The same owner releases its own item onto an EMPTY body slot of the displayed clone | pass | `m2-host-release-onto-empty-body-slot.json` (`castIsBody: true`, `castSlot: 1`, `castItem: "none"`), the second refusal wording, owner tree unchanged (`m9` = `m5`), `Drop=0; Destroy=0` in that window |
-| E3 | The local control: the same owner releases onto its OWN bag with no remote view | pass | `m6-host-local-control.json` (`castItemProxy: false`, `castContentsAfter: 2`, `childInCast: true`), the native pair and no refusal line in `e3-host-window.txt` |
+| E1 | The owner releases its own bag onto the ring slot showing the other player's bag proxy, expansion key held | pass | the probe returned (`castItemProxy: true`, `castContentsAfter: 0`, `childInCast: false`), one refusal line in the client log, owner tree unchanged (`m7` = `m5` by SHA-256), viewers quiet |
+| E2 | The same owner releases its own item onto an EMPTY body slot of the displayed clone | pass | the probe returned (`castIsBody: true`, `castSlot: 1`, `castItem: "none"`), the second refusal wording, owner tree unchanged (`m9` = `m5`), `Drop=0; Destroy=0` in that window |
+| E3 | The local control: the same owner releases onto its OWN bag with no remote view | pass | the probe returned (`castItemProxy: false`, `castContentsAfter: 2`, `childInCast: true`), the native pair and no refusal line in the client log |
 
 ## Non-goals
 
@@ -108,3 +105,10 @@ anywhere the player meant it to.
   colliders" — the paths that create a clone object disable its collider, while the reuse path keeps an
   existing child; a prefab-leftover proxy is named as a residual in the cycle's self-check rather than
   smoothed over.
+
+## Verification by build
+
+- **2026-10-06, build `6e07b3882`**. Repeat with `remote-gesture`. Cases — 3 passed.
+  - Passed — The reported gesture: the owner releases its OWN carried bag onto a ring slot that shows the other player's bag as a display proxy, expansion key held.
+  - Passed — The empty-slot half of the same guard: the same owner releases its own item onto an EMPTY body slot of the displayed clone.
+  - Passed — The local control: the same owner releases its own item onto its OWN bag, no remote view — the native move must still run and NO refusal may appear.

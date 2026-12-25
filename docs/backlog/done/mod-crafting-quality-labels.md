@@ -3,7 +3,7 @@
 - Status: Done — the development half landed 2026-10-07 (see *What landed*); every acceptance row below is
   judged by this repository's own suite, because all of them are load-time and client-local. The rows that
   would need the game running are named in *Limits*.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-crafting-quality-labels-20261012-c.md`): every row passes — the six label rows are the suite's own cases, green in this run.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the six label rows are the suite's own cases, green in this run.
 - Priority: High
 - Category: Mod platform / content surface
 - Source: cut from `done/mod-content-ceiling.md` Part 2 **stage 1** ("content surface parity, small,
@@ -164,3 +164,7 @@ reason for the source-first order, and the presence-only match.
   craft-deny sound are reasoned from decompiled source and IL, not observed.
 - **`RecipeItem.GetMatchingItem` itself is not driven end to end** — it needs live Unity `Item` /
   `WaterContainerItem` instances. Row 1 drives the amount-aware matcher it calls.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `CraftingQualityLabelTests`, `ModItemDefinitionTests`, `ModLiquidDefinitionTests`. Cases — 6 passed.

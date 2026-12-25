@@ -5,7 +5,6 @@
 - Category: Network / sync coverage / protocol validation
 - Source: Sync coverage audit 2026-09-09, independent adversarial review finding (side note of the stale-epoch stream fix)
 - Related: `done/sync-event-and-periodic-fallback-coverage-audit.md`, `docs/backlog/done/session-control-convergence.md`
-- Acceptance record: `docs/evidence/acceptance/checkpoint-run-epoch-validation-20260927.md`
 
 ## What landed
 
@@ -105,3 +104,7 @@ The wire field itself is pinned by `NetPacketTests.WorldJoin_RunEpoch_RoundTrips
   pinned by `Guest_RefusesASetFromARunTheWorldJoinDidNotAnnounce` (removing it leaves the
   set adoptable), and the first-restore adoption by
   `Guest_AdoptsTheIdentityFromTheFirstRestoredSet`.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `KernelProtocolServiceTests`, `KernelWireMapperTests`, `NetPacketTests`. Cases — 8 passed.

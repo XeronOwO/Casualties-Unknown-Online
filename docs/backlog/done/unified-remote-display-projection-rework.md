@@ -1,6 +1,6 @@
 # Unified remote display projection rework
 
-- Status: Done — the final pass is machine-read (2026-11-08, batch `20261108-y`): the clone stands where the member stands and carries the same leg-speed pose (0.001 units apart at rest, identical after a teleport), and the one transient disagreement (the nap start) is filed as `docs/backlog/review/remote-clone-trails-the-nap-transition.md` — see `docs/evidence/acceptance/unified-remote-display-projection-20261108-y.md`.
+- Status: Done — the final pass is machine-read (2026-11-08, batch `20261108-y`): the clone stands where the member stands and carries the same leg-speed pose (0.001 units apart at rest, identical after a teleport), and the one transient disagreement (the nap start) is filed as `docs/backlog/review/remote-clone-trails-the-nap-transition.md` — the [recorded checks](#verification-by-build).
 - Priority: High
 - Category: Remote presentation / architecture / projection
 - Source: User direction (2026-09-07) after repeated acceptance failures across remote medical, pose/face/carry and backpack projection. The current per-field projection patch path has been judged not acceptable; this item is the architecture replacement, not another point patch.
@@ -125,3 +125,7 @@ The fixture: host and Guest A in one world; Guest A's `body-read` (position, leg
 
 - No parallel CUO medical panel or replacement native UI.
 - Host migration / strict anti-cheat / generic prediction are out of scope.
+
+## Verification by build
+
+- **2026-11-08, build revision unrecorded**. After teleport the host's clone and the guest's own body agreed on (-2.085, 493.615) and leg speed 0.932. A nap transition exercised projection while a second clone remained stationary.

@@ -5,7 +5,6 @@
 - Category: Architecture / adapter seam
 - Source: Loomi architecture review (2026-09-20), item 3
 - Related: `done/patch-bridge-domain-ports.md`, `review/adapter-capability-catalog.md`
-- Acceptance record: `docs/evidence/acceptance/adapter-capability-ports-20260927.md`
 
 ## Problem (evidence)
 
@@ -172,3 +171,7 @@ artifacts were verified by identity (hash/version), not by playing. The DI wirin
 shape and by compile-time implementation of the aggregate, not by resolving the plugin's container in a
 test (the tests project does not reference the plugin project). The adapter's read of Runtime internals
 is recorded, not reduced, for the reasons above.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `AdapterCapabilityPortShapeTests`, `PatchContractTests`. Cases — 3 passed.

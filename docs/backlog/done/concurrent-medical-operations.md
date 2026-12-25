@@ -6,7 +6,7 @@
 - Source: User ruling 2026-09-18 (design alignment session): exclusive reservation is wrong for this family — KrokMP already supports several players working the same minigame at once (pulling shrapnel, treating a dislocation), and co-op medical work is the natural expectation even though it is harder to implement.
 - Related: `done/remote-interaction-local-gating.md` (the gate half of the same services), `review/remote-medical-stage-2-shrapnel-multiplayer.md`, `done/remote-medical-stage-3-other-actions.md`, `docs/backlog/watchlist/architecture-watchlist.md` (the reservation bookkeeping was the entry that had to be extracted first)
 
-The batch that opened two charts on one victim is recorded in `docs/evidence/acceptance/concurrent-medical-two-charts-20261025-i.md`.
+The batch that opened two charts on one victim is recorded in [recorded checks](#verification-by-build).
 
 ## Problem (evidence)
 
@@ -177,3 +177,7 @@ A fresh three-client session, both operators equipped through the host (`/give @
 Outcome on the patient's own client after both gestures: **one** guard (`comps='SplintLimb'`), `splinted=true`, no second copy — and the alt's own client never held a minigame (`minigame=none` throughout), so the second operator's gesture neither opened a panel of its own nor duplicated the first one's progress on that body. The host's operation reached a single terminal (`operation 2 terminal TimedOut: progress 0.000` — the batch's own virtual-input driving stopped feeding the minigame, an instrument limit recorded rather than a product one), which is the "one operation, one terminal" half of the row.
 
 The same pair repeated on limb 2 earlier in that session produced the same shape (`SplintLimb` once, `splinted=true`, the alt's minigame `none`). What the row does NOT prove is the case where the first operator's operation COMPLETES while the second acts; that needs the minigame driven inside the operation's 20 s idle window, which the batch's per-step cost (~0.4 s) made impossible in this session. It is recorded as the row's residual rather than claimed.
+
+## Verification by build
+
+- **2026-10-25, build `7605a140`**. Have two operators open a third player's chart concurrently. Both native charts opened and displayed the patient's details, independent of the operators' bodies.

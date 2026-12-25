@@ -3,8 +3,7 @@
 - Status: Done (batch `20261025-b`, 2026-10-20: the operator's release of a focused owner's container
   child onto an occupied and an empty ring slot gave zero `[CharSync] divergence` on every client, the bag
   reading one child fewer on the owner's tree, the host's kernel record and the third client's proxy tree,
-  with the child in the destination slot; the owner-local control is clean too. Rows 1–4 pass; record
-  `docs/evidence/acceptance/container-content-event-gap-on-repick-20261025-b.md`).
+  with the child in the destination slot; the owner-local control is clean too. Rows 1–4 pass).
 - Priority: Medium
 - Category: Item sync / event carriers (container contents vs the clone fact table)
 - Source: batch `20261006-f`'s readings (2026-10-06) — the operator's and the third peer's clone-fact
@@ -15,9 +14,9 @@
   rejected row failed on this gap, and the row it was re-scoped onto on 2026-10-06 does not have the re-pick
   shape), `done/remote-inventory-native-parity-rework.md` (the same gesture family),
   `done/container-move-snapshot-only-sync.md` (the container-to-container route, which reports through the
-  TARGET's fact), `docs/evidence/acceptance/drop-pending-single-slot-overwrite-20261006-f.md`,
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-f.md`,
-  `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-g.md` (the reference reading)
+  TARGET's fact), `docs/backlog/done/drop-pending-single-slot-overwrite.md`,
+  `docs/backlog/done/remote-inventory-native-parity-rework.md`,
+  `docs/backlog/done/remote-inventory-native-parity-rework.md` (the reference reading)
 
 ## Symptom (read from batch `20261006-f`, three clients, one lobby)
 
@@ -33,8 +32,7 @@ owner's slot 3.`), and the operator and the third peer each logged, per gesture:
 ```
 
 Both configurations warn: the occupied destination slot at 13:59:13.029 (operator) / .056 (third peer) and
-the empty destination slot at 13:59:47.427 / .451 (`span-host-divergence.txt`, `span-alt-divergence.txt` in
-the batch's artifact directory). The owner itself logs no divergence, and the slot-item control — the same
+the empty destination slot at 13:59:47.427 / .451. The owner logs no divergence, and the slot-item control — the same
 release with a child that was already a slot item — produces none on either viewer (`m5-host-slotitem-onto-
 empty.json`).
 
@@ -107,7 +105,7 @@ path's, section above — so what remains is the same control in the container-c
 - Batch `20261006-f` (2026-10-06): the container-child readings this ticket was filed from — the operator's
   and the third peer's two warnings per gesture, in both destination states.
 - Batch `20261006-g` (2026-10-06): the reference reading in its item shape, plus the empty-destination and
-  custody-transfer contrasts — `docs/evidence/acceptance/remote-inventory-native-parity-rework-20261006-g.md`.
+  custody-transfer contrasts — `docs/backlog/done/remote-inventory-native-parity-rework.md`.
 ## The seam, read in the code (2026-10-18)
 
 The mechanism this ticket describes from traces is one branch in `ContainerItemSync`, and reading it answers the
@@ -141,4 +139,9 @@ is about the fact going unreported, not about the judgement being wrong.
 OS pointer — the drag the note above was waiting for. Batch `20261025-b` released a bag child onto an
 occupied and an empty ring slot of its owner, and every client read zero divergence with the bag one child
 fewer; the same run's owner-local control (`Body.PickUpItem` in process) is clean too. Record:
-`docs/evidence/acceptance/container-content-event-gap-on-repick-20261025-b.md`.
+
+## Verification by build
+
+- **2026-10-25, build `23a3cdb01`**. Cases — 4 passed.
+  - Passed — The same release onto an EMPTY ring slot: the child ends in that slot and the bag reads one child fewer on every client.
+  - Passed — Zero `[CharSync] divergence` for the bag and the child on every client over each gesture's window. The owner-local control the ticket asked for: the owner moves the same kind of child out of the bag into a slot locally, and the viewers read the same clean change. Zero divergence on both viewers (`ev-a1-*`).

@@ -2,8 +2,7 @@
 
 - Status: Done 2026-10-24 — all four stages are done and every row has a passing judgement. Row 2 (the
   cross-space claim) passed on `0.1.0+7b02e9d3`; row 3's fix is the done S4.3 ticket. Records:
-  `docs/evidence/acceptance/save-multiplayer-restore-and-backups-20261024-a.md` (this close),
-  `save-multiplayer-restore-and-backups-20261001-o.md` and `save-multiplayer-restore-and-backups-20261001-p.md`
+  [recorded checks](#verification-by-build) (this close),
   (the earlier rows), and the stage tickets' own records.
 - Acceptance (20261001-o, 20261001-p): rows 4–6 pass in batch `20261001-p`; rows 1–2 and 7 were judged in
   batch `20261001-o` with row 2 unproven at that run (no IP-direct session staged); row 3's fix was open in
@@ -98,6 +97,13 @@ without a split.
 
 ## Verification limits
 The multi-client rows (1–3) were machine-verified on 2026-10-24 (the IP-direct roster and the Steam-over-
-IP-direct snapshot; `save-multiplayer-restore-and-backups-20261024-a.md`), so the earlier statement that they
+IP-direct snapshot; [recorded checks](#verification-by-build)), so the earlier statement that they
 needed the user's dual-client pass is retired. The look/feel of the player-visible surfaces remains the user's
 judgement where a stage records it.
+
+## Verification by build
+
+- **2026-10-01, build `c3e2c6fcc`**. All three clients carried a distinctive marker item before the cut (`scrapmetal#host-item-554`, `climbingrope#third-client-item-3`, `waterbottle#guest-item-3`).
+  - Unverified — A Steam world opened over IP-direct. Not staged: the run kept the Steam transport throughout (every `state` probe reads `transport: Steam`). On rejoining the restored world the client read `CUO new player: starting supplies (light) given — emergencylight.` and its tree held one freshly created `emergencylight#guest-item-5`. The batch plan assigns these rows to Run C (the backup/recovery world); they were not executed here. The third client was quit and cold-relaunched twice. After both rejoins its tree held the character the restore had bound, unchanged (`rosepod#guest-item-6` + `emergencylight#guest-item-5`), and its log shows `Received character restore (3 items)`.
+- **2026-10-01, build `f4ddfcf11`**. Checks included `WorldSaveDegradationTests`, `WorldSaveRecoveryTests`. Cases — 3 passed. With the interval set to one minute through the config-entry path: cuts at 12:22:15 (manual), 12:25:07 (auto, immediately due), 12:26:07 (auto), 12:26:35 (manual), 12:27:35 (auto after the restart); every account after the third reads `3 archive(s) kept, 1 pruned` and the newest archive is present in each listing. Live read-only: deny-write on the world folder → `cut refused … StageFailed (.staging is denied)`, `live/manifest.json` hash unchanged, no new archive, the client kept playing, and the next cut after the ACL was removed committed; the suite's `WorldSaveDegradationTests` injects the disk-full half. **Limit:** disk full itself was not produced live — see this batch's S4.4. `live/run.json` corrupted → Continue: `the snapshot has no readable run baseline (run.json)`.
+- **2026-10-24, build `7b02e9d3`**. The final direct-IP claim checks completed the restore sequence. Rows 4 to 6 relied on earlier checks of the same behavior and were not repeated in this review.

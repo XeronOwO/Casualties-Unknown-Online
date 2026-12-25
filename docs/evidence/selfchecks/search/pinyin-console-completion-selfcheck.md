@@ -57,14 +57,12 @@ Both stages are recorded by the pinyin-search ticket.
 - **Focused**: `dotnet test CasualtiesUnknownOnline.slnx --filter "FullyQualifiedName~ResourceLocationCatalog|FullyQualifiedName~Pinyin|FullyQualifiedName~NameSearchMatcher|FullyQualifiedName~RecipeSearchDecision|FullyQualifiedName~CommandConsoleCompletion"` → **104 passed / 0 failed**.
 - **Normative gates**: **69 passed / 0 failed**.
 - **Full suite with build**: `CasualtiesUnknownOnline.Tests` **3617 passed / 0 failed** (previous cycle 3588 + this change's 29 cases) plus the gates project's 69 in the same run; `dotnet format` exits 0.
-- **Independent adversarial review** (fresh context, frozen tree, report on disk at
-  `%TEMP%\cuo-review-pinyin-stage2.md`): 0 blocker / 4 major / 6 minor / 4 nit. Every finding is
+- **Independent adversarial review** (fresh context, frozen tree): 0 blocker / 4 major / 6 minor / 4 nit. Every finding is
   fixed here — the majors were stale shipped texts (the plugin's own comment on the option, its
   player-visible `ConfigDescription`, and two evidence documents that still called the console half
   unbuilt), not mechanism defects. The review also re-derived every number in this file from the
   frozen tree.
-- **Second review round** (fix-set verification, report at
-  `%TEMP%\cuo-review-pinyin-stage2-round2.md`): 0 blocker / 0 major / 4 minor / 3 nit, all fixed —
+- **Second review round** (fix-set verification): 0 blocker / 0 major / 4 minor / 3 nit, all fixed —
   the remaining findings were prose precision (three documents narrowed the four built-in ranks to
   three, the hint's switch-off summary omitted the bare-path rank, one Limits sentence called a
   now-covered path uncovered, and the checklist named a Debug-level log as a runtime diagnostic).

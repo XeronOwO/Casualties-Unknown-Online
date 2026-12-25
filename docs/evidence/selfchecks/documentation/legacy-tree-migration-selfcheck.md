@@ -64,8 +64,7 @@ the only human documentation. No runtime code, no wire change, no behaviour clai
 
 ## Independent review round
 
-A separate review session (fresh context, frozen tree, read-only, report at
-`%TEMP%\cuo-review-legacy-tree-migration.md`) returned **0 blocker / 3 major / 8 minor / 3 nits**. All
+A separate review session (fresh context, frozen tree, read-only) returned **0 blocker / 3 major / 8 minor / 3 nits**. All
 were fixed in this commit:
 
 - **major — the re-point moved paths but kept the deleted documents' section numbers.** Fifteen

@@ -3,7 +3,7 @@
 - Status: Done — fixed 2026-11-01, all three rows judged on the deployed build.
 - Priority: Low
 - Category: Console / input behaviour
-- Source: the 2026-11-01 acceptance batch that judged the console's key toggle (frames `console-key-open.png`, `console-key-closed.png`).
+- Source: the 2026-11-01 acceptance batch that judged the console's key toggle (the frames).
 
 ## The reading
 
@@ -40,8 +40,8 @@ overlay owns the line and its keys while it is open. A key the overlay consumed 
 
 | Row | The check | State |
 |---|---|---|
-| 1 | Escape with the console open closes the console and does NOT open the pause menu — one frame, one press | **PASS 2026-11-01**: real `/` then Escape on the deployed build; frame `esc-after-fix.png` shows the world with no console and no pause menu, where the pre-fix batch's `console-key-closed.png` showed the pause wheel behind the closed console |
-| 2 | Escape with the console closed still opens the pause menu | **PASS 2026-11-01**: frame `esc-pause.png` — the game's own pause screen with its wheel, so the guard suppresses only the console's press |
+| 1 | Escape with the console open closes the console and does NOT open the pause menu — one frame, one press | **PASS 2026-11-01**: real `/` then Escape on the deployed build; the frame shows the world with no console and no pause menu, where the pre-fix batch's the captured view showed the pause wheel behind the closed console |
+| 2 | Escape with the console closed still opens the pause menu | **PASS 2026-11-01**: the frame — the game's own pause screen with its wheel, so the guard suppresses only the console's press |
 | 3 | A movement key pressed while the console is open does not move the player — read from the body's position across the press | **PASS 2026-11-01**: the body read `(0, 488.615)` before and after a held `W` (VK 87, 0.7 s) with the console open — identical, so the line was consuming the keys |
 
 ## Limits

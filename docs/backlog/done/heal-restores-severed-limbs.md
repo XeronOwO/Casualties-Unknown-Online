@@ -6,7 +6,7 @@
   confirmed limb restoration on 2026-10-18. The two outstanding cases passed on
   `0.1.0+1ae6b691` on 2026-10-24: the restored limb survived a `/save` cut, a continue-run restore and a
   process restart, and the hollow clear removed the `MindwipeScript` component and its canvas overlay
-  (20 → 19 children). Record: `docs/evidence/acceptance/heal-restores-severed-limbs-20261024-a.md`.
+  (20 → 19 children).
 - Priority: Medium
 - Category: Player state / body limbs / console commands
 - Source: the user's 2026-10-07 backlog request, whose limb half the parent ticket carried until the reading
@@ -105,7 +105,7 @@ still standing. The other views (a second client reading this body), the save/re
 limb-state event remain owed with it.
 ## Read on the machine: the limb comes back (2026-10-18)
 
-One client on the deployed artifact (`.acceptance/20261018-j/run6.log`), the game's own `amputate` cutting
+One client on the deployed artifact (`20261018-j`), the game's own `amputate` cutting
 `UpArmF`, then the game's own `heal`:
 
 ```
@@ -136,7 +136,7 @@ Still owed: the other views (a second client reading this body), the save/reconn
 limb-state event the earlier review asked for.
 ## Read across two clients: the other side sees the limb come back, and the watchdog stays quiet (2026-10-18)
 
-Two clients on the deployed artifact (`.acceptance/20261018-m/run2.log`). The member cuts its own arm and heals
+Two clients on the deployed artifact (`20261018-m`). The member cuts its own arm and heals
 its own body; the HOST reads the body it holds for that member, which is the side a single client cannot answer:
 
 ```
@@ -183,4 +183,7 @@ On the same artifact, a fresh client: the canvas read 19 children with no `Mindw
 `PlayerCamera.main.mainCanvas`), which read 20 children and the component present; `/heal @s` answered
 `full heal applied (hollow cleared)` and the read afterwards was 19 children, zero `Mindwipe` children and the
 component gone. **Both owed rows are now read**, so the ticket is closed; the record is
-`docs/evidence/acceptance/heal-restores-severed-limbs-20261024-a.md`.
+
+## Verification by build
+
+- **2026-10-24, build `1ae6b691`**. Apply a full self-heal with the hollow effect active. The effect component disappeared and canvas child count returned to 19 with no Mindwipe child. Earlier checks covered the network round trip.

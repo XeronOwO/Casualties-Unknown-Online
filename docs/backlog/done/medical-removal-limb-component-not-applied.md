@@ -1,7 +1,7 @@
 # A removed limb component is never taken off the target's own body
 
 - Status: Done — fixed 2026-10-11 (`7c5646bd`), accepted by batch `20261011-c`: rows 1-6 pass
-  (`docs/evidence/acceptance/medical-removal-limb-component-not-applied-20261011-c.md`).
+
   **Found 2026-10-11 by the acceptance run of batch `20261011-b`**, as `done/medical-state-names-no-kind.md`'s
   row 4 (the Stage-3 family regression that ticket was checking). The run drove a real splint removal on a
   guest's limb and read the outcome on all three surfaces: the limb's own flag was written, **the component
@@ -15,7 +15,7 @@
 - Related: `done/display-clone-limb-component-runs-native-start.md` (the display half of the same
   component-state plumbing), `done/remote-medical-stage-3-other-actions.md` (the family design),
   `done/medical-state-names-no-kind.md` (the ticket whose row 4 found it),
-  `docs/evidence/acceptance/medical-state-names-no-kind-20261011-b.md` (the run that found it).
+  `docs/backlog/done/medical-state-names-no-kind.md` (the run that found it).
 - Source: the agent's own three-client run, batch `20261011-b`; reproduced in one client by the probe of
   batch `20261011-c` (below).
 - Attribution: **not introduced by the fix under acceptance** (`87b3643a` touches neither file named below,
@@ -27,8 +27,7 @@
 
 A splint was placed on the guest's limb 2 (a declared setup substitution, the game's own application
 shape). The host then drove the native WoundView special action on that limb, and the family's own log
-records the whole operation (`host-removal-operations-4-and-5.log.txt` in batch `20261011-b`'s artifact
-directory):
+records the whole operation on October 11.
 
 ```
 [MedicalOps3] started SplintRemoval operation 4: <host> -> <guest>, item - (id 0), limb 2.
@@ -37,15 +36,14 @@ directory):
 ```
 
 The target's own client logged the state write it received — `[MedicalOps] local target body updated
-(terminal=True)` at 12:33:51.563 (`guest-slip-and-removal.log.txt`) — and its own limb then read
-(`run2-guest-local-limb2-after-removal.json`):
+(terminal=True)` at 12:33:51.563. Its own limb then read
 
 ```
 limb 2: splinted=false, components=SplintLimb
 ```
 
 The authority's stored copy of the same limb, read after the next report, read the same way
-(`run2-host-saved-guest-limb2-after-removal.json`): `splinted=false, components=SplintLimb`.
+`splinted=false, components=SplintLimb`.
 
 **The authoritative removal was undone by the target's own report, and the item was still awarded.** The
 run then drove the same removal a second time: the target's body check accepted it again (`request 5
@@ -122,8 +120,7 @@ The receiving half exists now, decided once and owned by one place —
 - **The behaviour is proven at runtime, in one client, through the production call**:
   `tools/acceptance/recipes/limb-component-apply.cs` captures the caller's own body, edits ONE limb row to the
   shape the authority sends (no components, `Splinted=false`) and applies it through
-  `CharacterDataSync.ApplyHealState`. On the unfixed build (batch `20261011-c`, artifact
-  `red-message-clear-limb3.json`) it read
+  `CharacterDataSync.ApplyHealState`. On the unfixed build (October 11) it read
 
   ```
   componentsBefore=SplintLimb  componentsAfter=SplintLimb   (the component survived)
@@ -156,7 +153,10 @@ by construction.
 - The run proved the splint and tourniquet kinds end to end (rows 1-5, batch `20261011-c`); the chilled
   kind has no removal path in the game (an icepack's component expires on its own), so it is covered by the
   sibling ticket's display rows only.
-- The one-client probe proves the RECEIVING half in isolation, red and green
-  (`red-message-clear-limb3.json` before the fix, `c-green-message-clear-limb2.json` after it). Row 2's
+- The one-client probe isolates the receiving side before and after the fix. Row 2's
   authoritative half — that no later report wins the race — is the three-client run's own reading, and it
   passed: the authority's copy held `components=""` after the target's reports.
+
+## Verification by build
+
+- **2026-10-11, build `7c5646bd`**. Repeat with `limb-read`. Cases — 6 passed. The patient's own limb 2 then reads `splinted=false, components=""` — the component is GONE, where batch `20261011-b` read `SplintLimb` beside the same flag. `limb-read source=saved` for the guest's limb 2 on the host: `splinted=false, components=""`, read after the target's own reports had gone through (`[MedicalOps] local operator awarded splint …` at 13:27:56.164 and later 1 Hz reports); the before-reading was `splinted=true, components=SplintLimb`, so this is the same limb changing, not an empty read. Exactly one award for the removal — `awarded removed splint (id host-item-2147483648) to <host> in slot 0` (13:27:56.157) and the operator's own `local operator awarded splint (id) in slot 0` (13:27:56.164); no second line for that operation, and the second drive (row 4) produced none at all. The second dispatch answered `started: false` on the same limb and display copy, and the host's log window since that mark is EMPTY — no `MedicalTargetCheck`, no operation, no award. The authority's stored copy was read as `components=""` too, but that one call's artifact was not written (see *Limits*). The display copy lost both: `limb 2 splinted=false, components=""` and `limb 3 components=""`, read on the operator's client while the panel stayed open; the same client logged **zero** `[Unity:Exception]` and zero `OnLimbWound` lines across the whole session window.

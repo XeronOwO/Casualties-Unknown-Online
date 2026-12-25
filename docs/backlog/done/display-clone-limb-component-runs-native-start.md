@@ -1,7 +1,6 @@
 # A live body put under the remote medical focus runs the game's own limb component
 
-- Status: Done — fixed 2026-10-11 (`7c5646bd`), accepted by batch `20261011-c`: rows 1-6 pass
-  (`docs/evidence/acceptance/display-clone-limb-component-runs-native-start-20261011-c.md`); the run also
+- Status: Done — fixed 2026-10-11 (`7c5646bd`), accepted by batch `20261011-c`: rows 1-6 pass; the run also
   drove production's own open path for the first time in any retained log.
   **Found 2026-10-11 by the acceptance run of batch `20261011-b`**, while it set up the Stage-3 removal
   scenario: the moment a peer's limb carried a splint, the client that had the remote medical panel open on
@@ -13,7 +12,7 @@
 - Category: Remote medical / display-only body / native component behaviour
 - Related: `done/medical-removal-limb-component-not-applied.md` (the same component-state plumbing, opposite
   direction: what a removal must take OFF a body), `done/remote-medical-stage-3-other-actions.md`,
-  `docs/evidence/acceptance/medical-state-names-no-kind-20261011-b.md` (the run that found it).
+  `docs/backlog/done/medical-state-names-no-kind.md` (the run that found it).
 - Source: the agent's own three-client run, batch `20261011-b`; corrected and reproduced from the code by
   batch `20261011-c`.
 
@@ -23,7 +22,7 @@ The run put a splint on the host's view of a guest in three steps, and the storm
 guest's limb was seeded at 12:26:23, the host's panel was opened on that peer at 12:26:34, the renderer built
 the peer's body at **12:26:47.162** (`Remote body created for <guest>`), and the first exception is at
 **12:26:47.737** — one frame later. From then on the host logged this per frame
-(`host-splint-icon-nre-storm-archive.log.txt`, recovered from the rotated archive `2026-10-11-8.log.gz`):
+(recovered from the archived host log).
 
 ```
 [ERR] [CasualtiesUnknownOnline.Plugin] [Unity:Exception] NullReferenceException
@@ -35,9 +34,8 @@ OnLimbWound.Update () (at <ab887c07f51841c98ea015c9c29ae1af>:0)
 - **6065 `NullReferenceException` lines** in that client lifetime: **4473** before the panel was closed
   (last at 12:28:07.530), **0 while it was closed** (12:28:08 → 12:28:19), and **1592** after it was
   reopened (first at 12:28:19.544).
-- **391 more** in a 25-second window during the real splint-removal drive
-  (`host-splint-removal-and-storm.log.txt`).
-- The two sandbox clients logged **zero** in the same runs (`guest-alt-exception-census.txt`).
+- **391 more** in a 25-second window during the real splint-removal drive.
+- The two sandbox clients logged **zero** in the same runs.
 
 ## Root cause (corrected)
 
@@ -50,7 +48,7 @@ there:
    `RemoteMedicalView.Open(<the peer's LIVE render clone>)`, taken from
    `RemotePlayerRenderer.TryGetRemoteBody` — instead of through production's `RemoteMedicalCoordinator.Open`,
    which builds a separate parked `MedicalDisplay_*` copy. The shortcut was taken because the run's member
-   probe reported `InWorld: false` for every peer (`run2-host-probe-members.json`), which made the
+   probe reported `InWorld: false` for every peer, which made the
    coordinator's `IsRemoteInWorld` guard look like the reason the view would not open.
 2. **That reading was the probe's own bug**: `MemberPresenceTable.MemberPresence.InWorld` is a public FIELD
    and the probe read it with `GetProperty("InWorld")`, which returns null — so it printed `false` for every
@@ -136,3 +134,9 @@ the Body itself sits on a child, which the scope page's first wording got wrong 
 - The display copy's `ChilledLimb` remains a real (disabled) instance, because the native panel asks for the
   game's own type. If a future game update gives that component work in `Awake` (which does run for a
   component added to a live object), the display half would need its own state carrier instead.
+
+## Verification by build
+
+- **2026-10-11, build `7c5646bd`**. Cases — 6 passed. The panel was opened through production at 13:27:16.065 and stayed open past 13:29; the host's log window from the run mark (1412 lines) holds **0** `[Unity:Exception]`, **0** `NullReferenceException` and **0** `OnLimbWound` lines. Batch `20261011-b` counted 6065 `NullReferenceException` lines in the same surface.
+  - Passed — In the same window the panel shows the splint (the icon is drawn from the state, not from the game's own `Start`).
+  - Passed — The same holds for a tourniquet (`TourniquetScript`). The display copy reads `components="ChilledLimb"` for the guest's limb 4 and the panel draws the game's cold icon (the blue snowflake); the same window carries 0 exceptions, so the component's own `Update` ran nowhere. The window since the rebuild mark (139 lines) holds 0 `[Unity:Exception]` and 0 `OnLimbWound`, and the rebuilt copy draws its icons again from state. The recipes also refuse a focus that is not production's own copy (the `RemoteMedicalDisplayBody` marker on the copy's root), so a hand-built focus cannot be driven without the drive failing its own witness.

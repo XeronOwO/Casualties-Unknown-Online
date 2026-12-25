@@ -4,8 +4,7 @@
   native syringe minigame runs and drains incrementally, the host's happiness rises with the committed
   dose on the guest's panel, the panel ECG reads the display body and stops with the host's heart, the
   bottom icons equal the host's own set, the sleep control is hidden, and all directions (guest→host,
-  host→guest, guest→guest, third-party) were observed. Record:
-  `docs/evidence/acceptance/remote-fentanyl-injection-and-medical-panel-desync-20261023-b.md`.
+  host→guest, guest→guest, third-party) were observed.
   Two panel findings the user raised during that run are their own `todo/` tickets (identity header,
   heartbeat alarm).
 - Priority: Critical
@@ -58,3 +57,9 @@ The remote medical view itself is implemented as a native WoundView pointed at a
 - No parallel CUO medical panel; native WoundView remains the only medical UI surface.
 - The exact remote minigame interaction model chosen here is "run the native minigame on the acting client and report only the delivered ml"; target-client and no-minigame alternatives are not implemented.
 - Host-side anti-cheat validation of `DoseAmount` remains a future strict-validation item; accept-first arbitration semantics are unchanged.
+
+## Verification by build
+
+- **2026-10-23, build `d960f05f8`**. Cases — 7 passed. The remote release started the native `SyringeMinigame` (`syringe-drive` read `minigame=SyringeMinigame`), and the item drained in accepted 5 ml increments (condition 0.8506/0.8006/0.7506/0.7006) with one terminal. Op 4: host local opiate 73.8→115.0, opiateHappiness 52.4→94.6; operator display 73.9→115.1 and 49.0→92.2, moodles `overdose2/happy6` → `overdose3/happy7` (`i7-*`). The panel's own rows are judged in the sibling record row 1.
+  - Passed — The remote panel shows a non-zero host heart rate and its ECG follows the same display body.
+  - Passed — While viewing another player, the bottom status icons show the viewed player's stats. While the remote focus was open the native nap control was not presented at all (`napVisible=false`, `napInteractable=false`). The workout list hidden and the HUD hand-swap graphic disabled (`workoutVisible=false`, `handSwapEnabled=false`). Guest→host op 4 (`i7-*`), host→guest op 6 (`i9-*`), guest→guest relay op 7 (`i10-*`), bystander view op 5 (`i8-*`) — each with the same committed-progress and terminal shape. The batch's focused medical-session suite ran green (9/9). The ticket's landing cycle recorded the full-suite/gates evidence. This run proves the deployed artifact is the tree's build.

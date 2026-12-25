@@ -70,7 +70,7 @@ guard. Focused 77/77; full suite 4606 + 315 gates with build.
 ## Acceptance
 
 Judged in batch `20261002-m` against commit `6dc751bc` and its deployed artifact
-(`0.1.0+6dc751bc…`); record: `docs/evidence/acceptance/reenter-baseline-adoption-20261002-m.md`. Rows:
+(`0.1.0+6dc751bc…`). Rows:
 the invite edge sends the baseline itself (pass); a member that stayed connected adopts the host's
 restored baseline before its generation consumes anything (pass); its generation matches the host's byte
 for byte (pass); the Continue re-delivers that baseline to members that are out of world (pass); the
@@ -97,5 +97,9 @@ enemy census/health difference read inside the 60 s repair window) and the first
 - The acceptance run's first pass also exposed a separate generation-accounting gap (a member's
   generation that spans the host's absence counts host-wait yields as segments); it is recorded as
   `done/guest-generation-segments-over-host-absence.md` and is not part of this fix.
-- The pre-fix evidence is the batch's own logs (member window `k-F-baseline-guest.log`, host window
-  `k-F-world-host.log`), attributed on 2026-10-02.
+- The pre-fix evidence is the batch's own logs (member window the log, host window
+  the log), attributed on 2026-10-02.
+
+## Verification by build
+
+- **2026-10-02, build `6dc751bcf`**. Cases — 6 passed. Host: `World join sent to 2 member(s) (tutorial: False, run 1, baseline follows: True)` at the click-path entry (19:01:53.067), at the world-entry edge after the layer switch (19:02:57.020) and after the Continue (19:06:18.800). Guest/alt: `World join received — starting a run to follow` 19:02:57.020 → `Projected kernel run baseline (run 1, layer 1)` 19:02:57.040 → `Restored kernel checkpoint at revision 1098 (2 items, run 1)` 19:02:57.042 → `Generation stream reset to captured baseline (16 bytes: 0CAD53ACB0616E79B0CE5ADA10C4C68C)` 19:02:58.341. Vs: guest `[GenStream] segment 6…19` equal the host's `segment 9…19` (`62F21517…`, `081D8E0C…`, `B298616A…`, `11A8F5D5…`, `8EFC87F6…`, `9D62FB93…`, `02F52C31…`, `9D15177E…`, `A6335F6D…`, `06182ABA…`, `1C10E837…`, `692FA317…`); the alt matches the same way. `Continue restored world w-: mid-run cut taken at frame-end, revision 1428, layer 1`, `Applied the RESTORED run baseline at the continue click (16 RNG bytes, depth 1)`, `Generation stream reset (16 bytes: 7F597777)`. Host: `[LayerMod] enter state=E5D3D723B117268DC2F862A15C15068F chance=40 depth=2 override=None`; guest and alt: `[LayerMod] guest replay index=-1 depth=2 entryState=E5D3D723B117268DC2F862A15C15068F`, all three `[GenStream] done — 19 segments`, NO MATCHING LINES on host and alt, and on the guest only the enemy-family line below.

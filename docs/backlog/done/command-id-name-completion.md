@@ -5,7 +5,6 @@
 - Category: Tooling / Console / Mod API
 - Depends on: [Namespaced ID system](../done/id-system-namespaced-ids.md) — this ticket
   consumes its vocabulary and lands in the same cycle (bundled item).
-- Acceptance record: `docs/evidence/acceptance/command-id-name-completion-20260927.md`
 
 ## Delivered
 
@@ -77,3 +76,7 @@ Rules:
   `ModConsoleCommandTests.ModConsoleCommand_ResourceLocationCompletion_ReturnsCatalog`,
   `CommandSelectorSuggestionsTests`, `CommandSelectorFilterTests`/`CommandSelectorResolverTests`.
 - Full build + test + format + normative gates; deployed-DLL hash verification.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ModConsoleCommandTests`, `CommandConsoleCompletionTests`, `ResourceLocationCatalogTests`, `ModContentResourceLocationSourceTests`, `CommandSelectorSuggestionsTests`. Cases — 5 passed.

@@ -1,8 +1,7 @@
 # The mod item's declaration reaches every field the game's own items carry
 
 - Status: Done — **cut and landed 2026-10-11** out of `docs/backlog/done/mod-content-ceiling.md` Part 3.A,
-  whose only remaining entry is its "miscellaneous" list, and **accepted 2026-10-11 in batch `20261011-j`**
-  (`docs/evidence/acceptance/mod-item-declaration-parity-20261011-j.md`): all seven rows pass, no residual. The
+  whose only remaining entry is its "miscellaneous" list, and **accepted 2026-10-11 in batch `20261011-j`**: all seven rows pass, no residual. The
   code was complete and the independent FULL-tier review's findings were fixed in the same commit before the
   batch ran (see *Review round*). The umbrella's promotion rule puts "a defect of a surface the
   API already promises" ahead of the capability entries, and the family audit that cut this ticket found one:
@@ -212,8 +211,7 @@ here is a gesture, so nothing here mirrors a native call site, and the one field
 
 ## Review round (2026-10-11)
 
-The independent FULL-tier review (fresh context, frozen tree; report
-`.agent-local/reviews/mod-item-declaration-parity-review.md`) raised ONE major and no blocker, and the major
+The independent FULL-tier review (fresh context, frozen tree) raised ONE major and no blocker, and the major
 was fixed in this same commit: the ticket claimed that every one of the game's own item definitions declares
 its recognition gate, and that is false — **24 of them inherit the data class's initialiser** (17 built as a
 local and registered without ever assigning `rec`: the bags, the `waterjug` container and the clothing set
@@ -252,3 +250,7 @@ contract's shape under all three modification-policy questions; it also reproduc
   condition flags expressible.
 - Not a host/guest consistency change: a content definition is materialized on every peer from the same
   declaration and is never serialized, so no wire, save or protocol number moves.
+
+## Verification by build
+
+- **2026-10-11, build `03b8e4930`**. Repeat with `body-force`, `item-provide`. Cases — 5 passed. Every one reports `"present": true, "recognitionMin": 0`; both logs carry `[ItemContent] injected example.dressing into Item.GlobalItems (1 crafting qualities).`. Report `intelligence: 0`; and then report `"bodyInt": 0, "recognizable": true`. `hoverName` `Example Dressing (100%)`, `hoverDescription` the author's own sentence plus the game's weight line — no unknown-object text and no INT warning. `[ItemContent] … refused` count 0 on both; the accepted/injected lines for `cuo.example/example.dressing` are present on both. One error-level line per client, attributed below and outside every path this change touches; the item provider's own lines are all `[Info]`.

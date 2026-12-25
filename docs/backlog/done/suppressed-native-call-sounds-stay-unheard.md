@@ -28,8 +28,15 @@ carry.
 **The world-item impact is carried, sound AND dust**: `Item.OnCollisionEnter2D`'s own clip and dust now ride the world-event
 carrier, so a guest hears and sees a landing it never ran itself.
 
-The decisions and the per-row readings are in `docs/evidence/acceptance/suppressed-native-call-sounds-stay-unheard-20261001-l.md`,
+The decisions and the per-row readings are in [recorded checks](#verification-by-build),
 `docs/evidence/selfchecks/presentation/suppressed-native-call-sounds-stay-unheard-selfcheck.md`, and the character-sound
 family's own tickets (`done/unhooked-item-and-body-sound-families.md`,
 `docs/architecture/remote-inventory-native-parity.md` §3.4). The row tables and cycles this ticket used to carry are in its
 git history (`git log --follow -p`).
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. This run drives neither. Named in the ticket's `- Acceptance (20261001-l):` bullet.
+  - Passed — Injections, the AED and the manual defibrillator play no 3D clip.
+  - Passed — A world item lands on every client. Both guests replayed `kind=PlushSqueak … index=12` (12 each) — one per native collision of the authority's plushie.
+  - Passed — A remote-driven item use stays the owner's own.

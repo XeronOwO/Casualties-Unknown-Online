@@ -1,6 +1,6 @@
 # A guest keeps a dead lobby after the host leaves
 
-- Status: Done — the guest now leaves the dead lobby and joins the next one without a manual Leave (batch `20261108-o`: the guest's log line "Host left the lobby — leaving it and ending the session (save kept) after 3 consecutive checks named it absent.", its state `lobby "0", role "None", active false`; the fresh host's lobby accepted the join and the guest entered its world, `inWorld true, gateWaiting false`). Readings: docs/evidence/acceptance/a-guest-keeps-a-dead-lobby-20261108-o.md
+- Status: Done — the guest now leaves the dead lobby and joins the next one without a manual Leave (batch `20261108-o`: the guest's log line "Host left the lobby — leaving it and ending the session (save kept) after 3 consecutive checks named it absent.", its state `lobby "0", role "None", active false`; the fresh host's lobby accepted the join and the guest entered its world, `inWorld true, gateWaiting false`).
 - Priority: High (a player sitting in a dead room sees "connected" and never gets a way out except the Leave control)
 - Category: Session / lobby lifecycle
 - Finding: The `20261108-n` fixture reproduced a recurring state in which a guest remained connected without entering the world.
@@ -15,7 +15,7 @@ Host quit while Guest A was in its world. Guest A's log:
 [SessionService] Session ended (role Guest kept).
 ```
 
-Guest A's state afterwards, unchanged for at least a minute: `lobby 109775243845132429`, `role Guest`,
+Guest A's state afterwards, unchanged for at least a minute: `lobby session`, `role Guest`,
 `active false`, `inWorld false` and a loading message saying the host had yet to enter the world.
 A `join-lobby` to the host's NEXT lobby was refused with `already-in-lobby`; only clicking the overlay's
 Leave control freed it (then the join worked and the member entered the world in 12 s).
@@ -53,6 +53,10 @@ in that branch (`src/CasualtiesUnknownOnline.Runtime/Steam/SteamService.cs:171`)
   `Session ended (role Guest kept).` (12:12:56.281).
 - The guest's state after it: `lobby "0"`, `role "None"`, `active false` — the identity was cleared (the
   earlier defect left the lobby id and the role behind).
-- The fresh host created lobby `109775243848404297`; the guest ran `join-lobby` with no manual Leave and
+- The fresh host created lobby `session`; the guest ran `join-lobby` with no manual Leave and
   read `role Guest`; `start-run` then put it back in the world (`inWorld true`, `gateWaiting false`).
 - Limits: one machine, one lobby pair; the leave is Steam's own and is not observable on the host side.
+
+## Verification by build
+
+- **2026-11-08, build `b350e8212`**. Quit the host in a live world. After three failed presence checks the guest cleared its lobby, role and world state and could enter the relaunched host's new lobby without a manual Leave.

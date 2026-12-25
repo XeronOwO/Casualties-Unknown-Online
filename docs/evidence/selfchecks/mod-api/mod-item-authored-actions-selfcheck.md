@@ -132,7 +132,7 @@ change to carry a mod item).
 | `dotnet test … --filter "FullyQualifiedName~Gate"` | 615 + 114 gates; the only failure was `ApiSurfaceGateTests`, whose emitted candidate was reviewed and adopted (`24  0`) |
 | `dotnet format CasualtiesUnknownOnline.slnx` | run once after the last C# edit |
 | `dotnet test CasualtiesUnknownOnline.slnx` (full) | 615 gates + 5051 behaviour, green — 23 cases above the 5028 the cycle started from |
-| the independent adversarial review (FULL tier, fresh context, frozen tree, read-only) | 1 major / 7 minor / 3 nit, no blocker; every finding fixed in the same commit, and its report is `.agent-local/reviews/mod-item-authored-actions-review.md` |
+| the independent adversarial review (FULL tier, fresh context, frozen tree, read-only) | 1 major / 7 minor / 3 nit, no blocker; every finding fixed in the same commit |
 
 The mutation that pins the reachability rail is the rail itself: replacing `IsReachable`'s body with
 `return true;` turns **four** cases red — the two flag refusals, the Tool/Gun refusal, and the positive limb

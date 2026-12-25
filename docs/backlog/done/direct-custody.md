@@ -36,7 +36,7 @@ bottle ID `18664923935` remained unchanged. The same selected character
 returned after the two tested member re-entries. This run did not cover a new
 character, Continue, or nested contents. The enclosing `layer-arrival` case
 later failed its separate layer-10 clearance assertion. See the
-[full-set acceptance record](../../evidence/acceptance/carried-inventory-layer-boundaries-20261222.md).
+[the recorded checks](#verification-by-build).
 
 The same-character layer re-entry row is covered on the tested path. Keep this
 ticket open for different-character re-entry and the Continue boundary, then
@@ -44,7 +44,7 @@ confirm that stale rows still retire only after a complete boundary report.
 
 ## 2026-12-22 post-deploy reading
 
-Build `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd` on game build `27388784`; isolated owned pair, suite root `.acceptance/custody-reentry-20261222-2145`.
+Build `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd` on game build `27388784`; isolated owned pair.
 
 - `layer-arrival` passed in 164.8 s. During the layer hand-over, the guest briefly reported four `ObjectWithoutRow` objects and the host briefly reported the same four guest-owned items as `RowWithoutObject`; the following settled sample on each client reported `mismatches=0`. The comparator excludes absent owners and representations not materialized on that client, so row and object totals need not match. Both clients finished the case without errors (1,031 host and 1,286 member warnings).
 - `save-continue-reentry` passed in 95.8 s. The same member marker ID `26217785870` was present in both restored character snapshots and the member body after each rejoin. At each entry, the host kernel still assigned that ID to the member. The member's projection had transient one- and two-object differences during materialization, then reported `mismatches=0`; the case had zero errors on both clients (7/3 warnings).
@@ -59,8 +59,7 @@ An item that leaves a live character inventory has one explicit, authoritative o
 ## 2026-12-23 current-build Continue re-entry
 
 Build `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build
-`27388784`; isolated owned IP-direct pair, suite root
-`.acceptance/playtest-followthrough-20261223-custody-33e6490`.
+`27388784`; isolated owned IP-direct pair.
 
 - `save-continue-reentry` passed in 43.0 seconds with zero case errors on
   either client. The native Continue path was exercised twice.
@@ -76,8 +75,7 @@ open, so the ticket stays In progress.
 ## 2026-12-24 different-character Continue acceptance
 
 Build `0.1.0+c652c3b5d035326393eb5816398255cae8fdb64b` on game build
-`27388784`; isolated owned IP-direct pair, suite root
-`.acceptance/direct-custody-20261224-character-continue`.
+`27388784`; isolated owned IP-direct pair.
 
 - `character-continue` passed in 64.8 seconds with zero case errors. Before
   leaving, both clients had the saved character at `selected=0`, `charType=0`.
@@ -109,8 +107,7 @@ missing two-client Continue acceptance.
 The acceptance fixture was extended to put a real `trashbag -> dogfood` tree in
 the member's saved character before the existing two-entry Continue cycle.
 Build `0.1.0+c652c3b5d035326393eb5816398255cae8fdb64b` on game build `27388784`,
-isolated owned IP-direct pair, suite root
-`.acceptance/direct-custody-20261224-nested-reentry-b`.
+isolated owned IP-direct pair.
 
 - `save-continue-reentry` passed in 107.7 seconds, with zero case errors on
   either client and no log errors.
@@ -128,3 +125,7 @@ This closes the nested carried-content boundary. The ticket's exit condition is
 met: ordinary registration reports remain non-destructive, boundary reports
 retire absent trees deepest-first, different menu selections do not replace the
 saved character, and nested carried rows converge after repeated Continue.
+
+## Verification by build
+
+- **2026-12-22, builds `2e5745d30`, `33e6490ed`**. Read the guest inventory on both clients through twelve checkpoints. Each read contained the four guest-owned root items. The marked water bottle survived layer changes. Matching four items on Continue alone does not establish an unchanged runtime ID.

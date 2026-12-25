@@ -2,9 +2,7 @@
 
 - Status: Done (batch `20261021-j`, 2026-10-21: all four staged rows pass — the normal descent lands all
   three on one point, the dropped-edge re-entry and the mid-descent reconnect land at the new layer's own
-  spawn with the old position refused, and the dead member is revived into the new layer. Record:
-  `docs/evidence/acceptance/layer-descent-spawn-separation-20261021-j.md`.)
-- Acceptance record: `docs/evidence/acceptance/layer-descent-spawn-separation-20261021-j.md`
+  spawn with the old position refused, and the dead member is revived into the new layer.)
 - Priority: Medium
 - Category: World generation / layer transition / spawn placement
 - Source: the user's 2026-10-07 backlog request — when the group goes down a layer, the members' spawn
@@ -36,8 +34,7 @@
 every in-world member run the same `WorldGeneration.RegenerateWorld` from the host's captured baseline;
 the native placement above is deterministic on that identical world. Three clients read exactly the same
 point before and after the descent: `(0, 504.62)` in layer 0 and `(0, 477.62)` in layer 1 on host, guest
-and alt (artifacts `a-before-*-read.json`, `a-r03-*-read.json`, `a-after-*-read.json` of batch
-`20261021-i`; the host's and the members' own bodies are each placed by their own client).
+and alt. Each client placed its own body in the October 21 run.
 
 **The remaining defect is the re-entering member.** In the same batch's degraded session (the
 `LayerDescent` edge dropped on the guest, which then went through the menu and re-entered), the guest
@@ -46,7 +43,7 @@ sandbox client's raw `BepInEx\LogOutput.log` carries `Character restore position
 to be close in that world; the mechanism is layer-blind and would put a returning member at any old
 coordinate (possibly inside the new layer's rock). **Evidence status**: the raw log is a machine artifact
 outside git, and the batch's probe files are gitignored too; the tracked record
-(`layer-change-menu-round-trip-20261021-i.md`) does not restate this line, and the batch's
+(`docs/backlog/done/layer-change-menu-round-trip.md`) does not restate this line, and the batch's
 `b2-after-*` probes do not reproduce the applied coordinate (physics had moved the body to
 `(1.59, 507.62)` by the time of that read). The observation is therefore recorded as
 observed-but-not-reproduced-by-the-tracked-readings; batch `20261021-j` re-stages the shape against this
@@ -148,10 +145,10 @@ the send's kernel projection confirms it rather than overwriting it with the dea
 
 | # | Row | Class | Verdict | Evidence |
 |---|---|---|---|---|
-| 1 | After a normal descent the host, guest and alt read the same new-layer entry: x equal within 0.01 and `abs(dy) <= 1` block, all three `layerIndex` advanced | machine | **pass** | `a-before-*-read.json` all `(0, 500.62, 0)`; `a-after-*-read.json` all `(0, 488.62, 1)`; `a-after-*-gen.json` layer 1 |
-| 2 | With the `LayerDescent` edge dropped on one member, that member re-enters through the ordinary `WorldJoin`, lands at the new layer's entry, and its restore applies no previous-layer position | machine | **pass** | `b-drop-{arm,off}.json` (`armed:true`, `dropped:1`); `run-b-guest-log.txt` layer 1 → 2 refusal and no `position applied`; `b-after-*-read.json` all `(0, 505.62, 2)` |
-| 3 | A member reconnecting during a descent (quit + relaunch + rejoin) lands at the new layer's entry, with the saved position refused at apply time | machine | **pass** | `r-after-*-read.json` guest `(0, 501.6, 4)` vs host/alt `(0, 501.62, 4)`; `r-guest-reconnect-lines.txt` restore before `World join`, then the layer 3 → 4 refusal, no `position applied` |
-| 4 | A dead member at the descent is revived into the new layer (alive/conscious, not left in the old layer's geometry) | machine | **pass** | `c-guest-health-{before,after}.json` (`alive:false` → `alive:true`); host `[Respawn] next-level respawn revived`; `c-after-*-read.json` all `depth:3` |
+| 1 | After a normal descent the host, guest and alt read the same new-layer entry: x equal within 0.01 and `abs(dy) <= 1` block, all three `layerIndex` advanced | machine | **pass** | All three moved from `(0, 500.62, 0)` to `(0, 488.62, 1)` and generated layer 1. |
+| 2 | With the `LayerDescent` edge dropped on one member, that member re-enters through the ordinary `WorldJoin`, lands at the new layer's entry, and its restore applies no previous-layer position | machine | **pass** | `armed:true` and `dropped:1`. Guest refused the layer 1 → 2 position and never logged `position applied`. All three read `(0, 505.62, 2)`. |
+| 3 | A member reconnecting during a descent (quit + relaunch + rejoin) lands at the new layer's entry, with the saved position refused at apply time | machine | **pass** | Guest `(0, 501.6, 4)`, host and alt `(0, 501.62, 4)`. Restore preceded `World join`. The layer 3 → 4 refusal produced no `position applied`. |
+| 4 | A dead member at the descent is revived into the new layer (alive/conscious, not left in the old layer's geometry) | machine | **pass** | `alive:false` → `alive:true`. Host logged `[Respawn] next-level respawn revived`. All read `depth:3`. |
 
 ## Limits
 
@@ -181,7 +178,7 @@ the send's kernel projection confirms it rather than overwriting it with the dea
   world); the one-shot refusal is unit-tested (`DescentBodyPreservationTests`), and the previous ticket's
   batch covered the follower's carried items.
 - **The dead member's body settled 12 units below the entry ledge.** It is alive, conscious and standing
-  on the floor under the ledge (`z-guest-body.json`), not at the other clients' `(0, 499.62)` point. The
+  on the floor under the ledge, not at the other clients' `(0, 499.62)` point. The
   revive handback carries no position by design; the settle is the native physics of the revived body,
   not a restore teleport. Whether the body should be held at the ledge is a separate shape.
 - **The archive stores a snapshot's transient `Respawn` flag whole.** The ordinary restore paths do not
@@ -228,8 +225,7 @@ the P3 row (26 anchors) plus the two new evidence quotes carry the apply/refuse 
 
 **Major — no post-fix machine evidence.** The deployed artifact was `0.1.0+a495c742…`; the reviewed
 change had never been deployed. **Verified by** this cycle's commit `7b9ddfe0` → deploy
-`0.1.0+7b9ddfe0…` → batch `20261021-j` (four sessions, four rows pass; the record is
-`layer-descent-spawn-separation-20261021-j.md`).
+`0.1.0+7b9ddfe0…` → batch `20261021-j` (four sessions, four rows pass).
 
 **Major/minor — the `WaitingReady` branch bypassed the new body guard.** The review quoted
 `RunCoordinator`'s `if (_descent == DescentPhase.WaitingReady) { … AcceptDescent(twice); }` and its
@@ -290,3 +286,8 @@ and scans down to the first transition from air to solid ground. This explains t
 - Not a spawn-selection feature (choosing where to enter): the ask is that the group stays together.
 - Not a fix for the member-dropout family’s recovery (`done/layer-change-member-recovery.md`); this ticket
   owns where an in-world or re-entering member lands, not whether the invite reaches it.
+
+## Verification by build
+
+- **2026-10-21, build `7b9ddfe01`**. Checks included `DescentBodyPreservationTests`. Cases — 4 passed. All `(0, 500.62, 0)`; all `(0, 488.62, 1)`; layer 1; (`[LayerDescent]`, `World ready`, `Start gate …`). `armed:true`; `dropped:1`; layer-refusal line, no `position applied`; all `(0, 505.62, 2)`; gate armed/released.
+  - Passed — A member reconnecting during a descent lands at the new layer's entry, with the saved position refused at apply time (the restore arrives before the run-baseline checkpoint). `alive:false`; `[Respawn] next-level respawn revived 1 player(s)`; `alive:true, conscious:true`; all `depth:3` (guest `x:4.0, y:487.62`).

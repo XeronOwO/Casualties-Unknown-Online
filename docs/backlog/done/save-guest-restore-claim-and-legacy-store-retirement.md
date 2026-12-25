@@ -1,12 +1,11 @@
 # S4.1 — Collision-safe restore claim + retirement of the legacy reconnect store
 
 - Status: Done 2026-10-24 — rows 1–3 (the IP-direct scenarios) now pass; rows 4–9 passed in the 2026-10-01
-  run. Record: `docs/evidence/acceptance/save-guest-restore-claim-and-legacy-store-retirement-20261024-a.md`.
+  run.
 - Acceptance (20261001-o): rows 4–9 pass; rows 1–3 unproven at that run — the IP-direct scenarios were not
   staged; the 2026-10-24 run closed all three (ambiguous claim refused and both join as new players; a Steam
   session opening an IP-direct snapshot names the cross-space loss; a cut with two same-named present players
-  is written and carries no file for the shared key). Record:
-  `docs/evidence/acceptance/save-guest-restore-claim-and-legacy-store-retirement-20261001-o.md`.
+  is written and carries no file for the shared key).
 - Priority: High
 - Category: Persistence / save system
 - Source: `docs/backlog/done/save-multiplayer-restore-and-backups.md` scopes 1 and 6
@@ -124,3 +123,14 @@ which `CommandConsoleService.OnCutReported` prints for a player-initiated cut (l
 cuts stay log-only, the pre-existing policy for every dropped class). The full-suite and
 deployed-hash numbers in this file are the ones recorded in the S4.1 commit; the artifact hashes are
 re-verified after that commit.
+
+## Verification by build
+
+- **2026-10-01, build `c3e2c6fcc`**. Checks included `CharacterDataStoreTests`, `NetPacketTests`. Cases — 3 unverified, 6 passed.
+  - Unverified — An IP-direct world restored while two present players share a display name. Not staged: no IP-direct session was created in this batch (every `state` probe reads `transport: Steam`).
+  - Unverified — A Steam world opened over IP-direct (or the reverse). Same gap: the run stayed on the Steam transport, so no cross-space session existed to judge.
+  - Unverified — A cut taken while two present players share a display name. A stored key nobody present claims. The first cut carried all three members. Steam identity is not spoofable by a display name. The name-based tests were retired with that format. The third client was cold-relaunched and rejoined twice; both times its tree held exactly the character the restore had bound (`rosepod#guest-item-6` + `emergencylight#guest-item-5`) and its log shows `Received character restore (3 items)`; the stale pre-retirement file was renamed aside as the declared setup and no new one appeared.
+  - Passed — A new run, or a session end.
+  - Passed — Terminal-state merges still reach the table a reconnect reads.
+  - Passed — Every `CharacterDataMsg` field family survives the codec.
+- **2026-10-24, build `7b02e9d3`**. In three direct-IP cases two players with the same character key could enter as new players. The host reported the conflict and wrote no character for that key. Individual supply grants were not measured separately.

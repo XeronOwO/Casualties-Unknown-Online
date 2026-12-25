@@ -25,7 +25,7 @@ Later command requests reused numbers 10 and 11. The original reports concern bo
 | 15 | [Merchant and corpse](../../backlog/done/direct-encounters.md) — Zero health keeps the merchant corpse visible until host removal. Persistence, removal and single-drop handling are covered separately. |
 | 16 | [Turret](../../backlog/done/direct-encounters.md) — `CeilingTurretShot` and `TurretReplayTimeline` distinguish both attack sources, listener distance and off-screen attacks. |
 | 17 | [Sonic attack](../../backlog/done/direct-encounters.md) — `SoundCannonCue` limits the charge by range. Release, miss and the hit on the local subject remain distinct. |
-| 18 | [Layer 10](native-skiplayer-layer10-20261222-e.md) — `LayerArrival` uses standing clearance at depth 9. Both peers agree on terrain for fresh arrival and Continue without saved coordinates. |
+| 18 | [Layer 10](../../backlog/done/direct-journey.md) — `LayerArrival` uses standing clearance at depth 9. Both peers agree on terrain for fresh arrival and Continue without saved coordinates. |
 | 19 | [Laboratory dialogue](../../backlog/done/direct-journey.md) — `LabStoryPatches` and `StoryPlayback` present the researcher and subject lines to their respective readers. |
 | 20 | [Escape](../../backlog/done/direct-journey.md) — The shared escape advances lights and music. Each local view releases focus and restores movement. |
 | 21 | [Chip routes](../../backlog/done/direct-journey.md) — `StoryParty` opens attacks for an unchipped player once the door wait ends. Both uniform and mixed parties are covered. [Mercenary ending](../../backlog/done/individual-mercenary-ending.md) follows each player’s held or worn scarf, ownership and rejoin. |

@@ -5,7 +5,6 @@
 - Category: Architecture / layering
 - Source: discovered by `done/application-layer-first-slice.md` stage 3 (2026-09-21)
 - Related: `done/application-layer-first-slice.md` (the move that exposed this), `docs/decisions/active.md` decision 215
-- Acceptance record: `docs/evidence/acceptance/legacy-wire-dto-slice-20260927.md`
 
 ## Problem (evidence)
 
@@ -140,3 +139,7 @@ contradicts it — the kernel events carry kernel types, and the legacy message 
 (`EnemyBiteMsg`'s own doc says so). The measurement that mattered was the CALL GRAPH, not the type
 names: the mapper's dependency on the legacy half was a call to three pure overloads that happened to
 sit in a class which also speaks the legacy messages.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `KernelReplicationLayerBoundaryTests`. Cases — 13 passed. `src/CasualtiesUnknownOnline.Application/Kernel/KernelWireMapper.cs` is present at that path and is 526 lines, and no `KernelWireMapper.cs` remains under `src/CasualtiesUnknownOnline.Runtime/Session/Items/`. `src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemyCombatWireMapper.cs` (50 lines) declares exactly `ToWire(EnemyBiteMsg)`, `ToWire(EnemyLungeMsg)` and `ToWire(EnemyEffectMsg)`, each projecting its legacy message onto the layer's `WireEnemyCombat`.

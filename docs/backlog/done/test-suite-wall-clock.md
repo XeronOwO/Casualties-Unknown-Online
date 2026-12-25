@@ -7,7 +7,7 @@
 - Category: Engineering / test feedback loop
 - Finding (2026-10-18): A full `dotnet test` run took **4 m 05 s**. The same
   tree's three runs in that session measured **1 m 31 s**, **1 m 37 s** and **4 m 05 s** for the behavioural suite
-  (orchestration logs `.acceptance/test-full-1.log`, `-2.log`, `-3.log`, 5 790 / 5 790 / 5 798 cases), so the spread
+  (5 790 / 5 790 / 5 798 cases), so the spread
   itself is a finding: a 2.5× wall-clock difference between runs of one tree has no recorded cause.
 - Related: `docs/evidence/test-parallelization.md` (the parallel model, the measurement method and the Stage 1-3
   numbers this ticket must refresh), `docs/en/contributing/build-and-test.md` (the tier commands as contract),
@@ -42,7 +42,7 @@
 1. **A current measurement, mined before it is run.** The wall clock is already observed three times on one tree
    (1 m 31 s, 1 m 37 s, 4 m 05 s, §*Problem*), so a baseline does NOT start with three new full runs: that is
    12 minutes spent to re-learn what the orchestration logs already say. The steps, cheapest first:
-   - read the existing runs' own numbers (vstest duration, case count) from `.acceptance/test-full-1/2/3.log`, and
+   - read the existing runs' own numbers (vstest duration, case count) from `test-full-1`, and
      decide from them whether the 4 m 05 s was a TEST slowdown (its vstest duration and summed time grew) or a
      WALL-CLOCK-only effect (scheduling, load, first-run JIT/AV) — the two live in different columns and point at
      different fixes;
@@ -111,4 +111,3 @@ contract, which the non-goals above exclude.
 | 4 | pass | §10.4: 3 514 / 16.2 s fast, 2 284 / 77.1 s tagged, 307 tagged classes, replacing the 2026-09-22 figures |
 | 5 | pass | §10.5: no change, with the numbers that make the four-minute sample a host event |
 | 6 | not applicable | no code or test change; the suite is still 5 798 cases and 695 gates |
-

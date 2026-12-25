@@ -1,14 +1,13 @@
 # A mod item that declares no tags throws inside the game's own frames
 
-- Status: Done — **accepted 2026-10-12 in batch `20261012-b`**
-  (`docs/evidence/acceptance/mod-item-with-no-declared-tags-throws-20261012-b.md`): rows 1 and 2 pass on both
+- Status: Done — **accepted 2026-10-12 in batch `20261012-b`**: rows 1 and 2 pass on both
   peers with no residual, and row 3 — the amplifier half — is judged by that same batch's sibling record.
   Stage 1 (the content defect) landed in `22ae381c`, cased with its red observed first, family-audited and
   independently reviewed. Stage 2 (the amplifier) is its own ticket,
   `docs/backlog/done/call-context-scope-leak.md`. Found 2026-10-11 by acceptance batch
   `20261011-k` while driving the mod-item rows of `docs/backlog/done/mod-item-authored-actions.md`; recorded
   with this run's evidence and left for its own cycle, because an acceptance batch validates and does not change
-  code (`docs/evidence/acceptance/mod-item-authored-actions-20261011-k.md`). Attribution checked against this
+  code (`docs/backlog/done/mod-item-authored-actions.md`). Attribution checked against this
   repository's own history: the blank-tags guard was written by `a981a93d` (2026-09-03, the advanced item
   behaviour slice) inside the item content provider, and `8de7f5ed` (2026-10-08, the declared-behaviour
   cycle) moved it verbatim into the new `ModItemInfoFactory`; the item-action cycle did not touch those lines.
@@ -19,7 +18,7 @@
 - Related: `docs/backlog/done/mod-item-authored-actions.md` (the cycle whose fixture carried the missing tag
   declaration), `docs/backlog/done/mod-item-declaration-parity.md` (the same factory, the "every field the
   game reads" rule this ticket completes),
-  `docs/evidence/acceptance/mod-item-authored-actions-20261011-k.md` (the run's own lesson),
+  `docs/backlog/done/mod-item-authored-actions.md` (the run's own lesson),
   `docs/en/reference/mod-api.md` (the `Tags` row this ticket makes honest)
 - Source: acceptance batch `20261011-k`'s fixture, the example mod's `example.placebo` — the definition the
   same cycle added to exercise "a declared flag with no function". It declares `Usable` and no `Tags`, and
@@ -81,14 +80,12 @@ Both sessions of batch `20261011-k` reproduced it, on both peers, without any fo
 - **On creation, once per item**: `[Unity:Exception] ArgumentNullException … ItemInfo.HasTag … Item.DMD<Item::Start>`
   on the creating client (host, 22:27:20.548 and 22:33:20.608) and on the peer that received the replicated
   item (guest). Three of those four timestamps are in the kept artifacts; the guest's session-1 one
-  (22:27:20.952) is NOT — the kept excerpt for that side is the aggregate `guest HasTag frames: 2338`
-  (`f2-guest-session1.txt`), so the substance is supported and that one number is unverifiable from the tree
+  (22:27:20.952) is NOT — the kept excerpt for that side is the aggregate `guest HasTag frames: 2338`, so the substance is supported and that one number is unverifiable from the tree
   after the log rotation. The item is still created and picked up — `item-use` found it
   in its slot afterwards — so the game carries on with a broken entry.
 - **Every frame while it is the item in hand**: `PlayerCamera.HandleGunMenu` asks `HasTag("gun")` on the hand
   slot's item each frame. In the first session the fixture item landed in the hand slot, and that session's
-  host log — re-derived 2026-10-11 from the rotated log into the batch's `f3-host-session1-storm-census.txt`,
-  which names the source file — holds 136,445 lines and 15,706,048 bytes, with 2,174 `ItemInfo.HasTag` frames
+  archived host log, recounted on 2026-10-11, holds 136,445 lines and 15,706,048 bytes with 2,174 `ItemInfo.HasTag` frames
   and 1,166 `Item.DMD<Item::Update>` frames.
 - **And it does not stay local**: the same census counts **19,973**
   `InvalidOperationException: CallContext.Enter depth 16 exceeded — an Enter was never disposed (leaked
@@ -109,10 +106,6 @@ Both sessions of batch `20261011-k` reproduced it, on both peers, without any fo
   exception was the single `Item.Start` one.
 - The definition WITH tags is unaffected: `example.dressing` (`Tags => "dressing,medicine"`) threw in
   neither session, on either client.
-
-Raw log excerpts are in the batch artifact directory (`f1-host-fixture-and-storm.txt`,
-`f3-host-session1-storm-census.txt`, `p1-host-session2.txt`, `p2-guest-session2.txt`, cited by name in the
-acceptance record).
 
 ## The two halves, and why the second is its own question
 
@@ -185,7 +178,7 @@ acceptance record).
 
 | # | Row | Class | State |
 |---|---|---|---|
-| 1 | A mod item whose definition declares no tags is created, dropped, replicated to the peer and held in the hand slot with no `ArgumentNullException` from that definition's own path in either client's log over the run | `machine` | **passed 2026-10-12 in batch `20261012-b`** (`docs/evidence/acceptance/mod-item-with-no-declared-tags-throws-20261012-b.md`): created on the host, replicated to the guest, held on both peers and taken back, zero `ArgumentNullException` in either client's own window. The run carries other such lines — 267 host / 384 guest — and every one is the sibling probe's injection, attributed in that record |
+| 1 | A mod item whose definition declares no tags is created, dropped, replicated to the peer and held in the hand slot with no `ArgumentNullException` from that definition's own path in either client's log over the run | `machine` | **passed 2026-10-12 in batch `20261012-b`**: created on the host, replicated to the guest, held on both peers and taken back, zero `ArgumentNullException` in either client's own window. The run carries other such lines — 267 host / 384 guest — and every one is the sibling probe's injection, attributed in that record |
 | 2 | The same item's `Item.GlobalItems` entry answers `HasTag` for a tag it does not carry (false) and for one it does (true) — the derived array is present and correct | `machine` | **passed in the same batch**: `arrayPresent true, arrayLength 1, tags "", hasCarried true, hasAbsent false` on both clients, with `example.dressing` as the declared-tag control |
 | 3 | The amplifier half's own row, once decided | `machine` | **passed in the same batch**: decided by `docs/backlog/done/call-context-scope-leak.md`'s four rows, all of them on both peers |
 
@@ -215,3 +208,7 @@ acceptance record).
 - Not the wearable, recognition-gate or misc-read entries of `mod-content-ceiling.md` Part 3.A, each of
   which keeps its own consumer rule.
 - Not a change to what `Tags` MEANS for a mod item: this ticket makes the existing field legal when empty.
+
+## Verification by build
+
+- **2026-10-12, build `ab2465409`**. Repeat with `item-has-tag`. Cases — 3 passed. Over the mod-item window each client reads `ArgumentNullException 0` and `ItemInfo.HasTag 0` — host window 639,141 → 847,661 bytes, guest 1,215,220 → 1,519,652 — across the frames in which the item sat in a hand slot and the game's own per-frame path asked `HasTag` of it. Both from the promoted `item-has-tag` probe: `arrayPresent true`, `arrayLength 1`, `tags ""`, `probeTag ""`, `hasCarried true` (the empty tag IS answered true — with no tags declared, the empty element `SetTags` splits `""` into is the only tag the definition carries), `hasAbsent false` (the `gun` tag the game's own per-frame ask uses). The decision is the sibling ticket's rows, judged in this same session against this same:. That record's rows 1–4 all pass on both peers, and its own injected state is exactly this ticket's defect — the derived array absent again.

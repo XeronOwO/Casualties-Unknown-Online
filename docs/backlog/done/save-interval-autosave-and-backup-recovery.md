@@ -1,8 +1,7 @@
 # S4.4 — Interval autosave, backup retention, failure degradation, refusal recovery
 
 - Status: Done
-- Acceptance (20261001-p): fourteen rows pass — the interval kind and its restart on a committed cut (and on a failed attempt), retention after every committed cut, the config surface through the config system's own edit path, every failure-matrix case (disk full by the suite's injection), the decode-level refusal's recovery and the pre-restore copy; record
-  `../evidence/acceptance/save-interval-autosave-and-backup-recovery-20261001-p.md`
+- Acceptance (20261001-p): fourteen rows pass — the interval kind and its restart on a committed cut (and on a failed attempt), retention after every committed cut, the config surface through the config system's own edit path, every failure-matrix case (disk full by the suite's injection), the decode-level refusal's recovery and the pre-restore copy; the [recorded checks](#verification-by-build)
 - Priority: High
 - Category: Persistence / save system
 - Source: `docs/backlog/done/save-multiplayer-restore-and-backups.md` scope 4 + 5, plus S3's
@@ -188,5 +187,8 @@ would be worse than a stale one.
   independent reviewer with a fresh context should re-audit the interval/lease/recovery trio before
   the final acceptance pass — done in batch `20261001-p`: the reviewer's findings (the fifth
   post-lease refusal above, the interval prose that still described the pre-fix rule, the lease's
-  missing liveness clause) were folded in, and the batch's record is
-  `../evidence/acceptance/save-interval-autosave-and-backup-recovery-20261001-p.md`.
+  missing liveness clause) were folded in, and the [recorded checks](#verification-by-build).
+
+## Verification by build
+
+- **2026-10-01, build `f4ddfcf11`**. Checks included `WorldSaveAutosaveTests`, `SaveOptionsTests`, `WorldSaveDegradationTests`, `WorldLeaseTests`, `WorldSaveRecoveryTests`. Cases — 14 passed. The manual cut committed 12:26:35.581; the next interval armed 12:27:35.454 — 60.0 s later, while the pre-restart schedule would have fired at 12:27:07. Autosave off stopped the series. Restore 10/10 verified. Clamps: `SaveOptionsTests`. **Limit:** a direct edit of the `.cfg` on disk is NOT observed (the running value remained `IntervalSeconds 600`). BepInEx 5.4's `ConfigFile` has no file watcher, so a hand edit needs a reload/restart. Deny-write ACL on the world folder → `cut refused … StageFailed (.staging is denied)` + `the world writer lease … could not be recorded`; `live/manifest.json` hash unchanged (`BB8C4965…`), no new archive, session alive; removing the ACL made the next cut commit. Read-only attribute on the oldest archive → the cut committed with `4 archive(s) kept, 1 could not be pruned` and `WRN … Backup auto-20261001-042735.cuoz … could not be pruned; it stays on disk`; clearing it pruned the backlog on the next cut (`3 … kept, 2 pruned`). `live/run.json` corrupted → Continue refused the snapshot (`the snapshot has no readable run baseline (run.json)`), recovered from `mid-run-20261001-043204.cuoz`, preserved the refused snapshot at `damaged-20261001-043214/`, promoted the backup to `live/` (its manifest is live) and the world loaded; `WorldSaveRecoveryTests` in the focused suite. The focused suite 104/104 with 0 failed.

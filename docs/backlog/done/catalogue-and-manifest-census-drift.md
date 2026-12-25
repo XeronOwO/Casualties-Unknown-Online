@@ -5,7 +5,6 @@
 - Category: Localisation catalogue / evidence index hygiene
 - Source: The independent adversarial review of the Online UI console-page removal (2026-09-26) measured both while checking that cycle's "no unused localisation key remains" claim and its evidence links.
 - Related: `docs/backlog/done/remove-the-online-ui-console-page.md`, `docs/evidence/selfchecks/MANIFEST.md`, `docs/evidence/selfchecks/tooling/catalogue-and-manifest-census-selfcheck.md`, `src/CasualtiesUnknownOnline.Runtime/Localization/LocalizationCatalog.cs`
-- Acceptance record: `docs/evidence/acceptance/catalogue-and-manifest-census-drift-20260927.md`
 
 ## The gaps
 
@@ -110,3 +109,7 @@ census is the proof.
 - Not a catalogue redesign and not a translation change: the English and the Chinese dictionary stay
   in step.
 - Not re-opening the console-page removal's own two-key deletion, which is landed and pinned.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `LocalizationCatalogueGateTests`, `SelfcheckManifestGateTests`. Cases — 5 passed.

@@ -4,8 +4,7 @@
   row that rejected the previous build), 3, 6, 7, 8, 10 and 12 on `0.1.0+30dbb252`; batch `20261018-r`
   judged rows 4, 5 and 11 on `0.1.0+510b9cd1`, the build that landed the destination ladder, and its
   continuation `20261018-r2` judged row 9. The records are
-  `docs/evidence/acceptance/give-item-to-a-player-command-20261018-q.md` and
-  `docs/evidence/acceptance/give-item-to-a-player-command-20261018-r.md`. Split out of
+  [recorded checks](#verification-by-build). Split out of
   `done/item-and-entity-data-commands.md`'s stage C, which this ticket completes; the umbrella keeps stage D
   (`/summon`, landed 2026-10-18 and recorded in `done/item-and-entity-data-commands.md`).
 - Priority: Medium-High
@@ -25,15 +24,11 @@
 
 ## What was asked
 
-Put ONE item into a player's inventory with its properties already set, from the console. The item is created
-— nothing is taken from anyone — so the verb owns both the definition lookup and the delivery, and a member's
-verb is a request because only the host owns the definition table, the prefab capture and the instance-id
-space.
+Put ONE item into a player's inventory with its properties already set, from the console. The item is created — nothing is taken from anyone — so the verb owns both the definition lookup and the delivery, and a member's verb is a request because only the host owns the definition table, the prefab capture and the instance-id space.
 
 ## The syntax decision (2026-10-17, decision 264)
 
-The verb's syntax is **the item id with its state attached as SNBT** — the same language the data model uses,
-the shape the game's own save carries, and the shape Minecraft's item argument has:
+The verb's syntax is **the item id with its state attached as SNBT** — the same language the data model uses, the shape the game's own save carries, and the shape Minecraft's item argument has:
 
 ```text
 /give @p waterbottle{Liquids:[{LiquidId:"water",Amount:500}],Condition:0.8}
@@ -168,13 +163,7 @@ no rung is skipped without being the answer's own sentence.
 
 ## Whole-family audit
 
-The console's cheat family now reads: `/data`'s write verbs (gated, landed), `/data get` (`Anyone` by the read
-half's own rule), `/give` (this ticket — gated on both sides), `/summon` (stage D, landed 2026-10-18), the host-admin
-verbs (`HostOnly`), and `/heal` (excluded because it consumes the healer's own item). The give verb reuses the
-write verbs' grammar and the same `CheatVerbGate` instance in the console, and it inherits the same two host
-rulings — a new verb added no new flag, which is the family's own rule. The delivery family was checked too:
-the take core, the remote-backpack hand-over and the give all go through the one custody core, so the three
-cannot drift about who owns an item.
+The console's cheat family now reads: `/data`'s write verbs (gated, landed), `/data get` (`Anyone` by the read half's own rule), `/give` (this ticket — gated on both sides), `/summon` (stage D, landed 2026-10-18), the host-admin verbs (`HostOnly`), and `/heal` (excluded because it consumes the healer's own item). The give verb reuses the write verbs' grammar and the same `CheatVerbGate` instance in the console, and it inherits the same two host rulings — a new verb added no new flag, which is the family's own rule. The delivery family was checked too: the take core, the remote-backpack hand-over and the give all go through the one custody core, so the three cannot drift about who owns an item.
 
 ## What the acceptance batch owes
 
@@ -182,12 +171,11 @@ A host + member session on the deployed artifact:
 
 **Batch `20261017-q` judged these rows on the deployed `bb2350e7`**: rows 1 and 3-10 pass, **row 2 fails** (a
 liquid give throws in the prefab capture — `ItemStateCodec.CaptureLiquids` reads a null stack on the prefab
-template); the record is `docs/evidence/acceptance/give-item-to-a-player-command-20261017-q.md`. The ticket
+template). The ticket
 moved back to `todo/` with its status field carrying the rejection, and the fix cycle owns: the row-2 defect,
 the final-pass review's findings, and the user's 2026-10-17 destination ladder.
 
-**Batch `20261018-q` re-judged the re-derived SNBT rows on the deployed `30dbb252`** (record
-`docs/evidence/acceptance/give-item-to-a-player-command-20261018-q.md`): rows 1, 2, 3, 6, 7, 8, 10 and 12
+**Batch `20261018-q` re-judged the re-derived SNBT rows on the deployed `30dbb252`**: rows 1, 2, 3, 6, 7, 8, 10 and 12
 pass. Row 2's liquid give answers with `Liquids:[{LiquidId:"water",Amount:500f}]` and the member reads `500f`
 back, and the receiving client's own scene tree carries the three given items with their instance ids — the
 previous record's "no local-scene probe" limit is closed. The run also read the slot substitution (`slot 9`
@@ -195,8 +183,7 @@ previous record's "no local-scene probe" limit is closed. The run also read the 
 (a state naming 400 ml on a 500 ml bottle answers `Condition:0.8f`, the adapter's own rule). Rows 4, 5 and 11
 are the ladder's and stay unproven until it lands; row 9 was not re-run.
 
-**Batches `20261018-r` and `20261018-r2` judged the remaining rows on the deployed `510b9cd1`** (record
-`docs/evidence/acceptance/give-item-to-a-player-command-20261018-r.md`): rows 4, 5, 11 and 9 pass. Row 4's
+**Batches `20261018-r` and `20261018-r2` judged the remaining rows on the deployed `510b9cd1`**: rows 4, 5, 11 and 9 pass. Row 4's
 answer named the carried `plasticbag` and the member's own scene tree held the item inside it; row 5's answer
 printed on the member's console for its own verb; row 11 dropped the item and BOTH peers read the world row
 with the same id and state, because the receiving client created AND reported it; row 9's stale-roster
@@ -280,11 +267,7 @@ request reached the host and its own refusal printed on the member's console.
 
 ## Adversarial review of the frozen change
 
-Independent, fresh context, read-only over the frozen tree, following `docs/development/review-prompt.md`
-(FULL tier). The review was stopped by the user before its final pass, after an interim report over the
-frozen tree: **0 blocker, 0 major, 7 minor/nit**, all fixed in the same commit except the one recorded
-above. Its "could not check" list (the runtime-only facts and the two-client delivery) is the acceptance
-batch's rows below.
+Independent, fresh context, read-only over the frozen tree, following `docs/development/review-prompt.md` (FULL tier). The review was stopped by the user before its final pass, after an interim report over the frozen tree: **0 blocker, 0 major, 7 minor/nit**, all fixed in the same commit except the one recorded above. Its "could not check" list (the runtime-only facts and the two-client delivery) is the acceptance batch's rows below.
 
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
@@ -303,10 +286,7 @@ then had seventeen, one of them this change's; the give seam has since moved OFF
 
 ## The final-pass review (2026-10-17, after the interim report)
 
-Independent, fresh context, read-only over the COMMITTED `7b10e6ca` (no build, no tests, no edits); the pass
-the interim review had not reached. **1 blocker, 0 major, 5 minor, 2 nit.** The blocker is the startup cycle
-recorded in the next section (found by the same run and fixed in `bb2350e7`). The rest, and their disposition
-in the follow-up cycle this ticket now goes into:
+Independent, fresh context, read-only over the COMMITTED `7b10e6ca` (no build, no tests, no edits); the pass the interim review had not reached. **1 blocker, 0 major, 5 minor, 2 nit.** The blocker is the startup cycle recorded in the next section (found by the same run and fixed in `bb2350e7`). The rest, and their disposition in the follow-up cycle this ticket now goes into:
 
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
@@ -319,9 +299,7 @@ in the follow-up cycle this ticket now goes into:
 | 7 | nit | The new port used `AddSingleton` where the file's defaulted seams use `services.Replace(...)` | **fixed** in `bb2350e7` (`Replace` + the standalone seam) |
 | 8 | nit | The Entry mapping claimed "nothing is supplied by a fallback" while the slot fallback exists | corrected with the ladder: the substitution is named in the answer and the ladder is the ruled order, not a hidden fallback |
 
-The review's "could not check" list is the acceptance batch's rows (the live session, the real prefab
-contents, and whether a co-member can address another guest directly at all) — the batch's own record carries
-them.
+The review's "could not check" list is the acceptance batch's rows (the live session, the real prefab contents, and whether a co-member can address another guest directly at all) — the batch's own record carries them.
 
 ## The defect fixes this ticket reopens for (2026-10-17, the rejected-row cycle)
 
@@ -331,7 +309,7 @@ The acceptance batch's row 2 and the final-pass review's findings are fixed in o
    and called `.Select` on it; a PREFAB template's list is null until the game's own load fills it, and
    `/give` captures from the prefab, so every liquid-carrying definition threw
    (`System.ArgumentNullException: Value cannot be null. Parameter name: source`, batch evidence
-   `d33-give-exception.log`). The capture now treats a null list as "no liquid yet", which is the honest
+   the log). The capture now treats a null list as "no liquid yet", which is the honest
    reading of an uninstantiated template; a bandage never hit it because it carries no
    `WaterContainerItem` at all.
 2. **The `[Give]` tag (review #2a).** `DeliverCreatedItem` now passes `"[Give]"` to the slot resolver, so the
@@ -343,17 +321,14 @@ The acceptance batch's row 2 and the final-pass review's findings are fixed in o
    is not this session's host, by name, before it reaches the console — and the family sweep added the same
    check to `InventoryIntentRefusedHandler`, which carried the pre-existing gap. The red is pinned:
    `CommandConsoleMemberItemGiveTests.AnAnswerFromANonHostSender_IsDropped` failed with the check
-   neutralised (the forged answer printed) and passes with it (`.acceptance/20261017-q/red-sender-check.log`
-   and `green-sender-check.log`).
+   neutralised (the forged answer printed) and passes with it (`20261017-q`
+   and the log).
 
-What this cycle does NOT do: the destination ladder. The ladder is the next unit — it changes the delivery
-path (rungs 2-4), the answer wording, the rows 4/5/11 and the slot resolver's contract, and it deserves its
-own cycle rather than half of this one.
+What this cycle does NOT do: the destination ladder. The ladder is the next unit — it changes the delivery path (rungs 2-4), the answer wording, the rows 4/5/11 and the slot resolver's contract, and it deserves its own cycle rather than half of this one.
 
 ## Several liquids in one container (the user's question, 2026-10-17)
 
-The question: does the property design consider a container holding more than one liquid? Read against the
-game's own container and our write path, the honest answer is **read yes, write no**:
+The question: does the property design consider a container holding more than one liquid? Read against the game's own container and our write path, the honest answer is **read yes, write no**:
 
 - **The game's model is multi-liquid with a capacity.** `WaterContainerItem.stack` is a
   `List<LiquidStack>`; `AddLiquid` appends a NEW stack for a liquid id it does not hold
@@ -409,17 +384,14 @@ re-derived once that ruling is in.
 
 ## The destination ladder (the user's ruling, 2026-10-17)
 
-The 2026-10-17 decision extended `/give` beyond body slots. The command and the handover
-gesture now follow the same destination order.
+The 2026-10-17 decision extended `/give` beyond body slots. The command and the handover gesture now follow the same destination order.
 
 1. a free slot on the player's own body;
 2. a container the body carries that has enough remaining weight capacity;
 3. the equipment inside a container the body wears;
 4. a drop at the player's own position.
 
-The verb's answer names the rung that settled it, so the operator always reads where the item really went.
-The ladder is the acceptance rows 4, 5 and 11's expectation (the old "no free slot is a named refusal" is
-gone — a full body is simply rung 2's question).
+The verb's answer names the rung that settled it, so the operator always reads where the item really went. The ladder is the acceptance rows 4, 5 and 11's expectation (the old "no free slot is a named refusal" is gone — a full body is simply rung 2's question).
 
 ## The ladder, as landed (2026-10-18)
 
@@ -441,15 +413,14 @@ acceptance batch owes* are its runtime proof and are the next batch's job.
 
 ## The startup cycle the batch found (2026-10-17)
 
-The first acceptance run against this commit never reached its first row: `7b10e6ca` deploys and then the
-plugin dies in `Awake`. The client's own log (`BepInEx/LogOutput.log`, 2026-10-17 21:24) carries it:
+The first acceptance run against this commit never reached its first row: `7b10e6ca` deploys and then the plugin dies in `Awake`. The client's own log (`BepInEx/LogOutput.log`, 2026-10-17 21:24) carries it:
 
 ```text
 [Error  :Casualties Unknown: Online] CUO composition root validation failed: System.InvalidOperationException: A circular dependency was detected during CUO service resolution: CasualtiesUnknownOnline.Runtime.GameAdapter.IGameIntegrationLifecycle -> CasualtiesUnknownOnline.GameAdapter.GameAdapter -> CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionControl -> CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.PlayerInteractionService -> CasualtiesUnknownOnline.Runtime.GameAdapter.IItemGrantSource -> CasualtiesUnknownOnline.GameAdapter.GameAdapter
 [Error  :Casualties Unknown: Online] CUO startup failed: System.InvalidOperationException: A circular dependency was detected during CUO service resolution: <the same chain, verbatim>
 ```
 
-Both lines are quoted from `.acceptance/20261017-q/run1-startup-failure.log`, copied out of the client's
+Both lines are quoted from `20261017-q`, copied out of the client's
 `LogOutput.log`; the second repeats the first line's chain exactly and is abbreviated here only in that
 repeated part.
 
@@ -481,10 +452,7 @@ completed run.
 
 ## Adversarial review of the ladder (2026-10-18, before the commit)
 
-Independent, fresh context, read-only over the frozen working tree, following `docs/development/review-prompt.md`
-(FULL tier), with the game's own code and the landed take path as ground truth. **Verdict: not approvable as
-frozen — 3 blocker, 4 major, 5 minor, 5 nit.** Every finding and its disposition is below; all are fixed in
-the same commit unless the disposition says otherwise.
+Independent, fresh context, read-only over the frozen working tree, following `docs/development/review-prompt.md` (FULL tier), with the game's own code and the landed take path as ground truth. **Verdict: not approvable as frozen — 3 blocker, 4 major, 5 minor, 5 nit.** Every finding and its disposition is below; all are fixed in the same commit unless the disposition says otherwise.
 
 | ID | Severity | Finding | Disposition |
 |---|---|---|---|
@@ -506,6 +474,10 @@ the same commit unless the disposition says otherwise.
 | F16 | nit | The pages listing the adapter's standalone seams did not name the new one. | fixed: `docs/architecture/current.md` and both language blocks' `internals/adapter-and-updates.md` |
 | F17 | nit | The delivery doc claimed the slot substitution is always logged. | fixed: logged when a free fallback exists; the answer carries the real destination |
 
-The review's "could not check" list — the live container's prefab values, `Item.Start` frame ordering, the
-keyframe actually killing a drop, the two-client rows, the custom-template `Awake` question, `ItemInfo.SetTags`
-population and the live wire delivery — is exactly the next acceptance batch's scope.
+The review's "could not check" list — the live container's prefab values, `Item.Start` frame ordering, the keyframe actually killing a drop, the two-client rows, the custom-template `Awake` question, `ItemInfo.SetTags` population and the live wire delivery — is exactly the next acceptance batch's scope.
+
+## Verification by build
+
+- **2026-10-17, build `bb2350e76`**. Cases — 9 passed, 1 failed. Host `/give @p bandage`: the answer names a new id and slot; both peers read the same row, owned by the member. `Gave bandage (#host-item-548) to <member> in slot 0.`. Failed — Host `/give @p waterbottle liquid water 500`: the answer carries `liquid water … -> 500 ml`, read back on the member. `Command error: Value cannot be null. Parameter name: source`; (the host's own log): the throw is `System.ArgumentNullException` in `ItemStateCodec.CaptureLiquids` → `CaptureItem` → `ItemGrantSource.TryCreate` → `PlayerItemGiveService.Apply`; the log carries NO `prepared waterbottle` line (zero `waterbottle` occurrences), so nothing was created and nothing was delivered. `Gave bandage (#host-item-549) to <member> in slot 1.`, `slot 1` on the member. The member fills its own body; the host's give is the named no-free-slot refusal and the member's record is unchanged. Still lists 6 items and the same ids. `allowMemberCheatVerbs:false, forbidsMemberCheatVerbs:true`, `Refused locally: the host's cheat switch (AllowMemberCheatVerbs) is off, so no member may run a cheat verb (the host announces its rules to this client). Nothing was done here.`; lists the host's 2 items only (its own and row 6's). `Refused: No item definition 'notanitem' is known to this game — /give names a definition from the game's own item table.`; the host log carries no `prepared notanitem` line.
+- **2026-10-18, build `30dbb2525`**. `Gave waterbottle (#host-item-279) to <member> in slot 1 with state {Condition:1f,Favourited:false,Liquids:[{LiquidId:"water",Amount:500f}],Components:{}}.`, `#host-item-279 waterbottle: Liquids[0].Amount = 500f`; reads the same document; the host log has `[Give] prepared waterbottle (#host-item-279) from its prefab with the operator's state.` and no exception. `Gave bandage (#host-item-280) to <member> in slot 2.`; the host log: `[Give] destination slot 9 is not free for <member>; using slot 2 instead.`; and both `slot 2`. Unverified — A full body: the ladder's next rung (a carried container with weight headroom) takes the item and the answer names it. Unverified — A granted member with a full body runs `/give @s bandage`: the same ladder, driven from the member's console. `allowMemberCheatVerbs:true, forbidsMemberCheatVerbs:false`. The command returns no line, and the member's newest line is the host's answer: `Gave bandage (#host-item-283) to <host> in slot 2 with state {Condition:0.5f,Favourited:false,Liquids:[],Components:{}}.`, `#host-item-283 bandage [carried by <host>, slot 2] revision 1`. Unverified — The ladder's last rung: no free slot, no carried container with headroom, no worn container — dropped at the player's position, both peers read it there.
+- **2026-10-18, build `510b9cd19`**. Cases — 4 passed. The host gave a `plasticbag` (slot 0) and four bandages (slots 1, 2, 4, 5), the next give answered `Gave bandage (#host-item-266) to <member> inside the carried container plasticbag (#host-item-261).`. Switch open + grant. The command returns no line and the member's history's newest line is the host's answer `Gave bandage (#host-item-267) to <member> inside the carried container plasticbag (#host-item-261) with state {Condition:0.6f,Favourited:false,Liquids:[],Components:{}}.`. The member dropped its container through the game's own drop, the body was refilled to six items, and the next give answered `Gave bandage (#host-item-269) to <member>, dropped at its position (the ladder's last rung).`. The host's record still lists its own single item and nothing was created.

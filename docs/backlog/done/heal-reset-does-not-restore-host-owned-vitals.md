@@ -1,7 +1,6 @@
 # A `/heal` reset cannot restore the host-owned vitals
 
-- Status: Done — accepted by batch `20261018-y`
-  (`docs/evidence/acceptance/heal-reset-does-not-restore-host-owned-vitals-20261018-y.md`); all four
+- Status: Done — accepted by batch `20261018-y`; all four
   acceptance rows pass on the deployed artifact
 - Priority: High
 - Category: Player state / cross-player sync / authority
@@ -26,11 +25,9 @@ per-limb bleed. The host's saved snapshot therefore stays at the pre-heal values
 within one row. The reset's other fields (limbs, consciousness, brain health, the hollow) do reach
 the host through the report because they are not host-owned; only the three owned values are lost.
 
-Evidence: batch `20261018-x` artifact `63-host-heal-all.json` (the host's `/heal @a` answer says the
-instruction was sent), `66-host-health-healed2.json` and `67-guest-health-now.json` (host saved and
-guest local both about -99.7 after the reset), and `70-host-force-heal.json` + `72/73` (the same
-host-side authority write recovered both sides to 100). The batch had to rescue its own session
-with a test-only `SaveCharacterData` write to continue.
+In the October 18 test, the host acknowledged `/heal @a`. Both the host's saved value and the guest's local value
+remained near −99.7 after the reset. A test-only host write to `SaveCharacterData` restored both values to 100
+and allowed the session to continue.
 
 ## Why the obvious fix is not enough
 
@@ -130,7 +127,7 @@ judge that APPLIES the reset, and the host is the writer that records the result
   `.Host_SelfReset_AsksTheBodyWithNoInstructionId`, and
   `HealResetReportRetryTests` (the retry cadence and the budget).
 - **Remaining.** None: the four acceptance rows above were judged by batch `20261018-y` on the
-  deployed artifact (`docs/evidence/acceptance/heal-reset-does-not-restore-host-owned-vitals-20261018-y.md`),
+  deployed artifact,
   and the deploy was re-read once for a `[Vitals] cost` line (probe intact, `bodies=2`).
 
 ## Independent review (2026-10-18, frozen tree)
@@ -199,3 +196,7 @@ same change:
 - The accept-first content (the non-owned body/limb readings) is the target's own body: the host
   cannot verify the body was really mutated, only that the claimed values are the reset it ordered.
 - Two heals racing: the earlier result is dropped by name (superseded) and the newer one writes.
+
+## Verification by build
+
+- **2026-10-18, build `d47a9195e`**. Repeat with `health-read`, `limb-read`. Cases — 4 passed. The host model was forced to blood -40 on the guest. Before the reset the host saved read -39.732 and the guest local -39.711, both unconscious (`11`, `12`). The host's `/heal @a` answered with the guest among the instructed targets (`14`). The guest's announced rules read `announced=true, allowMemberCheatVerbs=true, forbidsMemberCheatVerbs=false` (`52`). The alternate member's host model was forced to -40 (`53`. `54` host saved -39.878, `55` alt local -39.858). The guest set its local blood to 42 and forced a report (`20`). The host model was forced back to -40 (`30`. `31` -39.882, `32` -39.863). The guest's `eyePanicTime` was set to NaN and read back as `NaN` (`33`, `34`).

@@ -2,8 +2,7 @@
 
 - Status: Done 2026-10-24 — the seam rule fixed (a contained child whose container chain is rooted in the
   sender's own carried inventory is admitted; the owner-field sibling in `MayReportOn` and the handler's home
-  check were aligned in the same cycle), and the machine row passed on `0.1.0+7b02e9d3`
-  (`docs/evidence/acceptance/container-child-limb-install-keeps-a-contained-record-20261024-a.md`): a
+  check were aligned in the same cycle), and the machine row passed on `0.1.0+7b02e9d3`: a
   contained tourniquet installed through the game's own `ApplyWoundItem` became `Applied` (revision 5), the
   bag's next report left it alone, and the native `TakeOff` relocated the same id to the operator (revision 6,
   condition kept). The WORLD-item half below stays a decision point for the user; it does not block this
@@ -69,7 +68,7 @@ world-rooted chain, an applied/terminal root, an unknown parent or a cycle (all 
   previous holder's was admitted. Both now read `HolderOf` (world-rooted content stays reportable by any
   peer, as before). This is the sibling the checklist's whole-family audit had wrongly certified.
 - **Tests.** `KernelCommandGatewayTests` gained the own-bag admit case (RED on the old seam,
-  `.acceptance/20261024-c/limb-red.log`), the another-member's-bag negative, a real WORLD-row negative
+  `20261024-c`), the another-member's-bag negative, a real WORLD-row negative
   (`WorldChildOf`, not the unproduced Contained-under-World shape) and a nested-chain negative that a
   one-hop parent read would pass; `KernelItemReportEligibilityTests` gained the changed-hands pair (the new
   holder admitted, the stale owner ignored) and seeded the parent rows its two contained cases had left
@@ -126,3 +125,7 @@ What should a member's wound-view apply of a WORLD item (a ground item, or a wor
 
 Recommendation: option 1 if the gesture is real, else 2 — never the silent divergence. The choice is
 user-visible (what the player sees on the limb) and is not settled here.
+
+## Verification by build
+
+- **2026-10-24, build `7b02e9d3`**. Install a previously contained item on a limb. Its kernel row survived stale container cleanup as Applied at revision 5. Taking it off moved the same ID back to Carried at revision 6 with condition preserved.

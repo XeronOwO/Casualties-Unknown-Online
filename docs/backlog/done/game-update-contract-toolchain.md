@@ -5,7 +5,6 @@
 - Category: Verification tooling / game-update adaptation
 - Source: Loomi architecture review (2026-09-20), item 2
 - Related: `future/adapter-shell-verification-harness.md` (keeps the live-game half), `docs/evidence/normative-gates.md`
-- Acceptance record: `docs/evidence/acceptance/game-update-contract-toolchain-20260927.md`
 
 ## Problem (evidence)
 
@@ -97,3 +96,7 @@ game-assembly content and are never committed.
 Verification numbers (from the frozen worktree, reproducible by the commands named): contract-tool
 family 61/61; full suite with build 3 678 passed / 0 failed; a snapshot of the shipped build carries
 488 types / 3 318 methods / 205 attribute-declared contract rows.
+
+## Verification by build
+
+- **2026-09-27, offline check on `a23a43b1`**. Checks included `ContractToolFixtureTests`, `ContractToolCliTests`, `ContractDiffClassificationTests`, `GameAssemblySnapshotTests`, `SnapshotJsonTests`. Cases — 4 passed.

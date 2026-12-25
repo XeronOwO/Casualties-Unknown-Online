@@ -160,8 +160,7 @@ game's own asks from the split's type.
 
 `settings-open` put the game's own `SettingsMenu` on its Controls tab (`parent="Canvas"`, `active=true`), a staged press
 inside the throw row's rect started the capture (`captureWaiting=true`, the row reading `...`), and a staged `F5` turned
-it `false` with the game's own binding table answering `throw -> F5`. The cropped frames carry the pair
-(`20261104-c/row-waiting-wide.png`, `20261104-c/row-f5-wide.png`), and no CUO console panel appears on either.
+it `false` with the game's own binding table answering `throw -> F5`. The cropped frames carry the pair, and no CUO console panel appears on either.
 
 **One side effect, checked rather than assumed.** The capture writes the bound key into the game's live settings, so the
 batch's two gestures changed the throw bind in that client's memory (first `Return`, then `F5`). The game's own

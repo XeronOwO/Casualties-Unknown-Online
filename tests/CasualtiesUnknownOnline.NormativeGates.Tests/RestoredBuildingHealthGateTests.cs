@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// fact with no entity stays a refused row. The rule lives in the health applier in
 /// `src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs`; this gate reads the
 /// source it would otherwise drift from. Blind spots: it does not prove the applier runs — the runtime
-/// proof is the acceptance reading (`docs/evidence/acceptance/world-entity-restore-20261108-s2.md`).
+/// proof is the acceptance reading (`docs/backlog/done/world-entity-restore-refuses-every-row.md`).
 /// </summary>
 public sealed class RestoredBuildingHealthGateTests
 {

@@ -1,8 +1,7 @@
 # World and backup management surface
 
 - Status: Done
-- Acceptance (20261001-p): fifteen rows pass — the page's world and backup lists with the Continue marker, selection, the refusals, the two-click player restore with its pre-restore archive and retention, the recovery's evidence discipline, and the rendered frames read window by window; record
-  `../evidence/acceptance/world-and-backup-management-surface-20261001-p.md`
+- Acceptance (20261001-p): fifteen rows pass — the page's world and backup lists with the Continue marker, selection, the refusals, the two-click player restore with its pre-restore archive and retention, the recovery's evidence discipline, and the rendered frames read window by window; the [recorded checks](#verification-by-build)
 - Priority: Medium
 - Category: Persistence / UI
 - Source: Stage of `done/systemic-save-backup-management.md` (the umbrella re-scoped 2026-09-20); user
@@ -210,3 +209,7 @@ New:
 - Full suite with build: `dotnet test CasualtiesUnknownOnline.slnx` → `CasualtiesUnknownOnline.Tests` 3531 passed / 0 failed, gates 69 passed / 0 failed (the 3514 of the previous cycle plus this change's 17 cases). `dotnet format CasualtiesUnknownOnline.slnx` exits 0.
 - Independent adversarial review (fresh context, frozen working tree, no writes by the reviewer): 0 blockers, 1 major, 4 minor, 2 nits — all reproduced numbers matched; the major (the row cache had no invalidation) and every minor/nit were fixed in this same change, and the two items that cannot be machine-verified are in Limits.
 - Deployment: `tools/deploy.ps1` then `tools/verify-deploy.ps1 -GameDir "<game-dir>"` → exit 0, `delivered artifact: 0.1.0+b8c9d00cdac2bd106122f5f0eacf691b0ff91d3e` (the `+sha` of this change's commit), so the running plug-in is this tree's build output.
+
+## Verification by build
+
+- **2026-10-01, build `f4ddfcf11`**. Checks included `WorldLibraryServiceTests`. Cases — 15 passed. `worlds.select.w-20261001-857c` → `index.json` `lastOpenedWorldId: w-20261001-857c` and the frame's `Last action: the Continue entry now opens this world`; `SelectedWorld_IsRememberedAcrossARestart` reads it back from `index.json`. **Limit:** the client restart itself was not performed — the read-back is the machine case, the live half is the write. Live: the chosen `mid-run-20261001-042952.cuoz` became `live/` (its manifest `savedAtUtc 04:29:52Z`); the replaced state was archived as `mid-run-20261001-043042.cuoz` with `saveReason = pre-restore-backup` (read from the archive); `Restore_ReplacesTheLiveSnapshotArchivesWhatItReplacedAndSelectsTheWorld`. Live: `damaged-20261001-043214/` preserved, `mid-run-20261001-043204.cuoz` promoted to `live/`, account lines per half; `Promotion_MovesTheRefusedSnapshotAsideAndPutsTheBackupInPlace`. The `BACKUPS OF …` section (the world's display name) with `autosave · 2026-10-01 12:25 · 0.0 MB` above `mid-run · 2026-10-01 12:22 · 0.0 MB`; `ListBackups_IsNewestFirstAndIgnoresForeignFiles`. Live: the page's counts followed the cuts (`3 backup(s), last saved 2026-10-01 12:26` on the guest's; the host's frames after later cuts), and the explicit `worlds.refresh` during the unusable-root setup re-read to `No worlds yet`; `Revision_AdvancesOnACommittedCutAndOnAManagementActionSoThePageCannotGoStale`.

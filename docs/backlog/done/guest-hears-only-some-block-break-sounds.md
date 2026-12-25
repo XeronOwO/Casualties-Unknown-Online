@@ -1,7 +1,7 @@
 # Guest hears only some of the host's block hit/break sounds
 
 - Status: Done
-- Acceptance (20261001-l): all six rows judged — five hits, the break, the reverse direction, the third peer and the two-player cell all converged on every client's own damage roll (state read per absolute cell); the audible half is a residual — record `docs/evidence/acceptance/guest-hears-only-some-block-break-sounds-20261001-l.md`
+- Acceptance (20261001-l): all six rows judged — five hits, the break, the reverse direction, the third peer and the two-player cell all converged on every client's own damage roll (state read per absolute cell); the audible half is a residual
 - Priority: Medium-High
 - Category: World audio / block damage sync
 - Source: User acceptance finding (2026-09-21): while the host mines continuously the guest hears only part of the block hit/break sounds, although every hit plays a sound for the host.
@@ -72,10 +72,9 @@ user described as hearing "only part of" them.
 - `tests/.../World/GuestBlockReportRecoveryTests.cs` — the re-report carries the break's claim (and an
   environment write stays silent) end-to-end over the wire; the existing recovery rows updated.
 - Red→green: the routing pins were observed failing on the pre-fix tree (`src/` at HEAD) before the
-  implementation — `%TEMP%/cuo-red.txt`.
-- The full solution builds and the suite passes (focused → normative gates → full with build); evidence
-  run: `%TEMP%/cuo-full-verify.txt`.
-- Independent adversarial review (fresh subagent, frozen tree) — `%TEMP%/cuo-review-*.md`.
+  implementation.
+- The full solution builds and the suite passes (focused → normative gates → full with build).
+- Independent adversarial review (fresh subagent, frozen tree).
 - Self-check: `docs/evidence/selfchecks/world/guest-hears-only-some-block-break-sounds-selfcheck.md`
   (§4 states the reachable red and the Unity-bound limit; §5 lists what a real session must show).
 
@@ -111,3 +110,8 @@ run remain the user's release-cycle actions.
   unhooked native callers (footstep crush, spider burrow) were a report-COVERAGE gap and were ticketed
   separately; that ticket has since landed and did the re-anchor:
   `done/unhooked-damage-block-callers.md`.
+
+## Verification by build
+
+- **2026-10-01, build `a91ca24a0`**. Repeat with `block-hit`, `block-read`. Cases — 6 passed. Five non-lethal hits (`dmg=1`) on the rock at (511,1008): the host's damage row grew 1 → 55 across, and the guest's row for the same absolute cell read `damage=55` (first hit `damage=1`) — every report ran the guest's own roll. The placed block at (516,1011) broken with one lethal hit; both sides then read `block=0, damage=-1` — one air write, one break presentation per side, no double. The guest's lethal hit on (512,1009); the host's cell read `block=0`, and the guest's own follow-up read shows it standing in the hole it made (the probe read block `8` one cell lower).
+  - Passed — A third peer hears the same cadence. Fast consecutive hits are not coalesced. Lists the six calls. The host and the guest each rolled one hit at the same absolute cell (515,1008) from their own positions, and both clients then read `damage=2` there — both contributions accounted on both sides.

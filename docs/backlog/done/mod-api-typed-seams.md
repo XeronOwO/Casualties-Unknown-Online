@@ -4,7 +4,7 @@
   review followed in the same cycle. The 2026-10-08 review covered the entire abstraction layer
   for places where mod authors could lose compile-time type checks. It found opaque byte
   payloads (covered in two tickets), two uses of `object` and one string-keyed call.
-  **Accepted 2026-10-12 in batch `20261012-c`** (`docs/evidence/acceptance/mod-api-typed-seams-20261012-c.md`): every row passes — the typed members, the policy rail and the five tombstones hold.
+  **Accepted 2026-10-12 in batch `20261012-c`**: every row passes — the typed members, the policy rail and the five tombstones hold.
 - Priority: Critical
 - Category: Mod platform / mod API
 - Related: `docs/backlog/done/mod-content-typed-registration.md` and
@@ -69,3 +69,7 @@ type. It is already the *handle* question of the review every baseline addition 
 - Not the byte payloads and not the content kind vocabulary — those are the other two tickets of the sweep.
 - No compatibility shim: a typed projection replaces the dynamic entry where one exists, and the old shape
   does not survive beside it.
+
+## Verification by build
+
+- **2026-10-12, offline check on `3bacc6fc`**. Checks included `GameAdapterNativeApiContractTests`, `ModNativeApiTests`. Cases — 6 passed. `ModNativeApiTests.PolicyRails_AreExact` — `Passed` in this run, with `...MalformedOperationId_IsRefusedBeforeTheProviderSeesIt` also `Passed`; the file read in this run is 39 lines and says of itself `the operation-id shape rail, and nothing else` (`src/CasualtiesUnknownOnline.Runtime/Session/Mods/ModNativeApiPolicy.cs`).

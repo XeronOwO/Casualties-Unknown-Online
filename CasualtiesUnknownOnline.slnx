@@ -13,6 +13,7 @@
   <Project Path="src/CasualtiesUnknownOnline.PinyinSearch/CasualtiesUnknownOnline.PinyinSearch.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.RecursiveCrafting.Core/CasualtiesUnknownOnline.RecursiveCrafting.Core.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.RecursiveCrafting/CasualtiesUnknownOnline.RecursiveCrafting.csproj" />
+  <Project Path="src/CasualtiesUnknownOnline.Music.Core/CasualtiesUnknownOnline.Music.Core.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.Music/CasualtiesUnknownOnline.Music.csproj" />
   <Project Path="tools/CasualtiesUnknownOnline.ContractTool/CasualtiesUnknownOnline.ContractTool.csproj" />
   <Project Path="tools/CasualtiesUnknownOnline.ModTool/CasualtiesUnknownOnline.ModTool.csproj" />

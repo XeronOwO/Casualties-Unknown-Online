@@ -3,7 +3,7 @@
 ## Workflow
 - Use one ticket per file. Repeat the folder status in the ticket. Keep decisions, dates, expected results, evidence and remaining work together. Active work needs a `## Run sheet` with checkboxes. Finish it before closure.
 - Each index row links the file, repeats the first priority token when present and names the work in one clause. `BacklogIntegrityGateTests` checks placement, priority, coverage and length.
-- Keep the owner’s words and later corrections. Examples illustrate a request. Enumerate applicable cases from their owning source. Before closing a ticket or batch, compare every requested outcome with actual behavior across roles, states and entry points. Record the comparison and keep omissions open unless the owner changes scope. Refusals, inventories and passing examples alone cannot establish full implementation.
+- Keep the owner’s words and later corrections. Examples illustrate a request. Preserve the requested entry point and user action through design, implementation and acceptance. Enumerate applicable cases from their owning source. Before closing a ticket or batch, compare every requested outcome with actual behavior across roles, states and entry points. Record the comparison and keep omissions open unless the owner changes scope. Refusals, inventories and passing examples alone cannot establish full implementation.
 - Choose checks by impact under the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md). Compatible cases can share a session. Move accepted work to `done/`, rejected work to `todo/` with `- Status: Todo — Rejected (…)`, and missing dependencies to `review/` with the blocker. Keep pending checks open. Keep implementation gaps distinct from missing evidence.
 
 ## Status folders
@@ -256,7 +256,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Pain vocalizations and bark](done/sync-player-pain-vocalizations-and-bark.md) — **Medium** — rows 1-3 read: the peer plays gore2 361 times.
 - [Lockpick pain "reaches no peer"](done/lockpick-pain-reaches-no-peer.md) — **High** — not a defect; the reading was a deduped names diff.
 - [Bark reaches no peer](done/bark-vocalization-reaches-no-peer.md) — **High** — the relay resolved the clip by resource path; fixed and read back.
-- [Music sync playback](done/player-music-sync-playback.md) — **Medium** — transfer-then-play read; controls follow the game's mp3 item.
+- [MP3 player sharing](done/player-music-sync-playback.md) — **Medium** — Share a personal track from the game’s MP3 item.
 - [Nested container clone proxy leaks](done/nested-container-clone-proxy-leaks-as-world-item.md) — **Medium** — defensive branch; the shape cannot be produced.
 - [Topical limb action shape](done/topical-limb-action-shape.md) — **Medium** — the classifier decides by the limb action; unfitting containers refuse by name.
 - [Guest background ghost item sounds](done/guest-background-ghost-item-ground-sounds.md) — **Medium** — ghost impacts suppressed by role.

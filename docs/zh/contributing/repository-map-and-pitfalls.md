@@ -15,7 +15,10 @@ src/CasualtiesUnknownOnline.GameState/         # 确定性内核;不引用任何
 src/CasualtiesUnknownOnline.Protocol/          # 只有线路 DTO 与编解码;不引用内核/运行时
 src/CasualtiesUnknownOnline.Application/       # 准入接缝 + 内核复制
 src/CasualtiesUnknownOnline.Runtime/           # DI、日志、BepInEx、Steam、会话;绝不碰游戏程序集
-src/CasualtiesUnknownOnline.GameAdapter/       # 唯一引用游戏程序集的工程;HarmonyX
+src/CasualtiesUnknownOnline.GameAdapter/       # 框架的游戏程序集与 HarmonyX 绑定
+src/CasualtiesUnknownOnline.Music/             # 原版 MP3 道具选曲和房间同步播放
+src/CasualtiesUnknownOnline.Music.Core/        # 独立于 Unity 的房间传输、起播时钟和重试
+src/CasualtiesUnknownOnline.BulkTransfer.Core/ # 无引擎依赖的文件传输
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 入口;很薄的生命周期驱动
 src/CasualtiesUnknownOnline.ModExample/        # 示例模组;只引用 Abstractions
 src/CasualtiesUnknownOnline.PinyinSearch/      # 卫星模组:绑游戏的那一半
@@ -41,7 +44,8 @@ artifacts/                                     # 门禁与工具产物,不进 gi
 新增一条引用——或者新增一个工程——就要在同一次改动里在那里声明，否则 `ProjectDirectionGateTests` 会失败；
 它的构造用例钉住了四种拒绝：向上引用、运行时（Runtime）绕过那一层、未登记的新工程、消费者向下伸手。
 
-卫星模组（satellite mod）住在本仓库里、和框架并排，守同一条线：只有绑游戏的那一半引用游戏程序集，不碰游戏的那一半才是测试工程直接引用的部分。
+卫星模组只有明确声明的游戏绑定工程能引用游戏程序集。比如 Music 负责接入原版 MP3 道具、选曲菜单和播放器。
+同步逻辑使用模组数据包接口和可替换的播放接口，测试可在不启动 Unity 的情况下模拟网络延迟。
 
 ## 一个新系统该待在哪里
 

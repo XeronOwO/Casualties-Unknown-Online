@@ -1,145 +1,191 @@
 using System;
 using System.IO;
-using CasualtiesUnknownOnline.BulkTransfer.Core.Audio;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityObject = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>
-/// The local playback device: one hidden GameObject carrying an AudioSource, and the clip the WAV decode
-/// produced. It owns only the engine side — what to play and when is the caller's decision — so the sharing
-/// stage adds the transfer and the shared start instant without touching this.
-/// </summary>
-internal sealed class MusicDevice : IDisposable
+/// <summary>Decode verified data with the same loader as MP3Menu. Only the game's music source may play it.</summary>
+internal sealed class MusicDevice : IMusicOutput
 {
-	private GameObject? _host;
-	private AudioSource? _source;
 	private AudioClip? _clip;
-	private bool _shared;
+	private AudioSource? _source;
+	private UnityWebRequest? _request;
+	private string? _path;
+	private Task? _write;
+	private AudioType _type;
+	private bool _ownsClip;
+	private AudioClip? _selected;
 
-	/// <summary>Decode a WAV file from disk and play it. Returns null on success, or the reason it did not play.</summary>
-	internal string? PlayFile(string path, float volume = 1f)
+	public bool Failed { get; private set; }
+	public bool Ready => _clip != null && _clip.loadState == AudioDataLoadState.Loaded && MusicManager.main != null
+		&& WorldGeneration.world != null && WorldGeneration.world.worldExists && PlayerCamera.main != null && PlayerCamera.main.body != null;
+	public double Duration => _clip == null ? 0 : _clip.length;
+	public double Position => _source == null ? 0 : _source.time;
+
+	public void Seek(double position)
 	{
-		if (!File.Exists(path))
+		if (_source != null && _source.clip == _clip && _clip != null && position >= 0 && position < _clip.length)
 		{
-			return $"no file at {path}";
-		}
-
-		byte[] bytes;
-		try
-		{
-			bytes = File.ReadAllBytes(path);
-		}
-		catch (Exception exception)
-		{
-			return $"the file could not be read: {exception.GetType().Name}: {exception.Message}";
-		}
-
-		return PlayBytes(Path.GetFileName(path), bytes, volume, shared: false);
-	}
-
-	/// <summary>
-	/// Decode WAV bytes and play them from <paramref name="offsetSeconds"/> (a shared start that has already
-	/// passed starts where the group is, not at zero). Returns null on success, or the reason it did not play.
-	/// </summary>
-	internal string? PlayBytes(string name, byte[] bytes, float volume = 1f, double offsetSeconds = 0, bool shared = true)
-	{
-		var wav = WavFile.Decode(bytes);
-		if (!wav.Decoded)
-		{
-			return $"not playable: {wav.Refusal}";
-		}
-
-		if (offsetSeconds >= wav.Seconds)
-		{
-			return $"the track already ended (the group is at {offsetSeconds:0.0}s of {wav.Seconds:0.0}s)";
-		}
-
-		EnsureHost();
-		Stop();
-		_clip = AudioClip.Create(name, wav.Samples.Length / wav.Channels, wav.Channels, wav.SampleRate, stream: false);
-		if (!_clip.SetData(wav.Samples, 0))
-		{
-			return "the clip refused its samples";
-		}
-
-		_source!.clip = _clip;
-		_shared = shared;
-		_source.volume = Mathf.Clamp01(volume);
-		_source.Play();
-		if (offsetSeconds > 0.01d && offsetSeconds < wav.Seconds)
-		{
-			_source.time = (float)offsetSeconds;
-		}
-
-		Report(name, wav, offsetSeconds);
-		return null;
-	}
-
-	/// <summary>True while a clip is playing.</summary>
-	internal bool Playing => _source != null && _source.isPlaying;
-
-	/// <summary>The playing clip's position in seconds (0 when nothing plays).</summary>
-	internal float Position => _source != null && _source.clip != null ? _source.time : 0f;
-
-	/// <summary>The playing clip's length in seconds (0 when nothing plays).</summary>
-	internal float Length => _source != null && _source.clip != null ? _source.clip.length : 0f;
-
-	internal void StopShared()
-	{
-		if (_shared)
-		{
-			Stop();
+			_source.timeSamples = (int)(position * _clip.frequency);
 		}
 	}
 
-	/// <summary>Stop and release the clip.</summary>
-	internal void Stop()
+	public bool Ended => _source == null || _source.clip != _clip || !_source.isPlaying;
+
+	internal void Select(AudioClip? clip) => _selected = clip;
+
+	public void Prepare(string format, byte[] bytes)
 	{
-		_shared = false;
-		if (_source != null)
+		if (_selected != null)
 		{
-			_source.Stop();
-			_source.clip = null;
+			_clip = _selected;
+			_selected = null;
+			return;
 		}
 
-		if (_clip != null)
+		_type = format switch
 		{
-			UnityObject.Destroy(_clip);
-			_clip = null;
-		}
+			".mp3" => AudioType.MPEG,
+			".ogg" => AudioType.OGGVORBIS,
+			".wav" => AudioType.WAV,
+			_ => throw new ArgumentOutOfRangeException(nameof(format)),
+		};
+		_path = Path.Combine(Application.temporaryCachePath, $"cuo-mp3-{Guid.NewGuid():N}{format}");
+		_write = StageAsync(_path, bytes);
 	}
 
-	private void EnsureHost()
+	private static async Task StageAsync(string path, byte[] bytes)
 	{
-		if (_host != null)
+		using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, useAsync: true);
+		await stream.WriteAsync(bytes, 0, bytes.Length).ConfigureAwait(false);
+	}
+
+	internal void Tick()
+	{
+		if (_path == null)
 		{
 			return;
 		}
 
-		_host = new GameObject("CUO Music");
-		UnityObject.DontDestroyOnLoad(_host);
-		_source = _host.AddComponent<AudioSource>();
-		_source.playOnAwake = false;
-		_source.spatialBlend = 0f;
+		try
+		{
+			if (_write is { IsCompleted: true } staged)
+			{
+				_write = null;
+				staged.GetAwaiter().GetResult();
+				_request = UnityWebRequestMultimedia.GetAudioClip(new Uri(_path).AbsoluteUri, _type);
+				_request.SendWebRequest();
+			}
+			if (_request is not { isDone: true } done)
+			{
+				return;
+			}
+
+			if (done.result == UnityWebRequest.Result.Success)
+			{
+				_clip = DownloadHandlerAudioClip.GetContent(done);
+				_ownsClip = _clip != null;
+			}
+			Failed = _clip == null || _clip.length <= 0 || _clip.loadState == AudioDataLoadState.Failed;
+		}
+		catch (Exception exception)
+		{
+			MusicGate.Log?.LogWarning("[Music] Local decode failed ({Reason}).", exception.GetType().Name);
+			Failed = true;
+		}
+		finally
+		{
+			if (Failed || _clip != null)
+			{
+				ReleaseFile();
+			}
+		}
 	}
 
-	private static void Report(string name, WavFile wav, double offsetSeconds) =>
-		MusicGate.Log?.LogInformation(
-			offsetSeconds > 0.01d
-				? $"[Music] playing {name} from {offsetSeconds:0.00}s: {wav.Seconds:0.0}s at {wav.SampleRate} Hz, {wav.Channels} channel(s)."
-				: $"[Music] playing {name}: {wav.Seconds:0.0}s at {wav.SampleRate} Hz, {wav.Channels} channel(s).");
-
-	/// <inheritdoc />
-	public void Dispose()
+	public bool Play(double offset)
 	{
-		Stop();
-		if (_host != null)
+		var manager = MusicManager.main;
+		if (!Ready || manager == null || _clip == null || manager.GetComponent<AudioSource>() is not { } source)
 		{
-			UnityObject.Destroy(_host);
-			_host = null;
+			return false;
+		}
+
+		manager.PlaySong(_clip);
+		_source = source;
+		if (offset > 0.01d)
+		{
+			Seek(offset);
+		}
+		return true;
+	}
+
+	public void Clear()
+	{
+		ReleaseFile();
+		if (_source != null && _clip != null && _source.clip == _clip)
+		{
+			_source.Stop();
+			_source.clip = null;
+		}
+		if (_ownsClip && _clip != null)
+		{
+			UnityObject.Destroy(_clip);
+		}
+
+		_source = null;
+		_clip = null;
+		_ownsClip = false;
+		Failed = false;
+	}
+
+	private void ReleaseFile()
+	{
+		_request?.Dispose();
+		_request = null;
+		if (_path is { } path)
+		{
+			_ = RemoveAfterWriteAsync(_write, path);
+		}
+		_path = null;
+		_write = null;
+	}
+
+	private static async Task RemoveAfterWriteAsync(Task? write, string path)
+	{
+		try
+		{
+			if (write != null)
+			{
+				await write.ConfigureAwait(false);
+			}
+		}
+		catch (IOException)
+		{
+			// A cancelled transfer can still leave a partial staging file.
+		}
+		finally
+		{
+			try
+			{
+				File.Delete(path);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				MusicGate.Log?.LogWarning("[Music] Could not clear a temporary audio file ({Reason}).", exception.GetType().Name);
+			}
+		}
+	}
+
+	public void Notice(string key)
+	{
+		MusicGate.Log?.LogInformation("[Music] MP3 {Event}.", key);
+		if (PlayerCamera.main != null)
+		{
+			PlayerCamera.main.DoAlert(MusicGate.Text(key));
 		}
 	}
 }

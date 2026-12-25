@@ -57,11 +57,13 @@ values ride the character data (the 1 Hz stream), and one-shot sounds ride their
   simulated clone the limb BLEED is the host's model, so the apply preserves it; everything else is the owner's".
 - **A carried body's pose is a pose rule, not a seating** (see `../mechanics/carry.md`): the ride presentation replaces the
   native idle-sit family on both the rider's and the carrier's side.
-- **A shared track is transferred whole before anyone hears it, and a late player joins at the right offset.**
-  `Music/MusicShareService.cs`: the sharer slices the file with `BulkSender`, sends it "on the mod's declared packets at a fixed
-  interval, and starts playback only when every other client has acknowledged the whole file (the ticket's 'transfer first, then
-  play')"; a receiver fills a `BulkReceiver`, acks each chunk, and "plays the verified bytes at the sharer's announced start
-  time and at the offset that instant implies (so a receiver that completes late starts in the right place, not at zero)".
+- **Use the native MP3 item to share a personal track.** The normal Play icon stays local.
+  The room action sends only the selected custom file. `MusicMenu` leaves the native background music
+  command and resource songs alone. `Music.Core/MusicShareService.cs` gives the host the verified track, then
+  the host distributes it before choosing a start. A ready listener reports its own monotonic time
+  and estimates transit from the echoed value. A late listener catches up to the host’s actual
+  music position. A transient decoder file is removed after loading. The in-memory track expires
+  on replacement, stop, completion or session end. The native music manager owns volume and effects.
 - A presentation never decides anything: it shows the state the owner produces.
 
 ## Refusals

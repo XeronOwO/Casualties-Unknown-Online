@@ -32,7 +32,7 @@ Later command requests reused numbers 10 and 11. The original reports concern bo
 | 22 | [Story and ascent](../../backlog/done/direct-journey.md) — `RunEndingPlayback` and `StoryPlayback` limit movement locks to the relevant readers and resolve reader order, departures, spectators and return to play. |
 
 ## Other work in the batch
-
+- [MP3 item sharing](../../backlog/done/player-music-sync-playback.md) passed the new `mp3-player` case on December 25. Two local clients used the native selector with a silent MP3. Playback differed by 10 ms after host selection, 3 ms after guest selection and 119 ms after rejoining.
 - [Built-in IDs](../../backlog/done/namespaced-content-identifiers.md) now use `casualties_unknown` for items, blocks and the player selector.
   Both `world-commands` and `console-completion` passed on the December 25 build.
 - [Custody](../../backlog/done/direct-custody.md) covers disappearing trees

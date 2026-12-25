@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>CasualtiesUnknownOnline.Music</AssemblyName>
     <Product>Music Share</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <BepInExPluginGuid>CasualtiesUnknownOnline.Music</BepInExPluginGuid>
     <BepInExPluginName>Music Share</BepInExPluginName>
     <LangVersion>preview</LangVersion>
@@ -20,16 +20,37 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\CasualtiesUnknownOnline.BulkTransfer.Core\CasualtiesUnknownOnline.BulkTransfer.Core.csproj" />
+    <ProjectReference Include="..\CasualtiesUnknownOnline.Music.Core\CasualtiesUnknownOnline.Music.Core.csproj" />
     <ProjectReference Include="..\CasualtiesUnknownOnline.Abstractions\CasualtiesUnknownOnline.Abstractions.csproj" />
   </ItemGroup>
 
-  <!--
-    The music-share satellite mod. Its LOCAL half needs nothing from the game: a WAV decoded by the transfer
-    capability is handed to Unity's own audio API, so this project references the engine and CUO's abstractions
-    only - no Assembly-CSharp. The sharing half adds the mod's declared packets in a later stage of the ticket.
-  -->
+  <!-- The satellite owns the game's MP3 selector and native playback. CUO supplies the packet channel. -->
   <ItemGroup>
+    <PackageReference Include="HarmonyX" ExcludeAssets="runtime" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>..\..\references\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\..\references\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>..\..\references\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>..\..\references\UnityEngine.UIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>..\..\references\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule">
+      <HintPath>..\..\references\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine">
       <HintPath>..\..\references\UnityEngine.dll</HintPath>
       <Private>False</Private>

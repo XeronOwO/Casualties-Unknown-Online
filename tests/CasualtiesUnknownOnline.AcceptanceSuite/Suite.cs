@@ -1729,6 +1729,7 @@ internal static class CaseRegistry
 		new DirectGestureCase(),
 		new DirectCadenceCase(),
 		new WorldCommandsCase(),
+		new Mp3PlayerCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),
 		new OnlineWindowReviewCase(),

@@ -16,7 +16,10 @@ src/CasualtiesUnknownOnline.GameState/         # the deterministic kernel; refer
 src/CasualtiesUnknownOnline.Protocol/          # wire DTOs and codecs only; no kernel/runtime reference
 src/CasualtiesUnknownOnline.Application/       # admission seam + kernel replication
 src/CasualtiesUnknownOnline.Runtime/           # DI, logging, BepInEx, Steam, session; never game assemblies
-src/CasualtiesUnknownOnline.GameAdapter/       # the ONLY project referencing game assemblies; HarmonyX
+src/CasualtiesUnknownOnline.GameAdapter/       # framework binding to game assemblies and HarmonyX
+src/CasualtiesUnknownOnline.Music/             # native MP3 selector and room playback
+src/CasualtiesUnknownOnline.Music.Core/        # room transfer, playback timing and retries without Unity
+src/CasualtiesUnknownOnline.BulkTransfer.Core/ # file transfer without engine dependencies
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 entry point; thin lifecycle driver
 src/CasualtiesUnknownOnline.ModExample/        # the sample mod; references Abstractions only
 src/CasualtiesUnknownOnline.PinyinSearch/      # satellite mod, game-binding half
@@ -47,9 +50,9 @@ or a project — means declaring it there in the same change; `ProjectDirectionG
 otherwise, and its synthetic cases pin that an upward reference, a Runtime that skips the layer, an
 undeclared project and a consumer reaching down are all refused.
 
-A satellite mod lives in this repository beside the framework and keeps the same line: only its
-game-binding half references the game assemblies, and its game-free half is what the test project
-references directly.
+Only the declared game-facing projects in a satellite mod may reference the game assemblies.
+For example, Music binds the MP3 item, menu and native player. Its transfer logic uses the mod
+packet API and a replaceable playback interface. Tests simulate network delay without loading Unity.
 
 ## Where a new system belongs
 

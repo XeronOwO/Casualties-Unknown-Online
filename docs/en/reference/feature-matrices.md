@@ -82,6 +82,18 @@ feature is the table below.
 their own (the crystalshard set, the autozoom goggles zoom assist, the scuba gear wetness drain, the
 blindfold, the roselight intensity). Nothing has to travel for them.
 
+## Playing your own music for the room
+
+Put a personal `.mp3`, `.ogg` or `.wav` file in `CasualtiesUnknown_Data/custommusic` before opening the selector.
+Use a charged MP3 player and select a track. The triangle plays it locally. **Play for everyone** shares only
+that custom file with the session. The built-in songs remain local. Hosts and guests can both share.
+The bundled Music Share mod must be active on the participating clients. The file limit is 48 MiB.
+
+You can close the selector while the host prepares the room. Reopen it to check progress, cancel,
+change tracks or stop listening. The host waits for listeners to receive and decode the file, then sets
+a common start. A listener with no transfer progress for 20 seconds can miss the track.
+A returning player catches up to the current position. The game’s own music volume still applies.
+
 ## Crafting: operations, not per-entry writes
 
 Each `CraftReport` (`NetMsg` 76) describes one operation and its consumed materials, changed items

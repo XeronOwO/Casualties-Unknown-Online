@@ -25,6 +25,6 @@
     "Folder": "MusicShare",
     "Deploy": true,
     "Release": true,
-    "Assemblies": ["CasualtiesUnknownOnline.Music.dll", "CasualtiesUnknownOnline.BulkTransfer.Core.dll"]
+    "Assemblies": ["CasualtiesUnknownOnline.Music.dll", "CasualtiesUnknownOnline.Music.Core.dll", "CasualtiesUnknownOnline.BulkTransfer.Core.dll"]
   }
 ]

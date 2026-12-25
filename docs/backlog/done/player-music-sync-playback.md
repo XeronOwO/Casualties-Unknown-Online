@@ -1,6 +1,6 @@
 # A player's own music, heard by the group
 
-- Status: Done — the transfer capability, the local player, the sharing half and the late joiner are all read on the machine (two and three clients, host and guest sharers), and the listener-controls row is settled by the user's own answer of 2026-11-01: the shared music IS the game's own mp3 item, which carries no mute/volume/rest controls of its own, so CUO adds no parallel control surface — a listener's controls follow whatever that item gives them natively, and inventing a second set would be a parallel UI the project's rules refuse.
+- Status: Done
 - Priority: Medium
 - Category: Feature / audio / bulk transfer
 - Source: the user's 2026-10-07 backlog request — a music player (MP3 and the like) whose playback can be
@@ -9,11 +9,132 @@
   others, and only then start playing, trading transfer time for a listening experience that survives high
   latency and an unstable network.
 - Related: `docs/en/reference/mod-api.md` (the mod-facing surface a player like this could ship as),
-  `review/pinyin-search-standalone-mod.md` (the precedent for a CUO-family mod that is not the core plugin),
+  `done/pinyin-search-standalone-mod.md` (the precedent for a CUO-family mod that is not the core plugin),
   `done/global-adaptive-report-rate-flow-control.md` (bandwidth is a governed resource in this project),
   `done/mod-defined-wire-packets.md` (a mod-owned packet family, if the player ships as a mod)
 
-## What is asked
+## December 25 correction
+
+The owner rejected the command implementation on December 25. It bypassed the MP3 item.
+
+“音乐那张票直接打回重做，做的跟我预期的完全不符。我要的就是 mp3 播放器能播放自己的音乐，且别人也能收听到，考虑到联机网络波动性，你需要设计合理的音乐同步方式，例如预同步留存还是实时播放实时同步等。我从未提出过 `music` 命令形式的播放”
+
+The October 7 ticket at `376d6302c` lost the item entry point when deriving its checklist.
+On October 24 `2e1a68a2a` chose a console path argument and a separate audio source.
+The claim that there was no selector overlooked `MP3Menu.UpdateList` and `LoadAllMusic`.
+The November 1 closure at `4e468f952` mistook a decision about listener controls for an item integration.
+A transport test never demonstrates that a player holding the item can reach the feature.
+
+## Design
+
+Follow `docs/design/surfaces/remote-body-presentation.md` for sound ownership, `docs/design/mechanics/item-use.md`
+for the player's action, and `docs/design/mechanics/console.md` for the game's own native utility.
+Game 27388784 creates `Special/MP3SongSelect` from the working player's use action and drains its battery.
+`MP3Menu.Play` plays the selected clip through `MusicManager.main.PlaySong`. Preserve the game's settings,
+attention, battery, local play and cancel behavior. Remove the mod command and its separate player.
+
+A host or guest uses the item while in the world. The native selector shows the local catalogue.
+Keep local playback and label a separate room action in the same menu for the selected personal track.
+This makes sharing deliberate without asking for a path or opening a second panel. Never send the library,
+a path or bundled recordings. Loading, empty selection, a failed read or a disconnected session cannot send a track.
+Let players return to gameplay during transfer, see progress on return and recover after failure or a track change.
+Closing the menu during selection leaves the room alone. Leaving a session releases its data.
+
+Use bounded pre-transfer to memory. Streaming coupled to game traffic risks dropouts on a poor connection.
+Keep only the current share for late joiners. Use the selected original file, check its integrity, prepare playback
+before committing the start and measure offsets from that start. Bound retries and release departed listeners.
+A joining listener catches up without resetting the others. Reject stale chunks, invalid sizes and conflicting senders.
+Keep the prior command experiments below as historical evidence only.
+
+## First paired observation
+
+The December 25 MP3 fixture used the item, drained 0.005 of its charge and loaded a silent MPEG file.
+The stock Play and Exit controls are icons with no TMP children. The first implementation looked for
+a label on Play and exposed no sharing action. Keep both icons in the same row and use the selector’s
+own caption template for the extra actions. The host must also release a departing uploader’s identity
+after caching, so that the same player can return as a listener.
+
+The second pair showed both owners starting within 7 ms, but the guest was 939 ms behind after
+loading the world again. A single start estimate cannot account for a suspended audio device during
+loading. Wait for the actual world and native music source. Once playing, compare playback positions
+using low-latency samples and correct sustained drift without restarting the song. Keep the 350 ms
+acceptance threshold. Exit and local play retain their original icons.
+
+## Paired result after clock correction
+
+The `clock` pair passed using the native player on both clients. Review of the frames confirmed that
+local play and close remain on the left. Share, cancel with percentage and stop listening fit on the right.
+The host and guest issued each selection from the item. A returned member caught up to the current track.
+An isolated custom folder held a silent, 54.432 s MPEG file. No personal media was read, shared or recorded.
+The fixture called the game's loader on that folder, preserving the actual dropdown, battery and button actions.
+The `clock` build used game `27388784` and `0.1.0+10326747ec9bc2de8a4551f0a2f0a008611e0132-dirty`.
+Both clients verified 369 patch targets, 54 matching files and unchanged installed configurations.
+At 04:25:19 UTC the case passed in 48.8 s with 3 host warnings, 1 guest warning and zero errors each.
+The sample pairs in seconds were 0.537/0.519, 0.537/0.543 and 33.902/34.120 after the member rejoined.
+The first two represent host and guest selections. Both original audio sources advanced with nonzero volume.
+The test covers playback state and timing. It provides no listening assessment or remote WAN measurement.
+The local archive is `.acceptance/mp3-20261225-0403z/clock`. Logs, positions and menu frames are retained.
+
+The full offline suite discovered the loaded game mod when the network tests referenced it directly.
+The test process attempted to initialize native detours and stopped in Harmony's runtime self-test.
+The transfer and timing logic now live in Music.Core. The previously crashing test and the music
+and contract selections passed together (72 tests). The Debug solution build produced no warnings
+or errors. All 8,246 main tests and 924 normative checks passed.
+
+## Final deployment and scope check, December 25
+
+Both roles used a charged MP3 item and selected a personal track. The menu retained local play and exit.
+The separate room action shares only the selection. It needs no console or file path argument.
+A listener can stop locally. The sender can end the share. The original game’s local `music` utility remains.
+The CUO `/music` route and independent audio player have been removed.
+
+The host caches the verified track for this session. Transfers have a 48 MiB cap, limited in-flight chunks,
+retry and a 20 s stall limit. Receivers prepare the track before the host schedules playback with 1.5 s of lead.
+The host’s playback position guides late arrivals and drift correction. The deterministic suite exercises loss,
+delay, departures and replacement. The live pair used the silent MP3 above. Ogg and WAV lack a live pair.
+No external network, personal library or listening test was involved.
+
+The final Acceptance deployment included Music.Core. Game `27388784` loaded build
+`0.1.0+10326747ec9bc2de8a4551f0a2f0a008611e0132-dirty` on both clients.
+Each matched 56 of 56 deployed files and verified 369 patch targets. Installed configuration digests were unchanged.
+SHA-256 values from `.acceptance/mp3-20261225-0403z/packaged-verified-files.csv` identify the binaries.
+
+| Assembly | SHA-256 |
+|---|---|
+| CasualtiesUnknownOnline | `A914BC57AF5957C8ABADAB282AB830EE863CCC030646B9335DF49BB1C88C0454` |
+| Music | `C221FC00667D39E67BE98A08110E0D3036632CEE4B67B3044670B6DF9EADAAB4` |
+| Music.Core | `FE8E3A2357BB9D5C1600C09745D42D755C7475438DBF70AF72B7F02A71394294` |
+
+At 04:34:50 UTC `mp3-player` passed in 50.9 s with 3 host warnings, 1 guest warning and zero errors.
+Each use consumed 0.005 charge. Both game audio sources advanced at nonzero volume.
+The following samples in seconds stayed within the 350 ms limit. Both stopped at the end of sharing.
+
+| Action | Host | Guest | Absolute difference |
+|---|---:|---:|---:|
+| Host shared | 0.644 | 0.634 | 10 ms |
+| Guest shared | 0.553 | 0.556 | 3 ms |
+| Guest rejoined | 36.079 | 36.198 | 119 ms |
+
+`console-completion` passed in 13.1 s with zero warnings and errors on both clients.
+See `.acceptance/mp3-20261225-0403z/packaged` for the report, client samples, launch logs and retained frames.
+`mp3-final.png` in the parent folder shows the room action, progress, listener stop and sender stop.
+The full solution format check changed zero of 3,997 files.
+
+## Run sheet
+
+- [x] Follow item use through native selection and playback with no mod command or second audio source.
+- [x] Support custom MP3, Ogg and WAV, explicit sharing, progress, interruption and recovery.
+- [x] Exercise transfer loss, delay, replacement, departures, late entry and cleanup.
+- [x] Verify host and guest using the game item, compare their playback clocks and review the menu.
+- [x] Reconcile the results with the player's request before closure.
+
+## Historical scope and experiments before the rejection
+
+The following October notes describe the superseded implementation. They record the transport
+experiments, their limitations and the mistaken assumptions that led to the rejected design.
+For current behavior and acceptance see the December sections above.
+
+### Original checklist
 
 - Play local audio files, and share a track with the session so every member hears it.
 - The user's own constraint on the mechanism: **transfer first, then play**. No streaming-with-buffering
@@ -56,7 +177,7 @@
 - Not a copyright or content policy surface — but the cycle must state where the files come from and what is
   shipped with the mod (nothing).
 - Not part of the core plugin unless the design says so: the precedent for this family is a separate mod
-  (`review/pinyin-search-standalone-mod.md`).
+  (`done/pinyin-search-standalone-mod.md`).
 
 ## The design (written before code, 2026-10-24)
 
@@ -230,9 +351,6 @@ Two changes turned the guest-sharer path from "implemented" to read:
 Both sides started within 10 ms and at the same offset, so the sharer's role no longer matters to the group's
 sync. The duplicate-serve exclusion is a code change recorded here; it was not re-read on the machine.
 
-What the ticket still leaves to the user: the listener controls (mute, volume, "only during rest"), the
-player-facing decision the ticket names. Everything else it asked for is built and read; the ticket can move to
-`review/` with that one residual.
-
-**Where the files come from:** the player's own disk, picked through the mod's own path field (the game has no
-file picker for this); nothing is shipped with the mod and nothing is uploaded beyond the session's own peers.
+The October notes incorrectly said a player had to supply a file path through the mod.
+The game’s own selector loads the personal folder. The December correction above supersedes
+the original entry point and the November closure. Earlier timing samples retain their historical meaning.

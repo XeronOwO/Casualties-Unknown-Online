@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
 /// The game-assembly binding gate. The Game Adapter is the framework's only
-/// game-binding layer and the satellite pinyin mod's game-binding half is the one
-/// declared exception (<c>docs/development/agent-reference.md</c>, Repository
+/// game-binding layer and individual satellite mods declare their own
+/// game bindings (<c>docs/development/agent-reference.md</c>, Repository
 /// Layout; <c>docs/en/contributing/repository-map-and-pitfalls.md</c>), so every other
 /// framework project compiles against the adapter's ports, the Runtime and the
 /// engine modules instead of the game's own code. Tests and tools are consumers
@@ -46,6 +46,7 @@ public class GameAssemblyReferenceGateTests
 	{
 		["CasualtiesUnknownOnline.GameAdapter"] = "the framework's only game-binding layer (architecture.md §4)",
 		["CasualtiesUnknownOnline.PinyinSearch"] = "the satellite mod's game-binding half (docs/en/contributing/repository-map-and-pitfalls.md, Where a new system belongs)",
+		["CasualtiesUnknownOnline.Music"] = "the MP3 satellite mod binds MP3Menu, item use and MusicManager for personal tracks",
 		["CasualtiesUnknownOnline.RecursiveCrafting"] = "the recursive-crafting satellite mod's game-binding half (reads the recipe table and the local body's items; the resolver stays game-free in its Core)",
 		// The batch-only channel binds the game's input types on purpose (it answers the game's own input queries from
 		// staged values) and is deployed only for an acceptance run — a production install does not contain it.

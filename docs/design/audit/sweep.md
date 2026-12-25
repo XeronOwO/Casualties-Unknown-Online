@@ -48,7 +48,8 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState/Projections` | 2 | read |
 | `CasualtiesUnknownOnline.Acceptance` | 28 | read |
 | `CasualtiesUnknownOnline.ModExample` | 5 | read |
-| `CasualtiesUnknownOnline.Music` | 7 | read |
+| `CasualtiesUnknownOnline.Music` | 5 | read |
+| `CasualtiesUnknownOnline.Music.Core` | 5 | read |
 | `CasualtiesUnknownOnline.PinyinSearch` | 1 | read |
 | `CasualtiesUnknownOnline.PinyinSearch.Core` | 5 | read |
 | `CasualtiesUnknownOnline.PinyinSearch.Core/Search` | 6 | read |

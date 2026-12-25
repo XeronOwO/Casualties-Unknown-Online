@@ -36,7 +36,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		Require(Boolean(buffer, "ok"), "the console buffer did not answer: " + Raw(buffer));
 		Require(Count(buffer, "count") >= 1, "the console buffer is empty: " + Raw(buffer));
 
-		// Compare the shipped table with the live dispatcher. A mod can own the slash spelling of a native utility.
+		// Compare the shipped table with the live dispatcher. The MP3 player must remain accessible without a CUO command.
 		var game = await context.RecipeAsync("console-game", cancellationToken);
 		context.Read("game", game);
 		Require(Boolean(game, "ok"), "the game's own console table did not answer: " + Raw(game));
@@ -44,7 +44,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		var utilities = StringValue(game, "local").Split(';').ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var missing = fixedNames.Except(utilities).Except(names).ToArray();
 		Require(Count(game, "commands") == 48 && fixedNames.Count == 48 && utilities.Count == 17
-			&& utilities.Contains("music") && missing.Length == 0,
+			&& utilities.Contains("music") && !names.Contains("music") && missing.Length == 0,
 			"check native command inventory and routes " + string.Join(", ", missing) + " " + Raw(game));
 
 		var beforeLines = Count(registry, "lines");

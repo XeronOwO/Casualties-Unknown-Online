@@ -367,7 +367,7 @@ those handlers. Foreground OS events remain unverified.
 The [report review](../../evidence/acceptance/private-playtest-20261220.md) compares the original requests with the owning code.
 The earlier help and gamerule examples left gaps in reports 4 and 9 and additions 10 and 11.
 The [runtime table](../../design/mechanics/console.md) now accounts for all 48 fixed names in the live registry.
-CUO dispatches 31. The 17 local utilities retain native behavior. Native `music` and the mod’s `/music` coexist.
+CUO dispatches 31. The 17 local utilities retain native behavior. The [MP3 rework](player-music-sync-playback.md) subsequently removed the mod’s slash command.
 Expanded commands return to dispatch. Grants, targets and host-only operations follow the same policy there.
 Only camelCase rules remain. Local preference deletion requires a cheat grant and explicit confirmation.
 The deletion tests used a fake. No live preferences were deleted.

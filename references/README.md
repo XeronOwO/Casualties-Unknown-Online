@@ -26,7 +26,8 @@ $gameDlls = @(
     'UnityEngine.ParticleSystemModule.dll', 'UnityEngine.Physics2DModule.dll',
     'UnityEngine.SharedInternalsModule.dll', 'UnityEngine.SubsystemsModule.dll',
     'UnityEngine.TextCoreFontEngineModule.dll', 'UnityEngine.TextRenderingModule.dll',
-    'UnityEngine.TilemapModule.dll', 'UnityEngine.UIModule.dll'
+    'UnityEngine.TilemapModule.dll', 'UnityEngine.UIModule.dll',
+    'UnityEngine.UnityWebRequestModule.dll', 'UnityEngine.UnityWebRequestAudioModule.dll'
 )
 foreach ($dll in $gameDlls) {
     Copy-Item -LiteralPath (Join-Path $managed $dll) -Destination .\references -ErrorAction Stop

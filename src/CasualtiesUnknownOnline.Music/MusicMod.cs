@@ -1,94 +1,172 @@
 using CasualtiesUnknownOnline.Abstractions;
+using HarmonyLib;
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Music;
 
-/// <summary>
-/// The CUO half of the music-share mod: it registers the sharing packets, the local console verb and the frame
-/// tick that drives the transfer, and it wires the packet chains to <see cref="MusicShareService"/>. The mod is
-/// <see cref="NetworkMode.ClientOnly"/> — it adds its own messages, never a game or session wire — but it needs
-/// <see cref="ModPermission.SendNetworkMessage"/> for those messages and
-/// <see cref="ModPermission.RegisterLocalCommand"/> for <c>/music</c>.
-/// </summary>
-[CuoMod("cuo.music", "Music Share", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
-	Permissions = ModPermission.RegisterLocalCommand | ModPermission.SendNetworkMessage,
-	Description = "Plays a local WAV file (/music play) and shares a whole track with the session's members: the "
-		+ "file is transferred in chunks first, then everyone plays it at the same announced instant.")]
+[CuoMod("cuo.music", "Music Share", "0.2.0", NetworkMode = NetworkMode.ClientOnly,
+	Permissions = ModPermission.SendNetworkMessage,
+	NativeBinding = "Body.UseItem, Body.UseItemInHand, MP3Menu and MusicManager",
+	Description = "Play a personal track for the room from the game's MP3 player.")]
 public sealed class MusicMod : ICuoMod
 {
-	private IModContext? _context;
-	private MusicShareService? _share;
+	private static bool _patched;
+	private readonly MusicDevice _device = new();
+	private MusicShareService? _room;
+	private bool _available;
+	internal IModContext Context { get; private set; } = null!;
 
-	/// <inheritdoc />
-	public void Bind(IModContext context)
+	internal MusicShareService? Room
 	{
-		_context = context;
-		MusicGate.Bind(context.Logger);
-		_share = new MusicShareService(context, MusicCommand.Device);
-		MusicCommand.Bind(_share);
-
-		var registered = context.Packets.Register(new ModPacket(
-				MusicWire.Announce, ModPacketSender.AnyMember, ModPacketDelivery.EveryOtherMember,
-				new ModPacketHandler(ModPacketStage.Apply, ctx => _share.OnAnnounce(ctx))))
-			&& context.Packets.Register(new ModPacket(
-				MusicWire.Chunk, ModPacketSender.AnyMember, ModPacketDelivery.EveryOtherMember,
-				new ModPacketHandler(ModPacketStage.Apply, ctx => _share.OnChunk(ctx))))
-			&& context.Packets.Register(new ModPacket(
-				MusicWire.Ack, ModPacketSender.AnyMember, ModPacketDelivery.EveryOtherMember,
-				new ModPacketHandler(ModPacketStage.Apply, ctx => _share.OnAck(ctx))))
-			&& context.Packets.Register(new ModPacket(
-				MusicWire.Play, ModPacketSender.AnyMember, ModPacketDelivery.EveryOtherMember,
-				new ModPacketHandler(ModPacketStage.Apply, ctx => _share.OnPlay(ctx))));
-		if (!registered)
+		get
 		{
-			context.Logger.LogWarning("[Music] the packet declarations were refused; sharing is unavailable (local playback still works).");
-		}
-
-		context.Localisation.RegisterCatalog("zh", """
+			var session = Context.Session;
+			if (!_available || !session.SessionActive)
 			{
-			  "cuo.music.cmd.music.desc": "播放本地 WAV 文件，或与房间成员共享音乐。",
-			  "cuo.music.cmd.music.usage": "/music play <文件路径> | share <文件路径> | stop | status",
-			  "cuo.music.stopped": "已停止播放。",
-			  "cuo.music.unavailable": "音乐共享尚未就绪。",
-			  "cuo.music.idle": "当前未播放音乐。"
+				return null;
 			}
-			""");
-		if (context.ConsoleCommands.Register(new ConsoleCommandDefinition(
-			"music",
-			"Play a local WAV file, or share it with the session",
-			MusicCommand.Execute,
-			syntax:
-			[
-				new(CommandArgument.Choice("action", "play", "share"), CommandArgument.RemainingText("path")),
-				new(CommandArgument.Choice("action", "stop", "status")),
-			],
-			usage: "/music play <path> | share <path> | stop | status")))
-		{
-			context.Logger.LogInformation("[Music] console command /music registered.");
-			return;
+			if (_room == null || _room.Hosting != session.IsHost)
+			{
+				EndSession();
+				_room = new MusicShareService(session.IsHost, _device, () => Time.realtimeSinceStartupAsDouble, Send);
+				if (session.IsHost)
+				{
+					foreach (var id in session.MemberSteamIds)
+					{
+						_room.Join(id);
+					}
+				}
+			}
+			return _room;
 		}
-
-		context.Logger.LogWarning("[Music] the console refused the /music registration; the mod has no active surface.");
 	}
 
-	/// <inheritdoc />
-	public void Initialize() => _context?.Logger.LogInformation("[Music] initialized.");
+	public void Bind(IModContext context)
+	{
+		Context = context;
+		MusicGate.Mod = this;
+		RegisterText(context.Localisation);
+		_available = context.Packets.Register(new ModPacket(MusicWire.Upload, ModPacketSender.GuestOnly, ModPacketDelivery.HostOnly,
+			new ModPacketHandler(ModPacketStage.Apply, packet => Room?.Receive(packet.SenderSteamId, packet.Value))))
+			&& context.Packets.Register(new ModPacket(MusicWire.Download, ModPacketSender.HostOnly, ModPacketDelivery.EveryOtherMember,
+				new ModPacketHandler(ModPacketStage.Apply, packet => Room?.Receive(packet.SenderSteamId, packet.Value))));
+		context.SessionEnded += EndSession;
+		context.PlayerJoined += Join;
+		context.PlayerLeft += Leave;
 
-	/// <inheritdoc />
+		if (!_patched)
+		{
+			new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll(typeof(MusicMod).Assembly);
+			_patched = true;
+		}
+		context.Logger.LogInformation("[Music] MP3 item bound. Room sharing available: {Available}.", _available);
+	}
+
+	private static void RegisterText(IModLocalisation language)
+	{
+		language.RegisterCatalog("zh", """
+			{
+			  "cuo.music.share": "与房间共享播放",
+			  "cuo.music.pick": "选择个人曲目后可共享",
+			  "cuo.music.loading": "正在加载曲目…",
+			  "cuo.music.progress": "同步中 {0}% · 取消",
+			  "cuo.music.stop": "停止共享播放",
+			  "cuo.music.leave": "停止收听",
+			  "cuo.music.sending": "MP3 正在同步给房间，准备好后将一起播放。",
+			  "cuo.music.receiving": "正在接收房间的 MP3 曲目。",
+			  "cuo.music.playing": "MP3 正在与房间同步播放。",
+			  "cuo.music.skipped": "有成员未能及时接收，其他人继续播放。",
+			  "cuo.music.failed": "MP3 同步中断，可重新选曲。",
+			  "cuo.music.unreadable": "无法读取曲目。请检查文件是否仍在，大小需在 48 MiB 以内。"
+			}
+			""");
+		language.RegisterCatalog("en", """
+			{
+			  "cuo.music.share": "Play for everyone",
+			  "cuo.music.pick": "Select a custom track to share",
+			  "cuo.music.loading": "Loading tracks…",
+			  "cuo.music.progress": "Syncing {0}% · Cancel",
+			  "cuo.music.stop": "Stop sharing",
+			  "cuo.music.leave": "Stop listening",
+			  "cuo.music.sending": "Sharing your MP3 selection. Playback starts when the room is ready.",
+			  "cuo.music.receiving": "Receiving a track from the room’s MP3 player.",
+			  "cuo.music.playing": "Playing the MP3 selection together.",
+			  "cuo.music.skipped": "One listener timed out. Playback continues for everyone else.",
+			  "cuo.music.failed": "MP3 sync interrupted. Choose a track to retry.",
+			  "cuo.music.unreadable": "Check that the track still exists and is no larger than 48 MiB."
+			}
+			""");
+	}
+
+	private void Join(ulong id)
+	{
+		if (Context.Session.LocalSteamId != id)
+		{
+			Room?.Join(id);
+		}
+	}
+
+	private void Leave(ulong id) => _room?.Leave(id);
+
+	private void Send(ulong peer, ModValue frame)
+	{
+		if (_room?.Hosting == true)
+		{
+			Context.Packets.SendToPeer(peer, MusicWire.Download, frame);
+		}
+		else
+		{
+			Context.Packets.SendToHost(MusicWire.Upload, frame);
+		}
+	}
+
+	private void EndSession()
+	{
+		_room?.Cancel(notify: false);
+		_room = null;
+		MusicGate.Reset();
+	}
+
+	public void Initialize()
+	{
+	}
+
 	public void Start()
 	{
 	}
 
-	/// <summary>The transfer's clock: one chunk per interval while a share runs, and the agreed start instant.</summary>
-	public void Update() => _share?.Tick();
+	public void Update()
+	{
+		MusicMenu.Refresh();
+		if (_room == null)
+		{
+			return;
+		}
+		if (!Context.Session.SessionActive)
+		{
+			EndSession();
+			return;
+		}
+		MusicGate.Tick(_room, _device);
+		_device.Tick();
+		_room.Tick();
+	}
 
-	/// <inheritdoc />
-	public void Stop() => _share?.Stop();
+	public void Stop() => EndSession();
 
-	/// <inheritdoc />
 	public void Dispose()
 	{
-		_share?.Stop();
-		_context = null;
+		EndSession();
+		if (Context != null)
+		{
+			Context.SessionEnded -= EndSession;
+			Context.PlayerJoined -= Join;
+			Context.PlayerLeft -= Leave;
+		}
+		if (MusicGate.Mod == this)
+		{
+			MusicGate.Mod = null;
+		}
 	}
 }

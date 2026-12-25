@@ -59,9 +59,13 @@ internal static class ProjectDirectionPolicy
 			// The bulk-transfer capability: plain C# over byte arrays, deliberately no reference at all — the mod
 			// that ships the player consumes it rather than owning it.
 			["CasualtiesUnknownOnline.BulkTransfer.Core"] = [],
-			// The music-share satellite mod: the engine's audio API plus the abstractions and the transfer
-			// capability; it binds no game assembly at all (its local half plays a file, nothing else).
+			// The MP3 item mod binds the native menu, the music manager and the packet service.
 			["CasualtiesUnknownOnline.Music"] =
+			[
+				"CasualtiesUnknownOnline.Music.Core",
+				"CasualtiesUnknownOnline.Abstractions",
+			],
+			["CasualtiesUnknownOnline.Music.Core"] =
 			[
 				"CasualtiesUnknownOnline.BulkTransfer.Core",
 				"CasualtiesUnknownOnline.Abstractions",

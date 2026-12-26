@@ -47,6 +47,12 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Loading screen roster](todo/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
 - [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Filter players by the type of subject they control.
 - [Log archive dates](todo/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
+- [First actions of new enemies](todo/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
+- [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
+- [Final use of consumables](todo/consumed-item-replies.md) — **Medium** — Reconcile late replies with item destruction.
+- [Delivery during departure](todo/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.
+- [Continuous item updates](todo/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
+- [World list repair](todo/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

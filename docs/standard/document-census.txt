@@ -1106,3 +1106,9 @@ docs/backlog/todo/hide-inactive-rules.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/loading-player-count.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/subject-kind-selector.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/log-archive-date.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/first-enemy-action.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/spent-trap-replay.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/consumed-item-replies.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/departing-peer-traffic.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/continuous-state-cost.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/world-index-repair.md | keep | index | docs/backlog/README.md

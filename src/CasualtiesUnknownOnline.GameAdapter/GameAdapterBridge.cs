@@ -113,6 +113,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void OnEntityInstantiated(BuildingEntity entity)
 	{
+		WorldSceneBatch.Invalidate();
 		// Preserve the enemy roster's classification. Nonanimals placed by the
 		// native distribution or a stock modifier carry their exact creation fact.
 		var generationAnimal = entity.animal && domains.EnemySync.OnAnimalInstantiated(entity);

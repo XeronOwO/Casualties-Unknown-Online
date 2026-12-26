@@ -491,9 +491,9 @@ internal sealed class WorldBuildingEntitySync(
 			return [];
 		}
 
-		foreach (var building in Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		foreach (var building in WorldSceneBatch.Buildings())
 		{
-			if (!building.requireGround || building.blockPlacedOn != blockCell) // Unity object — ==
+			if (building == null || !building.requireGround || building.blockPlacedOn != blockCell) // Unity object — ==
 			{
 				continue;
 			}

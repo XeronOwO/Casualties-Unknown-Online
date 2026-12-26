@@ -59,6 +59,7 @@ internal static class RuntimeEntityFactory
 			return null;
 		}
 
+		WorldSceneBatch.Invalidate();
 		var created = createdGo.GetComponent<BuildingEntity>();
 		if (created == null) // Unity object — ==
 		{

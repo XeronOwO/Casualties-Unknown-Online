@@ -67,9 +67,9 @@ internal static class BuildingEntityLookup
 		}
 
 		BuildingEntity? match = null;
-		foreach (var entity in Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		foreach (var entity in WorldSceneBatch.Buildings())
 		{
-			if (entity.animal || entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
+			if (entity == null || entity.animal || entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
 			{
 				continue;
 			}

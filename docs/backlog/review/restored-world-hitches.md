@@ -1,0 +1,117 @@
+# Movement in restored worlds
+
+- Status: Review
+- Priority: High
+- Playtest: 2026-12-26 / Issue 12a
+
+## Design
+
+[Saves and recovery](../../design/cross-cutting/saves-and-recovery.md) in `docs/design/cross-cutting/saves-and-recovery.md`.
+
+## Expected outcome
+
+Build up a concentrated field of floating items with `spawncategory`. Save, fully restart the game, resume the world and move through and beyond the cluster. The guest sometimes freezes for a fraction of a second while moving. The pauses seemed to ease later and did not recur after moving down and away from the cluster. This concerns individual stalls even at a high average frame rate. Compare both peers and distinguish simulation, presentation and network delays. The separate permission loss belongs with remembered cheat grants.
+
+## Moving through a restored layer
+
+After Continue, the guest should be able to approach a pile, walk past
+it, return for an item and leave the area without losing control during
+a long frame. The host should keep moving and both should see the same
+items and pickup. Preserve ordinary gravity for new drops. Recreate the
+old floating arrangement only on disposable clients.
+
+## Observations on `97b841330`
+
+Both clients reported matching generation stage markers. During entry the guest logged 207 item creations within one second, including 57 objects of 52 types in a single 16 by 16 area. This does not establish when their renderers or resources first became active. Gaps in log output are not frame times. After continuing, the guest applied 4,405 consecutive kernel revisions. The movement reports do not include frame timings. Periodic checkpoints process hundreds of duplicate item rows. One loose foliage item drew 109 position corrections over about 77 seconds. Compare movement, idle, checkpoint and sustained-use costs separately. After descent the guest bound 275 of 377 generated items, created 102 and discarded 103 local extras. Check whether this is expected reconciliation or avoidable churn. The failed sends in the departure case targeted a different peer.
+
+## Diagnosis and changes
+
+On the original build, the restored guest processed 166 loose-item
+snapshots, roughly one every five seconds, and 21 checkpoints. The
+first checkpoints found the items already present. Reconciliation
+adopts an unbound local item with the same definition within 1.5 units.
+Differences outside that rule require an authoritative copy and removal
+of the extra. The totals alone cannot explain why generation diverged.
+Reject other definitions before asking Unity for components and transforms.
+
+Loose items can start simulation before coming into view. The native
+world enables a five by five region of 64-tile chunks. A separate event
+during descent carves a cavity and creates a capsule. Repeated support
+checks used to enumerate every building for each affected cell. Reuse
+building and trader lists within a single service update. Invalidate on
+creation and world changes, check live state at each use and clear the
+lists at the end of the update. For the periodic trap repair, collect
+components once in instance order, then apply the original per-type
+rules, including the inactive-object exceptions.
+
+## Run sheet
+
+- [x] Correlate the two timelines and reproduce the setup with a disposable dense world before and after a full restart.
+- [x] Compare a cold approach from outside the camera, a second pass and travel far away. Separate visibility and asset activation, physics wakeups, garbage collection and network work. Preserve a dense test case even after the gravity change.
+- [x] Measure frame spikes and relevant work during movement. Check item visibility, interaction and persistence after the fix.
+- [ ] Identify and resolve the reported guest freeze during movement.
+
+## Evidence for 2026-12-27
+
+Acceptance on two owned direct-IP processes loaded
+`0.1.0+808c781098495ece247b3cf35d1206b1e4cb8616-dirty`, 375 verified
+patch targets on each. Final adapter, runtime and plugin SHA-256 prefixes
+were `BD8FA55D979E`, `C730A831ADA5` and `CBE01D84D724`. The solution built,
+899 focused and 948 normative tests passed and scoped format passed with a workspace loading warning.
+
+Run `dense-movement` on a disposable fresh pair. It spawns three
+57-definition groups and suspends the central pile for this test only.
+After both processes exit, copy just that run's synthetic `saves`
+directory, including `dense.fixture`, into a new owned output directory
+and run the same case there. It selects Continue, compares saved IDs, then
+samples idle, approach, pass, return and descent. The guest uses a fixed
+flight path while the host remains at spawn. The completion marker keeps
+the evaluator off both game threads during measurement. Discarded a pilot
+with artificial two-second spikes from polling.
+
+On identical restores of the first fixture, the 61 central bodies woke
+before any came into view. All 61 rendered on the guest. Guest maxima
+before and after the changes, in milliseconds, were 32/24/24/52/51 and
+29/24/34/28/66. The host's descent peak fell from 112 to 44 ms, including
+100 and 31 ms receiving packets respectively. On an intermediate build,
+114 ms of receive work included no single packet over 19 ms. Treat these
+as observations from individual runs. The largest guest interval after
+the change occurred with the pile inactive and only 21 ms in receive.
+Neither first visibility nor a collection consistently coincided with it.
+A separate check on the same save found identical order and membership
+for 251 components across 24 types on both peers. The grouped scan took
+3.6/3.4 ms versus 36.9/32.0 ms in individual lookups on host/guest.
+This scene contained no inactive matches.
+
+On a second world, the final build retained all 57 central IDs across
+a full restart. All 57 rendered on both guest passes. A guest pickup
+and release of a bandage kept its ID on the host in both runs. Host
+peaks were 43 ms fresh and 39 ms restored. Guest phase maxima were
+25/36/32/40/55 ms fresh and 34/23/51/34/40 ms restored. A separate
+520 ms guest interval occurred during entry, before sampling. Each of
+the three final density cases logged one host and two guest warnings
+with no in-case errors. These covered sample content and a guest
+custody discrepancy on entry. In the second restore the guest went
+from 536 rows and 540 objects to 540 and 540 within one second. The
+host sent 532 loose items and the guest received that count.
+
+`remote-trade` passed in both directions with no warnings. In
+`mounted-building`, mount damage, opening and Continue passed. Both
+peers listed 359 items after Continue with the same fingerprint and no
+missing, unknown or duplicate IDs. Its seven host and four guest warnings
+included the sample item, a cut missing a report, a snapshot correction,
+stale traffic, disconnection during session changes and temporary custody
+differences. There were no in-case errors in these two regressions.
+
+## Open dependency
+
+The original guest's fraction-of-a-second movement freeze remains open.
+The field logs contain no frame measurements. A repeatable flight over
+synthetic items cannot show the cause of that pause or rule out an asset
+load, another route or different network conditions. Capture the next
+in-world occurrence on an instrumented build, or reproduce with a matching
+disposable scene. Correlate both roles by time. `FrameGap` reports gaps
+of at least 100 ms, their age, CUO update and handler times, total and
+longest packet costs by type, and collections. Separate entry, saves and
+world transitions from movement before attributing the stall. Recheck
+the affected route after correcting any further cause.

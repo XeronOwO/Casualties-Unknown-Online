@@ -20,6 +20,7 @@ using UnityEngine;
 // and a namespace member beats any using-alias, so bare `Application` here binds to
 // that namespace instead of Unity's type; the alias renames the Unity type.
 using UnityApplication = UnityEngine.Application;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace CasualtiesUnknownOnline;
 
@@ -56,6 +57,7 @@ internal sealed class PluginHost : MonoBehaviour
 	private IDragUseCueState? _dragUseCue;
 	private IDragUseCuePresenter? _dragUseCuePresenter;
 	private ISessionControl? _session;
+	private SessionFrameTiming _frameTiming = null!;
 	private ILocalizationService _localization = null!;
 	private ConfigEntry<string> _interactionPanelKey = null!;
 	private ConfigEntry<string> _spectatorFreeFlyKey = null!;
@@ -153,6 +155,7 @@ internal sealed class PluginHost : MonoBehaviour
 			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 
 			_cuoServices = [.. _services.GetServices<ICuoService>()];
+			_frameTiming = _services.GetRequiredService<PacketDispatcher>().FrameTiming;
 
 			// Steam friends "Join Game" with the game not running launches it
 			// with "+connect_lobby <id>" on the command line. GameLobbyJoinRequested_t
@@ -263,6 +266,18 @@ internal sealed class PluginHost : MonoBehaviour
 			return;
 		}
 
+		var role = _session is { SessionActive: true, LocalInWorld: true } ? _session.Role : SessionRole.None;
+		var start = Stopwatch.GetTimestamp();
+		if (_frameTiming.Begin(role, start, GC.CollectionCount(0)) is { } stall)
+		{
+			var age = (start - stall.ObservedAt) * 1000d / Stopwatch.Frequency;
+			_log.LogInformation("[FrameGap] {Role} stalls={Count}. Worst {Gap:F1} ms ended {Age:F0} ms ago. "
+				+ "CUO update {Update:F1} ms, dispatch {Messages} in {Packets:F1} ms, peak {Message} {Longest:F1} ms, "
+				+ "largest total {Group} {Total:F1} ms, collections {Collections}.",
+				role, stall.Count, stall.GapMs, age, stall.UpdateMs, stall.Messages, stall.PacketMs,
+				stall.Longest, stall.LongestMs, stall.Heaviest, stall.GroupMs, stall.Collections);
+		}
+
 		_onlineUi.TickSurface();
 		_lifecycle?.BeginServiceUpdate();
 		try
@@ -278,6 +293,7 @@ internal sealed class PluginHost : MonoBehaviour
 		}
 
 		_onlineUi.Update();
+		_frameTiming.End(Stopwatch.GetTimestamp());
 	}
 
 	// The carry presentation must be pinned after every frame's Update phase (game

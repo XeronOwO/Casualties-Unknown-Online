@@ -20,6 +20,11 @@ enough to reconstruct what happened.
 - `Information` is the default level for ordinary play. At that level, concise context and outcomes must help narrow a
   problem to the affected subsystem, peer or operation. Summarise expected high-volume streams with a sample and an
   accumulated count; keep per-event detail available at Debug or Trace for players who opt into deeper test logging.
+- During online play, `FrameGap` records update intervals of at least 100 ms. The first long interval
+  is reported immediately. Within five seconds, repeated stalls of the same role share a count and
+  a report of the worst interval. Compare the time spent inside the CUO update, packet handlers,
+  the costliest message type and collection count. The interval includes native and external work.
+  Neither a collection nor a nearby log entry proves what stalled a frame.
 - Bound normal volume at its source: aggregate expected repetition and avoid per-frame file writes. Do not impose a
   hard write cap or suppress or demote a meaningful warning/error solely to control volume. Fix the repeated invalid
   state or faulty producer while retaining its diagnostic signal.

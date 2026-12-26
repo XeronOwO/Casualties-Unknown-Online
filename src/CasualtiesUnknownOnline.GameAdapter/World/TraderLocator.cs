@@ -37,7 +37,7 @@ internal static class TraderLocator
 	internal static TraderScript? FindAt(NetVector2Msg position, NetVector2Msg? origin = null)
 	{
 		var target = new Vector2(position.X, position.Y);
-		foreach (var trader in Object.FindObjectsOfType<TraderScript>()) // Unity object registry
+		foreach (var trader in WorldSceneBatch.ActiveTraders())
 		{
 			if (origin is null
 				? Vector2.Distance(trader.transform.position, target) < PositionTolerance

@@ -5,7 +5,6 @@ using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using HarmonyLib;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
@@ -143,7 +142,7 @@ internal sealed class SpeechSync(IWorldControl world, ISessionControl session, I
 			return;
 		}
 
-		foreach (var trader in Object.FindObjectsOfType<TraderScript>())
+		foreach (var trader in WorldSceneBatch.ActiveTraders())
 		{
 			if (Vector2.Distance(trader.transform.position, new Vector2(pos.X, pos.Y)) < 2f)
 			{

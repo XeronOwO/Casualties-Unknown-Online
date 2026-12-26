@@ -144,8 +144,16 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		var target = new Vector2(pos.X, pos.Y);
 		foreach (var item in Item.allItems)
 		{
+			// During a restore most rows do not even share a definition. Avoid
+			// evaluating six Unity lookups for each unrelated object.
+			var sameDefinition = item.id == itemId;
+			if (!sameDefinition)
+			{
+				continue;
+			}
+
 			if (!AdoptTargetRule.Allows(
-					sameDefinition: item.id == itemId,
+					sameDefinition: sameDefinition,
 					alreadySynced: item.GetComponent<ItemInstanceId>() != null, // Unity object — ==; already an item-domain object
 					displayProxy: ItemWorldSync.IsDisplayProxy(item),
 					retired: !item.gameObject.activeInHierarchy,

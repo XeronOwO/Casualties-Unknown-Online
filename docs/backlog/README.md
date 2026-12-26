@@ -21,11 +21,11 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Movement in restored worlds](in-progress/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
+- [Continuous tool sounds](in-progress/continuous-tool-sounds.md) — **High** — Match remote tool audio to actual use and release.
 ### Review
+- [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 - [Spawned characters](review/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 ### Todo
-- [Continuous tool sounds](todo/continuous-tool-sounds.md) — **High** — Match remote tool audio to actual use and release.
 - [Bleeding after a full bandage](todo/bandage-bleeding.md) — **High** — Restore the effect of a completed treatment.
 - [Multiplayer rule templates](todo/host-rule-templates.md) — **Medium** — Save and reuse host settings from Management.
 - [Spectator visibility rules](todo/spectator-visibility-rules.md) — **High** — Let the host control observation without granting cheats.

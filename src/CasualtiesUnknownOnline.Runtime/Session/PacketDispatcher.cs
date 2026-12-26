@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Handlers;
 using Microsoft.Extensions.Logging;
@@ -53,12 +55,28 @@ public sealed class PacketDispatcher : ICuoService
 		receiver.MessageArrived += OnMessageArrived;
 	}
 
+	internal SessionFrameTiming FrameTiming { get; } = new();
+
 	private void OnMessageArrived(ulong sender, byte[] frame)
 	{
 		var msgId = (NetMsg)frame[0];
 		if (_routes.TryGetValue(msgId, out var handler))
 		{
-			handler.Process(sender, frame, _context);
+			if (!FrameTiming.Recording)
+			{
+				handler.Process(sender, frame, _context);
+				return;
+			}
+
+			var start = Stopwatch.GetTimestamp();
+			try
+			{
+				handler.Process(sender, frame, _context);
+			}
+			finally
+			{
+				FrameTiming.Record(msgId, Stopwatch.GetTimestamp() - start);
+			}
 			return;
 		}
 

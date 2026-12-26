@@ -1092,8 +1092,8 @@ docs/backlog/done/spawn-category-gravity.md | keep | index | docs/backlog/README
 docs/backlog/done/unchipped-target.md | keep | index | docs/backlog/README.md
 docs/backlog/review/spawned-character-lifecycle.md | keep | index | docs/backlog/README.md
 docs/backlog/done/remove-dune-mode.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/restored-world-hitches.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
+docs/backlog/review/restored-world-hitches.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/bandage-bleeding.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/host-rule-templates.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spectator-visibility-rules.md | keep | index | docs/backlog/README.md

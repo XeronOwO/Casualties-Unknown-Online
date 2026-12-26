@@ -23,9 +23,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// frame would see the same scene for practical purposes (an object instantiated
 /// later in that frame is the exception, and the next scan sees it), and the
 /// in-session repair wave calls this once per in-world member inside one frame, so
-/// a wave costs ONE scan however many members it heals (a scan is one
-/// <c>FindObjectsOfType</c> pass per sync-domain component type, not a cheap
-/// lookup);</item>
+/// each wave reads the live scene once and shares that layout across all recipients.</item>
 /// <item>an EMPTY scan is handed to the registry as it is —
 /// <see cref="TrapLayoutRegistry.Replace"/> refuses it against a non-empty table,
 /// because inactive and unloaded objects are invisible to the scan and "the whole

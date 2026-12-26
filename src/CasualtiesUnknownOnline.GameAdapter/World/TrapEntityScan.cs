@@ -10,10 +10,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// <summary>
 /// The sync-domain trap entity scan — the SHARED component table for the
 /// host's layout scanner and the guest's local layout enumeration: one row
-/// per component type (scanned with the non-generic FindObjectsOfType — the
-/// crystal family's effects are plain classes, not components, so the public
-/// CrystalBehaviour base is scanned and the row's own comment states what that
-/// currently yields), each instance may produce several layout entries (a turret
+/// per component type. The crystal family uses the CrystalBehaviour base.
+/// Each instance may produce several layout entries (a turret
 /// is both the TurretFired and the TurretSelfDestructed position). The prefab name is the
 /// instance's own scene name with the "(Clone)" suffix stripped — the host's
 /// scene IS the fact, never a hand-built kind→prefab table; a structural
@@ -69,6 +67,7 @@ internal static class TrapEntityScan
 	/// <summary>Enumerate every sync-domain trap entity in the scene.</summary>
 	internal static List<Scanned> Scan()
 	{
+		var groups = GroupByComponent();
 		var result = new List<Scanned>();
 		foreach (var row in Rows)
 		{
@@ -78,10 +77,10 @@ internal static class TrapEntityScan
 				|| row.Component == typeof(LaserDroneScript) || row.Component == typeof(DrillPod) || row.Component == typeof(ScrapEaterScript)
 				|| row.Component == typeof(BatteryRecharger) || row.Component == typeof(SpikeStabberScript) || row.Component == typeof(MineScript)
 				|| row.Component == typeof(CrystalBehaviour) || row.Component == typeof(MedStationScript);
-			foreach (var found in Object.FindObjectsOfType(row.Component, includeInactive))
+			foreach (var component in groups[row.Component])
 			{
-				var component = (Component)found;
-				if (component == null || component is GeyserScript geyser && GeyserStateTable.WasRemoved(geyser)) // Unity object — ==
+				if (component == null || (!includeInactive && !component.gameObject.activeInHierarchy)
+					|| component is GeyserScript geyser && GeyserStateTable.WasRemoved(geyser)) // Unity object — ==
 				{
 					continue;
 				}
@@ -135,6 +134,37 @@ internal static class TrapEntityScan
 		}
 
 		return result;
+	}
+
+	// A periodic layout refresh used to search the whole scene once per row.
+	// A single instance-ordered pass keeps the original order within each row.
+	// No scene references survive the scan, including when the layer changes.
+	private static Dictionary<Type, List<Component>> GroupByComponent()
+	{
+		var groups = new Dictionary<Type, List<Component>>(Rows.Length);
+		foreach (var row in Rows)
+		{
+			groups.Add(row.Component, []);
+		}
+
+		foreach (var candidate in Object.FindObjectsByType(typeof(MonoBehaviour), FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
+		{
+			if (candidate is not MonoBehaviour component)
+			{
+				continue;
+			}
+
+			// Match derived scripts just as a typed Unity lookup would.
+			for (var type = component.GetType(); type != null && type != typeof(MonoBehaviour); type = type.BaseType)
+			{
+				if (groups.TryGetValue(type, out var instances))
+				{
+					instances.Add(component);
+				}
+			}
+		}
+
+		return groups;
 	}
 
 	// The spout is the event anchor. Its parent is the BuildingEntity that the game places and removes.

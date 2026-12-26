@@ -300,8 +300,17 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	bool IHostRoomClose.TryDeferRoomClose(Func<bool> disconnect) =>
 		_domains.Session.SessionActive && _domains.MenuReturn.TryDeferRoomClose(_domains.Session.Role, disconnect);
 
-	void IGameIntegrationLifecycle.BeginServiceUpdate() => WorldItemLandingLookup.BeginServiceUpdate();
-	void IGameIntegrationLifecycle.EndServiceUpdate() => WorldItemLandingLookup.EndServiceUpdate();
+	void IGameIntegrationLifecycle.BeginServiceUpdate()
+	{
+		WorldItemLandingLookup.BeginServiceUpdate();
+		WorldSceneBatch.Begin();
+	}
+
+	void IGameIntegrationLifecycle.EndServiceUpdate()
+	{
+		WorldSceneBatch.End();
+		WorldItemLandingLookup.EndServiceUpdate();
+	}
 
 	void IGameIntegrationLifecycle.OnApplicationQuit() => _domains.ItemWorldSync.SuppressDestroys();
 

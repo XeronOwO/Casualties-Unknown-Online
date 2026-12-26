@@ -102,7 +102,7 @@ internal sealed class TraderSwingSync(
 	{
 		TraderScript? best = null; // Unity object — ==
 		var bestDistance = float.MaxValue;
-		foreach (var trader in Object.FindObjectsOfType<TraderScript>())
+		foreach (var trader in WorldSceneBatch.ActiveTraders())
 		{
 			var distance = Vector2.Distance(trader.transform.position, new Vector2(position.X, position.Y));
 			if (distance <= PositionTolerance && distance < bestDistance)

@@ -1104,8 +1104,8 @@ docs/backlog/done/guest-character-opening.md | keep | index | docs/backlog/READM
 docs/backlog/done/binding-language.md | keep | index | docs/backlog/README.md
 docs/backlog/done/hide-inactive-rules.md | keep | index | docs/backlog/README.md
 docs/backlog/done/loading-player-count.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/subject-kind-selector.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/log-archive-date.md | keep | index | docs/backlog/README.md
+docs/backlog/done/subject-kind-selector.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/log-archive-date.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/first-enemy-action.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spent-trap-replay.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/consumed-item-replies.md | keep | index | docs/backlog/README.md

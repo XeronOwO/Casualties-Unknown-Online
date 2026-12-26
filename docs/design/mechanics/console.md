@@ -168,7 +168,12 @@ grant. `keep` protects occupied cells. `outline` preserves the interior of a fil
 - A target can be a unique display name, a player ID or a selector. Quotes make a target literal:
   `"@a"` is a name, not the whole group. Preserve them through relay and on mod selector arguments.
   Duplicate names require an ID. Show enough detail in the suggestion to choose the right player.
-- Filters support `type`, `name`, `id`, `distance`, `limit` and `sort`, each at most once. Choose either
+- A complete selector offers `[` for optional filters. Enter submits the current target unchanged.
+  When cycling through selectors with Tab, choose the adjacent bracket with an arrow or click it.
+- `kind=exp`, `kind=milky` and `kind=dune` select by the live body or its character snapshot before
+  sorting or choosing the nearest player. Unknown subjects do not match a kind. `type=player` still
+  describes the entity and works together with `kind`.
+- Filters support `type`, `kind`, `name`, `id`, `distance`, `limit` and `sort`, each at most once. Choose either
   `name` (even for digits) or `id`. A quoted name can contain commas, brackets and escaped quotes.
   A distance is a finite nonnegative number or an inclusive range with at least one bound. A reversed
   range or a malformed filter selects nobody. `CommandSelectorFilterTests` covers these rules.

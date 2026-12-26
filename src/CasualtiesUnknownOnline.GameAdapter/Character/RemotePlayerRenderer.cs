@@ -210,6 +210,7 @@ internal sealed class RemotePlayerRenderer(
 			var character = _characterData.CloneData.TryGetValue(remote.SteamId, out var known)
 				? CharacterIndex.FromWire(known.Character)
 				: CharacterIndex.Unknown;
+			remote.SubjectIndex = character;
 
 			// A member who changed character gets a new clone instead of a stale body: the snapshot's
 			// character arrives after the first report, so the first clone may still be the local body.

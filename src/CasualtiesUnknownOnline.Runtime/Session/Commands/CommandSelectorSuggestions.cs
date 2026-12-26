@@ -21,7 +21,12 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 		new("@r", CommandSuggestionHint.SelectorRandomPlayer),
 	];
 
-	private static readonly string[] FilterKeys = ["type", "name", "id", "distance", "limit", "sort"];
+	private static readonly string[] FilterKeys = ["type", "kind", "name", "id", "distance", "limit", "sort"];
+
+	internal static bool IsBase(CommandSuggestion row) => BaseSelectors.Contains(row);
+
+	internal static CommandSuggestion Open(string selector) =>
+		new(selector + "[", CommandSuggestionHint.SelectorOpen, true) { ResetCycle = true, DisplayText = "[" };
 
 	public IReadOnlyList<CommandSuggestion> Suggest(string prefix)
 	{
@@ -34,6 +39,10 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 		var open = prefix.IndexOf('[');
 		if (open < 0)
 		{
+			if (prefix.Length == 2 && BaseSelectors.FirstOrDefault(s => s.Text.Equals(prefix, StringComparison.OrdinalIgnoreCase)) is { } exact)
+			{
+				return [Open(prefix), exact];
+			}
 			return [.. BaseSelectors.Where(s => s.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))];
 		}
 
@@ -93,9 +102,10 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 
 	private static List<CommandSuggestion> SuggestValues(string basePrefix, string prefix, string key)
 	{
-		string[] values = key switch
+		var values = key switch
 		{
 			"type" => ["player", BuiltInResourceLocationSource.PlayerAddress],
+			"kind" => CommandSelectorFilter.Kinds,
 			"sort" => ["nearest", "furthest", "random", "arbitrary"],
 			"limit" => ["1"],
 			_ => [],

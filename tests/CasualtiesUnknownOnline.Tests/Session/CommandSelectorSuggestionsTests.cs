@@ -49,7 +49,7 @@ public class CommandSelectorSuggestionsTests
 	public void AdditionalFilters_PreserveEarlierValuesAndOfferOnlyUnusedKeys()
 	{
 		var suggestions = Selectors.Suggest("@a[type=player,limit=1, ");
-		Assert.Equal(4, suggestions.Count);
+		Assert.Equal(5, suggestions.Count);
 		Assert.Contains(suggestions, s => s.Text == "@a[type=player,limit=1, sort=" && s.DisplayText == "sort=" && s.ResetCycle);
 		Assert.DoesNotContain(suggestions, s => s.DisplayText is "type=" or "limit=");
 	}
@@ -136,7 +136,7 @@ public class CommandSelectorSuggestionsTests
 	[Fact]
 	public void CompletedSelectorOffersNoMoreFiltersWhenAllAreUsed()
 	{
-		var close = Assert.Single(Selectors.Suggest("@a[type=player,name=Lee,sort=random,limit=1,distance=1..10"));
+		var close = Assert.Single(Selectors.Suggest("@a[type=player,kind=milky,name=Lee,sort=random,limit=1,distance=1..10"));
 		Assert.Equal(CommandSuggestionHint.SelectorClose, close.Hint);
 	}
 }

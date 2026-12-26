@@ -113,4 +113,7 @@ public enum CommandSuggestionHint
 
 	/// <summary>The Boolean choice for removing or restoring a chip.</summary>
 	ChipState,
+
+	/// <summary>The optional start of a selector filter list.</summary>
+	SelectorOpen,
 }

@@ -19,6 +19,7 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 	private IReadOnlyList<CommandSuggestion> _cycle = [];
 	private (string Text, int Cursor) _cycleOrigin;
 	private bool _preview;
+	private int _filterRow = -1;
 
 	public ConsoleInputSession(ICommandControl control, ICommandCompletionSource completion, ConsoleHistory? history = null, ISessionControl? session = null)
 	{
@@ -330,7 +331,12 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 		else if (pointed < 0 && (preview || !_preview))
 		{
 			var count = _cycle.Count;
-			SelectedSuggestionIndex = ((SelectedSuggestionIndex + delta) % count + count) % count;
+			SelectedSuggestionIndex = (SelectedSuggestionIndex + delta + count) % count;
+			if (!preview && SelectedSuggestionIndex == _filterRow)
+			{
+				// Tab keeps cycling the original choices. An arrow or pointer can take the bracket.
+				SelectedSuggestionIndex = (SelectedSuggestionIndex + delta + count) % count;
+			}
 		}
 
 		if (pointed >= 0)
@@ -338,8 +344,9 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 			SelectedSuggestionIndex = preview || delta < 0 ? (pointed + delta + _cycle.Count) % _cycle.Count : pointed;
 		}
 
-		_menu.UseKeyboard(SelectedSuggestionIndex);
 		var chosen = _cycle[SelectedSuggestionIndex];
+		ShowFilterOption(chosen);
+		_menu.UseKeyboard(SelectedSuggestionIndex);
 		Apply(_cycleOrigin, chosen);
 		_preview = preview;
 		if (!preview && chosen.ResetCycle)
@@ -348,6 +355,32 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 		}
 
 		return true;
+	}
+
+	// Keep the optional continuation next to the current selector while cycling.
+	// It edits from the same origin as the other rows, even in the middle of a line.
+	private void ShowFilterOption(CommandSuggestion chosen)
+	{
+		if (chosen.Hint == CommandSuggestionHint.SelectorOpen)
+		{
+			return;
+		}
+
+		if (_filterRow >= 0)
+		{
+			_cycle = [.. _cycle.Where((_, i) => i != _filterRow)];
+			if (SelectedSuggestionIndex > _filterRow)
+			{
+				SelectedSuggestionIndex--;
+			}
+			_filterRow = -1;
+		}
+
+		if (CommandSelectorSuggestions.IsBase(chosen) && !_cycle.Any(s => s.Hint == CommandSuggestionHint.SelectorOpen))
+		{
+			_filterRow = SelectedSuggestionIndex + 1;
+			_cycle = [.. _cycle.Take(_filterRow), CommandSelectorSuggestions.Open(chosen.Text), .. _cycle.Skip(_filterRow)];
+		}
 	}
 
 	public bool AcceptSuggestion(CommandSuggestion suggestion)
@@ -411,6 +444,7 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 	{
 		_menu.Clear();
 		_cycle = [];
+		_filterRow = -1;
 		_cycleOrigin = default;
 		SelectedSuggestionIndex = -1;
 		_preview = false;

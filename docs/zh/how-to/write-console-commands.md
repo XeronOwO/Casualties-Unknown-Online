@@ -82,6 +82,10 @@ var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx 
 
 用 `CommandArgument.Value("target", CommandArgumentKind.Selector)` 声明需要补全的参数。模组声明 `ModPermission.ReadGameState` 后，处理函数可以用 `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);` 解析第一个参数。解析使用命令开始执行时在场的角色。对于 `HostRelayed` 命令，主机以发起人的位置为基准。`@s` 选中发起人，`@p[distance=1..]` 选中距离发起人至少一个单位的最近玩家。
 
+输入 `@a` 后，候选列表会提示 `[`。直接回车就按当前选择器执行。选中方括号可以查看筛选条件。如果刚用 Tab 切换到某个选择器，可以用方向键选中旁边的 `[` 再按 Tab，也可以直接点击它。
+
+用 `kind=exp`、`kind=milky` 或 `kind=dune` 按玩家操控的实验体种类筛选。例如，`@p[kind=milky,distance=1..]` 会在距离至少一个单位的 Milky 中选出最近的一位。尚未收到角色信息的玩家不匹配任何种类。`kind` 可以与 `type=player` 等条件一起使用，每个筛选项只能写一次。
+
 把参数原样交给 `ResolvePlayers`，不要先去掉引号。名字唯一时可以直接输入，也可以写成 `@a[name="Blue Moon"]`。名字含空格要加引号。`@a` 表示所有玩家，`"@a"` 只指名叫 `@a` 的人；`"1001"` 是名字，`1001` 和 `@a[id=1001]` 指定 ID。重名时请用 ID，补全列表会显示可供区分的信息。目标和物品共用一个命令时，分开声明两个参数，例如 `/give @s casualties_unknown:bandage`。
 
 发起人不在场、缺少权限、选择器无效或无人匹配时，结果为空列表。执行操作前先检查人数。随机选择会在每次调用时重新抽取，同一次操作要复用第一次的结果。选中玩家不会授予修改其状态的权限。

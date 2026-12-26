@@ -1733,6 +1733,7 @@ internal static class CaseRegistry
 		new WorldCommandsCase(),
 		new SpawnEntitiesCase(),
 		new ChipCommandCase(),
+		new ChipCommandCase(subjects: true),
 		new RetiredCommandCase(),
 		new ToolSoundsCase(),
 		new DenseMovementCase(),

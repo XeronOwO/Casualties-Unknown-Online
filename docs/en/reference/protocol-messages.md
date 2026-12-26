@@ -231,6 +231,8 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 173 | `TravelInstruction` | host → guest | a permitted teleport, flight or chip change scoped to the current generation and applied by the target's client |
 | 174 | `StoryProgress` | guest → host | generation, scene, chip state, breach reading, door entry, escape and ending outcome, attributed to the actual sender |
 | 175 | `StoryDecision` | host → guest | party readiness, split route, departed members, attack permission, escape and reading barriers. Leaving through the door is distinct from finishing the story. |
+| 176 | `GameplayInstruction` | host → guest | The host sends a permitted action to the selected player or each participant in the current layer, along with the issuer. |
+| 177 | `LoadingParty` | host → guest | The players appearing on the loading screen, including those still entering the world. This list cannot release the start gate. |
 
 **Fluid, world time and the tutorial**
 

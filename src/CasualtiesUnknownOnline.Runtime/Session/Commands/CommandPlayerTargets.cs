@@ -22,7 +22,7 @@ internal static class CommandPlayerTargets
 		var targets = new List<CommandSelectorResolver.Target>();
 		if (session.LocalInWorld)
 		{
-			targets.Add(new(session.LocalSteamId, executor == session.LocalSteamId, entities.LocalPlayer.Position, session.LocalDisplayName));
+			targets.Add(new(session.LocalSteamId, executor == session.LocalSteamId, entities.LocalPlayer.Position, session.LocalDisplayName, entities.LocalPlayer.SubjectIndex));
 		}
 
 		var remotePlayers = entities.RemotePlayers;
@@ -36,7 +36,7 @@ internal static class CommandPlayerTargets
 
 			var self = remote.SteamId == executor;
 			// Keep the requester first when two bodies occupy the same position.
-			targets.Insert(self ? 0 : targets.Count, new(remote.SteamId, self, remote.Position, member.DisplayName));
+			targets.Insert(self ? 0 : targets.Count, new(remote.SteamId, self, remote.Position, member.DisplayName, remote.SubjectIndex));
 		}
 
 		return targets.Count > 0 && targets[0].IsExecutor ? targets : [];

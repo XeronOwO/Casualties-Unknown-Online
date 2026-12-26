@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -18,6 +19,9 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 
 	/// <summary>True when this entity is the local player's own body.</summary>
 	public bool IsLocal { get; } = isLocal;
+
+	/// <summary>Native body index, learned from the live body or its character snapshot outside the pose stream.</summary>
+	internal int SubjectIndex { get; set; } = CharacterIndex.Unknown;
 
 	// ---- Latest authoritative state (host → all) ----
 	public NetVector2 Position { get; set; }
@@ -94,6 +98,12 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 
 	/// <summary>Heavy drill drive is independent of the arm swing and of the clone's pose cooldown.</summary>
 	public bool DrillRunning { get; set; }
+
+	internal void ClearBodyState()
+	{
+		SubjectIndex = CharacterIndex.Unknown;
+		DrillRunning = false;
+	}
 
 	internal void ExpireDrill(int nowMs, int sampleMs)
 	{

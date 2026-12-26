@@ -49,6 +49,7 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.BannedSteamId => ctx.T("console.suggest.banned_steamid"),
 		CommandSuggestionHint.BannedSteamIdHex => ctx.T("console.suggest.banned_steamid_hex"),
 		CommandSuggestionHint.FilterBy or CommandSuggestionHint.FilterValue => SelectorHint(ctx, suggestion.Args),
+		CommandSuggestionHint.SelectorOpen => ctx.T("console.suggest.selector.open"),
 		CommandSuggestionHint.SelectorClose => ctx.T("console.suggest.selector.close"),
 		CommandSuggestionHint.SelectorNext => ctx.T("console.suggest.selector.next"),
 		CommandSuggestionHint.JsonEmpty => ctx.T("console.suggest.json_empty"),
@@ -110,6 +111,11 @@ internal static class CommandSuggestionHintText
 	private static string? SelectorHint(OnlineUiContext ctx, object?[] args) => args switch
 	{
 		["type"] => ctx.T("console.suggest.filter.type"),
+		["kind"] => ctx.T("console.suggest.filter.kind"),
+		["kind", "exp"] => ctx.T("console.suggest.kind.exp"),
+		["kind", "milky"] => ctx.T("console.suggest.kind.milky"),
+		["kind", "dune"] => ctx.T("console.suggest.kind.dune"),
+		["id"] => ctx.T("console.suggest.filter.id"),
 		["name"] => ctx.T("console.suggest.filter.name"),
 		["distance"] => ctx.T("console.suggest.filter.distance"),
 		["limit"] => ctx.T("console.suggest.filter.limit"),

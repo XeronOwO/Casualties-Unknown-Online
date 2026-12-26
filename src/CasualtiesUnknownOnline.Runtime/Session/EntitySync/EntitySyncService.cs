@@ -311,7 +311,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	{
 		_stateSendSchedule.Reset();
 		_reportSendSchedule.Reset();
-		_localPlayer.DrillRunning = false;
+		_localPlayer.ClearBodyState();
 		_attackSwing.Reset(); // the swing cannot outlive the world (either role, either branch)
 		_swingSeq = 0; // same for the sequence — a stale sequence would replay a clip on the next world entry
 		if (_session.Role == SessionRole.Host)
@@ -511,7 +511,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		_entities.Clear();
 		RefreshRemotePlayers();
 		_selfSyncActive = false;
-		_localPlayer.DrillRunning = false;
+		_localPlayer.ClearBodyState();
 		_attackSwing.Reset();
 		_swingSeq = 0;
 		_playerStream.ResetSessionState();

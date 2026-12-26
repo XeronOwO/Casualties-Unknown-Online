@@ -82,6 +82,10 @@ With `syntax: [new CommandSyntax(state)]`, Tab advances through `{` and `{Mode:`
 
 Declare `CommandArgument.Value("target", CommandArgumentKind.Selector)` for completion. To resolve the first argument in the handler, declare `ModPermission.ReadGameState` and call `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);`. This reads the player bodies present when the command began. For a `HostRelayed` command the host uses the requesting player's position. `@s` selects that player and `@p[distance=1..]` selects the nearest player at least one unit away.
 
+Type `@a` to see the optional `[` in the suggestion list. Enter keeps the bare selector. Choose the bracket to see the filters. After cycling to a selector with Tab, use the arrow keys and Tab or click the bracket.
+
+Use `kind=exp`, `kind=milky` or `kind=dune` to match the character each player controls. For example, `@p[kind=milky,distance=1..]` finds the nearest Milky at least one unit away. A missing character record matches none of the three. You can combine `kind` with `type=player` and other filters. Each key may appear once.
+
 Pass the argument to `ResolvePlayers` without stripping quotes. A unique name works directly or in a filter such as `@a[name="Blue Moon"]`. Quote names with spaces. While `@a` selects everyone, `"@a"` means the player named `@a`. Likewise `"1001"` is a name, while `1001` and `@a[id=1001]` identify a player by ID. For duplicate names, use the IDs shown by completion. Keep player and item arguments separate, as in `/give @s casualties_unknown:bandage`.
 
 An absent requester, missing permission, invalid selector or no match yields an empty list. Check the count before acting. Keep the result of a random selection for the entire operation. Each call draws again. Selecting a player grants no permission to change their state.

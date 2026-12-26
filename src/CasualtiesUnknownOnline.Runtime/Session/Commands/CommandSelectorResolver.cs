@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -8,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// <summary>
 /// Resolves Minecraft-style player selectors against CUO's entity table.
 /// Supports the base selectors (<c>@a</c>, <c>@p</c>, <c>@s</c>, <c>@e</c>,
-/// <c>@r</c>) and bracketed filters (<c>type</c>, <c>name</c>, <c>id</c>, <c>distance</c>,
+/// <c>@r</c>) and bracketed filters (<c>type</c>, <c>kind</c>, <c>name</c>, <c>id</c>, <c>distance</c>,
 /// <c>limit</c>, <c>sort</c>). The console presents the same vocabulary as the
 /// argument provider, while the actual expansion stays Unity-free and testable.
 ///
@@ -27,7 +28,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 public static class CommandSelectorResolver
 {
 	/// <summary>One selectable player entity in the resolver's input surface.</summary>
-	public readonly record struct Target(ulong SteamId, bool IsExecutor, NetVector2 Position, string? DisplayName = null);
+	public readonly record struct Target(ulong SteamId, bool IsExecutor, NetVector2 Position, string? DisplayName = null,
+		int SubjectIndex = CharacterIndex.Unknown);
 
 	/// <summary>Expands a selector token to matching SteamIds, or an empty list for an unknown/no-match selector.</summary>
 	public static IReadOnlyList<ulong> Resolve(string? selector, IReadOnlyList<Target> targets) =>

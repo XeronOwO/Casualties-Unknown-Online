@@ -76,6 +76,14 @@ internal static class CommandSelectorFilterParser
 			case "type" when CommandSelectorFilter.IsTypeMatch(value):
 				filter = filter with { Type = value };
 				return true;
+			case "kind":
+				var index = Array.FindIndex(CommandSelectorFilter.Kinds, kind => kind.Equals(value, StringComparison.OrdinalIgnoreCase));
+				if (index < 0)
+				{
+					return false;
+				}
+				filter = filter with { Kind = index };
+				return true;
 			case "name":
 				filter = filter with { Name = value };
 				return true;

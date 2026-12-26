@@ -11,6 +11,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal sealed record CommandSelectorFilter(
 	string? Type,
+	int? Kind,
 	string? Name,
 	ulong? Id,
 	float? DistanceMin,
@@ -18,10 +19,15 @@ internal sealed record CommandSelectorFilter(
 	int? Limit,
 	SelectorSort Sort)
 {
-	public static CommandSelectorFilter None { get; } = new(null, null, null, null, null, null, SelectorSort.None);
+	public static CommandSelectorFilter None { get; } = new(null, null, null, null, null, null, null, SelectorSort.None);
+
+	// Native body indices in CharacterIndex order. An unreported body never becomes index zero.
+	internal static readonly string[] Kinds = ["exp", "milky", "dune"];
+
 	internal bool Has(string key) => key switch
 	{
 		"type" => Type is not null,
+		"kind" => Kind is not null,
 		"id" or "name" => Id is not null || Name is not null,
 		"distance" => DistanceMin is not null,
 		"limit" => Limit is not null,
@@ -31,7 +37,7 @@ internal sealed record CommandSelectorFilter(
 
 	public bool Matches(CommandSelectorResolver.Target target, NetVector2? origin)
 	{
-		if (Type is not null && !IsTypeMatch(Type))
+		if ((Type is not null && !IsTypeMatch(Type)) || (Kind.HasValue && Kind != target.SubjectIndex))
 		{
 			return false;
 		}

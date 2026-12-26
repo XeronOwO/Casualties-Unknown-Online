@@ -71,6 +71,14 @@
 	sb.Append(",\"localDriverCarrier\":\"").Append(localDriverCarrier.ToString()).Append("\"");
 	sb.Append(",\"localBody\":{");
 	sb.Append("\"standing\":").Append(body.standing ? "true" : "false");
+	sb.Append(",\"collider\":").Append(body.col.enabled ? "true" : "false");
+	sb.Append(",\"simulated\":").Append(body.rb.simulated ? "true" : "false");
+	sb.Append(",\"mass\":").Append(num(body.rb.mass));
+	sb.Append(",\"shock\":").Append(num(body.shock));
+	sb.Append(",\"grounded\":").Append(body.grounded ? "true" : "false");
+	sb.Append(",\"crouchAmount\":").Append(num(body.crouchAmount));
+	sb.Append(",\"torsoAngle\":").Append(num(UnityEngine.Mathf.DeltaAngle(0f, body.limbs[1].transform.eulerAngles.z)));
+	sb.Append(",\"limbsSimulated\":").Append(System.Array.Exists(body.limbs, limb => limb.rb.simulated) ? "true" : "false");
 	sb.Append(",\"sleeping\":").Append(body.sleeping ? "true" : "false");
 	sb.Append(",\"crouching\":").Append(body.crouching ? "true" : "false");
 	sb.Append(",\"alive\":").Append(body.alive ? "true" : "false");
@@ -107,6 +115,8 @@
 		sb.Append(",\"isCarriedRider\":").Append(getBool(driver, "IsCarriedRider") ? "true" : "false");
 		sb.Append(",\"isCarrier\":").Append(getBool(driver, "IsCarrier") ? "true" : "false");
 		sb.Append(",\"ragdollPoseActive\":").Append(getBool(driver, "RagdollPoseActive") ? "true" : "false");
+		sb.Append(",\"sleeping\":").Append(clone.sleeping ? "true" : "false");
+		sb.Append(",\"torsoAngle\":").Append(num(UnityEngine.Mathf.DeltaAngle(0f, clone.limbs[1].transform.eulerAngles.z)));
 		sb.Append(",\"legSpeedMult\":").Append(num(getFloat(driver, "LegSpeedMult")));
 		sb.Append(",\"mountedToLocalCarrier\":").Append(clone.transform.parent != null
 			&& clone.transform.parent.parent != null

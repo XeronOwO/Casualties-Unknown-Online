@@ -85,6 +85,7 @@ public sealed class OnlineUiHostRulesTests
 	[InlineData(HostRuleId.ManualWorldSpeedPermission, "disabled")]
 	[InlineData(HostRuleId.EnergyRecoveryRate, "1")]
 	[InlineData(HostRuleId.AllowVoluntaryWake, "false")]
+	[InlineData(HostRuleId.AllowSleepWhileRiding, "false")]
 	public void ResetWritesOnlyTheChosenCanonicalDefault(HostRuleId id, string expected)
 	{
 		var current = OnlineUiHostRules.Defaults with
@@ -98,6 +99,7 @@ public sealed class OnlineUiHostRulesTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
 			EnergyRecoveryRate = 3.5f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		};
 		var editor = new CommandConsoleTestSession.StubHostRulesEditor();
 		var row = HostRuleCensus.Of(id);

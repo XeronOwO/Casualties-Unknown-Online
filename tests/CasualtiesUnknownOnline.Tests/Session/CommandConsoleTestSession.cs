@@ -227,6 +227,9 @@ internal static class CommandConsoleTestSession
 				case HostRuleId.AllowVoluntaryWake:
 					host.AllowVoluntaryWake = bool.Parse(value);
 					break;
+				case HostRuleId.AllowSleepWhileRiding:
+					host.AllowSleepWhileRiding = bool.Parse(value);
+					break;
 				default:
 					throw new ArgumentOutOfRangeException(nameof(rule), rule, "the test editor has no writer for this rule");
 			}
@@ -252,6 +255,7 @@ internal static class CommandConsoleTestSession
 			ManualWorldSpeedPermission = source.ManualWorldSpeedPermission,
 			EnergyRecoveryRate = source.EnergyRecoveryRate,
 			AllowVoluntaryWake = source.AllowVoluntaryWake,
+			AllowSleepWhileRiding = source.AllowSleepWhileRiding,
 		};
 
 		private static RespawnOptions Copy(RespawnOptions source) => new()

@@ -57,7 +57,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHand
 			return;
 		}
 
-		log.LogInformation("[Rules] the host's rules arrived from {Sender}: pvp={Pvp} autoContinue={AutoContinue} lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake}.",
+		log.LogInformation("[Rules] the host's rules arrived from {Sender}: pvp={Pvp} autoContinue={AutoContinue} lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps}.",
 			sender,
 			set.PvpEnabled,
 			set.AutoContinue,
@@ -73,6 +73,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHand
 			set.Permadeath,
 			set.ManualWorldSpeedPermission,
 			set.EnergyRecoveryRate,
-			set.AllowVoluntaryWake);
+			set.AllowVoluntaryWake,
+			set.AllowSleepWhileRiding);
 	}
 }

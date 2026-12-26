@@ -15,6 +15,13 @@ bed, and the game treats it as ordinary sleep.
 
 ## Rules and states
 
+- While riding, a player can start a nap only when the host enables `allowSleepWhileRiding`.
+  This is off by default. The player must still meet the usual conditions on the wound panel,
+  when using a sleeping bag and when resting with a trader. The bag check precedes wear
+  (`Item.cs:6231-6235`). Trader rest sets the quality directly (`TraderScript.cs:505-513`)
+  and counts as a voluntary choice. Active medication still prevents early waking.
+  A rule change leaves sleep in progress alone. Forced sleep and rescue remain possible.
+
 - A sleeping player cannot initiate an action. A teammate can still use an item on the sleeping body.
 - Normal sleep and forced sleep share the game's sleeping body state, and treatment rules do not distinguish them. CUO does retain the source of an ordinary nap locally so the voluntary wake action cannot end effect-driven sleep.
 - **How well a body slept multiplies what it recovers, on the game's four steps.** `Body.SleepQualityToRegen`
@@ -53,6 +60,9 @@ item even while the body sleeps.
 
 ## What travels
 
+The host announces the rider option and the independent early-wake option together.
+Until a member receives them, neither action is available on a teammate.
+
 The body's sleeping and consciousness state, as part of the character data every client holds; a treatment's outcome as
 the item's and the body's state.
 
@@ -62,6 +72,8 @@ A sleeping teammate is shown lying down and unresponsive; the medical view still
 applied to them plays the game's own animation and sound on their body.
 
 ## Records
+
+[Rider sleep](../../backlog/done/sleep-while-riding.md) covers nap eligibility, recovery and dismount.
 
 [Cross-player use during sleep](../../backlog/done/use-on-sleeping-target-refused.md) records decision 270.
 [Sleep controls](../../backlog/done/sleep-hud-access.md) covers the roster and voluntary wake action.

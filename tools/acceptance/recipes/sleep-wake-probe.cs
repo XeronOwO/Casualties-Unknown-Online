@@ -48,21 +48,24 @@
 		if (forced != null) { forced.SetValue(body, null); }
 	}
 	var nativeNapStarted = false;
-	if (mode == "medication-nap") {
-		var pills = body.GetComponent<SleepingPills>();
-		if (pills == null) { return "{\"ok\":false,\"error\":\"sleeping-pills-not-present\"}"; }
-		if (pills.amount <= 0f) { return "{\"ok\":false,\"error\":\"sleeping-pills-inactive\"}"; }
-		if (!body.canTakeNap) { return "{\"ok\":false,\"error\":\"native-nap-refused\"}"; }
+	if (mode == "prepare-nap") { body.energy = 20f; }
+	if (mode == "medication-nap" || mode == "nap") {
+		if (mode == "medication-nap") {
+			var pills = body.GetComponent<SleepingPills>();
+			if (pills == null) { return "{\"ok\":false,\"error\":\"sleeping-pills-not-present\"}"; }
+			if (pills.amount <= 0f) { return "{\"ok\":false,\"error\":\"sleeping-pills-inactive\"}"; }
+			if (!body.canTakeNap) { return "{\"ok\":false,\"error\":\"native-nap-refused\"}"; }
+			body.energy = 0f;
+		}
 		var woundObject = camera.woundView;
 		if (woundObject == null) { return "{\"ok\":false,\"error\":\"wound-view-unavailable\"}"; }
 		var woundView = woundObject.GetComponent<WoundView>();
 		if (woundView == null) { return "{\"ok\":false,\"error\":\"wound-view-component-unavailable\"}"; }
 		// The game's own nap handler closes WoundView. Open it first when needed
 		// so this reaches the same native WoundView.TakeANap entry as its button.
-		body.energy = 0f;
-		if (!woundObject.activeSelf) { camera.ToggleWoundView(false); }
+		nativeNapStarted = body.canTakeNap;
+		if (nativeNapStarted && !woundObject.activeSelf) { camera.ToggleWoundView(false); }
 		woundView.TakeANap();
-		nativeNapStarted = true;
 	}
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var wakeType = findType("CasualtiesUnknownOnline.Runtime.GameAdapter.ILocalVoluntaryWake");

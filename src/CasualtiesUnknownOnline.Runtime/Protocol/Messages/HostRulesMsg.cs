@@ -98,6 +98,9 @@ public sealed class HostRulesMsg
 	[ProtoMember(19)]
 	public bool AllowVoluntaryWake { get; set; }
 
+	[ProtoMember(20)]
+	public bool AllowSleepWhileRiding { get; set; }
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -120,6 +123,7 @@ public sealed class HostRulesMsg
 		ManualWorldSpeedPermission = (int)set.ManualWorldSpeedPermission,
 		EnergyRecoveryRate = set.EnergyRecoveryRate,
 		AllowVoluntaryWake = set.AllowVoluntaryWake,
+		AllowSleepWhileRiding = set.AllowSleepWhileRiding,
 	};
 
 	/// <summary>The rule set this message carries (the receiver's mapping).</summary>
@@ -142,7 +146,8 @@ public sealed class HostRulesMsg
 		AllowAlwaysCarry,
 		(ManualWorldSpeedAccess)ManualWorldSpeedPermission,
 		EnergyRecoveryRate,
-		AllowVoluntaryWake);
+		AllowVoluntaryWake,
+		AllowSleepWhileRiding);
 
 	/// <summary>
 	/// Why this announcement cannot be applied, or null when it is well formed. The

@@ -696,6 +696,7 @@ member|HostRulesMsg|16|bool|single
 member|HostRulesMsg|17|int32|single
 member|HostRulesMsg|18|float|single
 member|HostRulesMsg|19|bool|single
+member|HostRulesMsg|20|bool|single
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single

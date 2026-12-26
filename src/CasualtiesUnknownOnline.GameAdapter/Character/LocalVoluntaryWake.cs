@@ -8,9 +8,9 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// The local early-wake action. The game's normal NapCoroutine is the only nap
-/// marked voluntary; a medicine component or any other sleep source remains
-/// outside this action even if the shared sleeping flag is identical.
+/// Shared nap and early-wake permissions for the local player. The owner
+/// records both voluntary nap variants and trader rest. Medication still
+/// prevents early waking even when the player requested the nap.
 /// </summary>
 internal sealed class LocalVoluntaryWake(
 	ISessionControl session,
@@ -26,6 +26,12 @@ internal sealed class LocalVoluntaryWake(
 	private readonly AnnouncedHostRules _announced = announced;
 	private readonly ILocalizationService _localization = localization;
 	private readonly ILogger<LocalVoluntaryWake> _log = log;
+
+	internal bool AllowsRiderNap(Body body) =>
+		!_session.SessionActive || body != _run.LocalBody
+		|| (_session.Role == SessionRole.Host
+			? _hostRules.AllowSleepWhileRiding
+			: _announced.Current?.AllowSleepWhileRiding == true);
 
 	public LocalVoluntaryWakeResult Readiness()
 	{
@@ -47,7 +53,7 @@ internal sealed class LocalVoluntaryWake(
 		return LocalVoluntaryWakePolicy.Decide(
 			hasBody: true,
 			sleeping: body.sleeping,
-			voluntaryNap: voluntaryNap && !body.forcedSleepQuality.HasValue,
+			voluntaryNap: voluntaryNap,
 			medicationSleep: body.GetComponent<SleepingPills>() != null,
 			allowVoluntaryWake: permission);
 	}

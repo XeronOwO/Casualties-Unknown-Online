@@ -199,6 +199,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	LocalVoluntaryWakeResult ILocalVoluntaryWake.TryWake() => _domains.LocalVoluntaryWake.TryWake();
 
+	bool ISleepPatchPort.AllowsRiderNap(Body body) => _domains.LocalVoluntaryWake.AllowsRiderNap(body);
+
 	float ISleepPatchPort.EnergyRecoveryRate(Body body) =>
 		_domains.Session.SessionActive && (body == _domains.Run.LocalBody || HostVitalsPass.IsActive)
 			? _domains.HostRules.EnergyRecoveryRate : 1f;

@@ -1921,6 +1921,7 @@ internal static class CaseRegistry
 		new HeldItemPoseCase(),
 		new CartonPickupCase(),
 		new DirectBodyCarryCase(),
+		new RiderSleepCase(),
 		new BodyPoseOwnershipCase(),
 		// Keep the shared starting platform dry until movement and posture checks finish.
 		new DirectBodyLiquidCase(),

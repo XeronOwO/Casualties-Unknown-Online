@@ -62,7 +62,7 @@ public static class OnlineUiHostRules
 		HostRuleId.AllowLateJoin or HostRuleId.AllowMemberCheatVerbs or HostRuleId.NativeBindingParity => (0, "access"),
 		HostRuleId.PvpEnabled or HostRuleId.RemoteBackpackAccess or HostRuleId.PiggybackWeightMultiplier
 			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry
-			or HostRuleId.EnergyRecoveryRate or HostRuleId.AllowVoluntaryWake => (1, "players"),
+			or HostRuleId.EnergyRecoveryRate or HostRuleId.AllowVoluntaryWake or HostRuleId.AllowSleepWhileRiding => (1, "players"),
 		HostRuleId.AutoContinue or HostRuleId.WidenRunSettings or HostRuleId.RadiationLineStopsAboveTheFloor
 			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission => (2, "world"),
 		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (3, "respawn"),

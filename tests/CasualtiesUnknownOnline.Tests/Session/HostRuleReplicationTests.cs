@@ -47,6 +47,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
 			EnergyRecoveryRate = 3.25f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
@@ -56,6 +57,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
+			AllowSleepWhileRiding = false,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -67,6 +69,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(ManualWorldSpeedAccess.Anyone, member.ManualWorldSpeedPermission);
 		Assert.Equal(3.25f, member.EnergyRecoveryRate);
 		Assert.True(member.AllowVoluntaryWake);
+		Assert.True(member.AllowSleepWhileRiding);
 
 		// The announcement travels one way: the host keeps enforcing its own config.
 		var onTheHost = host.Services.GetRequiredService<IHostRules>();
@@ -76,6 +79,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(ManualWorldSpeedAccess.Anyone, onTheHost.ManualWorldSpeedPermission);
 		Assert.Equal(3.25f, onTheHost.EnergyRecoveryRate);
 		Assert.True(onTheHost.AllowVoluntaryWake);
+		Assert.True(onTheHost.AllowSleepWhileRiding);
 	}
 
 	[Fact]
@@ -92,6 +96,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
 			EnergyRecoveryRate = 5f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -99,6 +104,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(ManualWorldSpeedAccess.Disabled, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
 		Assert.Equal(1f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 
 		hostRules.Set(new HostRulesOptions
 		{
@@ -106,6 +112,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
 			EnergyRecoveryRate = 3.5f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 
 		// The write happens wherever the config entry is written; the announcement leaves
@@ -117,6 +124,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(ManualWorldSpeedAccess.HostOnly, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
 		Assert.Equal(3.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 	}
 
 	/// <summary>
@@ -134,6 +142,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
 			EnergyRecoveryRate = 3f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
@@ -141,6 +150,7 @@ public class HostRuleReplicationTests
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
 			EnergyRecoveryRate = 2f,
 			AllowVoluntaryWake = false,
+			AllowSleepWhileRiding = false,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -148,6 +158,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(ManualWorldSpeedAccess.Anyone, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
 		Assert.Equal(3f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 
 		// The member leaves that lobby (the lobby-switch path) and opens its own.
 		guest.Steam.LobbyOwner = GuestId;
@@ -159,6 +170,7 @@ public class HostRuleReplicationTests
 			"after leaving, this process reads its own setting again");
 		Assert.Equal(2f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 
 		guest.Steam.FireLobbyCreated(SecondLobbyId);
 		Assert.Equal(SessionRole.Host, guest.Session.Role);
@@ -178,6 +190,7 @@ public class HostRuleReplicationTests
 				"the new member receives the new host's setting on its join");
 			Assert.Equal(2f, joiner.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 		}
 		finally
 		{
@@ -319,16 +332,19 @@ public class HostRuleReplicationTests
 		{
 			EnergyRecoveryRate = 4.5f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
+			AllowSleepWhileRiding = false,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 		Assert.Equal(4.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 
 		// A reconnect drops from the host's roster while the guest process stays in
 		// the lobby. The presence check removes the old member, so the next
@@ -344,6 +360,7 @@ public class HostRuleReplicationTests
 		{
 			EnergyRecoveryRate = 6.25f,
 			AllowVoluntaryWake = false,
+			AllowSleepWhileRiding = false,
 		});
 		host.Update();
 
@@ -353,6 +370,7 @@ public class HostRuleReplicationTests
 
 		Assert.Equal(6.25f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 	}
 
 	[Fact]
@@ -363,11 +381,13 @@ public class HostRuleReplicationTests
 			AllowLateJoin = true,
 			EnergyRecoveryRate = 7.5f,
 			AllowVoluntaryWake = true,
+			AllowSleepWhileRiding = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
+			AllowSleepWhileRiding = false,
 		});
 		var clock = new FakeClock();
 		var network = new FakeNetwork(clock: clock);
@@ -386,6 +406,7 @@ public class HostRuleReplicationTests
 
 		Assert.Equal(7.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
 	}
 
 	[Fact]

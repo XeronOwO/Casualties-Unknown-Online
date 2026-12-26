@@ -60,4 +60,7 @@ public enum HostRuleId
 
 	/// <summary>Allow a player to end their own voluntary nap early.</summary>
 	AllowVoluntaryWake,
+
+	/// <summary>Allow riders to start a voluntary nap on a teammate.</summary>
+	AllowSleepWhileRiding,
 }

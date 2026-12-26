@@ -28,7 +28,7 @@ internal static class BodyMovement
 	}
 
 	internal static async Task FaceAndWalkAsync(CaseContext context, bool member, bool right, string phase,
-		bool? pair, CancellationToken token)
+		bool? pair, CancellationToken token, bool shortStep = false)
 	{
 		var start = await ReadAsync(context, member, token).ConfigureAwait(false);
 		var x = start.GetProperty("bodyX").GetDouble();
@@ -48,7 +48,7 @@ internal static class BodyMovement
 				throw new AssertionException("Could not turn toward the requested side: " + aim);
 			}
 
-			await KeyAsync(context, url, key, "down", token).ConfigureAwait(false);
+			await KeyAsync(context, url, key, shortStep ? "step" : "down", token).ConfigureAwait(false);
 			var reached = await WaitAsync(context, member, phase, state =>
 				state.GetProperty("isRight").GetBoolean() == right
 				&& (state.GetProperty("bodyX").GetDouble() - x) * direction > 0.85, token).ConfigureAwait(false);

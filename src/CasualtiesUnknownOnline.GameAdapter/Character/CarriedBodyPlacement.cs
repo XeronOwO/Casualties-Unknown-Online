@@ -15,6 +15,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal static class CarriedBodyPlacement
 {
+	private const float RideHeight = 1.45f;
+
 	/// <summary>
 	/// The back-offset position for a body riding on a carrier. The carrier's
 	/// facing determines which side the rider sits on; a crouching carrier lowers
@@ -25,7 +27,7 @@ internal static class CarriedBodyPlacement
 		var side = carrierIsRight ? -1f : 1f;
 		return carrierPosition + (carrierCrouching
 			? new Vector3(side, 0.75f, 0f)
-			: new Vector3(1.25f * side, 1.45f, 0f));
+			: new Vector3(1.25f * side, RideHeight, 0f));
 	}
 
 	private static Vector3 SupportedPosition(Body rider, Vector3 carrier, bool right, bool crouching)
@@ -160,6 +162,11 @@ internal static class CarriedBodyPlacement
 		{
 			console!.noClipPos = body.transform.position;
 		}
+		else if (body.standing && body.conscious)
+		{
+			SetDownOnNearbyFloor(body);
+		}
+
 		body.lastTimeStepVelocity = Vector2.zero;
 		body.moveDir = Vector2.zero;
 		body.rb.velocity = Vector2.zero;
@@ -186,6 +193,22 @@ internal static class CarriedBodyPlacement
 		// again (a stale scale sign makes the auto-flip condition fight the
 		// render).
 		BodyFacing.Apply(body);
+	}
+
+	// A recovered rider steps down up to the height of the mount. Sweep the
+	// whole collider so a ledge or ceiling cannot put the body through terrain.
+	// In open air keep the release position and let the game handle the fall.
+	private static void SetDownOnNearbyFloor(Body body)
+	{
+		var collider = body.col;
+		var size = collider.size + Vector2.one * (2f * collider.edgeRadius);
+		var origin = (Vector2)body.transform.position + collider.offset;
+		var hit = Physics2D.BoxCast(origin, size, 0f, Vector2.down, RideHeight + 0.1f, 1 << LayerMask.NameToLayer("Ground"));
+		if (hit.collider != null && hit.normal.y > 0.5f && hit.distance > 0.01f)
+		{
+			body.transform.position += Vector3.down * (hit.distance - 0.01f);
+			body.rb.position = body.transform.position;
+		}
 	}
 
 	/// <summary>

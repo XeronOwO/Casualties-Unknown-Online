@@ -135,6 +135,8 @@ internal static class PluginDependencyRegistrar
 				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
 		var allowVoluntaryWake = config.Bind("HostRules", "AllowVoluntaryWake", false,
 			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));
+		var allowSleepWhileRiding = config.Bind("HostRules", "AllowSleepWhileRiding", false,
+			new ConfigDescription("Allow riders to start a nap on a teammate. Forced sleep and early waking follow their own rules."));
 		services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(
 			new BepInExOptionsMonitor<HostRulesOptions>(
 				config,
@@ -155,6 +157,7 @@ internal static class PluginDependencyRegistrar
 					ManualWorldSpeedPermission = ParseManualWorldSpeedAccess(manualWorldSpeedPermission.Value, manualWorldSpeedRow),
 					EnergyRecoveryRate = float.IsNaN(energyRecoveryRate.Value) ? 1f : energyRecoveryRate.Value,
 					AllowVoluntaryWake = allowVoluntaryWake.Value,
+					AllowSleepWhileRiding = allowSleepWhileRiding.Value,
 				},
 				pvpEnabled.Definition, autoContinue.Definition, allowLateJoin.Definition,
 				remoteBackpackAccess.Definition,
@@ -167,6 +170,7 @@ internal static class PluginDependencyRegistrar
 				manualWorldSpeedPermission.Definition,
 				energyRecoveryRate.Definition,
 				allowVoluntaryWake.Definition,
+				allowSleepWhileRiding.Definition,
 				nativeBindingParity.Definition)));
 
 		// World archive policy (S4.4, decision 25): the interval autosave and the backup
@@ -252,7 +256,8 @@ internal static class PluginDependencyRegistrar
 			allowAlwaysCarry,
 			manualWorldSpeedPermission,
 			energyRecoveryRate,
-			allowVoluntaryWake));
+			allowVoluntaryWake,
+			allowSleepWhileRiding));
 		// The console's /gamerule verb writes through this editor; the Runtime default is a disabled
 		// no-op so the Runtime-only composition still resolves the same interface.
 		services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(

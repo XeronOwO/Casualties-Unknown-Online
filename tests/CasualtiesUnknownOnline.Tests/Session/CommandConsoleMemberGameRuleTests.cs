@@ -88,6 +88,25 @@ public class CommandConsoleMemberGameRuleTests
 	}
 
 	[Fact]
+	public void RiderNapsRequireASeparateHostOptIn()
+	{
+		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);
+		using var hostNode = host;
+		using var guestNode = guest;
+		Run(host, "/gamerule allowVoluntaryWake true");
+		host.Update();
+		Assert.Contains("false", Run(guest, "/gamerule allowSleepWhileRiding"));
+		Run(host, "/gamerule allowSleepWhileRiding true");
+		host.Update();
+		Assert.Contains("true", Run(guest, "/gamerule allowSleepWhileRiding"));
+		Run(host, "/gamerule allowSleepWhileRiding false");
+		host.Update();
+		Assert.Contains("false", Run(guest, "/gamerule allowSleepWhileRiding"));
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+		Assert.Empty(guestEditor.Applied);
+	}
+
+	[Fact]
 	public void EnergyAndWakeRulesAreIndependentAndReachTheMemberLive()
 	{
 		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);

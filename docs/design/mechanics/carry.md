@@ -49,20 +49,15 @@ bodies' presentation follows from that relation.
   mode while mounted must leave the rider's root unsimulated until both riding and flight end.
 - **The carrier cannot sit while carrying.** The carrier-side half of the same family was its own defect: "while the guest
   carries the host on their back, the guest (carrier) is still able to sit on the ground".
-- **The rider's own body keeps simulating.** The carried body is driven by a carry driver whose presence used to skip the
-  body's own per-frame simulation — "While this component is present the body's own per-frame simulation is skipped
-  (`BodyPatches` treats it like a render proxy) and `GameAdapter` drives its transform from the carrier's entity state each
-  frame" — and the accepted goal is the opposite: "A carried rider's own client keeps its body's native per-frame simulation
-  running; the carry relation drives position and pose through the game's own mechanisms instead of freezing the body." A
-  frozen body showed as a flat ECG and twitching limbs on the rider's own medical panel, because a skipped simulation leaves
-  the vitals at their last values.
-- The same rule covers a DEAD or unconscious carried body: it keeps its own per-frame simulation too, since and the
-  presentation of a body that stopped simulating is wrong for the party.
-- **Only the rider's INPUT and the native idle-sit are gated while carried.** `GameAdapter/Patches/BodyUpdatePatch.cs` states
-  the boundary: a remote clone gets the presenter path on a guest, on the host the same clone is also the vitals model, and
-  "every LOCAL body — carried or not — runs the original simulation, because a carried rider's own client must keep advancing
-  vitals, the heart progression behind the ECG animation, limb state and sounds. Only the rider's movement input and the native
-  idle-sit are gated while carried."
+- **Riders keep their own physiology.** A conscious rider runs the normal body update with movement
+  input suppressed. The local body continues its vital signs, limb updates and recovery during sleep or
+  unconsciousness. The carrier controls position. Neither the rider nor its limbs simulate a separate fall.
+- **Starting a nap on a teammate needs host permission.** The rule defaults to off. A carrier can still
+  rescue a sleeping or injured teammate. Once sleep starts, the [ordinary wake rules](sleep.md) apply.
+  Both views animate a sleeping rider relative to the carrier, including during jumps. As consciousness
+  returns, the game checks whether the rider can stand (`Body.cs:1818-1855`). It restores mass and
+  collision together when eligible. A recovered rider steps down onto a clear floor within reach.
+  With no such floor, normal falling applies. Injury can still prevent recovery after release.
 - **The rider sits at the same height on every screen.** An earlier asymmetry put the rider above the carrier on one side and below on the other: "when the host rides on a guest's back, the host's own view shows the host body higher than the guest, while …".
 - **The rider's position follows smoothly.** A rider that teleports to the carrier's position is the defect the smoothing
   family fixed: the accepted reading for the third-party view leaves a remainder of "≤1 px interpolation".
@@ -96,6 +91,8 @@ The carry relation as body state: who carries whom, and the pose the carried bod
 A teammate on the carrier's back, in the ride pose, moving with the carrier — and put down cleanly when the carry ends.
 
 ## Records
+
+[Rider sleep](../../backlog/done/sleep-while-riding.md) covers nap eligibility, recovery and dismount.
 
 Decision 155 ("Carry relations require a live carrier; kernel invariant"). Accepted:
 `../../backlog/done/carried-player-idle-sit-suppression.md` — its accepted cycle introduced "a single pure carried-ride pose

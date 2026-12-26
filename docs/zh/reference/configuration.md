@@ -66,6 +66,7 @@
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energyRecoveryRate` 控制。 |
 | `AllowVoluntaryWake` | `false` | `true`、`false` | 房主可允许玩家在睡眠面板上提前结束普通小睡。有人睡觉时，面板保留睡眠人数，可以反复展开或收起名单。房主禁用提前醒来或角色因药物等效果强制入睡时，面板会说明原因。也可通过 `/gamerule allowVoluntaryWake` 调整。 |
+| `AllowSleepWhileRiding` | `false` | `true`、`false` | 开启后，玩家可以在队友背上主动小睡。关闭时药物等效果仍能使人入睡。能否提前醒来由另一项规则决定。也可通过 `/gamerule allowSleepWhileRiding` 调整。 |
 
 房主可在“管理 → 联机成员”中授予或撤销本次权限，也可用 `/op` 和 `/deop`。成员在自己的条目下查看房主同步的授权状态。总开关关闭时，房主仍可以调整名单，成员暂时不能使用这些指令。
 

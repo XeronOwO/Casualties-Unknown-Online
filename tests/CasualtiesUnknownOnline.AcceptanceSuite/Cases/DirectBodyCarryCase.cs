@@ -55,7 +55,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			.ConfigureAwait(false);
 		var startX = Number(carrierBefore, "posX");
 		await BodyDetail.CaptureAsync(context, label + "-idle", null, token).ConfigureAwait(false);
-		await BodyMovement.FaceAndWalkAsync(context, !riderIsMember, true, label + "-walk", true, token).ConfigureAwait(false);
+		await BodyMovement.FaceAndWalkAsync(context, !riderIsMember, true, label + "-walk", true, token, shortStep: true).ConfigureAwait(false);
 
 		var after = await WaitRelationAsync(context, expected: true, token).ConfigureAwait(false);
 		context.Read(label + " relation after movement host", after.HostRead);
@@ -69,7 +69,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		Require(Boolean(riderAfter, "alive") && Boolean(carrierAfter, "alive"),
 			label + " left a participant dead during ordinary piggyback movement: " + Raw(after.Rider) + "; " + Raw(after.Carrier));
 
-		await BodyMovement.FaceAndWalkAsync(context, !riderIsMember, false, label + "-turn", true, token).ConfigureAwait(false);
+		await BodyMovement.FaceAndWalkAsync(context, !riderIsMember, false, label + "-turn", true, token, shortStep: true).ConfigureAwait(false);
 		await BodyMovement.JumpAsync(context, !riderIsMember, label + "-jump", token).ConfigureAwait(false);
 		var released = BodyDetail.Enabled
 			? await CheckFlightReleaseAsync(context, riderIsMember, label, token).ConfigureAwait(false)
@@ -81,7 +81,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			label + " did not clear both relation sides after release: " + Raw(released.HostRead) + "; " + Raw(released.MemberRead));
 	}
 
-	private static async Task<RelationRead> ReleaseAsync(CaseContext context, CancellationToken token)
+	internal static async Task<RelationRead> ReleaseAsync(CaseContext context, CancellationToken token)
 	{
 		await StopAsync(context, token).ConfigureAwait(false);
 		return await WaitRelationAsync(context, expected: false, token).ConfigureAwait(false);
@@ -146,7 +146,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		}
 	}
 
-	private static async Task PlacePairAsync(CaseContext context, CancellationToken token)
+	internal static async Task PlacePairAsync(CaseContext context, CancellationToken token)
 	{
 		await Task.WhenAll(BodyMovement.PlaceAsync(context, false, token),
 			BodyMovement.PlaceAsync(context, true, token)).ConfigureAwait(false);
@@ -188,7 +188,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			&& released.GetProperty("localCarriedBy").GetString() == "0"
 			&& released.GetProperty("localDriverCarrier").GetString() == "0"
 			&& Boolean(released.GetProperty("localBody"), "alive"), "rider stayed attached or died: " + Raw(released));
-		await BodyMovement.FaceAndWalkAsync(context, false, true, reason + "-control", null, token).ConfigureAwait(false);
+		await BodyMovement.FaceAndWalkAsync(context, false, true, reason + "-control", null, token, shortStep: true).ConfigureAwait(false);
 		if (disconnect)
 		{
 			context.Note(await context.Session.EnsureMemberAsync(token).ConfigureAwait(false));
@@ -210,7 +210,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		return carrier != "0" && rider.GetProperty("localDriverCarrier").GetString() == carrier;
 	}
 
-	private static async Task StopAsync(CaseContext context, CancellationToken token)
+	internal static async Task StopAsync(CaseContext context, CancellationToken token)
 	{
 		await context.Session.RecipeAtAsync(context.Session.HostUrl, "carry-stop",
 			new Dictionary<string, string>(StringComparer.Ordinal) { ["target"] = "auto" }, token).ConfigureAwait(false);
@@ -218,7 +218,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			new Dictionary<string, string>(StringComparer.Ordinal) { ["target"] = "auto" }, token).ConfigureAwait(false);
 	}
 
-	private static async Task<RelationRead> WaitRelationAsync(CaseContext context, bool expected, CancellationToken token)
+	internal static async Task<RelationRead> WaitRelationAsync(CaseContext context, bool expected, CancellationToken token)
 	{
 		RelationRead last = new(default, default, null, default, default);
 		var deadline = Stopwatch.StartNew();
@@ -263,7 +263,7 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			|| (guestCarries == hostId && hostRides == guestId && guestRides == "0" && hostCarries == "0");
 	}
 
-	private readonly record struct RelationRead(JsonElement Carrier, JsonElement Rider, JsonElement? RiderClone, JsonElement HostRead, JsonElement MemberRead)
+	internal readonly record struct RelationRead(JsonElement Carrier, JsonElement Rider, JsonElement? RiderClone, JsonElement HostRead, JsonElement MemberRead)
 	{ }
 
 	private static double Number(JsonElement value, string property) => value.TryGetProperty(property, out var item) && item.TryGetDouble(out var number) ? number : double.NaN;

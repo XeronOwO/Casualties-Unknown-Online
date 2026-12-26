@@ -87,7 +87,7 @@ internal sealed class GameAdapterDomains
 	internal readonly DescentBodyPreservation DescentBody;
 	internal readonly LocalBodyReset LocalBodyReset;
 	internal readonly LocalBodyKill LocalBodyKill;
-	internal readonly ILocalVoluntaryWake LocalVoluntaryWake;
+	internal readonly LocalVoluntaryWake LocalVoluntaryWake;
 	internal readonly StartingSupplyCoordinator StartingSupplies;
 	internal readonly RemotePlayerRenderer Renderer;
 

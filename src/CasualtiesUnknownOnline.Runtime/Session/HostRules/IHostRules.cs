@@ -88,4 +88,6 @@ public interface IHostRules
 	float EnergyRecoveryRate { get; }
 
 	bool AllowVoluntaryWake { get; }
+
+	bool AllowSleepWhileRiding { get; }
 }

@@ -307,7 +307,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		throw new AssertionException("the native medication nap did not reach the sleeping state: " + Raw(state));
 	}
 
-	private static async Task RestoreHealthyBodiesAsync(CaseContext context)
+	internal static async Task RestoreHealthyBodiesAsync(CaseContext context)
 	{
 		var host = await context.RecipeAsync("native-heal", CancellationToken.None).ConfigureAwait(false);
 		var member = await context.MemberRecipeAsync("native-heal", CancellationToken.None).ConfigureAwait(false);
@@ -369,7 +369,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		}
 	}
 
-	private static Task<JsonElement?> WaitForSleepHudAsync(CaseContext context, string url, CancellationToken cancellationToken) =>
+	internal static Task<JsonElement?> WaitForSleepHudAsync(CaseContext context, string url, CancellationToken cancellationToken) =>
 		WaitForSleepHudVisibilityAsync(context, url, true, cancellationToken);
 
 	private static async Task<JsonElement?> WaitForSleepHudVisibilityAsync(CaseContext context, string url, bool visible, CancellationToken cancellationToken)
@@ -417,7 +417,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 	private static Task ClickSleepHudToggleAsync(CaseContext context, string url, JsonElement? state, CancellationToken cancellationToken) =>
 		ClickSleepHudButtonAsync(context, url, state, "toggleX", "toggleY", "details/collapse", cancellationToken);
 
-	private static Task ClickWakeButtonAsync(CaseContext context, string url, JsonElement? state, CancellationToken cancellationToken) =>
+	internal static Task ClickWakeButtonAsync(CaseContext context, string url, JsonElement? state, CancellationToken cancellationToken) =>
 		ClickSleepHudButtonAsync(context, url, state, "wakeX", "wakeY", "wake", cancellationToken);
 
 	private static async Task ClickSleepHudButtonAsync(CaseContext context, string url, JsonElement? state, string xName, string yName, string label, CancellationToken cancellationToken)
@@ -461,7 +461,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			&& needles.Any(needle => (text.GetString() ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase)));
 	}
 
-	private static async Task SetRuleAsync(CaseContext context, string name, string value, CancellationToken cancellationToken)
+	internal static async Task SetRuleAsync(CaseContext context, string name, string value, CancellationToken cancellationToken)
 	{
 		var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken,
 			("-Text", "/gamerule " + name + " " + value)).ConfigureAwait(false);

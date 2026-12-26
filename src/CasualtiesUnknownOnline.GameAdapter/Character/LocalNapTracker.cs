@@ -3,12 +3,8 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// Tiny local-body-only marker carrying which nap coroutine the owner started.
-/// <c>Body.TakeANap</c> branches between <c>NapCoroutine</c> and
-/// <c>AltNapCoroutine</c> without exposing the choice as a field, so
-/// <see cref="Patches.BodyNapPatch"/> records it here for
-/// <c>RunCoordinator.PublishBodyState</c>. It is never added to a render clone
-/// (only the local-body nap patch adds it).
+/// Tracks a voluntary nap or trader rest on the local body. The publisher
+/// uses the nap variant to select the matching animation on other screens.
 /// </summary>
 internal sealed class LocalNapTracker : MonoBehaviour
 {

@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1169,
+  "count": 1170,
 
   "entries": [
 
@@ -13196,6 +13196,18 @@
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
 
       "quote": "new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, \"allowVoluntaryWake\""
+
+    },
+
+    {
+
+      "cluster": "host-rules",
+
+      "row": "H1",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
+
+      "quote": "new(HostRuleId.AllowSleepWhileRiding, Audience.Members, HostRuleKind.Boolean, \"allowSleepWhileRiding\""
 
     },
 

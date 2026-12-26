@@ -808,6 +808,7 @@
   "admin.rule_manual_world_speed_permission": "Manual world speed control",
   "admin.rule_energy_recovery_rate": "Energy recovery while asleep or unconscious",
   "admin.rule_allow_voluntary_wake": "Allow waking up early",
+  "admin.rule_allow_sleep_while_riding": "Allow naps while riding",
   "admin.speed_host_only": "Host only",
   "admin.speed_anyone": "Anyone",
   "world.speed.disabled": "The host has disabled manual speed changes.",

@@ -86,4 +86,6 @@ public sealed class HostRulesService(
 	public float EnergyRecoveryRate => Current.EnergyRecoveryRate;
 
 	public bool AllowVoluntaryWake => Current.AllowVoluntaryWake;
+
+	public bool AllowSleepWhileRiding => Current.AllowSleepWhileRiding;
 }

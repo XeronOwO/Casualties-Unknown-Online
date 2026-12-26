@@ -809,6 +809,7 @@
   "admin.rule_manual_world_speed_permission": "手动调整世界速度",
   "admin.rule_energy_recovery_rate": "睡眠和昏迷时的精力恢复倍率",
   "admin.rule_allow_voluntary_wake": "允许提前醒来",
+  "admin.rule_allow_sleep_while_riding": "允许骑在队友背上小睡",
   "admin.speed_host_only": "仅主机",
   "admin.speed_anyone": "任何人",
   "world.speed.disabled": "房主已禁用手动调速。",

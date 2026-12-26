@@ -2070,6 +2070,7 @@ internal sealed class SessionDriver(Options options)
 		"manualWorldSpeedPermission",
 		"energyRecoveryRate",
 		"allowVoluntaryWake",
+		"allowSleepWhileRiding",
 		"remoteBackpackAccess",
 		"allowMemberCheatVerbs",
 		"piggybackWeightMultiplier",

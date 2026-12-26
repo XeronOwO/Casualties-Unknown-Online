@@ -84,16 +84,17 @@ internal static class BodyUpdatePatch
 				__instance.moveDir = Vector2.zero;
 				__instance.idleTime = 0f;
 				Traverse.Create(__instance).Field("movingAllowed").SetValue(false);
-				// The carry relation owns the rider's POSE as well as its
-				// position, exactly as the frozen presentation did: asserting
-				// standing here keeps the game's own HandleVisuals driving the
-				// visible limbs from the animator (a non-standing body skips that
-				// copy, Body.cs:3224-3252). A rider the native pass collapses
-				// anyway — legs gone or in shock, Body.cs:2772 — falls back to
-				// the limp pose in the same frame, with its limb physics frozen
-				// here and again after the pass, so nothing simulates under a root
-				// the placement teleports every frame.
-				__instance.standing = true;
+				// A rider cannot land to trigger the usual stand check. Let the
+				// native check restore the collider and mass once shock subsides.
+				// Forcing standing would restart shock on every collapse.
+				if (!__instance.standing)
+				{
+					// Stand starts a floor crouch. A supported rider already has
+					// the carrier's posture and never pushed off the floor.
+					var crouch = __instance.crouchAmount;
+					__instance.Stand();
+					__instance.crouchAmount = crouch;
+				}
 				FreezeRigidbodies(__instance);
 			}
 
@@ -157,19 +158,15 @@ internal static class BodyUpdatePatch
 				WallSlidePresentation.UpdateEffects(__instance, wallDriver.SlidingLeft, wallDriver.SlidingRight);
 			}
 		}
-		// A frozen remote clone cannot physics-drive the visible limbs
-		// during a ragdoll/death/unconscious pose (Body.standing=false skips
-		// the animLimb -> limb copy inside HandleVisuals, Body.cs:3224-3252).
-		// Temporarily present the remote clone as standing to HandleVisuals
-		// so the LayDown/lying clip still drives the limb transforms; the
-		// synced standing value is restored immediately after the visual
-		// pass and remains the semantic state for SessionStatePump/LyingPose.
+		// Local sleepers have frozen limbs too. Let the animator drive
+		// those limbs without changing the body's native collapse state.
+		var supportedSleep = isCarried && __instance.sleeping && __instance.alive;
 		var originalStanding = __instance.standing;
 		var visualStanding = RenderProxyPose.EffectiveVisualStanding(
 			originalStanding,
 			isRemoteClone,
 			remoteDriver != null && remoteDriver.RagdollPoseActive);
-		if (!originalStanding && visualStanding)
+		if (!originalStanding && (visualStanding || supportedSleep))
 		{
 			__instance.standing = true;
 		}

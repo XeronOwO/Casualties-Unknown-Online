@@ -133,4 +133,6 @@ public sealed class HostRulesOptions
 	public float EnergyRecoveryRate { get; set; } = 1f;
 
 	public bool AllowVoluntaryWake { get; set; }
+
+	public bool AllowSleepWhileRiding { get; set; }
 }

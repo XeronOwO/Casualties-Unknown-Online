@@ -311,7 +311,7 @@ public class PatchBridgePortShapeGateTests
 		("ICeilingTurretPatchPort", AdapterDir + "ICeilingTurretPatchPort.cs", false,
 			["BroadcastCeilingTurretShot", "ResolveCeilingTurretAim"]),
 		("ISteamCallbackPatchPort", AdapterDir + "ISteamCallbackPatchPort.cs", false, ["OwnsSteamCallbackPump"]),
-		("ISleepPatchPort", AdapterDir + "ISleepPatchPort.cs", false, ["EnergyRecoveryRate"]),
+		("ISleepPatchPort", AdapterDir + "ISleepPatchPort.cs", false, ["AllowsRiderNap", "EnergyRecoveryRate"]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
 			"OnBlockDamaged",

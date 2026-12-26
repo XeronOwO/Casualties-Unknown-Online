@@ -34,6 +34,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 	private readonly ConfigEntry<string> _manualWorldSpeedPermission;
 	private readonly ConfigEntry<float> _energyRecoveryRate;
 	private readonly ConfigEntry<bool> _allowVoluntaryWake;
+	private readonly ConfigEntry<bool> _allowSleepWhileRiding;
 
 	internal HostRulesConfigEditor(
 		ConfigFile config,
@@ -55,7 +56,8 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		ConfigEntry<bool> allowAlwaysCarry,
 		ConfigEntry<string> manualWorldSpeedPermission,
 		ConfigEntry<float> energyRecoveryRate,
-		ConfigEntry<bool> allowVoluntaryWake)
+		ConfigEntry<bool> allowVoluntaryWake,
+		ConfigEntry<bool> allowSleepWhileRiding)
 	{
 		_config = config;
 		_pvp = pvp;
@@ -77,6 +79,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		_manualWorldSpeedPermission = manualWorldSpeedPermission;
 		_energyRecoveryRate = energyRecoveryRate;
 		_allowVoluntaryWake = allowVoluntaryWake;
+		_allowSleepWhileRiding = allowSleepWhileRiding;
 	}
 
 	/// <summary>
@@ -121,6 +124,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 			HostRuleId.ManualWorldSpeedPermission => () => Set(_manualWorldSpeedPermission, value),
 			HostRuleId.EnergyRecoveryRate => () => Set(_energyRecoveryRate, float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture)),
 			HostRuleId.AllowVoluntaryWake => () => Set(_allowVoluntaryWake, bool.Parse(value)),
+			HostRuleId.AllowSleepWhileRiding => () => Set(_allowSleepWhileRiding, bool.Parse(value)),
 			_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "host rule has no config entry"),
 		};
 

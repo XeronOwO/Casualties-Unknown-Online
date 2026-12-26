@@ -50,6 +50,14 @@ The native references below use Steam build `27388784`.
 
 ## New invitations and Continue
 
+For guests, Play and the first invitation for a run open the native
+portraits immediately. Prepare them under the closed menu, hide both
+settings panels and ignore the opening press on the new page. Back
+returns to the title. Repeated invitations for that run leave the menu
+closed until the guest presses Play again. A different run can prompt
+again. Leaving the session restores the native menu and its controls.
+The host still chooses a preset before picking a character.
+
 A guest chooses once for a new run. If an invite arrives while the previous
 world is still closing, a retry for that same run keeps the picker available.
 After the native menu starts loading, more invites for that run cannot open
@@ -72,6 +80,8 @@ including the guest who received invitations while the first world loaded.
 4. Outside a session, a character without the unlock remains unselectable.
 5. Change both picks at the menu, click Continue and try a different portrait in the same frame. Each player
    recovers their saved character on both screens. Native save files stay untouched.
+6. On a guest, open Play, return to the title, receive an invitation, go back and reopen Play.
+   Check the first frames at each entry, then choose and confirm on two successive runs.
 
 ## Acceptance evidence (2026-11-15)
 

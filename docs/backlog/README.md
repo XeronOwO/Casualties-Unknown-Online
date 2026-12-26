@@ -21,10 +21,9 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Joining character selection](in-progress/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
+- [Spawned characters](in-progress/spawned-character-lifecycle.md) — **High** — Retire spawncharacter in multiplayer and preserve the native solo command.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
-- [Spawned characters](review/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 ### Todo
 - [Clearer binding wording](todo/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
 - [Remove ineffective switches](todo/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
@@ -66,6 +65,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Joining character selection](done/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
 - [Language placement](done/preferences-language-order.md) — **Medium** — Show language above colour vision settings.
 - [Player colour selection](done/player-colour-picker.md) — **Medium** — Give random colours a clear action and support precise picks.
 - [Connection mode layout](done/connection-layout.md) — **Medium** — Keep controls stable when changing transport.

@@ -1,6 +1,6 @@
 # Spawned characters
 
-- Status: Review
+- Status: In progress
 - Priority: High
 - Playtest: 2026-12-26 / Issue 10
 
@@ -10,9 +10,19 @@
 
 ## Expected outcome
 
-A `spawncharacter` result appears near death and the host hears a critical heartbeat. A later member cannot see it. Establish what the created character is for and how it should be controlled, interacted with and addressed through selectors.
+Remove `spawncharacter` from multiplayer. Keep the original single-player
+command and normal character selection intact. The command produced
+unowned bodies, inconsistent views after joining and health warnings
+for the wrong character.
 
 ## Player expectations
+
+Before hosting or joining, a local player can still use the original
+game console. Creating a room puts even a lone host under multiplayer
+rules. From that point neither host nor guest should see or execute
+this command. Starting a normal run should still create a playable
+character. Joining later should add just that player. Leaving the
+session should restore the original console.
 
 A command that brings another character into a shared world needs a clear
 purpose. Nobody should hear a personal health warning from a body they do
@@ -24,7 +34,8 @@ looking for a teammate should not mistake an inert duplicate for one.
 ## Run sheet
 
 - [x] Trace initial health, audio ownership, control, interactions, target selection and late join visibility. Compare the supported entity creation path.
-- [ ] Resolve the command’s utility explicitly. Verify every retained behavior, synchronization and cleanup. Removing a symptom alone leaves the decision open.
+- [x] Resolve the command’s purpose. Retire it in multiplayer.
+- [ ] Check discovery, help, completion and execution on both peers, including relayed commands and a later join. Verify the original solo entry remains usable.
 
 ## Investigation on 2026-12-26 UTC
 
@@ -60,11 +71,10 @@ assigns no player identity, interaction owner or persistent world ID.
 Player selectors require members in the world. The entity creation path
 requires a reloadable building entity. Neither represents these bodies.
 
-## Decision needed
+## Decision
 
-Keep this issue open until the intended role is settled. Retiring the
-multiplayer entry leaves normal character selection intact. Keeping a
-practice subject or a controllable character requires different ownership,
-interaction and targeting rules. Once the role is chosen, verify creation
-or retirement, control, audio, interactions, selectors, rejoin and cleanup
-on both peers. The two reproductions above describe the defect.
+Retire multiplayer creation of these unowned characters. Ordinary player
+bodies, selection, spectator targets and supported world entities retain
+their existing behaviour. A failed multiplayer invocation must leave both
+peers with their original bodies, no new critical sounds and no players
+or targets to reconcile when another member joins.

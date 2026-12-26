@@ -92,7 +92,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			// while the host reads its picker and picks; then the member picks at the menu, and the
 			// host starts the run.
 			context.Note(await memberSessionTask.ConfigureAwait(false));
-			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
+			await CheckGuestEntryAndStartHostAsync(context, cancellationToken).ConfigureAwait(false);
 			var memberPick = await ConfirmMemberChoiceAsync(context, memberChoice, cancellationToken).ConfigureAwait(false);
 
 			context.Read("member:pick", memberPick);
@@ -179,6 +179,70 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			// Leave the next new-world case on the default choice, without writing any unlock key.
 			await TryPickAsync(context, 0, cancellationToken).ConfigureAwait(false);
 			await TryPickMemberAsync(context, 0, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task CheckGuestEntryAndStartHostAsync(CaseContext context, CancellationToken token)
+	{
+		var url = context.Session.MemberUrl;
+		var fixture = new RemoteInventoryFixture(context);
+		await context.Session.CloseWindowAsync(url, token);
+		await context.Session.DismissMemberContentWarningAsync(token);
+		var intro = await fixture.ReadAsync(url, "intro-cover", token, ("mode", "dismiss"));
+		Require(Boolean(intro, "playEnabled") == true && Boolean(intro, "picking") == false, "guest title menu unavailable " + intro);
+		var x = intro.GetProperty("playX").ToString();
+		var y = intro.GetProperty("playY").ToString();
+
+		Task<JsonElement> Pointer(string mode, CancellationToken ct) =>
+			fixture.ReadAsync(url, "virtual-input", ct, ("mode", mode), ("x", x), ("y", y), ("button", "0"));
+
+		Task<JsonElement> Entry(string mode) => fixture.ReadAsync(url, "character-entry", token, ("mode", mode));
+
+		try
+		{
+			await Pointer("install", token);
+			await Pointer("move", token);
+			await OpenAsync(invitation: false);
+			await BackAsync();
+			await OpenAsync(invitation: true);
+			await BackAsync();
+			await OpenAsync(invitation: false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await Pointer("release", cleanup.Token);
+			await Pointer("uninstall", cleanup.Token);
+		}
+
+		async Task OpenAsync(bool invitation)
+		{
+			var before = await Entry("watch");
+			Require(Boolean(before, "open") == false, "guest picker reopened after Back " + before);
+			if (invitation)
+			{
+				context.Note(await context.Session.StartHostRunAsync(token, "unchipped"));
+			}
+			else
+			{
+				await Pointer("press", token);
+			}
+
+			var opened = await RemoteInventoryFixture.UntilAsync(() => Entry("read"), row => Int(row, "frames") == 3,
+				"guest picker", token);
+			await Pointer("release", token);
+			var after = await Entry("read");
+			context.Read(invitation ? "guest:invite" : "guest:open", opened);
+			Require(Int(opened, "portraits") == 3 && Int(after, "selected") == Int(before, "selected")
+				&& Boolean(after, "visible") == true && Boolean(opened, "presets") == false && Boolean(opened, "custom") == false,
+				"opening the picker exposed settings or changed the selection " + opened + " " + after);
+		}
+
+		async Task BackAsync()
+		{
+			var back = await Entry("back");
+			context.Read("guest:back", back);
+			Require(Boolean(back, "back") == true && Boolean(back, "open") == false, "guest Back exposed settings " + back);
 		}
 	}
 

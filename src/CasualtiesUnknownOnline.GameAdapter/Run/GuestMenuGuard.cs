@@ -20,10 +20,12 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 	private TMP_Text? _caption;
 	private UITooltip? _startTip;
 	private GameObject? _portraitPage;
-	private bool _showing;
+	private readonly List<GameObject> _hidden = [];
+	private Button? _back;
+	private GuestPickerInput? _opening;
 	private string _original = "";
 	private bool _startRunAuthorized;
-	private bool _prompted;
+	private ulong? _promptedRun;
 
 	private bool Guest => IsGuest(session);
 
@@ -55,7 +57,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		return false;
 	}
 
-	internal bool Ready(PreRunScript menu, bool tutorial, bool restoring)
+	internal bool Ready(PreRunScript menu, bool tutorial, bool restoring, ulong runEpoch)
 	{
 		if (!Guest || (menu.contentWarning != null && menu.contentWarning.activeSelf))
 		{
@@ -73,16 +75,13 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			return true;
 		}
 
-		menu.runSettingsScreen.SetActive(true);
-		if (!_showing)
+		EnsureBound(menu);
+		if (_promptedRun != runEpoch && _portraitPage != null)
 		{
-			ShowPortraits(menu);
-		}
-
-		if (!_prompted && _showing)
-		{
-			_prompted = true;
-			log.LogInformation("[Character] Host invited this guest; waiting for a character selection.");
+			// Back dismisses this invitation until the guest opens Play or the host starts a new run.
+			_promptedRun = runEpoch;
+			menu.runSettingsScreen.SetActive(true);
+			log.LogInformation("[Character] Host invited this guest. Waiting for a character selection.");
 		}
 
 		return false;
@@ -106,7 +105,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		{
 			_startRunAuthorized = false;
 			_choice.OnEntry(HarmonyTraverse.HasStartedLoading(menu));
-			_prompted = false;
+			_promptedRun = null;
 		}
 	}
 
@@ -123,41 +122,34 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			return;
 		}
 
-		if (_menu != menu)
-		{
-			Reset();
-			_menu = menu;
-			Bind(menu);
-		}
-
-		if (!menu.runSettingsScreen.activeSelf)
-		{
-			_showing = false;
-		}
-		else if (!_showing)
-		{
-			ShowPortraits(menu);
-		}
-		else if (_portraitPage != null && !_portraitPage.activeSelf)
-		{
-			// Native Back closes the portrait page. A guest has no preset page to go back to.
-			menu.runSettingsScreen.SetActive(false);
-			_showing = false;
-		}
-		else
+		EnsureBound(menu);
+		if (menu.runSettingsScreen.activeSelf)
 		{
 			RefreshCaption();
 		}
 	}
 
-	private bool ShowPortraits(PreRunScript menu)
+	private void EnsureBound(PreRunScript menu)
+	{
+		if (_menu == menu)
+		{
+			return;
+		}
+
+		Reset();
+		_menu = menu;
+		Bind(menu);
+		RefreshCaption();
+	}
+
+	private void PreparePicker(PreRunScript menu)
 	{
 		if (menu.charImages.Count == 0)
 		{
-			return false;
+			return;
 		}
 
-		// Find the page that the native Next button toggles, without a localized caption or path.
+		// Native Play enables the parent during mouse down. Prepare its children while it is still hidden.
 		var page = menu.charImages[0].transform;
 		var screen = menu.runSettingsScreen.transform;
 		while (page.parent != null && page.parent != screen)
@@ -167,23 +159,33 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 		if (page.parent != screen)
 		{
-			return false;
+			return;
 		}
 
 		_portraitPage = page.gameObject;
+		HideSettings(menu.presetsMenu);
+		HideSettings(menu.customSettingsMenu);
+		_opening = _portraitPage.AddComponent<GuestPickerInput>();
 		_portraitPage.SetActive(true);
-		foreach (var image in menu.charImages)
-		{
-			image.gameObject.SetActive(true);
-		}
 
-		_showing = menu.charImages[0].gameObject.activeInHierarchy;
-		if (_showing)
+		void HideSettings(Transform panel)
 		{
-			RefreshCaption();
+			if (panel.gameObject.activeSelf && !page.IsChildOf(panel))
+			{
+				_hidden.Add(panel.gameObject);
+				panel.gameObject.SetActive(false);
+			}
 		}
+	}
 
-		return _showing;
+	private void ClosePicker()
+	{
+		if (_menu != null && _portraitPage != null)
+		{
+			// The native Back action has just hidden the portraits. Re-arm them behind the closed screen.
+			_menu.runSettingsScreen.SetActive(false);
+			_portraitPage.SetActive(true);
+		}
 	}
 
 	internal void Reset()
@@ -211,21 +213,41 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			_startTip.enabled = true;
 		}
 
-		if (_showing && _menu != null && _portraitPage != null)
+		if (_back != null)
 		{
-			_portraitPage.SetActive(false);
-			_menu.runSettingsScreen.SetActive(false);
+			_back.onClick.RemoveListener(ClosePicker);
 		}
 
+		if (_opening != null)
+		{
+			Object.Destroy(_opening);
+		}
+
+		if (_menu != null && _portraitPage != null)
+		{
+			_menu.runSettingsScreen.SetActive(false);
+			_portraitPage.SetActive(false);
+		}
+
+		foreach (var panel in _hidden)
+		{
+			if (panel != null)
+			{
+				panel.SetActive(true);
+			}
+		}
+
+		_hidden.Clear();
+		_back = null;
+		_opening = null;
 		_startTip = null;
 		_portraitPage = null;
-		_showing = false;
 		_blocked.Clear();
 		_caption = null;
 		_tutorial = null;
 		_menu = null;
 		_choice.Reset();
-		_prompted = false;
+		_promptedRun = null;
 		_startRunAuthorized = false;
 	}
 
@@ -241,10 +263,20 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		}
 
 		Block(menu.loadButton);
+		PreparePicker(menu);
 		foreach (var button in menu.mainCanvas.GetComponentsInChildren<Button>(true))
 		{
 			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
 			{
+				if (_portraitPage != null && button.transform.IsChildOf(_portraitPage.transform)
+					&& button.onClick.GetPersistentTarget(i) == _portraitPage
+					&& button.onClick.GetPersistentMethodName(i) == nameof(GameObject.SetActive))
+				{
+					_back = button;
+					button.onClick.AddListener(ClosePicker);
+					break;
+				}
+
 				if (button.onClick.GetPersistentTarget(i) != menu)
 				{
 					continue;
@@ -300,4 +332,14 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			}
 		}
 	}
+}
+
+/// <summary>The press that opened Play must never land on a newly visible portrait or confirmation.</summary>
+internal sealed class GuestPickerInput : MonoBehaviour, ICanvasRaycastFilter
+{
+	private int _opened;
+
+	private void OnEnable() => _opened = Time.frameCount;
+
+	public bool IsRaycastLocationValid(Vector2 sp, Camera eventCamera) => Time.frameCount != _opened;
 }

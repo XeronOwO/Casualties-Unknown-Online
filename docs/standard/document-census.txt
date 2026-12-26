@@ -1097,8 +1097,8 @@ docs/backlog/done/continuous-tool-sounds.md | keep | index | docs/backlog/README
 docs/backlog/done/bandage-bleeding.md | keep | index | docs/backlog/README.md
 docs/backlog/done/host-rule-templates.md | keep | index | docs/backlog/README.md
 docs/backlog/done/spectator-visibility-rules.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/connection-layout.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/player-colour-picker.md | keep | index | docs/backlog/README.md
+docs/backlog/done/connection-layout.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/player-colour-picker.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/preferences-language-order.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/guest-character-opening.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/binding-language.md | keep | index | docs/backlog/README.md

@@ -165,6 +165,12 @@ public class SessionSimulationTests
 
 		Assert.True(Math.Abs(host.Session.LastRttMs - 600f) < 1f,
 			$"the RTT must read the injected round trip (600 ms), was {host.Session.LastRttMs} ms");
+
+		float? atEnd = null;
+		host.Session.SessionEnded += () => atEnd = host.Session.LastRttMs;
+		host.Session.EndSession();
+		Assert.Equal(-1f, atEnd);
+		Assert.Equal(-1f, host.Session.LastRttMs);
 	}
 
 	[Theory]

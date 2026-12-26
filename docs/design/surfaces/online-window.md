@@ -33,8 +33,10 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   geometry, timing and visibility alone. A neutral white dot may remain hard to see.
   See [world colours and balance checks](../../backlog/done/world-colour-filters.md).
 - **Home and Network follow the live transport.** Before connection they follow the selected form. Home shows
-  the role once, then the owner when connected. Steam status belongs to the Steam path. IP direct shows the
-  bound listening port on the host and the dialled host port on the guest. Disconnect clears the session port.
+  the role once, then the owner when connected. Before connecting, the mode buttons stay above
+  both forms. Steam account and lobby availability appear after the Steam actions. Switching
+  modes preserves the two forms and keeps errors with the relevant transport. IP direct shows the
+  bound listening port on the host and the dialled host port on the guest. Disconnect clears both the session port and the last measured round trip.
   Forwarding can make these two ports different. Neither comes from the last saved form.
 
 - **When the adapter's install refuses, the window's Home page says what this game update broke, in the reader's

@@ -343,11 +343,6 @@ internal sealed class OnlineUiHost
 		_onlineUi.WatchingSteamId = _spectator?.WatchingSteamId ?? 0;
 		_onlineUi.IsSpectator = _spectator?.IsSpectator ?? false;
 		_onlineUi.IsFreeFly = _spectator?.IsFreeFly ?? false;
-		if (_ipActions.LastError is not null)
-		{
-			_lobby.LastError = _ipActions.LastError;
-		}
-
 		// Joining can switch transport and role together. Sample both after applying the click so the
 		// first status line and the window describe the same session.
 		_surfaceCoordinator.DrainSurfaceIntents();
@@ -409,6 +404,7 @@ internal sealed class OnlineUiHost
 		WorldItemPointer = _worldItemPointer,
 		WorldLibrary = _worldLibrary,
 		LastJoinError = _lobby.LastError,
+		LastIpError = _ipActions.LastError,
 		State = _onlineUi.Window.State,
 		JoinLobby = _onlineUi.JoinLobby,
 		CreateLobby = _onlineUi.CreateLobby,

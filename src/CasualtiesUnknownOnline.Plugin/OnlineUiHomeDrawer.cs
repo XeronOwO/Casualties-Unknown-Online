@@ -49,56 +49,40 @@ internal static class OnlineUiHomeDrawer
 			page.Label($"<color=#E6615A>{ctx.F("home.adapter_refused", names)}</color>");
 		}
 
-		if (!direct)
+		// A cached lobby id can outlive an IP session. Only a live owner or session
+		// should replace the form with the leave action.
+		var lobbyOwner = direct || steam.CurrentLobbyId == 0 ? 0 : steam.GetLobbyOwner();
+		var connected = ctx.IpDirectActive || lobbyOwner != 0 || session.SessionActive;
+		page.Section(ctx.T("home.session"));
+		if (!connected)
 		{
-			page.Section(ctx.T("home.steam_status"));
-			var steamStatus = steam.IsInitialized
-				? $"<color=#70D28F>{ctx.T("home.steam_initialized")}</color>"
-				: $"<color=#E6615A>{ctx.T("home.steam_not_initialized")}</color>";
-			page.Label(steamStatus);
-			if (steam.IsInitialized)
-			{
-				page.Muted(ctx.F("home.persona", ColoredName(ctx, steam.LocalSteamId)));
-				page.Muted(ctx.F("home.steam_id", steam.LocalSteamId));
-			}
+			BuildTransportSelector(ctx, page);
 		}
 
-		page.Section(ctx.T("home.session"));
 		var sessionText = direct ? ctx.T("home.ip_direct") : ctx.T("home.steam_network");
 		page.Label($"{ctx.F("home.role", ctx.RoleName(session.Role))}  {ctx.T(session.SessionActive ? "home.handshake_active" : "home.handshake_idle")} — {sessionText}");
 		if (ctx.IpDirectActive)
 		{
 			page.Muted(ctx.F("lobby.owner", ColoredName(ctx, session.HostSteamId)));
 		}
-		else if (!direct)
+		else if (lobbyOwner != 0)
 		{
-			// The lobby id can outlive the lobby itself: after Steam drops the link, `CurrentLobbyId` keeps the old id while the owner query answers 0, and
-			// the page used to print a session block whose host was `player-0` over a lobby that no longer exists (user report 2026-10-26). The owner is
-			// the fact that says the lobby is still real, because Steam returns 0 for one it no longer knows.
-			var lobbyOwner = steam.CurrentLobbyId == 0 ? 0 : steam.GetLobbyOwner();
-			var lobbyIsLive = steam.CurrentLobbyId != 0 && lobbyOwner != 0;
-			page.Muted(lobbyIsLive
-				? ctx.F("home.lobby", steam.CurrentLobbyId)
-				: ctx.T("home.lobby_none"));
-			if (lobbyIsLive)
-			{
-				page.Muted(ctx.F("lobby.owner", ColoredName(ctx, lobbyOwner)));
-				page.Muted(ctx.F("lobby.members", steam.GetLobbyMembers().Length));
-
-				page.Button(
-					"home.copy_lobby_id",
-					ctx.T("lobby.copy_id"),
-					() =>
-					{
-						GUIUtility.systemCopyBuffer = steam.CurrentLobbyId.ToString();
-						ctx.State.Error = ctx.T("lobby.id_copied");
-					},
-					width: CopyButtonWidth);
-
-				if (!string.IsNullOrEmpty(ctx.State.Error))
+			page.Muted(ctx.F("home.lobby", steam.CurrentLobbyId));
+			page.Muted(ctx.F("lobby.owner", ColoredName(ctx, lobbyOwner)));
+			page.Muted(ctx.F("lobby.members", steam.GetLobbyMembers().Length));
+			page.Button(
+				"home.copy_lobby_id",
+				ctx.T("lobby.copy_id"),
+				() =>
 				{
-					page.Status(ctx.State.Error!, OnlineUiTheme.Positive);
-				}
+					GUIUtility.systemCopyBuffer = steam.CurrentLobbyId.ToString();
+					ctx.State.Error = ctx.T("lobby.id_copied");
+				},
+				width: CopyButtonWidth);
+
+			if (!string.IsNullOrEmpty(ctx.State.Error))
+			{
+				page.Status(ctx.State.Error!, OnlineUiTheme.Positive);
 			}
 		}
 
@@ -111,10 +95,7 @@ internal static class OnlineUiHomeDrawer
 		// line and every archive carry the whole stamp, this row carries the short one.
 		page.Muted(ctx.F("home.build", BuildIdentity.Short(BuildIdentity.Of(typeof(OnlineUiHomeDrawer).Assembly))));
 
-		// The leave button belongs to a live session, never to a cached id: an IP-direct guest that
-		// ended a session keeps the synthetic lobby id 1, and reading that as "in a session" hid the
-		// join controls it needed most (2026-11-14: role Guest, active false, no join on the page).
-		if (ctx.IpDirectActive || (steam.CurrentLobbyId != 0 && steam.GetLobbyOwner() != 0) || session.SessionActive)
+		if (connected)
 		{
 			var leaveLabel = session.Role == SessionRole.Host ? ctx.T("lobby.close_room") : ctx.T("lobby.leave_lobby");
 			page.Button(
@@ -135,40 +116,68 @@ internal static class OnlineUiHomeDrawer
 
 			page.Status(ctx.T("home.already_in_session"), OnlineUiTheme.Positive);
 			page.Button("home.open_players", ctx.T("home.open_players_page"), () => ctx.State.Page = OnlineUiPage.Players);
+			if (!direct)
+			{
+				BuildSteamStatus(ctx, page, lobbyOwner != 0);
+			}
 			return;
 		}
 
-		BuildTransportSelector(ctx, page);
-
-		if (ctx.State.TransportMode == OnlineUiTransportMode.Steam)
+		if (direct)
 		{
-			BuildSteamHostJoin(ctx, page);
+			BuildIpDirect(ctx, page);
 		}
 		else
 		{
-			BuildIpDirect(ctx, page);
+			BuildSteamHostJoin(ctx, page);
+			BuildSteamStatus(ctx, page, false);
 		}
 
 		page.Space();
 		page.Muted(ctx.T("home.hotkeys"));
 	}
 
-	/// <summary>The Steam / IP-direct switch: a two-way choice, marked the way the tab row marks the
-	/// current page.</summary>
+	private static void BuildSteamStatus(OnlineUiContext ctx, OnlineUiPageBuilder page, bool inLobby)
+	{
+		var steam = ctx.Steam;
+		page.Section(ctx.T("home.steam_status"));
+		var steamStatus = steam.IsInitialized
+			? $"<color=#70D28F>{ctx.T("home.steam_initialized")}</color>"
+			: $"<color=#E6615A>{ctx.T("home.steam_not_initialized")}</color>";
+		page.Label(steamStatus);
+		if (steam.IsInitialized)
+		{
+			page.Muted(ctx.F("home.persona", ColoredName(ctx, steam.LocalSteamId)));
+			page.Muted(ctx.F("home.steam_id", steam.LocalSteamId));
+		}
+		if (!inLobby)
+		{
+			page.Muted(ctx.T("home.lobby_none"));
+		}
+	}
+
 	private static void BuildTransportSelector(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
 		var steam = ctx.State.TransportMode == OnlineUiTransportMode.Steam;
-		page.Space();
+		void Select(OnlineUiTransportMode mode)
+		{
+			if (ctx.State.TransportMode != mode)
+			{
+				ctx.State.TransportMode = mode;
+				ctx.State.Error = null;
+			}
+		}
+
 		page.Row(
 			page.ButtonElement(
 				"home.transport.steam",
 				ctx.T("home.steam_network"),
-				() => ctx.State.TransportMode = OnlineUiTransportMode.Steam,
+				() => Select(OnlineUiTransportMode.Steam),
 				selected: steam),
 			page.ButtonElement(
 				"home.transport.ip",
 				ctx.T("home.ip_direct"),
-				() => ctx.State.TransportMode = OnlineUiTransportMode.IpDirect,
+				() => Select(OnlineUiTransportMode.IpDirect),
 				selected: !steam));
 		page.Space();
 	}
@@ -338,7 +347,7 @@ internal static class OnlineUiHomeDrawer
 
 	private static void BuildError(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
-		var error = ctx.State.Error ?? ctx.LastJoinError;
+		var error = ctx.State.Error ?? (ctx.ShowIpDirect ? ctx.LastIpError : ctx.LastJoinError);
 		if (!string.IsNullOrEmpty(error))
 		{
 			page.Status(error!, OnlineUiTheme.Error);

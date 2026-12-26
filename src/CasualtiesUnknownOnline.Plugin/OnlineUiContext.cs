@@ -96,6 +96,7 @@ internal sealed class OnlineUiContext
 	internal IAdapterCapabilityQuery? CapabilityQuery;
 
 	internal string? LastJoinError;
+	internal string? LastIpError;
 
 	internal OnlineUiWindowState State = null!;
 

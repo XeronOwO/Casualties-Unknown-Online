@@ -515,6 +515,7 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 		// (ToMainMenu / clone destruction) that must not report into a dead
 		// session and must not race a fresh session's first frames.
 		SessionActive = false;
+		LastRttMs = -1f;
 
 		// Fire each member's in-world=false edge BEFORE clearing the table:
 		// the run coordinator uses HostSteamId to pull a guest out of a world

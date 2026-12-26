@@ -55,9 +55,8 @@ internal sealed record CommandDefinition(
 		{
 			var kind = path is null ? ArgumentKinds.ElementAtOrDefault(i) : path.GetNode(i)?.Kind;
 			if (kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
-				// Built-ins with ambiguous state words parse their own raw target. For example,
-				// /unchipped "off" needs a state for the player named off and must never toggle the caller.
-				|| (OwnerModId is null && ((Name == "data" && i == 1) || (i == 0 && Name is "spectate" or "unchipped"))))
+				// The built-in data and spectate parsers handle their own raw target.
+				|| (OwnerModId is null && ((Name == "data" && i == 1) || (i == 0 && Name == "spectate"))))
 			{
 				arguments[i] = tokens[i + 1].Text;
 			}

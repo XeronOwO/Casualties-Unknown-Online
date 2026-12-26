@@ -27,8 +27,9 @@ A target defaults to the requester when the syntax allows omission. Selectors ca
 or a group; a destination player must resolve to exactly one identity. `/give` takes a target even
 for self (`@s`) to keep player and item candidates distinct. Quoting a target makes it a literal name.
 `/noclip` keeps its local toggle and `on|off` forms, and accepts `/noclip <selector> [on|off]`.
-With no state, each selected player toggles their own collision-free flight. `/unchipped` keeps its
-local state form and accepts `/unchipped <selector> on|off|true|false`.
+With no state, each selected player toggles their own collision-free flight. `/unchipped <true|false> [target]`
+takes the value first. True removes the chip and false restores it. With no target, only the
+issuer changes. An explicit name or selector may address other players or a group.
 The host checks the caller's grant before accepting a travel command. The targeted player applies
 body changes locally, only in the indicated generation. A layer change uses the shared descent path.
 

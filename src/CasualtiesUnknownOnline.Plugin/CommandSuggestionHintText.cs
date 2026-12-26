@@ -71,6 +71,7 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.ResourceLocation => ResourceLocation(ctx, suggestion),
 		CommandSuggestionHint.ItemState => ctx.T("console.suggest.item_state"),
 		CommandSuggestionHint.KeyedText => Keyed(ctx, suggestion),
+		CommandSuggestionHint.ChipState => suggestion.Text == "true" ? ctx.T("travel.chip.true") : ctx.T("travel.chip.false"),
 		CommandSuggestionHint.PointerCell => ctx.T("travel.cell"),
 		CommandSuggestionHint.PointerDestination => ctx.T("travel.cursor"),
 		_ => null,

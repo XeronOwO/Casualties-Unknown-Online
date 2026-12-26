@@ -25,7 +25,7 @@ internal sealed class TravelCommands(
 	private static readonly CommandArgument Y = CommandArgument.Value("y", CommandArgumentKind.Number);
 	private static readonly CommandArgument TravelTarget = CommandArgument.Value("target", CommandArgumentKind.Selector);
 	private static readonly CommandArgument NoClipState = CommandArgument.Choice("state", "on", "off");
-	private static readonly CommandArgument ChipState = CommandArgument.Choice("state", "on", "off", "true", "false");
+	private static readonly CommandArgument ChipState = CommandArgument.Choice("state", "true", "false");
 	private static IReadOnlyList<CommandSyntax> TeleportSyntax { get; } =
 	[
 		new(Player),
@@ -42,8 +42,7 @@ internal sealed class TravelCommands(
 	];
 	private static IReadOnlyList<CommandSyntax> ChipSyntax { get; } =
 	[
-		new(ChipState),
-		new(TravelTarget, ChipState),
+		new(ChipState, TravelTarget.Optional()),
 	];
 	private static IReadOnlyList<CommandSyntax> LayerSyntax { get; } =
 		[new(CommandArgument.Value("layer", CommandArgumentKind.Number).Optional())];
@@ -57,8 +56,8 @@ internal sealed class TravelCommands(
 		Aliases = new[] { "clip" }, Syntax = nameof(NoClipSyntax))]
 	private ConsoleAnswer NoClip(IReadOnlyList<string> args) => AnswerOnHost("noclip", session.LocalSteamId, args);
 
-	[ConsoleCommand("unchipped", "Set chipless mode for yourself or selected players.", CommandPermission.Cheat,
-		"/unchipped on|off|true|false | /unchipped <selector> on|off|true|false", Syntax = nameof(ChipSyntax))]
+	[ConsoleCommand("unchipped", "Remove the chip (true) or restore it (false). Defaults to yourself.", CommandPermission.Cheat,
+		"/unchipped <true|false> [target]", Syntax = nameof(ChipSyntax))]
 	private ConsoleAnswer Unchipped(IReadOnlyList<string> args) => AnswerOnHost("unchipped", session.LocalSteamId, args);
 
 	[ConsoleCommand("skiplayer", "Advance everyone to the next layer or a specific layer.", CommandPermission.Cheat, "/skiplayer [layer]",
@@ -117,7 +116,7 @@ internal sealed class TravelCommands(
 				case 1:
 					enabled = null;
 					break;
-				case 2 when TryTravelState(args[1], allowBooleanWords: false, out var state):
+				case 2 when TryNoClipState(args[1], out var state):
 					enabled = state;
 					break;
 				case 2:
@@ -126,7 +125,7 @@ internal sealed class TravelCommands(
 					break;
 				case 3:
 					selector = args[1];
-					if (!TryTravelState(args[2], allowBooleanWords: false, out var requested))
+					if (!TryNoClipState(args[2], out var requested))
 					{
 						return InvalidTravelState();
 					}
@@ -139,18 +138,14 @@ internal sealed class TravelCommands(
 		}
 		else
 		{
-			if (args.Count == 2 && TryTravelState(args[1], allowBooleanWords: true, out var state))
+			if (args.Count is < 2 or > 3 || !bool.TryParse(args[1], out var state))
 			{
-				enabled = state;
+				return ConsoleAnswer.Refused("Use true to remove the chip or false to restore it, then optionally specify a target.", "travel.chip.invalid");
 			}
-			else if (args.Count == 3 && TryTravelState(args[2], allowBooleanWords: true, out state))
+			enabled = state;
+			if (args.Count == 3)
 			{
-				selector = args[1];
-				enabled = state;
-			}
-			else
-			{
-				return InvalidTravelState();
+				selector = args[2];
 			}
 		}
 
@@ -182,6 +177,21 @@ internal sealed class TravelCommands(
 			}
 		}
 
+		if (action == TravelAction.Unchipped && successes == targets.Count)
+		{
+			if (targets.Count == 1 && targets[0].IsExecutor)
+			{
+				return enabled == true
+					? ConsoleAnswer.Ok("Requested removal of their own chip.", "travel.chip.remove_self")
+					: ConsoleAnswer.Ok("Requested restoration of their own chip.", "travel.chip.restore_self");
+			}
+
+			var count = successes.ToString(CultureInfo.InvariantCulture);
+			return enabled == true
+				? ConsoleAnswer.Ok($"Requested chip removal for {count} selected player(s).", "travel.chip.remove", count)
+				: ConsoleAnswer.Ok($"Requested chip restoration for {count} selected player(s).", "travel.chip.restore", count);
+		}
+
 		if (targets.Count == 1)
 		{
 			return singleResult ?? Unavailable();
@@ -194,15 +204,15 @@ internal sealed class TravelCommands(
 				command, successes.ToString(CultureInfo.InvariantCulture), targets.Count.ToString(CultureInfo.InvariantCulture));
 	}
 
-	private static bool TryTravelState(string value, bool allowBooleanWords, out bool enabled)
+	private static bool TryNoClipState(string value, out bool enabled)
 	{
-		if (value.Equals("on", StringComparison.OrdinalIgnoreCase) || (allowBooleanWords && value.Equals("true", StringComparison.OrdinalIgnoreCase)))
+		if (value.Equals("on", StringComparison.OrdinalIgnoreCase))
 		{
 			enabled = true;
 			return true;
 		}
 
-		if (value.Equals("off", StringComparison.OrdinalIgnoreCase) || (allowBooleanWords && value.Equals("false", StringComparison.OrdinalIgnoreCase)))
+		if (value.Equals("off", StringComparison.OrdinalIgnoreCase))
 		{
 			enabled = false;
 			return true;

@@ -389,7 +389,10 @@ internal sealed class CommandConsoleCompletion(
 			var prefix = node.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
 				|| (node.IsChoice && command.Name == "spectate") ? current.Text : current.CompletionValue;
 			var suggestions = node.Choices.Count > 0
-				? node.Choices.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))
+				? node.Choices.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+					.Select(word => command.Name == "unchipped" && command.OwnerModId is null
+						? new CommandSuggestion(word, CommandSuggestionHint.ChipState)
+						: new CommandSuggestion(word))
 				: FromTheParameter(command.Name, node, previous, prefix) ?? SuggestFor(node.Kind, prefix, command);
 			result.AddRange(suggestions.Where(candidate => seen.Add(candidate.Text)));
 		}

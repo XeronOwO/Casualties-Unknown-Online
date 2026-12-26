@@ -66,7 +66,7 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | `setlimbfield` (ConsoleScript.cs:968) | Reflectively writes a field on a local limb. `C`, `W`. | CUO cheat, default self. Set a public instance scalar field on the named limb of each selected body. |
 | `amputate` (ConsoleScript.cs:998) | Dismembers a local limb. `C`, `W`. | CUO cheat, default self. Apply the native extremity and dismemberment checks on the owner. |
 | `reattach` (ConsoleScript.cs:1022) | Reattaches a local limb. `C`, `W`. | CUO cheat, default self. Restore the selected limb on the owner. |
-| `unchipped` (ConsoleScript.cs:1042) | Changes the local world's chip state. `C`, `W`. | CUO `/unchipped` checks the cheat grant and uses host-authorized travel instructions. |
+| `unchipped` (ConsoleScript.cs:1042) | Changes the local world's chip state. `C`, `W`. | `/unchipped <true|false> [target]` removes or restores the chip. The host authorizes the change. Only the issuer is affected unless a target is supplied. |
 | `addcustomcommand` (ConsoleScript.cs:1054) | Adds a persisted local alias. `C`, `W`. | Native local wrapper. Each expanded command is dispatched by CUO. |
 | `addliquid` (ConsoleScript.cs:1072, 1100) | Adds liquid to the item in the local main hand. `C`, `W`. | CUO cheat, default self. Use each selected player’s main-hand liquid container. |
 | `locate` (ConsoleScript.cs:1105) | Searches local objects and teleports the local body. `C`, `W`. | CUO cheat, default self. Search the selected client’s objects and travel to the result. |

@@ -110,4 +110,7 @@ public enum CommandSuggestionHint
 
 	/// <summary>The exact pointer position sampled when the issuer submits the command.</summary>
 	PointerDestination,
+
+	/// <summary>The Boolean choice for removing or restoring a chip.</summary>
+	ChipState,
 }

@@ -1730,6 +1730,7 @@ internal static class CaseRegistry
 		new DirectCadenceCase(),
 		new WorldCommandsCase(),
 		new SpawnEntitiesCase(),
+		new ChipCommandCase(),
 		new Mp3PlayerCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),

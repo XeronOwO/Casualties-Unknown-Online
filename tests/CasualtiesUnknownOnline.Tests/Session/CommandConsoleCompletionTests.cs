@@ -162,7 +162,7 @@ public class CommandConsoleCompletionTests
 	}
 
 	[Fact]
-	public void TravelStateCommandsCompleteTargetBeforeStateAndRetainTheirLocalForms()
+	public void TravelStateCommandsCompleteOnlyWhatEachSlotAccepts()
 	{
 		var (host, _) = CreateSession();
 		SeedHostEntities(host, GuestId, 3);
@@ -180,9 +180,12 @@ public class CommandConsoleCompletionTests
 		Assert.Contains(noClipState, item => item.Text == "off");
 
 		var unchippedStart = completion.Suggest("/unchipped ");
-		Assert.Contains(unchippedStart, item => item.Text == "true");
-		Assert.Contains(unchippedStart, item => item.Text == "@a");
-		Assert.Contains(completion.Suggest("/unchipped Guest "), item => item.Text == "off");
+		Assert.Equal(["true", "false"], unchippedStart.Select(item => item.Text));
+		Assert.All(unchippedStart, item => Assert.Equal(CommandSuggestionHint.ChipState, item.Hint));
+		Assert.Empty(completion.Suggest("/unchipped @"));
+		Assert.Empty(completion.Suggest("/unchipped Guest "));
+		Assert.Contains(completion.Suggest("/unchipped true "), item => item.Text == "@a");
+		Assert.Contains(completion.Suggest("/unchipped false Gu"), item => item.Text == "Guest");
 	}
 
 	[Fact]
@@ -241,7 +244,8 @@ public class CommandConsoleCompletionTests
 	[InlineData("/tp ")]
 	[InlineData("/tp @s ")]
 	[InlineData("/noclip ")]
-	[InlineData("/unchipped ")]
+	[InlineData("/unchipped true ")]
+	[InlineData("/unchipped false ")]
 	public void SelectorCompletesTheSameQuotedPlayerThatExecutionFinds(string command)
 	{
 		var (host, _) = CreateSession();
@@ -267,7 +271,8 @@ public class CommandConsoleCompletionTests
 	[InlineData("/tp ")]
 	[InlineData("/tp @s ")]
 	[InlineData("/noclip ")]
-	[InlineData("/unchipped ")]
+	[InlineData("/unchipped true ")]
+	[InlineData("/unchipped false ")]
 	public void OneCompletionInsertsUniqueNicknameInEverySelectorSlot(string command)
 	{
 		var (host, _) = CreateSession();

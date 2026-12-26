@@ -49,7 +49,7 @@
 		}
 		if (!owned) { return "{\"ok\":false,\"error\":\"test-alias-not-owned\"}"; }
 	}
-	else if (line == "log CUO_local_check" || line == "help" || line == "help tp" || line == "?" || line == "list" || line == "clip" || line == "noclip" || line == "heal" || line == "addxp str 1" || line == "coagulate" || line == "skiplayer" || line == "bind list" || line == "repeat 1 0 help_tp" || line == "clear" || line == "kick no-such-player" || line == "addcustomcommand help_tp CUO_test_alias help_tp" || line == "addcustomcommand kick CUO_test_alias help") { }
+	else if (line == "log CUO_local_check" || line == "help" || line == "help tp" || line == "?" || line == "list" || line == "clip" || line == "noclip" || line == "heal" || line == "addxp str 1" || line == "coagulate" || line == "unchipped false" || line == "skiplayer" || line == "bind list" || line == "repeat 1 0 help_tp" || line == "clear" || line == "kick no-such-player" || line == "addcustomcommand help_tp CUO_test_alias help_tp" || line == "addcustomcommand kick CUO_test_alias help") { }
 	else { return "{\"ok\":false,\"error\":\"bad-line\"}"; }
 	if (perform) { native.input.text = actualLine; native.ExecuteCommand(actualLine); }
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;

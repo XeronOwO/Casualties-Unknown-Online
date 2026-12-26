@@ -127,7 +127,7 @@ public sealed class TravelCommandsTests
 	[InlineData("clip", TravelAction.NoClip, null)]
 	[InlineData("noclip off", TravelAction.NoClip, false)]
 	[InlineData("unchipped true", TravelAction.Unchipped, true)]
-	[InlineData("unchipped off", TravelAction.Unchipped, false)]
+	[InlineData("unchipped false", TravelAction.Unchipped, false)]
 	public void NativeAndCuoUseTheSameGrantAndRoute(string command, TravelAction action, bool? desired)
 	{
 		var (host, guest, _) = Pair(false);
@@ -206,29 +206,50 @@ public sealed class TravelCommandsTests
 	}
 
 	[Fact]
-	public void UnchippedKeepsLocalStateSyntaxAndSupportsTargetedStateChanges()
+	public void UnchippedTakesTheValueFirstAndDefaultsToTheIssuer()
 	{
 		var (host, guest, _) = Pair();
-		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "off";
-
-		Assert.True(Console(host).TryExecute("/unchipped \"off\""));
-		Assert.Empty(Port(host).Actions);
-		Assert.Equal(ConsoleLineKind.Error, Console(host).Lines.Last().Kind);
-
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "false";
 		Assert.True(Console(host).TryExecute("/unchipped true"));
 		Assert.Equal(TravelAction.Unchipped, Assert.Single(Port(host).Actions).Action);
 		Assert.True(Port(host).Actions[0].Enabled);
-
-		Assert.True(Console(host).TryExecute("/unchipped \"off\" off"));
-		Assert.False(Port(guest).Actions[0].Enabled);
-
-		Assert.True(Console(guest).TryExecute("/unchipped @s on"));
-		Assert.True(Port(guest).Actions[1].Enabled);
+		Assert.Empty(Port(guest).Actions);
+		Assert.True(Console(guest).TryExecute("/unchipped false"));
+		Assert.False(Assert.Single(Port(guest).Actions).Enabled);
 		Assert.Single(Port(host).Actions);
-
-		Assert.True(Console(host).TryExecute("/unchipped @a off"));
-		Assert.False(Port(host).Actions[1].Enabled);
+		Assert.True(Console(host).TryExecute("/unchipped true \"false\""));
+		Assert.True(Port(guest).Actions[1].Enabled);
+		Assert.True(Console(guest).TryExecute("/unchipped false @s"));
 		Assert.False(Port(guest).Actions[2].Enabled);
+		Assert.Single(Port(host).Actions);
+		Assert.True(Console(guest).TryExecute("/unchipped true @a"));
+		Assert.True(Port(host).Actions[1].Enabled);
+		Assert.True(Port(guest).Actions[3].Enabled);
+		Assert.True(Console(host).TryExecute("/unchipped false @a"));
+		Assert.False(Port(host).Actions[2].Enabled);
+		Assert.False(Port(guest).Actions[4].Enabled);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("on")]
+	[InlineData("off")]
+	[InlineData("@a")]
+	[InlineData("1")]
+	[InlineData("@a false")]
+	[InlineData("@s on")]
+	[InlineData("true @a false")]
+	[InlineData("false @a[name=Nobody]")]
+	public void InvalidUnchippedInputNeverChangesAnyone(string args)
+	{
+		var (host, guest, _) = Pair();
+		foreach (var issuer in new[] { host, guest })
+		{
+			Assert.True(Console(issuer).TryExecute("/unchipped " + args));
+			Assert.Equal(ConsoleLineKind.Error, Console(issuer).Lines.Last().Kind);
+			Assert.Empty(Port(host).Actions);
+			Assert.Empty(Port(guest).Actions);
+		}
 	}
 
 	[Fact]

@@ -1,0 +1,50 @@
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.RemoteInventoryFixture;
+
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+/// <summary>Exercise the target switch with two real bodies and drop the new target from the room.</summary>
+internal sealed class TwoMemberSpectatorCase : TwoMemberCase
+{
+	public override string Name => "two-member-spectator";
+	public override CaseLeftovers Leaves => CaseLeftovers.Body;
+
+	protected override async Task RunWithSecondMemberAsync(CaseContext context, CancellationToken token)
+	{
+		var session = context.Session;
+		var host = session.HostUrl;
+		var fixture = new RemoteInventoryFixture(context);
+		await session.EnsureMemberAsync(token);
+		context.Note(await session.EnsureSecondMemberAsync(token));
+		var alt = Text(await session.ActionAsync(session.AltUrl, "state", token), "steamId");
+		var first = context.MemberId;
+		Require(alt.Length > 0 && alt != first && alt != "0", "second teammate is absent");
+		try
+		{
+			await session.CloseWindowAsync(host, token);
+			await fixture.ReadAsync(host, "console-close", token);
+			await fixture.ReadAsync(host, "sleep-wake-probe", token, ("mode", "forced"));
+			await fixture.ReadAsync(host, "console-run", token, ("line", "/spectate @a[id=" + first + "]"));
+			await Watch(first, "first teammate");
+			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Switch", "切换队友", token);
+			await Watch(alt, "second teammate");
+			await session.ClearMemberSessionAsync(token, session.AltUrl);
+			await Watch("0", "left the room");
+			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Watch teammate", "观战队友", token);
+			await Watch(first, "remaining teammate");
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await fixture.ReadAsync(host, "sleep-wake-probe", cleanup.Token, ("mode", "awake"));
+		}
+
+		async Task Watch(string id, string label)
+		{
+			var reading = await UntilAsync(() => fixture.ReadAsync(host, "spectator-read", token),
+				x => Text(x, "watching") == id && x.GetProperty("gateActive").GetBoolean() == (id != "0")
+					&& x.GetProperty("woundBodyIsCamera").GetBoolean() == (id == "0"), label, token);
+			context.Read(label, reading);
+			Require(!reading.GetProperty("free").GetBoolean() && !reading.GetProperty("command").GetBoolean(), "unexpected override");
+		}
+	}
+}

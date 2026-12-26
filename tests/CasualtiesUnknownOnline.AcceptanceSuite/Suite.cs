@@ -1747,6 +1747,8 @@ internal static class CaseRegistry
 		new PauseClockCase(), // a pause is the client's own: the host's clock stops, the member's keeps running
 		new CloneProbeCase(),
 		new SpectatorPresentationCase(), // the watcher's screen/HUD/audio are the watched body's, not the local one
+		new SpectatorRulesCase(),
+		new SpectatorOptionsCase(),
 		new TraderCase(),
 		new TraderBackpackCase(),
 		new RemoteTradeCase(),
@@ -1891,6 +1893,7 @@ internal static class CaseRegistry
 			// Peers sharing a display name keep separate characters through their signing keys.
 			new TwoMemberContinueCase(),
 			new TwoMemberPrivateChatCase(),
+		new TwoMemberSpectatorCase(),
 			// The real drag: a bandage picked up by the game's own drag gesture and released onto the wound
 			// view's limb rect starts the game's bandage minigame — the hand path, not the direct use call.
 			new RealDragCase(),

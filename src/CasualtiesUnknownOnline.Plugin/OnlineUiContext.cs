@@ -157,12 +157,12 @@ internal sealed class OnlineUiContext
 	/// <summary>The member this client is watching right now, or 0. The member list renders it as the stop button.</summary>
 	internal ulong WatchingSteamId;
 
-	/// <summary>True while this client is in spectator mode: what the member card's watch entry is gated on (the
-	/// ruling: no distance or reachability check, only the mode).</summary>
 	internal bool IsSpectator;
 
-	/// <summary>True while the free camera is wanted: the toggle's label reads it so the button says what it will
-	/// do (the mode owns the capability; there is no host rule).</summary>
+	internal bool CanWatch;
+
+	internal bool CanFreeFly;
+
 	internal bool IsFreeFly;
 
 	/// <summary>Steps the watch to the previous (-1) or next (+1) watchable member in lobby order; false when there
@@ -171,13 +171,6 @@ internal sealed class OnlineUiContext
 
 	/// <summary>Turns the free camera on or off by what it is now; false when nothing is being watched.</summary>
 	internal Func<bool>? ToggleFreeFly;
-
-	/// <summary>Whether the watched body's own screen effects reach this spectator's camera (the Preferences toggle's
-	/// current value).</summary>
-	internal bool SpectatorEffects = true;
-
-	/// <summary>Sets that preference; the plugin writes it to the config, so the change is live and survives a restart.</summary>
-	internal Action<bool>? SetSpectatorEffects;
 
 	internal WorldPalettePreference? WorldPalette;
 

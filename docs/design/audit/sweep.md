@@ -31,7 +31,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 80 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
-| `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 35 | read |
+| `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 36 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Patches` | 206 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Run` | 41 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
@@ -93,7 +93,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 149 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/World` | 141 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/World` | 142 | read |
 | `CasualtiesUnknownOnline.Runtime/Steam` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Time` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/World` | 1 | read |

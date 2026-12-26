@@ -362,6 +362,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.fillbg.usage",
 		"console.cmd.floodfill.desc",
 		"console.cmd.floodfill.usage",
+		"console.cmd.freecam.desc",
+		"console.cmd.freecam.usage",
 		"console.cmd.fullbright.desc",
 		"console.cmd.fullbright.usage",
 		"console.cmd.gamemode.desc",

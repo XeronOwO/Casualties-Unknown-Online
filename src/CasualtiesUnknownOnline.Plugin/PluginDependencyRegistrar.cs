@@ -137,6 +137,12 @@ internal static class PluginDependencyRegistrar
 			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));
 		var allowSleepWhileRiding = config.Bind("HostRules", "AllowSleepWhileRiding", false,
 			new ConfigDescription("Allow riders to start a nap on a teammate. Forced sleep and early waking follow their own rules."));
+		var allowSpectating = config.Bind("HostRules", "AllowSpectating", true,
+			new ConfigDescription("Allow players to follow teammates while dead, unconscious, asleep or out of play."));
+		var allowSpectatorFreeCamera = config.Bind("HostRules", "AllowSpectatorFreeCamera", false,
+			new ConfigDescription("Allow spectators to leave the follow camera and explore independently."));
+		var spectatorMirrorEffects = config.Bind("HostRules", "SpectatorMirrorEffects", true,
+			new ConfigDescription("Show screen effects and play critical sounds from the followed teammate. Free camera always disables both."));
 		services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(
 			new BepInExOptionsMonitor<HostRulesOptions>(
 				config,
@@ -158,6 +164,9 @@ internal static class PluginDependencyRegistrar
 					EnergyRecoveryRate = float.IsNaN(energyRecoveryRate.Value) ? 1f : energyRecoveryRate.Value,
 					AllowVoluntaryWake = allowVoluntaryWake.Value,
 					AllowSleepWhileRiding = allowSleepWhileRiding.Value,
+					AllowSpectating = allowSpectating.Value,
+					AllowSpectatorFreeCamera = allowSpectatorFreeCamera.Value,
+					SpectatorMirrorEffects = spectatorMirrorEffects.Value,
 				},
 				pvpEnabled.Definition, autoContinue.Definition, allowLateJoin.Definition,
 				remoteBackpackAccess.Definition,
@@ -171,6 +180,9 @@ internal static class PluginDependencyRegistrar
 				energyRecoveryRate.Definition,
 				allowVoluntaryWake.Definition,
 				allowSleepWhileRiding.Definition,
+				allowSpectating.Definition,
+				allowSpectatorFreeCamera.Definition,
+				spectatorMirrorEffects.Definition,
 				nativeBindingParity.Definition)));
 
 		// World archive policy (S4.4, decision 25): the interval autosave and the backup
@@ -256,7 +268,10 @@ internal static class PluginDependencyRegistrar
 			manualWorldSpeedPermission,
 			energyRecoveryRate,
 			allowVoluntaryWake,
-			allowSleepWhileRiding));
+			allowSleepWhileRiding,
+			allowSpectating,
+			allowSpectatorFreeCamera,
+			spectatorMirrorEffects));
 		// The console's /gamerule verb writes through this editor; the Runtime default is a disabled
 		// no-op so the Runtime-only composition still resolves the same interface.
 		services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(

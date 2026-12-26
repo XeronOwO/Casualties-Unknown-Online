@@ -63,9 +63,10 @@ public static class OnlineUiHostRules
 		HostRuleId.PvpEnabled or HostRuleId.RemoteBackpackAccess or HostRuleId.PiggybackWeightMultiplier
 			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry
 			or HostRuleId.EnergyRecoveryRate or HostRuleId.AllowVoluntaryWake or HostRuleId.AllowSleepWhileRiding => (1, "players"),
+		HostRuleId.AllowSpectating or HostRuleId.AllowSpectatorFreeCamera or HostRuleId.SpectatorMirrorEffects => (2, "spectator"),
 		HostRuleId.AutoContinue or HostRuleId.WidenRunSettings or HostRuleId.RadiationLineStopsAboveTheFloor
-			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission => (2, "world"),
-		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (3, "respawn"),
+			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission => (3, "world"),
+		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (4, "respawn"),
 		_ => throw new ArgumentOutOfRangeException(nameof(id), id, "host rule has no Admin group"),
 	};
 

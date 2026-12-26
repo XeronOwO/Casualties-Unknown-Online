@@ -8,23 +8,13 @@ using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
-/// <summary>
-/// The keyboard path to the spectator camera: <c>/spectate &lt;selector&gt;</c> starts following a member and
-/// <c>/spectate off</c> goes back to the death screen. It is its own owner for the same reason the
-/// host-administration group is — a command group is how the console grows, so adding commands never means
-/// growing <see cref="CommandConsoleService"/> past the architecture gate.
-///
-/// <para>
-/// Permission is <see cref="CommandPermission.Anyone"/> and that is the point: watching is THIS client's own
-/// camera, so it is nobody's to authorise. What a session decides is what the mode allows, and the mode is the
-/// only gate — the free camera is the mode's own capability. The member list in the Online UI is the other
-/// chooser; this is the keyboard one the ticket asks for. Every answer names its kind, so a refusal reads as one.
-/// </para>
-/// </summary>
+/// <summary>HUD actions and commands share eligibility, target checks and camera limits.
+/// Using the original free camera independently requires a cheat grant.</summary>
 internal sealed class SpectatorCommands(
 	ISessionControl session,
 	IEntitySyncControl entities,
 	ISpectatorControl? spectator,
+	CheatVerbGate cheatVerbs,
 	ILogger log) : IConsoleCommandGroup
 {
 	private readonly ISessionControl _session = session;
@@ -39,7 +29,7 @@ internal sealed class SpectatorCommands(
 		new(CommandArgument.Value("target", CommandArgumentKind.Selector)),
 	];
 
-	[ConsoleCommand("spectate", "Watch a teammate's body while in spectator mode (/gamemode spectator).", CommandPermission.Anyone, "/spectate <selector> | /spectate off | /spectate freefly on|off", Syntax = nameof(WatchSyntax))]
+	[ConsoleCommand("spectate", "Watch a teammate while incapacitated or in spectator mode.", CommandPermission.Anyone, "/spectate <selector> | /spectate off | /spectate freefly on|off", Syntax = nameof(WatchSyntax))]
 	internal ConsoleAnswer Spectate(IReadOnlyList<string> args)
 	{
 		if (_spectator is not { } spectator)
@@ -57,14 +47,7 @@ internal sealed class SpectatorCommands(
 				return ConsoleAnswer.Refused("Usage: /spectate freefly on | /spectate freefly off", "spectator.answer.usage_freefly");
 			}
 
-			if (!spectator.TrySetFreeFly(wanted))
-			{
-				return ConsoleAnswer.Refused("This client is not watching anyone, so there is no camera to switch.", "spectator.answer.no_camera");
-			}
-
-			return wanted
-				? ConsoleAnswer.Ok("Free camera on.", "spectator.answer.freefly_on")
-				: ConsoleAnswer.Ok("Free camera off.", "spectator.answer.freefly_off");
+			return SwitchCamera(spectator, wanted);
 		}
 
 		if (string.Equals(args[1], "off", StringComparison.OrdinalIgnoreCase))
@@ -75,7 +58,7 @@ internal sealed class SpectatorCommands(
 			}
 
 			spectator.StopWatching();
-			_log.LogInformation("[Command] /spectate off: back to the death screen.");
+			_log.LogInformation("[Command] /spectate off: released the camera.");
 			return ConsoleAnswer.Ok("Stopped watching.", "spectator.answer.stopped");
 		}
 
@@ -95,7 +78,7 @@ internal sealed class SpectatorCommands(
 		if (!spectator.TryWatch(targets[0]))
 		{
 			_log.LogInformation("[Command] /spectate {Selector} was refused: nothing to watch from this client's state.", args[1]);
-			return ConsoleAnswer.Refused("Cannot watch that member: this client is not in spectator mode (/gamemode spectator), or their body is not here to follow.", "spectator.answer.refused");
+			return ConsoleAnswer.Refused("Cannot watch that teammate. Check your condition, the host’s rules and whether the teammate is still in play.", "spectator.answer.refused");
 		}
 
 		_log.LogInformation("[Command] /spectate is now following {SteamId}.", targets[0]);
@@ -103,5 +86,44 @@ internal sealed class SpectatorCommands(
 	}
 
 	/// <summary>A count as the catalogue's argument form (invariant digits, so the sentence reads the same on every machine).</summary>
+	[ConsoleCommand("freecam", "Toggle free camera. Independent use requires cheats.", CommandPermission.Anyone, "/freecam")]
+	internal ConsoleAnswer FreeCamera(IReadOnlyList<string> args)
+	{
+		if (_spectator is not { } spectator)
+		{
+			return ConsoleAnswer.Refused("Watching is not available on this client: no game adapter is attached.", "spectator.answer.no_adapter");
+		}
+
+		if (spectator.IsWatching)
+		{
+			return SwitchCamera(spectator, !spectator.IsFreeFly);
+		}
+
+		if (!spectator.IsCommandSpectator && cheatVerbs.TryRefuseCamera("freecam", out var refusal))
+		{
+			return refusal;
+		}
+
+		return spectator.TryToggleIndependentCamera(out var enabled)
+			? CameraAnswer(enabled)
+			: ConsoleAnswer.Refused("Enter a world before switching the camera.", "gamemode.answer.unavailable");
+	}
+
+	private static ConsoleAnswer SwitchCamera(ISpectatorControl spectator, bool wanted)
+	{
+		if (wanted && spectator.IsWatching && !spectator.CanFreeFly)
+		{
+			return ConsoleAnswer.Refused("The host has disabled free camera.", "spectator.answer.freefly_disabled");
+		}
+
+		return spectator.TrySetFreeFly(wanted)
+			? CameraAnswer(wanted)
+			: ConsoleAnswer.Refused("This client is not watching anyone, so there is no camera to switch.", "spectator.answer.no_camera");
+	}
+
+	private static ConsoleAnswer CameraAnswer(bool enabled) => enabled
+		? ConsoleAnswer.Ok("Free camera on.", "spectator.answer.freefly_on")
+		: ConsoleAnswer.Ok("Free camera off.", "spectator.answer.freefly_off");
+
 	private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

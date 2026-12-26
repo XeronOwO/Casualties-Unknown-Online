@@ -23,9 +23,26 @@ internal static class PlayerCameraSpectatorEffectsPatch
 			return true;
 		}
 
-		if (SpectatorPresentationGate.HudBody is not { } watched || watched == null) // Unity object — ==
+		if (SpectatorPresentationGate.EffectBody is not { } watched || watched == null) // Unity object — ==
 		{
 			__instance.blackAmount = 0f;
+			__instance.timeHasBeenBlack = 0f;
+			if (__instance.consciousnessFade != null)
+			{
+				__instance.consciousnessFade.color = Color.clear;
+			}
+			if (__instance.sleepFill != null)
+			{
+				__instance.sleepFill.color = Color.clear;
+			}
+			if (__instance.consciousnessText != null)
+			{
+				__instance.consciousnessText.color = Color.clear;
+			}
+			if (__instance.consciousnessECG != null)
+			{
+				__instance.consciousnessECG.active = false;
+			}
 			if (__instance.consciousnessVignette != null) // Unity object — ==
 			{
 				__instance.consciousnessVignette.color = Color.clear;

@@ -51,7 +51,13 @@ internal static class OnlineUiSleepHudDrawer
 		if (!players.Any(player => player.Sleeping))
 		{
 			disclosure.Reset();
-			return null;
+			if (!canShowAmbientHud || !ctx.CanWatch)
+			{
+				return null;
+			}
+
+			return new OnlineUiPanelModel(string.Empty, string.Empty, OnlineUiPanelAnchor.TopCenter,
+				0f, 0f, ctx.WatchingSteamId == 0 ? 180f : 340f, [WatchRow(ctx, actions)]);
 		}
 
 		var rosterState = string.Join(",", players
@@ -128,6 +134,11 @@ internal static class OnlineUiSleepHudDrawer
 			}
 		}
 
+		if (ctx.CanWatch)
+		{
+			rows.Add(WatchRow(ctx, actions));
+		}
+
 		return new OnlineUiPanelModel(
 			string.Empty,
 			string.Empty,
@@ -136,6 +147,35 @@ internal static class OnlineUiSleepHudDrawer
 			0f,
 			disclosure.IsExpanded ? 380f : 340f,
 			rows);
+	}
+
+	private static OnlineUiRowModel WatchRow(OnlineUiContext ctx, Dictionary<string, Action<OnlineUiIntent>> actions)
+	{
+		if (ctx.WatchingSteamId == 0)
+		{
+			actions["spectator.watch"] = _ => ctx.CycleWatch?.Invoke(1);
+			return OnlineUiRowModel.Of(OnlineUiElementModel.Button("spectator.watch", ctx.T("spectator.watch"), 154f));
+		}
+
+		actions["spectator.stop"] = _ => ctx.StopWatching?.Invoke();
+		var buttons = new List<OnlineUiElementModel>
+		{
+			OnlineUiElementModel.Button("spectator.stop", ctx.T("spectator.stop"), 86f),
+		};
+		if (ctx.Session.Members.Any(m => m.InWorld && m.SteamId != ctx.Session.LocalSteamId
+			&& m.SteamId != ctx.WatchingSteamId && ctx.AnchorQuery?.HasLeftPlay(m.SteamId) != true
+			&& ctx.Entities.GetRemotePlayer(m.SteamId) is { Alive: true }))
+		{
+			actions["spectator.next"] = _ => ctx.CycleWatch?.Invoke(1);
+			buttons.Add(OnlineUiElementModel.Button("spectator.next", ctx.T("spectator.next"), 86f));
+		}
+		if (ctx.CanFreeFly)
+		{
+			actions["spectator.free"] = _ => ctx.ToggleFreeFly?.Invoke();
+			buttons.Add(OnlineUiElementModel.Button("spectator.free",
+				ctx.T(ctx.IsFreeFly ? "member.freefly.off" : "member.freefly.on"), 122f));
+		}
+		return OnlineUiRowModel.Of([.. buttons]);
 	}
 
 	private sealed record SleepingMember(ulong SteamId, string Name, bool Sleeping);

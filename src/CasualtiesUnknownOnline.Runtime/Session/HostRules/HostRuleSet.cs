@@ -44,7 +44,10 @@ public readonly record struct HostRuleSet(
 	ManualWorldSpeedAccess ManualWorldSpeedPermission = ManualWorldSpeedAccess.Disabled,
 	float EnergyRecoveryRate = 1f,
 	bool AllowVoluntaryWake = false,
-	bool AllowSleepWhileRiding = false)
+	bool AllowSleepWhileRiding = false,
+	bool AllowSpectating = true,
+	bool AllowSpectatorFreeCamera = false,
+	bool SpectatorMirrorEffects = true)
 {
 	/// <summary>Reads one process's own rule surface as a set (the host's own values, and a member's before anything is announced).</summary>
 	public static HostRuleSet From(IHostRules rules) => new(
@@ -67,7 +70,10 @@ public readonly record struct HostRuleSet(
 		rules.ManualWorldSpeedPermission,
 		rules.EnergyRecoveryRate,
 		rules.AllowVoluntaryWake,
-		rules.AllowSleepWhileRiding);
+		rules.AllowSleepWhileRiding,
+		rules.AllowSpectating,
+		rules.AllowSpectatorFreeCamera,
+		rules.SpectatorMirrorEffects);
 
 	/// <summary>The set the two config sections compose into — the mapping <see cref="IHostRules"/> itself declares (the respawn rules come from <see cref="RespawnOptions"/>, under the names the rule surface uses).</summary>
 	public static HostRuleSet FromOptions(HostRulesOptions hostRules, RespawnOptions respawn) => new(
@@ -90,7 +96,10 @@ public readonly record struct HostRuleSet(
 		hostRules.ManualWorldSpeedPermission,
 		hostRules.EnergyRecoveryRate,
 		hostRules.AllowVoluntaryWake,
-		hostRules.AllowSleepWhileRiding);
+		hostRules.AllowSleepWhileRiding,
+		hostRules.AllowSpectating,
+		hostRules.AllowSpectatorFreeCamera,
+		hostRules.SpectatorMirrorEffects);
 
 	/// <summary>
 	/// The value of one flag rule, by id. Throws for a rule that is not a flag: a
@@ -113,6 +122,9 @@ public readonly record struct HostRuleSet(
 		HostRuleId.AllowAlwaysCarry => AllowAlwaysCarry,
 		HostRuleId.AllowVoluntaryWake => AllowVoluntaryWake,
 		HostRuleId.AllowSleepWhileRiding => AllowSleepWhileRiding,
+		HostRuleId.AllowSpectating => AllowSpectating,
+		HostRuleId.AllowSpectatorFreeCamera => AllowSpectatorFreeCamera,
+		HostRuleId.SpectatorMirrorEffects => SpectatorMirrorEffects,
 		_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "host rule is not a flag"),
 	};
 

@@ -72,9 +72,52 @@ internal static class SpectatorPresentationGate
 		private set;
 	}
 
-	internal static void SetHudBody(Body watched) => HudBody = watched;
+	internal static Body? EffectBody { get; private set; }
 
-	internal static void ClearHudBody() => HudBody = null;
+	internal static void SetHudBody(Body watched, bool mirrorEffects)
+	{
+		HudBody = watched;
+		ChangeEffects(mirrorEffects ? watched : null);
+	}
+
+	internal static void ClearHudBody()
+	{
+		HudBody = null;
+		ChangeEffects(null);
+	}
+
+	// Native smoothing and blackout timers belong to the previous viewpoint.
+	private static void ChangeEffects(Body? next)
+	{
+		if (ReferenceEquals(EffectBody, next))
+		{
+			return;
+		}
+		EffectBody = next;
+		var camera = PlayerCamera.main;
+		if (camera == null)
+		{
+			return;
+		}
+
+		camera.blackAmount = 0f;
+		camera.timeHasBeenBlack = 0f;
+		camera.painSmooth = 0f;
+		camera.hungerSmooth = 0f;
+		camera.thirstSmooth = 0f;
+		camera.sickSmooth = 0f;
+		camera.waterSmooth = 0f;
+		camera.dropletSmooth = 0f;
+		camera.coldSmooth = 0f;
+		camera.dirtSmooth = 0f;
+		camera.sadSmooth = 0f;
+		camera.satSmooth = 1f;
+		camera.oxySmooth = 0f;
+		if (camera.consciousnessVignette != null)
+		{
+			camera.consciousnessVignette.color = Color.clear;
+		}
+	}
 
 	/// <summary>True when the gate has a watched body the HUD may present.</summary>
 	internal static bool HasHudBody => HudBody != null;

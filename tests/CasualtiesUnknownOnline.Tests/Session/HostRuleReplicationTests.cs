@@ -326,25 +326,34 @@ public class HostRuleReplicationTests
 	}
 
 	[Fact]
-	public void AReconnectingMemberReadsTheCurrentSleepRulesAgain()
+	public void AReconnectingMemberReadsTheCurrentSleepAndSpectatorRulesAgain()
 	{
 		var hostRules = Monitor(new HostRulesOptions
 		{
 			EnergyRecoveryRate = 4.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			AllowSpectating = false,
+			AllowSpectatorFreeCamera = true,
+			SpectatorMirrorEffects = false,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			AllowSpectating = true,
+			AllowSpectatorFreeCamera = false,
+			SpectatorMirrorEffects = true,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 		Assert.Equal(4.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
 
 		// A reconnect drops from the host's roster while the guest process stays in
 		// the lobby. The presence check removes the old member, so the next
@@ -361,6 +370,9 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 6.25f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			AllowSpectating = true,
+			AllowSpectatorFreeCamera = false,
+			SpectatorMirrorEffects = true,
 		});
 		host.Update();
 
@@ -371,6 +383,9 @@ public class HostRuleReplicationTests
 		Assert.Equal(6.25f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
 	}
 
 	[Fact]

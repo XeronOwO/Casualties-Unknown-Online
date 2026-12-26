@@ -36,7 +36,6 @@ internal sealed class OnlineUiHost
 	private readonly LobbySwitchActions _lobby;
 	private readonly ConfigEntry<string> _quickPanelKey;
 	private readonly ConfigEntry<string> _freeFlyKey;
-	private readonly ConfigEntry<bool> _mirrorEffects;
 	private readonly OnlineUiOverlay _onlineUi;
 	private readonly IpDirectActions _ipActions;
 	private readonly LocationPingInputHandler _locationPingInput;
@@ -109,12 +108,11 @@ internal sealed class OnlineUiHost
 	/// </summary>
 	internal bool IsModalSurfaceOpen => _onlineUi.IsWindowVisible || _onlineUi.IsCommandConsoleOpen;
 
-	internal OnlineUiHost(IServiceProvider services, ConfigEntry<string> quickPanelKey, ConfigEntry<string> freeFlyKey, ConfigEntry<bool> mirrorEffects, LobbySwitchActions lobby)
+	internal OnlineUiHost(IServiceProvider services, ConfigEntry<string> quickPanelKey, ConfigEntry<string> freeFlyKey, LobbySwitchActions lobby)
 	{
 		_lobby = lobby;
 		_quickPanelKey = quickPanelKey;
 		_freeFlyKey = freeFlyKey;
-		_mirrorEffects = mirrorEffects;
 		_log = services.GetRequiredService<ILogger<OnlineUiHost>>();
 		// One construction per plugin is the assumption the notice line violated: two hosts would share the notice
 		// slot and only the one that draws would show what its own drain consumes. This prints the identity once, so
@@ -326,11 +324,11 @@ internal sealed class OnlineUiHost
 			_onlineUi.ToggleQuickPanel();
 		}
 
-		// The free camera's key entry, beside the card's toggle: the mode owns the capability, this only asks.
+		// Only the camera service can grant free movement.
 		// Ignored while the console or the modal window owns the keyboard, so typing a command never moves the view.
 		if (!_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible && !_modUi.HasTextFocus && HotkeyPressed(_freeFlyKey))
 		{
-			if (_spectator is { IsSpectator: true, IsWatching: true } spectator)
+			if (_spectator is { IsSpectator: true, IsWatching: true, CanFreeFly: true } spectator)
 			{
 				spectator.TrySetFreeFly(!spectator.IsFreeFly);
 			}
@@ -340,12 +338,6 @@ internal sealed class OnlineUiHost
 		// per interval, and stops for good once it has a complete reading (see the Runtime policy).
 		_nativeFacts.Update(_time.NowMs);
 
-		// The switch is a client-local config, read every frame so a change takes effect without a restart: the camera
-		// decides what to mirror, this only says whether it may.
-		if (_spectator is { } spectatorControl)
-		{
-			spectatorControl.MirrorEffects = _mirrorEffects.Value;
-		}
 		// The watched member is the CAMERA's answer, refreshed every frame like the IP-direct fact above: the
 		// camera gives a watch up by itself, and a copy taken once would keep offering a stop that stops nothing.
 		_onlineUi.WatchingSteamId = _spectator?.WatchingSteamId ?? 0;
@@ -440,9 +432,9 @@ internal sealed class OnlineUiHost
 		Notify = _onlineUi.Notify,
 		WatchingSteamId = _onlineUi.WatchingSteamId,
 		IsSpectator = _onlineUi.IsSpectator,
-		SpectatorEffects = _mirrorEffects.Value,
+		CanWatch = _spectator?.CanWatch == true,
+		CanFreeFly = _spectator?.CanFreeFly == true,
 		WorldPalette = _worldPalette,
-		SetSpectatorEffects = value => _mirrorEffects.Value = value,
 		IsFreeFly = _onlineUi.IsFreeFly,
 		CycleWatch = _onlineUi.CycleWatch,
 		ToggleFreeFly = _onlineUi.ToggleFreeFly,

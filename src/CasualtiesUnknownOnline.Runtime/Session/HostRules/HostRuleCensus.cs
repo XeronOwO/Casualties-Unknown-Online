@@ -105,6 +105,9 @@ public static class HostRuleCensus
 		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energyRecoveryRate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f)),
 		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allowVoluntaryWake", "admin.rule_allow_voluntary_wake"),
 		new(HostRuleId.AllowSleepWhileRiding, Audience.Members, HostRuleKind.Boolean, "allowSleepWhileRiding", "admin.rule_allow_sleep_while_riding"),
+		new(HostRuleId.AllowSpectating, Audience.Members, HostRuleKind.Boolean, "allowSpectating", "admin.rule_allow_spectating"),
+		new(HostRuleId.AllowSpectatorFreeCamera, Audience.Members, HostRuleKind.Boolean, "allowSpectatorFreeCamera", "admin.rule_allow_spectator_free_camera"),
+		new(HostRuleId.SpectatorMirrorEffects, Audience.Members, HostRuleKind.Boolean, "spectatorMirrorEffects", "admin.rule_spectator_mirror_effects"),
 	];
 
 	/// <summary>The rows a MEMBER's client renders and acts on — the set the announcement carries.</summary>

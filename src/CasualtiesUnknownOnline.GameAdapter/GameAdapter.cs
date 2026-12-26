@@ -102,7 +102,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		ITutorialClawControl tutorialClaw,
 		IWorldSaveControl worldSaves,
 		IOptionsMonitor<RespawnOptions> respawnOptions,
-		IHostRules hostRules,
+		HostRulesService hostRules,
 		AnnouncedHostRules announced,
 		RemoteVitalsService remoteVitals,
 		ILocalizationService localization,
@@ -326,11 +326,11 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool ISpectatorControl.IsFreeFly => _domains.Spectator.IsFreeFly;
 
-	bool ISpectatorControl.MirrorEffects
-	{
-		get => _domains.Spectator.MirrorEffects;
-		set => _domains.Spectator.MirrorEffects = value;
-	}
+	bool ISpectatorControl.IsCommandSpectator => _domains.Spectator.IsCommandSpectator;
+
+	bool ISpectatorControl.CanWatch => _domains.Spectator.CanWatch;
+
+	bool ISpectatorControl.CanFreeFly => _domains.Spectator.CanFreeFly;
 
 	bool ISpectatorControl.EnterSpectatorMode() => _domains.Spectator.EnterSpectatorMode();
 
@@ -343,6 +343,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	void ISpectatorControl.StopWatching() => _domains.Spectator.StopWatching();
 
 	bool ISpectatorControl.TrySetFreeFly(bool wanted) => _domains.Spectator.TrySetFreeFly(wanted);
+
+	bool ISpectatorControl.TryToggleIndependentCamera(out bool enabled) => _domains.Spectator.TryToggleIndependentCamera(out enabled);
 
 	void INativeInputBlocker.SetOnlineUiEscapeSurfaceVisible(bool visible) =>
 		_domains.MenuInput.SetNonModalEscapeSurfaceVisible(visible);

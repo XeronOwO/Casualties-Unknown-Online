@@ -45,7 +45,7 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(ILocalBodyReset), ["Reset"]),
 	(typeof(ILocalBodyKill), ["Kill"]),
 		(typeof(ILocalVoluntaryWake), ["Readiness", "TryWake"]),
-		(typeof(ISpectatorControl), ["EnterSpectatorMode", "ExitSpectatorMode", "IsFreeFly", "IsSpectator", "IsWatching", "MirrorEffects", "StopWatching", "TrySetFreeFly", "TryWatch", "WatchingSteamId"]),
+		(typeof(ISpectatorControl), ["CanFreeFly", "CanWatch", "EnterSpectatorMode", "ExitSpectatorMode", "IsCommandSpectator", "IsFreeFly", "IsSpectator", "IsWatching", "StopWatching", "TrySetFreeFly", "TryToggleIndependentCamera", "TryWatch", "WatchingSteamId"]),
 	];
 
 	/// <summary>Where the ports must be registered from the one adapter singleton (checked as source, because the tests load the adapter reflectively and cannot resolve its container).</summary>
@@ -88,7 +88,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(47, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(50, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

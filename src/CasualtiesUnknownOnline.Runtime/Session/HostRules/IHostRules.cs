@@ -90,4 +90,13 @@ public interface IHostRules
 	bool AllowVoluntaryWake { get; }
 
 	bool AllowSleepWhileRiding { get; }
+
+	/// <summary>Allow players to follow teammates while dead, unconscious, asleep or out of play.</summary>
+	bool AllowSpectating { get; }
+
+	/// <summary>Allow spectators to leave the follow camera and explore independently.</summary>
+	bool AllowSpectatorFreeCamera { get; }
+
+	/// <summary>Show screen effects and play critical sounds from the followed teammate. Free camera always disables both.</summary>
+	bool SpectatorMirrorEffects { get; }
 }

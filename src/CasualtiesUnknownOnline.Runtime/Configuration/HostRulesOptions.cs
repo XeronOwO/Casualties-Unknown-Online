@@ -135,4 +135,13 @@ public sealed class HostRulesOptions
 	public bool AllowVoluntaryWake { get; set; }
 
 	public bool AllowSleepWhileRiding { get; set; }
+
+	/// <summary>Allow players to follow teammates while dead, unconscious, asleep or out of play.</summary>
+	public bool AllowSpectating { get; set; } = true;
+
+	/// <summary>Allow spectators to leave the follow camera and explore independently.</summary>
+	public bool AllowSpectatorFreeCamera { get; set; }
+
+	/// <summary>Show screen effects and play critical sounds from the followed teammate. Free camera always disables both.</summary>
+	public bool SpectatorMirrorEffects { get; set; } = true;
 }

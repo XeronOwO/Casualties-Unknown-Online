@@ -76,6 +76,9 @@ public readonly record struct OnlineUiElementModel(
 	/// <summary>The alignment of a standalone text value inside its row; controls own their own alignment.</summary>
 	public OnlineUiTextAlignment TextAlignment { get; init; }
 
+	/// <summary>Optional explanation for a setting or action while the pointer rests on it.</summary>
+	public string? HoverText { get; init; }
+
 	/// <summary>A line of text. <paramref name="width"/> 0 lets the label take the row's remaining width.</summary>
 	public static OnlineUiElementModel Label(
 		string text,

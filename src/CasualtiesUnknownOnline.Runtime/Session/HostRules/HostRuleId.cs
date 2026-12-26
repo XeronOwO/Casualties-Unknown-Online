@@ -63,4 +63,13 @@ public enum HostRuleId
 
 	/// <summary>Allow riders to start a voluntary nap on a teammate.</summary>
 	AllowSleepWhileRiding,
+
+	/// <summary>Allow players to follow teammates while dead, unconscious, asleep or out of play.</summary>
+	AllowSpectating,
+
+	/// <summary>Allow spectators to leave the follow camera and explore independently.</summary>
+	AllowSpectatorFreeCamera,
+
+	/// <summary>Show screen effects and play critical sounds from the followed teammate. Free camera always disables both.</summary>
+	SpectatorMirrorEffects,
 }

@@ -6,18 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
-/// <summary>
-/// The mode switch: <c>/gamemode survivor|spectator</c>. It is a cheat verb (<see cref="ConsoleCommandGate.Cheat"/>),
-/// so the host's own choice is the online switch and a member needs both the host's cheat-verb switch and its own
-/// grant (<c>/op</c>) — the ruling the cheat family already enforces for <c>/give</c> and <c>/heal</c>.
-///
-/// <para>
-/// The mode is LOCAL presentation: it changes this client's own camera and HUD, so nothing here crosses the wire.
-/// The other entrance is the death screen's button (the same mode, reached by a dead player), and every revive
-/// path leaves it; this verb is only the player's own way in and out. Every answer names its kind, so a refusal
-/// prints as one instead of in the success colour.
-/// </para>
-/// </summary>
+/// <summary>The explicit mode overrides ordinary eligibility until the player chooses survivor.
+/// Leaving still works after losing a grant.</summary>
 internal sealed class GamemodeCommands(
 	ISpectatorControl? spectator,
 	CheatVerbGate cheatVerbs,
@@ -31,7 +21,7 @@ internal sealed class GamemodeCommands(
 	{
 		// A spectator must still be able to leave after a revoke or entry via the death screen.
 		var exiting = _spectator is { IsSpectator: true } && args.Count >= 2 && string.Equals(args[1], "survivor", StringComparison.OrdinalIgnoreCase);
-		if (!exiting && cheatVerbs.TryRefuse("gamemode", out var refusal))
+		if (!exiting && cheatVerbs.TryRefuseCamera("gamemode", out var refusal))
 		{
 			return refusal;
 		}
@@ -50,7 +40,7 @@ internal sealed class GamemodeCommands(
 
 		if (string.Equals(args[1], "spectator", StringComparison.OrdinalIgnoreCase))
 		{
-			if (spectator.IsSpectator)
+			if (spectator.IsCommandSpectator)
 			{
 				return ConsoleAnswer.Ok("Already in spectator mode.", "gamemode.answer.already_spectator");
 			}

@@ -220,7 +220,7 @@ internal sealed class GameAdapterDomains
 		WorldRestoreAudit restoreAudit,
 		IStartingSupplyPublisher startingSupplies,
 		IOptionsMonitor<RespawnOptions> respawnOptions,
-		IHostRules hostRules,
+		HostRulesService hostRules,
 		AnnouncedHostRules announced,
 		RemoteVitalsService remoteVitals,
 		ILocalizationService localization,
@@ -480,7 +480,7 @@ internal sealed class GameAdapterDomains
 		EndingPlayback = new RunEndingPlayback(session, world, Story, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone
 		// renderer and the rule surface, and the run is constructed here.
-		Spectator = new SpectatorCameraService(Run, Story, Renderer, session, entities, Localization, world, remoteVitals, loggerFactory.CreateLogger<SpectatorCameraService>());
+		Spectator = new SpectatorCameraService(Run, Story, Renderer, session, entities, Localization, world, remoteVitals, hostRules, announced, loggerFactory.CreateLogger<SpectatorCameraService>());
 		// The run-follow's recovery half: the member's bounded ask for the entry instruction it may
 		// have missed, and the host's answer with the same instruction every other entry uses. Built
 		// after the run because the window reads the run's own phase and world facts.

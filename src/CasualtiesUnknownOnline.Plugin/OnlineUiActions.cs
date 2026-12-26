@@ -60,7 +60,7 @@ internal sealed class OnlineUiActions(
 	/// </summary>
 	public bool CycleWatchFromUi(int direction)
 	{
-		if (_spectator is not { IsSpectator: true } spectator || direction == 0)
+		if (_spectator is not { CanWatch: true } spectator || direction == 0)
 		{
 			return false;
 		}
@@ -95,7 +95,7 @@ internal sealed class OnlineUiActions(
 		return false;
 	}
 
-	/// <summary>Turns the free camera on or off by what it is now; the mode owns the capability, not the host.</summary>
+	/// <summary>Toggle the current view through the same checks as the hotkey and console.</summary>
 	public bool ToggleFreeFlyFromUi() =>
 		_spectator is { IsWatching: true } spectator && spectator.TrySetFreeFly(!spectator.IsFreeFly);
 

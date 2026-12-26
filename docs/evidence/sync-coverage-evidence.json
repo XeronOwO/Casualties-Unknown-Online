@@ -12091,7 +12091,7 @@
 
       "file": "docs/evidence/sync-cadence-measurements.md",
 
-      "quote": "| One entry answer, measured in the simulation world | 222 bytes"
+      "quote": "| One entry answer, measured in the simulation world | 228 bytes"
 
     },
 
@@ -12151,7 +12151,7 @@
 
       "file": "tests/CasualtiesUnknownOnline.Tests/Session/EntryRepairConvergenceTests.cs",
 
-      "quote": "var expectedBytes = checkpointId < 128 ? 221L : 222L;"
+      "quote": "var expectedBytes = checkpointId < 128 ? 227L : 228L;"
 
     },
 

@@ -112,6 +112,9 @@ stays on the host: those are exactly the rows a member's client reads.
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energyRecoveryRate`. |
 | `AllowVoluntaryWake` | `false` | `true`, `false` | The host can let players end an ordinary nap early from the sleep panel. The compact count stays available while anyone sleeps. Open or collapse the roster at any time. When waking is disabled or a drug or other effect forces sleep, the panel explains why the player cannot wake early. Also controlled by `/gamerule allowVoluntaryWake`. |
 | `AllowSleepWhileRiding` | `false` | `true`, `false` | Let riders start a nap on a teammate’s back. Medication can still cause sleep with this option off. A separate rule controls waking early. Use `/gamerule allowSleepWhileRiding` to change it during play. |
+| `AllowSpectating` | `true` | `true`, `false` | Let players watch a teammate while dead, unconscious, asleep or out of play after a personal ending. Turning it off ends ordinary observation immediately. The cheat command `/gamemode spectator` takes priority. |
+| `AllowSpectatorFreeCamera` | `false` | `true`, `false` | Let observers switch to a free camera and explore using the arrow keys. Turning it off brings ordinary observers back to their teammate. Explicit spectator mode retains free camera access. |
+| `SpectatorMirrorEffects` | `true` | `true`, `false` | Show the followed teammate’s screen effects and play their critical sounds for everyone watching. Free camera always suppresses both. |
 
 The host grants or revokes session access under **Admin → Session members**, or with `/op` and `/deop`.
 Members can read the announced grant on their own row. The host can edit the roster while the switch is off.
@@ -209,7 +212,6 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 |---|---|---|
 | `InteractionPanelKey` | `F6` | Hotkey that toggles the standalone player-interaction quick panel. Any `UnityEngine.KeyCode` name is accepted. |
 | `SpectatorFreeFlyKey` | `F7` | Hotkey that toggles the spectator camera's free flight while watching a member. Any `UnityEngine.KeyCode` name is accepted. |
-| `SpectatorMirrorEffects` | `true` | Whether the watched player's own screen effects (the blackout and the brain-health vignette) reach the spectator's camera. Off keeps the screen clear; the bottom strip still shows their vitals and state. |
 | `SkipIntroCover` | `false` | Whether an ordinary launch into the main menu skips the game's content-warning/intro cover. A launch through Steam's join-a-friend action shows the cover regardless of this setting. |
 
 ## Recipe colors

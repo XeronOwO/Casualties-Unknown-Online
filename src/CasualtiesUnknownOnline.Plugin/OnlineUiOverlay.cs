@@ -554,6 +554,11 @@ internal sealed class OnlineUiOverlay
 			return null;
 		}
 
+		if (ctx.IsFreeFly)
+		{
+			return ctx.T("spectator.free_hint");
+		}
+
 		var name = ctx.DisplayName(ctx.WatchingSteamId);
 		if (!ctx.Vitals.TryGet(ctx.WatchingSteamId, out var vitals))
 		{

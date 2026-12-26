@@ -18,7 +18,6 @@ public class NativeConsoleInputTests
 	[InlineData("copylog", false)]
 	[InlineData("echo", false)]
 	[InlineData("errorlogging", false)]
-	[InlineData("freecam", false)]
 	[InlineData("log", false)]
 	[InlineData("loglocale", false)]
 	[InlineData("music", false)]
@@ -49,6 +48,7 @@ public class NativeConsoleInputTests
 
 	[Theory]
 	[InlineData("coagulate")]
+	[InlineData("freecam")]
 	[InlineData("spawn")]
 	[InlineData("saveandquit")]
 	[InlineData("timescale")]

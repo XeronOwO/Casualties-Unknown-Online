@@ -177,9 +177,7 @@ public static class OnlineUiMemberProjection
 				CanViewMedical = canViewMedical,
 				IsDead = vitals is not null && !vitals.Alive,
 				IsWatched = memberId == watchingSteamId,
-				// The ruling: the watch entry is gated by the MODE and nothing else — no distance, no reachability,
-				// no dead-body condition. A local row is never a target, and the member must be in the world with a
-				// living body this client renders.
+				// The observer supplies eligibility. Only living teammates still in play are targets.
 				CanSpectate = spectatorMode
 					&& !isLocal && member is { InWorld: true } && (vitals is null || vitals.Alive)
 					&& hasLeftPlay?.Invoke(memberId) != true,

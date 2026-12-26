@@ -61,7 +61,6 @@ internal sealed class PluginHost : MonoBehaviour
 	private ILocalizationService _localization = null!;
 	private ConfigEntry<string> _interactionPanelKey = null!;
 	private ConfigEntry<string> _spectatorFreeFlyKey = null!;
-	private ConfigEntry<bool> _spectatorMirrorEffects = null!;
 	private ConfigEntry<bool> _skipIntroCover = null!;
 	private ulong? _pendingJoinLobbyId;
 	private bool _startupComplete;
@@ -136,8 +135,6 @@ internal sealed class PluginHost : MonoBehaviour
 				"Hotkey to toggle the standalone player-interaction quick panel. See UnityEngine.KeyCode names.");
 			_spectatorFreeFlyKey = _config.Bind("Session", "SpectatorFreeFlyKey", "F7",
 				"Hotkey to toggle the spectator camera's free flight while watching a member. See UnityEngine.KeyCode names.");
-			_spectatorMirrorEffects = _config.Bind("Session", "SpectatorMirrorEffects", true,
-				"Whether the watched player's own screen effects (blackout and the vignette that reddens with their brain health) reach the spectator's camera. Off keeps the screen clear; the bottom strip still shows their vitals and state. A client-local preference, never sent to other players.");
 			_skipIntroCover = _config.Bind("Session", "SkipIntroCover", false,
 				"Whether an ordinary launch into the main menu skips the game's content-warning/intro cover. Off by default: the warning stays. A launch through Steam's join-a-friend action shows the cover regardless, and nothing here is sent to other players.");
 
@@ -150,7 +147,7 @@ internal sealed class PluginHost : MonoBehaviour
 				_services.GetService<IWorldPresenceQuery>(),
 				_services.GetRequiredService<ILocalizationService>(),
 				_services.GetRequiredService<ILogger<LobbySwitchActions>>());
-			_onlineUi = new OnlineUiHost(_services, _interactionPanelKey, _spectatorFreeFlyKey, _spectatorMirrorEffects, _lobby);
+			_onlineUi = new OnlineUiHost(_services, _interactionPanelKey, _spectatorFreeFlyKey, _lobby);
 			_startupStage = "online-ui-built";
 			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 

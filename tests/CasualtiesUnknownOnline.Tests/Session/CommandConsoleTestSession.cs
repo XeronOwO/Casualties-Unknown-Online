@@ -230,6 +230,15 @@ internal static class CommandConsoleTestSession
 				case HostRuleId.AllowSleepWhileRiding:
 					host.AllowSleepWhileRiding = bool.Parse(value);
 					break;
+				case HostRuleId.AllowSpectating:
+					host.AllowSpectating = bool.Parse(value);
+					break;
+				case HostRuleId.AllowSpectatorFreeCamera:
+					host.AllowSpectatorFreeCamera = bool.Parse(value);
+					break;
+				case HostRuleId.SpectatorMirrorEffects:
+					host.SpectatorMirrorEffects = bool.Parse(value);
+					break;
 				default:
 					throw new ArgumentOutOfRangeException(nameof(rule), rule, "the test editor has no writer for this rule");
 			}
@@ -256,6 +265,9 @@ internal static class CommandConsoleTestSession
 			EnergyRecoveryRate = source.EnergyRecoveryRate,
 			AllowVoluntaryWake = source.AllowVoluntaryWake,
 			AllowSleepWhileRiding = source.AllowSleepWhileRiding,
+			AllowSpectating = source.AllowSpectating,
+			AllowSpectatorFreeCamera = source.AllowSpectatorFreeCamera,
+			SpectatorMirrorEffects = source.SpectatorMirrorEffects,
 		};
 
 		private static RespawnOptions Copy(RespawnOptions source) => new()

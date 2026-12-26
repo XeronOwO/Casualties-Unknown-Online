@@ -44,7 +44,7 @@ public sealed class OnlineUiHostRulesTests
 	{
 		var expected = isHost ? HostRuleCensus.Rows : HostRuleCensus.MemberRows;
 		var groups = OnlineUiHostRules.Groups(isHost);
-		Assert.Equal(["access", "players", "world", "respawn"], groups.Select(group => group.Name));
+		Assert.Equal(["access", "players", "spectator", "world", "respawn"], groups.Select(group => group.Name));
 		Assert.Equal(expected.OrderBy(row => row.Id), groups.SelectMany(group => group.Rows).OrderBy(row => row.Id));
 		foreach (var group in groups)
 		{
@@ -67,7 +67,7 @@ public sealed class OnlineUiHostRulesTests
 			SaveInventory = false,
 		};
 		var groups = OnlineUiHostRules.Groups(isHost: true);
-		Assert.Equal([1, 2, 1, 1], groups.Select(group => group.ChangedCount(current)));
+		Assert.Equal([1, 2, 0, 1, 1], groups.Select(group => group.ChangedCount(current)));
 		var weight = HostRuleCensus.Of(HostRuleId.PiggybackWeightMultiplier);
 		Assert.Equal("0.8001", OnlineUiHostRules.NumberText(weight, current.PiggybackWeightMultiplier));
 		Assert.Equal("0.80", OnlineUiHostRules.NumberText(weight, OnlineUiHostRules.Defaults.PiggybackWeightMultiplier));
@@ -86,6 +86,9 @@ public sealed class OnlineUiHostRulesTests
 	[InlineData(HostRuleId.EnergyRecoveryRate, "1")]
 	[InlineData(HostRuleId.AllowVoluntaryWake, "false")]
 	[InlineData(HostRuleId.AllowSleepWhileRiding, "false")]
+	[InlineData(HostRuleId.AllowSpectating, "true")]
+	[InlineData(HostRuleId.AllowSpectatorFreeCamera, "false")]
+	[InlineData(HostRuleId.SpectatorMirrorEffects, "true")]
 	public void ResetWritesOnlyTheChosenCanonicalDefault(HostRuleId id, string expected)
 	{
 		var current = OnlineUiHostRules.Defaults with
@@ -100,6 +103,9 @@ public sealed class OnlineUiHostRulesTests
 			EnergyRecoveryRate = 3.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			AllowSpectating = false,
+			AllowSpectatorFreeCamera = true,
+			SpectatorMirrorEffects = false,
 		};
 		var editor = new CommandConsoleTestSession.StubHostRulesEditor();
 		var row = HostRuleCensus.Of(id);

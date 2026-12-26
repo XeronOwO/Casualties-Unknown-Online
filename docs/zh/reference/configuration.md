@@ -71,6 +71,9 @@
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energyRecoveryRate` 控制。 |
 | `AllowVoluntaryWake` | `false` | `true`、`false` | 房主可允许玩家在睡眠面板上提前结束普通小睡。有人睡觉时，面板保留睡眠人数，可以反复展开或收起名单。房主禁用提前醒来或角色因药物等效果强制入睡时，面板会说明原因。也可通过 `/gamerule allowVoluntaryWake` 调整。 |
 | `AllowSleepWhileRiding` | `false` | `true`、`false` | 开启后，玩家可以在队友背上主动小睡。关闭时药物等效果仍能使人入睡。能否提前醒来由另一项规则决定。也可通过 `/gamerule allowSleepWhileRiding` 调整。 |
+| `AllowSpectating` | `true` | `true`、`false` | 允许玩家在睡眠、昏迷、死亡或达成个人结局后观战队友。关闭时普通观战立即结束。作弊命令 `/gamemode spectator` 的优先级更高。 |
+| `AllowSpectatorFreeCamera` | `false` | `true`、`false` | 允许观战者切换到自由镜头，用方向键移动。关闭时普通观战者的镜头会回到队友身上。通过命令进入观战模式的玩家仍可使用自由镜头。 |
+| `SpectatorMirrorEffects` | `true` | `true`、`false` | 让所有观战者在跟随队友时看到对方的屏幕特效，听到对方的危急音效。使用自由镜头时，两者始终关闭。 |
 
 房主可在“管理 → 联机成员”中授予或撤销本次权限，也可用 `/op` 和 `/deop`。成员在自己的条目下查看房主同步的授权状态。总开关关闭时，房主仍可以调整名单，成员暂时不能使用这些指令。
 
@@ -140,7 +143,6 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 |---|---|---|
 | `InteractionPanelKey` | `F6` | 开关独立玩家交互快捷面板的热键。接受任何 `UnityEngine.KeyCode` 名字。 |
 | `SpectatorFreeFlyKey` | `F7` | 观战某人时切换镜头自由飞行的热键。接受任何 `UnityEngine.KeyCode` 名字。 |
-| `SpectatorMirrorEffects` | `true` | 被观战玩家自己的屏幕效果（昏迷黑屏、随脑健康的红色渐晕）是否传到观战者镜头上。关掉则屏幕干净，底部条仍显示对方的生命体征与状态。 |
 | `SkipIntroCover` | `false` | 普通启动进主菜单时是否跳过游戏的内容警告/开场封面。通过 Steam「加入好友」启动时，无论这个选项如何都会显示封面。 |
 
 ## 配方颜色

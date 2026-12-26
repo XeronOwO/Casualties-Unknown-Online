@@ -12,6 +12,7 @@ internal static class CueInputPatch
 	internal static string Install(Harmony harmony) => string.Join(" | ",
 		Patch(harmony, typeof(ConsoleScript), "HandleConsoleActiveState"),
 		Patch(harmony, typeof(ConsoleScript), "HandleBinds"),
+		Patch(harmony, typeof(ConsoleScript), "Update"), // native free-camera arrow keys
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.OnlineUiHost"), "HotkeyPressed"),
 		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.Patches.PlayerCameraDragGiveOpenPatch"), "Prefix"),

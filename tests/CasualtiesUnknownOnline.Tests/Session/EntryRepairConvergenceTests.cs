@@ -108,7 +108,9 @@ public class EntryRepairConvergenceTests
 		// Per-recipient updates and checkpoints share the message counter. At 128 the
 		// protobuf id needs a second byte, even though the entry tables have not grown.
 		Assert.InRange(checkpointId, 1UL, 16_383UL);
-		var expectedBytes = checkpointId < 128 ? 221L : 222L;
+		// Two enabled spectator defaults add two two-byte tags and two Boolean values.
+		Assert.Equal(39L, answerBytesByKind[NetMsg.HostRules]);
+		var expectedBytes = checkpointId < 128 ? 227L : 228L;
 		Assert.True(expectedBytes == answerBytes, $"expected {expectedBytes} entry-answer bytes, got {answerBytes} (id {checkpointId}): "
 			+ string.Join(", ", answerBytesByKind.Select(pair => $"{pair.Key}={pair.Value}")));
 	}

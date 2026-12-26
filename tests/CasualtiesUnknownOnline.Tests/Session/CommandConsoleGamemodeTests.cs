@@ -20,6 +20,36 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleGamemodeTests
 {
 	[Fact]
+	public void IndependentCameraNeedsCheats()
+	{
+		var stub = new StubSpectator();
+		var (host, guest) = ChineseSession(stub);
+		var player = guest.Services.GetRequiredService<ICommandControl>();
+		Assert.True(player.TryExecute("/freecam"));
+		Assert.Equal(ConsoleLineKind.Error, player.Lines[^1].Kind);
+		Assert.False(stub.IsFreeFly);
+		var admin = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(admin.TryExecute("/freecam"));
+		Assert.True(stub.IsFreeFly);
+		Assert.True(admin.TryExecute("/freecam"));
+		Assert.False(stub.IsFreeFly);
+	}
+
+	[Fact]
+	public void ExplicitSpectatorCanTakeOverAnOrdinaryWatch()
+	{
+		var stub = new StubSpectator { IsSpectator = true, IsWatching = true };
+		var (host, _) = ChineseSession(stub);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(console.TryExecute("/gamemode spectator"));
+		Assert.True(stub.IsCommandSpectator);
+		Assert.True(stub.IsWatching);
+		Assert.True(console.TryExecute("/gamemode survivor"));
+		Assert.False(stub.IsCommandSpectator);
+		Assert.False(stub.IsWatching);
+	}
+
+	[Fact]
 	public void Gamemode_WithNoAdapter_AnswersThatTheModeIsUnavailable()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
@@ -204,7 +234,18 @@ public class CommandConsoleGamemodeTests
 
 		public bool IsFreeFly { get; set; }
 
-		public bool MirrorEffects { get; set; } = true;
+		public bool IsCommandSpectator { get; set; }
+
+		public bool CanWatch => true;
+
+		public bool CanFreeFly { get; init; } = true;
+
+		public bool TryToggleIndependentCamera(out bool enabled)
+		{
+			enabled = !IsFreeFly;
+			IsFreeFly = enabled;
+			return true;
+		}
 
 		public bool RefusesEnter { get; init; }
 
@@ -228,12 +269,14 @@ public class CommandConsoleGamemodeTests
 			}
 
 			IsSpectator = true;
+			IsCommandSpectator = true;
 			return true;
 		}
 
 		public void ExitSpectatorMode()
 		{
 			ExitCalls++;
+			IsCommandSpectator = false;
 			IsSpectator = false;
 			IsWatching = false;
 		}

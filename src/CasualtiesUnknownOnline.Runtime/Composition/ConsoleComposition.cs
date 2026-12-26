@@ -69,6 +69,7 @@ internal static class ConsoleComposition
 			p.GetRequiredService<ISessionControl>(),
 			p.GetRequiredService<IEntitySyncControl>(),
 			p.GetService<ISpectatorControl>(),
+			p.GetRequiredService<CheatVerbGate>(),
 			p.GetRequiredService<ILogger>()));
 		services.AddSingleton<IConsoleCommandGroup>(p => new GamemodeCommands(
 			p.GetService<ISpectatorControl>(),

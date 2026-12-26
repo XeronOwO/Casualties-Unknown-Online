@@ -86,6 +86,17 @@ internal sealed class CheatVerbGate(
 	/// </summary>
 	internal bool MayRun(string verb) => Judge(verb).Allowed;
 
+	// A local camera has no host-side request to reject during the handshake.
+	internal bool TryRefuseCamera(string verb, out ConsoleAnswer answer)
+	{
+		if (_session.Role == SessionRole.Guest && (_hostRules.Current is null || _announced.GrantFor(_session.LocalSteamId) is null))
+		{
+			answer = ConsoleAnswer.Refused("Waiting for the host’s rules and grants.", "spectator.answer.pending");
+			return true;
+		}
+		return TryRefuse(verb, out answer);
+	}
+
 	/// <summary>
 	/// The quiet REFUSAL form: the answer the verb would print, without the log line. <c>/help</c>
 	/// answers a hidden command with exactly this, so a player never learns a command by help that the

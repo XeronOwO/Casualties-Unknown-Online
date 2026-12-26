@@ -1096,8 +1096,8 @@ docs/backlog/review/restored-world-hitches.md | keep | index | docs/backlog/READ
 docs/backlog/done/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/bandage-bleeding.md | keep | index | docs/backlog/README.md
 docs/backlog/done/host-rule-templates.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/spectator-visibility-rules.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/connection-layout.md | keep | index | docs/backlog/README.md
+docs/backlog/done/spectator-visibility-rules.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/connection-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/player-colour-picker.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/preferences-language-order.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/guest-character-opening.md | keep | index | docs/backlog/README.md

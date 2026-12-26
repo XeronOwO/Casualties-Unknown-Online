@@ -1,43 +1,66 @@
-# Spectator: following the party after dying
+# Watching a teammate
 
-Watching another player's body after your own has died.
+A player who cannot act can watch the run and return to their own body without
+changing its condition. The host decides how much of the world an observer
+can see. Each client moves only its own camera.
 
 ## What the player does
 
-Dies, sees the death screen, and either watches the run from above or possesses a teammate to see through their eyes. The
-player expects to see through that member's eyes, to control the mode with the keys the reference co-op mod uses, to stop
-and return to the death screen, and to come back to their own body when revived.
-
-## What it is
-
-Two modes on one death screen: PURE OBSERVATION (a free camera over the run) and POSSESSION (the camera inside a
-teammate's body, with that body's screen effects and sounds). The accepted record says the pivot landed "mode and its two
-entrances, pure observation, possession, the KrokMP-aligned controls, the mirrored screen effects and sounds, the native
-status icons presenting the watched body", and that the superseded host rules were removed end to end
-(`done/spectator-superseded-host-rules.md`). The user's request behind it, in their own words, was to be able to watch
-others and to see through them after the controlled character dies.
+- When asleep, unconscious or dead with a death screen, use **Watch teammate**
+  on the HUD or select an eligible teammate from Quick Actions. Selecting a
+  teammate starts following immediately. No cheat grant is needed. A healthy
+  player still in play cannot use these controls.
+- Sleep and voluntary waking remain available under the usual rules. Watching
+  cannot turn a forced sleep into a voluntary nap. The followed player keeps
+  full control of their own body and receives start and stop notices.
+- Switch teammates from the HUD or Quick Actions. **Return** restores the local
+  view, including a death screen or a personal ending if present. Recovery,
+  revival and loss of the target end ordinary observation. A remaining
+  teammate can be selected again. No free view opens automatically.
+- The watched player must be alive, present in the same world, and still
+  playing. A selector must name a single teammate. No controls can move the
+  watched player or operate their inventory through the camera.
 
 ## What the game itself does
 
-The game's own spectator mode attaches the camera to another body. In co-op the followed body is a teammate's, whose state
-the spectator's client already holds as a projection; possession shows that body's own presentation rather than a copy.
+The native death sequence opens the end screen. The camera normally follows
+its own body. In free camera the game reads the arrow keys, moves the view
+and clamps it to the world. CUO leaves the camera's body unchanged and
+chooses which position, HUD and effects to display.
 
 ## Rules and states
 
-- Following is one camera on one body: a request naming several players is refused rather than resolved to the first
-  match.
-- A spectator judges nothing about the followed body: it sees the state the owner's client produces, and its own actions
-  do not reach that body.
-- Stopping returns the player to the death screen; a revive returns them to their own body.
-- A member who leaves the world while being followed cannot be followed any more; the spectator returns to the death
-  screen.
+The three Admin rules travel in the host announcement and in named rule
+templates. A joining client waits for the announcement before offering
+ordinary observation. A new announcement applies to an existing view.
+
+| Host rule | Default | Result |
+|---|---|---|
+| `allowSpectating` | on | Allow ordinary observation. Switching off ends it immediately. |
+| `allowSpectatorFreeCamera` | off | Let observers leave the followed position. Revoking permission restores the follow camera. |
+| `spectatorMirrorEffects` | on | Include the target’s screen effects and critical sounds while following. Switching off leaves the status strip and ordinary world sounds available. |
+
+**Free camera** or the configured key (F7 by default) switches views while
+watching. The arrow keys move the free camera. Hold Shift to move faster.
+Free view clears the teammate's blackout, screen shaders, critical audio,
+limb display and vitals strip. **Follow again** returns to that teammate.
+
+`/gamemode spectator` needs cheat permission and takes priority over ordinary
+entry and free camera limits, even when invoked during an ordinary watch.
+It survives recovery until `/gamemode survivor` or leaving the run.
+The shared effects rule still applies to following. Free view is always clean.
+`/spectate` selects a teammate subject to the same policy as the HUD.
+`/spectate off` ends following without canceling an explicit mode.
+The original `/freecam` toggle follows the same rules while watching. Outside
+a watch, an independent camera needs cheat permission. Both local camera
+commands wait for the grant and rule announcements before allowing an override.
 
 ## Personal endings
 
 A player can also finish a personal route while their body is still alive.
 On the surface, reading the mercenary paper counts toward the shared
 descent. Its menu button stays disabled until the change of layer settles.
-At the lab the paper offers Watch only when another participant has a body
+At the lab the paper offers Watch when the rules allow it and another participant has a body
 that the local camera can follow. A player who has left play cannot be
 selected from the paper, Quick Actions or the camera switcher. If everyone
 has finished, the paper retains its native return to the menu. The normal
@@ -45,7 +68,7 @@ pause menu is never a request to follow a teammate.
 
 Stop or loss of the target returns the reader to their existing paper.
 After Continue or a reconnect directly to the lab there is no paper to
-restore. The camera follows an available teammate once, without replaying
+restore. When allowed, the camera follows an available teammate once, without replaying
 the ending. Stop leaves a hint with the configured Quick Actions key
 (default F6) and the pause-menu key (Esc). The hint yields to Quick Actions
 and disappears while following. An observer waiting alone can still leave
@@ -76,7 +99,7 @@ Watch, Stop, revive and lab rejoin cases still apply.
 | Condition | The player reads |
 |---|---|
 | the selector names more than one player | the line names how many matched and asks for one |
-| the named member cannot be watched | the line names why (not in spectator mode, or their body is not present here) |
+| the named member cannot be watched | the line names why (condition, host rules, or target availability) |
 
 ## Who judges
 
@@ -85,7 +108,7 @@ No rule about the world is evaluated by a spectator.
 
 ## What travels
 
-The choice of whom to follow, and the followed body's state as it already travels to every client.
+The host announces visibility limits. Each change of target sends a notice. Existing player updates supply the followed body’s state.
 
 ## What the player sees and hears
 
@@ -93,9 +116,11 @@ The followed player's view, with the game's own spectator presentation; the spec
 
 ## Records
 
-`../../architecture/surfaces.md` (console row for the `/spectate` verb), decision 184 (a spectator judges nothing). Accepted: `../../backlog/done/dead-player-spectating.md` — the 2026-10-24 pivot, quoted above — and `done/spectator-superseded-host-rules.md` for the cleanup it created.
+See the [console surface](../../architecture/surfaces.md), decision 184 and
+the [original spectator behavior](../../backlog/done/dead-player-spectating.md).
+The December playtest changed ordinary access, free movement and effect policy.
 
 ## Gaps
 
-- The exact key that stops following, and what happens when the followed body dies while being followed, is not recorded
-  here yet.
+The host controls what a standard client offers. All clients still receive
+player state for normal rendering. These controls do not filter replication.

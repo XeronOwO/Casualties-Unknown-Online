@@ -128,8 +128,8 @@ internal static class OnlineUiAdminDrawer
 					}
 
 					page.Row(
-						page.LabelElement(label, OnlineUiTextStyle.Setting),
-						page.LabelElement(value, alignment: OnlineUiTextAlignment.Trailing));
+						page.LabelElement(label, OnlineUiTextStyle.Setting) with { HoverText = RuleHelp(ctx, row.Id) },
+						page.LabelElement(value, alignment: OnlineUiTextAlignment.Trailing) with { HoverText = RuleHelp(ctx, row.Id) });
 					continue;
 				}
 
@@ -148,6 +148,14 @@ internal static class OnlineUiAdminDrawer
 			}
 		}
 	}
+
+	private static string? RuleHelp(OnlineUiContext ctx, HostRuleId id) => id switch
+	{
+		HostRuleId.AllowSpectating => ctx.T("admin.watch_help"),
+		HostRuleId.AllowSpectatorFreeCamera => ctx.T("admin.camera_help"),
+		HostRuleId.SpectatorMirrorEffects => ctx.T("admin.effects_help"),
+		_ => null,
+	};
 
 	private static void BuildEditableRule(
 		OnlineUiContext ctx,
@@ -169,7 +177,7 @@ internal static class OnlineUiAdminDrawer
 		switch (row.Kind)
 		{
 			case HostRuleKind.Boolean:
-				page.Toggle(key, label, current.Boolean(row.Id), value => Write(value ? "true" : "false"), reset);
+				page.Toggle(key, label, current.Boolean(row.Id), value => Write(value ? "true" : "false"), reset, RuleHelp(ctx, row.Id));
 				break;
 			case HostRuleKind.Number:
 				var range = row.Range ?? throw new InvalidOperationException($"No value range for {row.Name}");

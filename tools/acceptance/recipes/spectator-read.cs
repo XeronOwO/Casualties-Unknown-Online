@@ -1,5 +1,6 @@
 // recipe: spectator-read
 // args: none
+// returns: alive, conscious, sleeping, deathScreen, canWatch, canFreeFly, free, mirror, crisis, command, controls, frame
 // returns: ok, menu, spectator, watching, watchingName, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
 //          woundLimb3Prosthetic, woundLimb3Item, woundLimb5Pain, woundLimb5Skin, cameraLimb4Prosthetic, shaderPain, shaderBlood,
 //          shaderLowOxy, shaderBrainDamage, shaderBloodloss, shaderBlur, shaderDistort,
@@ -53,12 +54,39 @@
 	var totalSoundsProperty = gateType != null ? gateType.GetProperty("TotalWorldSoundsHeard", staticFlags) : null;
 	var totalSounds = totalSoundsProperty != null ? (int)totalSoundsProperty.GetValue(null) : -1;
 	var wound = view.body;
+	var controls = new System.Collections.Generic.Dictionary<string, float[]>();
+	var panel = UnityEngine.GameObject.Find("CUO Sleep Status HUD");
+	if (panel != null) {
+		foreach (var button in panel.GetComponentsInChildren<UnityEngine.UI.Button>(false)) {
+			var caption = button.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+			if (caption == null || !button.interactable) continue;
+			var rect = (UnityEngine.RectTransform)button.transform;
+			var centre = rect.TransformPoint(rect.rect.center);
+			controls[caption.text] = new [] { centre.x, centre.y };
+		}
+	}
+	var adapter = control.GetType().GetField("_domains", flags)?.GetValue(control);
+	var cameraService = adapter?.GetType().GetField("Spectator", flags)?.GetValue(adapter);
+	var crisis = cameraService?.GetType().GetField("_crisisSource", flags)?.GetValue(cameraService) as AudioSource;
+	var effect = gateType?.GetProperty("EffectBody", staticFlags)?.GetValue(null) as Body;
 	var limb = wound.limbs != null && wound.limbs.Length > 3 ? wound.limbs[3] : null;
 	var cameraLimb = camera.body.limbs != null && camera.body.limbs.Length > 4 ? camera.body.limbs[4] : null;
 	var woundPainLimb = wound.limbs != null && wound.limbs.Length > 5 ? wound.limbs[5] : null;
 
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	return "{\"ok\":true"
+		+ ",\"frame\":" + Time.frameCount.ToString(inv)
+		+ ",\"controls\":" + System.Text.Json.JsonSerializer.Serialize(controls)
+		+ ",\"alive\":" + (camera.body.alive ? "true" : "false")
+		+ ",\"conscious\":" + (camera.body.conscious ? "true" : "false")
+		+ ",\"sleeping\":" + (camera.body.sleeping ? "true" : "false")
+		+ ",\"deathScreen\":" + (camera.endScreen != null && camera.endScreen.gameObject.activeSelf ? "true" : "false")
+		+ ",\"canWatch\":" + (control.CanWatch ? "true" : "false")
+		+ ",\"canFreeFly\":" + (control.CanFreeFly ? "true" : "false")
+		+ ",\"free\":" + (control.IsFreeFly && camera.isFreecam ? "true" : "false")
+		+ ",\"mirror\":" + (effect != null ? "true" : "false")
+		+ ",\"crisis\":" + (crisis != null && crisis.isPlaying ? "true" : "false")
+		+ ",\"command\":" + (control.IsCommandSpectator ? "true" : "false")
 		+ ",\"cameraBody\":\"" + (camera.body.name ?? "").Replace("\"", "'") + "\""
 		+ ",\"cameraX\":" + ((double)camera.transform.position.x).ToString("0.###", inv)
 		+ ",\"cameraY\":" + ((double)camera.transform.position.y).ToString("0.###", inv)

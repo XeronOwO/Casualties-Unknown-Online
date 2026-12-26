@@ -53,7 +53,7 @@ internal static class OnlineUiMemberListDrawer
 			localInWorld: ctx.Session.LocalInWorld,
 			sessionActive: ctx.Session.SessionActive,
 			watchingSteamId: ctx.WatchingSteamId,
-			spectatorMode: ctx.IsSpectator,
+			spectatorMode: ctx.CanWatch,
 			hasLeftPlay: id => ctx.AnchorQuery?.HasLeftPlay(id) == true,
 			// The card is a presentation of the rule in force: the host's own config on a host, and on
 			// a member ONLY the announced set — no announcement means no local refusal (decision 263).
@@ -269,8 +269,7 @@ internal static class OnlineUiMemberListDrawer
 	{
 		var steamId = row.SteamId;
 		var actions = new List<OnlineUiMemberAction>(12);
-		// Watching is this client's own camera, so it is offered on the member it would follow and on nobody
-		// while this client is still alive: CanSpectate is the projection's answer, not a second rule here.
+		// Offer only the targets admitted by the current observation policy.
 		if (row.IsWatched)
 		{
 			// The watched row carries the KrokMP-aligned controls: step to the neighbour, and the free camera's
@@ -279,11 +278,14 @@ internal static class OnlineUiMemberListDrawer
 				$"member.watch.prev.{steamId:X}", ctx.T("member.watch.prev"), 92f, () => ctx.CycleWatch?.Invoke(-1)));
 			actions.Add(new OnlineUiMemberAction(
 				$"member.watch.next.{steamId:X}", ctx.T("member.watch.next"), 91f, () => ctx.CycleWatch?.Invoke(1)));
-			actions.Add(new OnlineUiMemberAction(
-				$"member.freefly.{steamId:X}",
-				ctx.T(ctx.IsFreeFly ? "member.freefly.off" : "member.freefly.on"),
-				89f,
-				() => ctx.ToggleFreeFly?.Invoke()));
+			if (ctx.CanFreeFly)
+			{
+				actions.Add(new OnlineUiMemberAction(
+					$"member.freefly.{steamId:X}",
+					ctx.T(ctx.IsFreeFly ? "member.freefly.off" : "member.freefly.on"),
+					89f,
+					() => ctx.ToggleFreeFly?.Invoke()));
+			}
 			actions.Add(new OnlineUiMemberAction($"member.watch.stop.{steamId:X}", ctx.T("member.watch.stop"), 90f, () => ctx.StopWatching?.Invoke()));
 		}
 		else if (row.CanSpectate)

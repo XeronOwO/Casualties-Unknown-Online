@@ -18,6 +18,19 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleSpectatorTests
 {
 	[Fact]
+	public void FreeCameraRefusalExplainsTheHostRule()
+	{
+		var stub = new StubSpectator { IsWatching = true, CanFreeFly = false };
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId, extraRegistrations: services => Register(services, stub));
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(console.TryExecute("/spectate freefly on"));
+		Assert.Equal("spectator.answer.freefly_disabled", console.Lines[^1].Key);
+		Assert.True(console.TryExecute("/freecam"));
+		Assert.Equal("spectator.answer.freefly_disabled", console.Lines[^1].Key);
+		Assert.True(stub.IsWatching);
+	}
+
+	[Fact]
 	public void CameraBranchesCompleteAndRejectUnexpectedArgumentsBeforeActing()
 	{
 		var stub = new StubSpectator { IsWatching = true };
@@ -139,7 +152,18 @@ public class CommandConsoleSpectatorTests
 
 		public bool IsFreeFly { get; set; }
 
-		public bool MirrorEffects { get; set; } = true;
+		public bool IsCommandSpectator { get; set; }
+
+		public bool CanWatch => true;
+
+		public bool CanFreeFly { get; init; } = true;
+
+		public bool TryToggleIndependentCamera(out bool enabled)
+		{
+			enabled = !IsFreeFly;
+			IsFreeFly = enabled;
+			return true;
+		}
 
 		public bool RefusesWatch { get; init; }
 
@@ -169,11 +193,13 @@ public class CommandConsoleSpectatorTests
 		public bool EnterSpectatorMode()
 		{
 			IsSpectator = true;
+			IsCommandSpectator = true;
 			return true;
 		}
 
 		public void ExitSpectatorMode()
 		{
+			IsCommandSpectator = false;
 			IsSpectator = false;
 			IsWatching = false;
 		}

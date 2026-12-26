@@ -88,4 +88,7 @@ public sealed class HostRulesService(
 	public bool AllowVoluntaryWake => Current.AllowVoluntaryWake;
 
 	public bool AllowSleepWhileRiding => Current.AllowSleepWhileRiding;
+	public bool AllowSpectating => Current.AllowSpectating;
+	public bool AllowSpectatorFreeCamera => Current.AllowSpectatorFreeCamera;
+	public bool SpectatorMirrorEffects => Current.SpectatorMirrorEffects;
 }

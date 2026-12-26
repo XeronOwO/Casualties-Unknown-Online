@@ -19,6 +19,13 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
 
 ## Rules and states
 
+- **Admin → Spectating.** The host chooses ordinary observation, free movement
+  and the followed player's effects and sounds. Members see the same values
+  read-only. Hovering explains when each applies. The [spectator HUD](../mechanics/spectator.md)
+  shares the sleep panel's anchor so a sleeper can return or wake without
+  covering either action. The status strip names the teammate or gives free
+  camera movement keys.
+
 - **Preferences → Colour vision.** Choose Original (off), Red to violet or Green to teal. Compare
   the preview swatches or look at the scene. The choice takes effect immediately and stays on
   this client. Apply the same luminance-preserving

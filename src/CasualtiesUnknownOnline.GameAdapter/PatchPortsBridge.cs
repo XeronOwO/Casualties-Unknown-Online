@@ -236,8 +236,6 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 			return false;
 		}
 
-		return camera.body.alive
-			? domains.Spectator.TryWatchFromReceipt()
-			: camera.didDeathScreen && domains.Spectator.EnterSpectatorMode();
+		return (camera.body.alive || camera.didDeathScreen) && domains.Spectator.TryWatchFromReceipt();
 	}
 }

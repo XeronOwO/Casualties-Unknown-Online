@@ -220,12 +220,12 @@ internal sealed class OnlineUiPageBuilder
 	/// activation (the acceptance driver's click, which carries no flag) means "flip what is on screen", so the
 	/// builder inverts the value it was built with instead of passing the flag's default false.
 	/// </summary>
-	internal void Toggle(string id, string text, bool value, Action<bool> toggled, OnlineUiElementModel? action = null)
+	internal void Toggle(string id, string text, bool value, Action<bool> toggled, OnlineUiElementModel? action = null, string? hoverText = null)
 	{
 		var key = Key(id);
 		_actions[key] = intent => toggled(
 			intent.Kind == OnlineUiIntentKind.ControlToggled ? intent.Flag : !value);
-		_rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Toggle(key, text, value)).WithSettingAction(action));
+		_rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Toggle(key, text, value) with { HoverText = hoverText }).WithSettingAction(action));
 	}
 
 	/// <summary>A row of label plus dropdown; <paramref name="selected"/> gets the chosen option's index.</summary>

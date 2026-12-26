@@ -54,7 +54,6 @@ public sealed class NativeConsoleInput
 			"copylog" or
 			"echo" or
 			"errorlogging" or
-			"freecam" or
 			"log" or
 			"loglocale" or
 			"music" or

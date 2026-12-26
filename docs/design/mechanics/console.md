@@ -79,7 +79,7 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | `spawncharacter` (ConsoleScript.cs:1360) | Spawns a character in the local world. `C`, `W`. | Use the same character and point on each participant in the current layer. |
 | `echo` (ConsoleScript.cs:1374) | Toggles native console command output. | Native local utility. |
 | `ui` (ConsoleScript.cs:1387) | Toggles this client's game interface. `W`. | Native local utility. |
-| `freecam` (ConsoleScript.cs:1393) | Toggles this client's free camera. `W`. | Native local utility. |
+| `freecam` (ConsoleScript.cs:1393) | Toggle free camera. While following, the same rule applies as for `/spectate freefly`. | CUO local. Independent use requires cheat permission. |
 | `starterkit` (ConsoleScript.cs:1403) | Spawns a local kit and awards experience. `C`, `W`. | CUO cheat, default self. Use the native kit and layer XP on each selected owner. |
 | `noclip` (ConsoleScript.cs:1444) | Toggles local collision-free movement. `C`, `W`. | CUO `/noclip` checks the cheat grant and uses host-authorized per-player travel. |
 | `playsound` (ConsoleScript.cs:1453) | Plays a sound on this client. | Native local utility. |

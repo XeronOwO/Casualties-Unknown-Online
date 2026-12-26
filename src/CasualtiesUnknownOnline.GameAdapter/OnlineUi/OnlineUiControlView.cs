@@ -32,6 +32,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 internal sealed class OnlineUiControlView
 {
 	private readonly GameObject _root;
+	private OnlineUiHoverText? _hoverText;
 	private readonly RectTransform _rect;
 	private readonly LayoutElement _layout;
 	private readonly Action<OnlineUiIntent> _report;
@@ -255,6 +256,14 @@ internal sealed class OnlineUiControlView
 		try
 		{
 			_fields.Apply(element, kindChanged);
+			if (_hoverText == null && !string.IsNullOrWhiteSpace(element.HoverText))
+			{
+				_hoverText = _root.AddComponent<OnlineUiHoverText>();
+			}
+			if (_hoverText != null)
+			{
+				_hoverText.Bind(_caption, element.HoverText);
+			}
 		}
 		finally
 		{

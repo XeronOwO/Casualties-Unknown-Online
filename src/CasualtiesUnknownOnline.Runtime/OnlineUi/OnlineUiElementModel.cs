@@ -79,6 +79,9 @@ public readonly record struct OnlineUiElementModel(
 	/// <summary>Optional explanation for a setting or action while the pointer rests on it.</summary>
 	public string? HoverText { get; init; }
 
+	/// <summary>Open a floating editor from this swatch. Other swatches stay direct choices.</summary>
+	public bool EditsColor { get; init; }
+
 	/// <summary>A line of text. <paramref name="width"/> 0 lets the label take the row's remaining width.</summary>
 	public static OnlineUiElementModel Label(
 		string text,

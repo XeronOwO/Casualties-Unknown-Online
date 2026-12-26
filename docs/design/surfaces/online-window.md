@@ -32,6 +32,13 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   map across the game view after its own effects. Keep the menus readable and leave all cue
   geometry, timing and visibility alone. A neutral white dot may remain hard to see.
   See [world colours and balance checks](../../backlog/done/world-colour-filters.md).
+- **Preferences → Player colour.** Random and the eight swatches apply a
+  colour with one click. The current swatch opens an editor above and to
+  its left, clamped to the screen. Drag the hue strip or the saturation
+  and brightness field to preview. Use the RGB steps for exact values.
+  Preserve any opacity set in the hex field. Release saves and shares the
+  selection once. Escape cancels a pending drag and closes the picker.
+  A click outside dismisses it without operating the control underneath.
 - **Home and Network follow the live transport.** Before connection they follow the selected form. Home shows
   the role once, then the owner when connected. Before connecting, the mode buttons stay above
   both forms. Steam account and lobby availability appear after the Steam actions. Switching

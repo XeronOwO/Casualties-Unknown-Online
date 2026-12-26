@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using Microsoft.Extensions.Logging;
@@ -51,6 +52,7 @@ internal sealed class OnlineUiDropdownPopup
 	internal const string LayerName = "CUO Online UI Popup Layer";
 
 	private readonly RectTransform _layer;
+	private OnlineUiColorPopup? _color;
 	private readonly Canvas _canvas;
 	private readonly int _sortingOrder;
 	private readonly ILogger _log;
@@ -234,8 +236,22 @@ internal sealed class OnlineUiDropdownPopup
 		DismissIfOpen();
 	}
 
+	internal void OpenColor(RectTransform owner, OnlineUiControlTypography typography,
+		OnlineUiNativeRgba color, string id, Action<OnlineUiIntent> report)
+	{
+		DismissIfOpen();
+		_color = OnlineUiColorPopup.Open(_layer, owner, typography, color, id, report);
+	}
+
 	internal bool DismissIfOpen()
 	{
+		if (_color != null && _color.isActiveAndEnabled)
+		{
+			_color.Close();
+			_color = null;
+			return true;
+		}
+
 		var dropdown = _openDropdown;
 		_openDropdown = null;
 		_openList = null;

@@ -45,10 +45,10 @@ public sealed class OnlineUiColorPickerPinTests
 			"the swatch grid must offer the Runtime's palette, or a colour the picker shows is not a colour the automatic assignment can produce");
 
 	[Fact]
-	public void AutoIsTheAbsentColour() =>
+	public void RandomPicksAndStoresAColour() =>
 		Assert.True(
-			AutoClearsTheColour(Plugin("OnlineUiPreferencesDrawer.cs")),
-			"returning to automatic means storing no colour at all — the null the config, the wire and the automatic resolver all treat as \"derive it from the SteamId\"");
+			RandomChangesTheColour(Plugin("OnlineUiPreferencesDrawer.cs")),
+			"Random must pick a fresh colour and persist it through the same path as a swatch");
 
 	[Fact]
 	public void TheLiveSwatchShowsTheColourThePlayerCarries() =>
@@ -94,7 +94,7 @@ public sealed class OnlineUiColorPickerPinTests
 		{ nameof(TheStoredPreferenceIsTheColourItself), "plugin/PlayerColorConfigEditor.cs", "internal void SetColor(PlayerColorValue? color)", "internal void SetColor(int color)", "a preference that stores an index again" },
 		{ nameof(TheFieldCommitsOnlyAColourItParsed), "plugin/OnlineUiPreferencesDrawer.cs", "if (PlayerColorValue.TryParseHex(text, out var color))", "if (text.Length > 0)", "a field that stores whatever was typed" },
 		{ nameof(ThePaletteIsTheRuntimesOwn), "plugin/OnlineUiPreferencesDrawer.cs", "var palette = PlayerColorResolver.PaletteValues;", "var palette = PickColorsSomewhereElse();", "a grid built from a list of its own" },
-		{ nameof(AutoIsTheAbsentColour), "plugin/OnlineUiPreferencesDrawer.cs", "() => Choose(ctx, null)", "() => Choose(ctx, palette[0])", "an Auto control that picks a colour instead" },
+		{ nameof(RandomPicksAndStoresAColour), "plugin/OnlineUiPreferencesDrawer.cs", "PlayerColorResolver.RandomColor(current, ColorRandom)", "current", "a random button which always keeps the current colour" },
 		{ nameof(TheLiveSwatchShowsTheColourThePlayerCarries), "plugin/OnlineUiPreferencesDrawer.cs", "var current = ctx.PlayerColor(ctx.Session.LocalSteamId);", "var current = palette[0];", "a preview that shows something other than the carried colour" },
 		{ nameof(TheFieldMirrorsTheColourThePlayerCarries), "plugin/OnlineUiPreferencesDrawer.cs", "var hexText = ctx.State.PlayerColorInput ?? current.ToHexString();", "var hexText = color.StoredHex;", "a field that does not follow the colour the player picks" },
 		{ nameof(AColourBlockIsTheGamesOwnRowWithItsColourInside), "adapter/OnlineUiControlFactory.cs", "OnlineUiElementKind.ColorSwatch => ButtonRowPrefabPath,", "OnlineUiElementKind.ColorSwatch => \"Special/GameSettingNonexistent\",", "a block with no game prefab behind it" },
@@ -130,7 +130,7 @@ public sealed class OnlineUiColorPickerPinTests
 		nameof(TheStoredPreferenceIsTheColourItself) => StoresTheColourItself,
 		nameof(TheFieldCommitsOnlyAColourItParsed) => CommitsOnlyWhatParses,
 		nameof(ThePaletteIsTheRuntimesOwn) => BuildsTheGridFromTheRuntime,
-		nameof(AutoIsTheAbsentColour) => AutoClearsTheColour,
+		nameof(RandomPicksAndStoresAColour) => RandomChangesTheColour,
 		nameof(TheLiveSwatchShowsTheColourThePlayerCarries) => PreviewsTheCarriedColour,
 		nameof(TheFieldMirrorsTheColourThePlayerCarries) => MirrorsTheCarriedColour,
 		nameof(AColourBlockIsTheGamesOwnRowWithItsColourInside) => broken => TheBlockIsTheGamesRow(
@@ -179,12 +179,12 @@ public sealed class OnlineUiColorPickerPinTests
 			&& flat.Contains("page.Row(swatches);", StringComparison.Ordinal);
 	}
 
-	/// <summary>The automatic choice is the null colour, through the same path every other choice uses.</summary>
-	private static bool AutoClearsTheColour(string drawerSource)
+	/// <summary>Random shares the preset row and the path that persists the chosen colour.</summary>
+	private static bool RandomChangesTheColour(string drawerSource)
 	{
 		var flat = Flatten(drawerSource);
 
-		return flat.Contains("page.Button(ColorAutoControlId, ctx.T(\"prefs.player_color_auto\"), () => Choose(ctx, null), width: 90f);", StringComparison.Ordinal)
+		return flat.Contains("swatches[palette.Count] = page.ButtonElement( ColorRandomControlId, ctx.T(\"prefs.player_color_random\"), () => Choose(ctx, PlayerColorResolver.RandomColor(current, ColorRandom)),", StringComparison.Ordinal)
 			&& flat.Contains("ctx.ChangePlayerColor?.Invoke(color);", StringComparison.Ordinal);
 	}
 
@@ -194,8 +194,8 @@ public sealed class OnlineUiColorPickerPinTests
 		var flat = Flatten(drawerSource);
 
 		return flat.Contains("var current = ctx.PlayerColor(ctx.Session.LocalSteamId);", StringComparison.Ordinal)
-			&& flat.Contains("page.LabelElement(ColorName(ctx, color.StoredHex, current), alignment: OnlineUiTextAlignment.Trailing), "
-				+ "page.ColorSwatchElement(\"\", current, width: PreviewWidth));", StringComparison.Ordinal);
+			&& flat.Contains("page.LabelElement(ColorName(ctx, current), alignment: OnlineUiTextAlignment.Trailing), "
+				+ "page.ColorPickerElement(ColorPickerControlId, current, edit => EditPicker(ctx, edit), PreviewWidth));", StringComparison.Ordinal);
 	}
 
 	/// <summary>The field shows the colour the player carries now — the canonical hex, live — and a choice

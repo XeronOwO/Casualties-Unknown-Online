@@ -46,6 +46,11 @@ internal sealed class OnlineUiWindow
 			_state.PendingWorldAction = null;
 		}
 
+		if (!_state.Visible || _state.Page != OnlineUiPage.Preferences)
+		{
+			_state.PlayerColorPreview = null;
+		}
+
 		if (!_state.Visible)
 		{
 			// A closed window abandons the colour field's half-typed text with it: the field is rebuilt from

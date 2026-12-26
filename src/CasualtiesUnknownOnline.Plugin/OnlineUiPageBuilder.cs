@@ -214,6 +214,17 @@ internal sealed class OnlineUiPageBuilder
 		return OnlineUiElementModel.ColorSwatch(key, color.ToRgba(), width);
 	}
 
+	internal OnlineUiElementModel ColorPickerElement(
+		string id,
+		PlayerColorValue color,
+		Action<OnlineUiIntent> edit,
+		float width)
+	{
+		var key = Key(id);
+		_actions[key] = edit;
+		return OnlineUiElementModel.ColorSwatch(key, color.ToRgba(), width) with { EditsColor = true };
+	}
+
 	/// <summary>
 	/// A checkbox with its caption; <paramref name="toggled"/> gets the value it now holds. A real click arrives as
 	/// <see cref="OnlineUiIntentKind.ControlToggled"/> carrying the native checkbox's new value; a synthetic

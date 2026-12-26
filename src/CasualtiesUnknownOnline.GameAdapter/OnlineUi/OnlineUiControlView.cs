@@ -33,6 +33,8 @@ internal sealed class OnlineUiControlView
 {
 	private readonly GameObject _root;
 	private OnlineUiHoverText? _hoverText;
+	private OnlineUiDropdownPopup? _popup;
+	private OnlineUiNativeRgba? _editableColor;
 	private readonly RectTransform _rect;
 	private readonly LayoutElement _layout;
 	private readonly Action<OnlineUiIntent> _report;
@@ -251,6 +253,7 @@ internal sealed class OnlineUiControlView
 		var kindChanged = _kind != element.Kind;
 		_kind = element.Kind;
 		_id = element.Id;
+		_editableColor = element.EditsColor ? element.Color : null;
 
 		_applying = true;
 		try
@@ -296,6 +299,12 @@ internal sealed class OnlineUiControlView
 			// a control at all — the colour picker's preview block — so its click reports nothing.
 			_button.onClick.AddListener(() =>
 			{
+				if (_editableColor is { } color && _popup is not null)
+				{
+					_popup.OpenColor(_rect, _typography, color, _id, _report);
+					return;
+				}
+
 				if (_id.Length > 0)
 				{
 					_report(new OnlineUiIntent(OnlineUiIntentKind.ControlInvoked, _id));
@@ -476,6 +485,7 @@ internal sealed class OnlineUiControlView
 	/// </summary>
 	internal void AdoptPopup(OnlineUiDropdownPopup popup)
 	{
+		_popup = popup;
 		if (_dropdown != null)
 		{
 			popup.Adopt(_dropdown);

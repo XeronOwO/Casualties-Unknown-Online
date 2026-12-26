@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -44,6 +45,33 @@ public static class PlayerColorResolver
 	{
 		var index = PaletteIndex(steamId);
 		return Palette[index].Color;
+	}
+
+	/// <summary>Sample the six hue sectors at a brightness suited to the dark HUD.
+	/// Reverse a close match so a press always gives a visible change.</summary>
+	public static PlayerColorValue RandomColor(PlayerColorValue current, Random random)
+	{
+		const int low = 72;
+		const int high = 236;
+		var middle = random.Next(low, high);
+		var (r, g, b) = random.Next(6) switch
+		{
+			0 => (high, middle, low),
+			1 => (middle, high, low),
+			2 => (low, high, middle),
+			3 => (low, middle, high),
+			4 => (middle, low, high),
+			_ => (high, low, middle),
+		};
+		if (Math.Abs(current.R * 255f - r) < 40f
+			&& Math.Abs(current.G * 255f - g) < 40f
+			&& Math.Abs(current.B * 255f - b) < 40f)
+		{
+			const int sum = low + high;
+			return new PlayerColorValue((sum - r) / 255f, (sum - g) / 255f, (sum - b) / 255f);
+		}
+
+		return new PlayerColorValue(r / 255f, g / 255f, b / 255f);
 	}
 
 	private static int PaletteIndex(ulong steamId)

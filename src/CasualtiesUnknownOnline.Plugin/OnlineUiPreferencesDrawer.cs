@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using UnityEngine;
+using Random = System.Random;
 
 namespace CasualtiesUnknownOnline;
 
@@ -27,7 +28,7 @@ internal static class OnlineUiPreferencesDrawer
 	private const float LogLevelChoiceWidth = 200f;
 
 	/// <summary>The width of one palette swatch in the colour picker's grid.</summary>
-	private const float SwatchWidth = 88f;
+	private const float SwatchWidth = 78f;
 
 	/// <summary>The width of the live block that shows the colour the player carries now.</summary>
 	private const float PreviewWidth = 64f;
@@ -35,8 +36,9 @@ internal static class OnlineUiPreferencesDrawer
 	/// <summary>The id of the free colour's hex field.</summary>
 	private const string ColorHexControlId = "prefs.player_color.hex";
 
-	/// <summary>The id of the control that returns the marker to the automatic palette.</summary>
-	private const string ColorAutoControlId = "prefs.player_color.auto";
+	private const string ColorRandomControlId = "prefs.player_color.random";
+	private const string ColorPickerControlId = "prefs.player_color.current";
+	private static readonly Random ColorRandom = new();
 
 	/// <summary>The prefix of one palette swatch's id; the palette entry's own name follows it.</summary>
 	private const string ColorSwatchControlPrefix = "prefs.player_color.swatch.";
@@ -191,7 +193,7 @@ internal static class OnlineUiPreferencesDrawer
 	/// </summary>
 	private static void BuildColor(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
-		if (ctx.ColorConfig is not { } color)
+		if (ctx.ColorConfig is null)
 		{
 			return;
 		}
@@ -202,20 +204,13 @@ internal static class OnlineUiPreferencesDrawer
 		// The colour the player carries now, as a block beside its name. It is read from the same fact the
 		// markers are drawn from, so a pick moves the block in the frame it lands.
 		var current = ctx.PlayerColor(ctx.Session.LocalSteamId);
+		current = ctx.State.PlayerColorPreview ?? current;
 		page.Row(
 			page.LabelElement(ctx.T("prefs.player_color_current"), color: OnlineUiTheme.Muted),
-			page.LabelElement(ColorName(ctx, color.StoredHex, current), alignment: OnlineUiTextAlignment.Trailing),
-			page.ColorSwatchElement("", current, width: PreviewWidth));
+			page.LabelElement(ColorName(ctx, current), alignment: OnlineUiTextAlignment.Trailing),
+			page.ColorPickerElement(ColorPickerControlId, current, edit => EditPicker(ctx, edit), PreviewWidth));
 
-		// The field shows what the player has typed for as long as the edit lasts, and the stored colour when
-		// there is none — a closed window takes its half-typed text with it. What the player types is applied
-		// the moment it IS a colour, which is what keeps the swatch and every marker live while the field is
-		// in use; until then the line below says what is missing.
-		// The field and the colour correspond LIVE, in both directions (the user's ask, 2026-09-27): a pick
-		// anywhere — a palette block, Auto, a colour the player typed — moves what the field shows in the
-		// same frame, because the field is the canonical text of the colour the player carries now. The only
-		// text it keeps for itself is one that is not a colour yet, which is what makes the line below able
-		// to say so.
+		// Keep incomplete typed text until a new colour is chosen or the window closes.
 		var hexText = ctx.State.PlayerColorInput ?? current.ToHexString();
 		page.Row(
 			page.LabelElement(ctx.T("prefs.player_color_hex"), color: OnlineUiTheme.Muted),
@@ -234,7 +229,7 @@ internal static class OnlineUiPreferencesDrawer
 
 		var palette = PlayerColorResolver.PaletteValues;
 		var names = PlayerColorResolver.PaletteNames;
-		var swatches = new OnlineUiElementModel[palette.Count];
+		var swatches = new OnlineUiElementModel[palette.Count + 1];
 		for (var index = 0; index < palette.Count; index++)
 		{
 			var value = palette[index];
@@ -245,59 +240,55 @@ internal static class OnlineUiPreferencesDrawer
 				width: SwatchWidth);
 		}
 
+		swatches[palette.Count] = page.ButtonElement(
+			ColorRandomControlId,
+			ctx.T("prefs.player_color_random"),
+			() => Choose(ctx, PlayerColorResolver.RandomColor(current, ColorRandom)),
+			width: 126f);
 		page.Row(swatches);
-		page.Button(ColorAutoControlId, ctx.T("prefs.player_color_auto"), () => Choose(ctx, null), width: 90f);
 	}
 
-	/// <summary>
-	/// Reads the typed text: a colour is applied (and the field goes on to show the colour's own canonical
-	/// text), an emptied field is the automatic colour — the same thing the Auto control sets — and anything
-	/// else only becomes the text the field holds, with the line below saying what is missing. What the
-	/// player already had is left alone in that last case.
-	/// </summary>
-	private static void ApplyHex(OnlineUiContext ctx, string text)
+	private static void EditPicker(OnlineUiContext ctx, OnlineUiIntent edit)
 	{
-		ctx.State.PlayerColorInput = text;
-		if (text.Trim().Length == 0)
+		if (!PlayerColorValue.TryParseHex(edit.Text, out var color))
 		{
-			Choose(ctx, null);
+			ctx.State.PlayerColorPreview = null;
 			return;
 		}
 
+		if (edit.Kind == OnlineUiIntentKind.ControlCommitted)
+		{
+			Choose(ctx, color);
+			return;
+		}
+
+		ctx.State.PlayerColorInput = null;
+		ctx.State.PlayerColorPreview = color;
+	}
+
+	private static void ApplyHex(OnlineUiContext ctx, string text)
+	{
+		ctx.State.PlayerColorInput = text;
 		if (PlayerColorValue.TryParseHex(text, out var color))
 		{
 			Choose(ctx, color);
 		}
 	}
 
-	/// <summary>Applies a colour choice — null returns the marker to the automatic palette — and drops the
-	/// half-typed text: the field shows the colour itself from here (its canonical hex), so there is nothing
-	/// for CUO to keep in step with it.</summary>
-	private static void Choose(OnlineUiContext ctx, PlayerColorValue? color)
+	private static void Choose(OnlineUiContext ctx, PlayerColorValue color)
 	{
+		ctx.State.PlayerColorPreview = null;
 		ctx.State.PlayerColorInput = null;
 		ctx.ChangePlayerColor?.Invoke(color);
 	}
 
-	/// <summary>Whether what the field holds is not a colour yet. An empty field is the automatic colour,
-	/// which is a choice rather than a mistake, so it is not reported.</summary>
+	/// <summary>Allow an empty edit while replacing a hex value. Keep the last saved colour.</summary>
 	private static bool PlayerColorInputIsInvalid(OnlineUiContext ctx) =>
 		ctx.State.PlayerColorInput is { Length: > 0 } text && !PlayerColorValue.TryParseHex(text, out _);
 
-	/// <summary>
-	/// The name the current colour is shown under: the palette's own name when the stored colour is one of
-	/// the palette's, the colour's hex text when it is a free colour, and the automatic label when nothing
-	/// is stored. Matching by the stored text rather than by the channels is what makes a palette colour
-	/// recognisable after the round trip through the config file.
-	/// </summary>
-	private static string ColorName(OnlineUiContext ctx, string storedHex, PlayerColorValue current)
+	private static string ColorName(OnlineUiContext ctx, PlayerColorValue current)
 	{
-		if (storedHex.Trim().Length == 0)
-		{
-			return ctx.T("prefs.player_color_auto");
-		}
-
-		var index = PaletteIndexOf(storedHex);
+		var index = PaletteIndexOf(current.ToHexString());
 		return index >= 0
 			? ctx.T($"prefs.color.{PlayerColorResolver.PaletteNames[index]}")
 			: current.ToHexString();

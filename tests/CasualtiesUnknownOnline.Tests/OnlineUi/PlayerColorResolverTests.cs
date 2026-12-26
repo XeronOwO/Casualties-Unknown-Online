@@ -15,6 +15,34 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class PlayerColorResolverTests
 {
 	[Fact]
+	public void RandomColorIsDistinctAndSurvivesThePreferenceRoundTrip()
+	{
+		var current = new PlayerColorValue(0f, 0f, 0f, 0.5f);
+		var random = new Random(17);
+		var colors = new HashSet<string>();
+		for (var i = 0; i < 256; i++)
+		{
+			var next = PlayerColorResolver.RandomColor(current, random);
+			Assert.Equal(1f, next.A);
+			Assert.True(Math.Abs(next.R - current.R) > 0.15f
+				|| Math.Abs(next.G - current.G) > 0.15f
+				|| Math.Abs(next.B - current.B) > 0.15f);
+			colors.Add(next.ToHexString());
+			Assert.True(PlayerColorValue.TryParseHex(next.ToHexString(), out current));
+			Assert.Equal(next.ToHexString(), current.ToHexString());
+		}
+		Assert.True(colors.Count > PlayerColorResolver.PaletteValues.Count);
+	}
+
+	[Fact]
+	public void RollingTheSameHueTwiceStillChangesTheColor()
+	{
+		var first = PlayerColorResolver.RandomColor(default, new Random(5));
+		var second = PlayerColorResolver.RandomColor(first, new Random(5));
+		Assert.NotEqual(first.ToHexString(), second.ToHexString());
+	}
+
+	[Fact]
 	public void SameSteamId_AlwaysResolvesToSameColor()
 	{
 		var first = PlayerColorResolver.Resolve(123456789UL);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
@@ -37,6 +38,7 @@ internal sealed class OnlineUiWindowState
 	/// outlive the window it was typed in.
 	/// </summary>
 	internal string? PlayerColorInput;
+	internal PlayerColorValue? PlayerColorPreview;
 
 	internal OnlineUiTransportMode TransportMode = OnlineUiTransportMode.Steam;
 

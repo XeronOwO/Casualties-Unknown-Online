@@ -48,7 +48,7 @@ internal sealed class OnlineUiOverlay
 	/// <summary>The local player colour config editor (the stored colour, or automatic).</summary>
 	internal PlayerColorConfigEditor? ColorConfig;
 
-	/// <summary>Dismisses the native surface's open dropdown before Escape closes the whole window.</summary>
+	/// <summary>Dismisses the active popup before Escape closes the whole window.</summary>
 	internal Func<bool>? TryDismissOpenDropdown;
 
 	/// <summary>Invoked when the user picks a local player colour; null returns the marker to automatic.</summary>

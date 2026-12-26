@@ -217,12 +217,12 @@ internal sealed class OnlineUiHost
 			TryDismissOpenDropdown = () => _surface?.TryDismissOpenDropdown() == true,
 			ChangePlayerColor = color =>
 			{
-				// The chosen colour (null = automatic) is stored, then handed to the identity adapters so
-				// the handshake and every later roster announcement carry it — the same three steps a
-				// palette choice used to make.
+				// A preset can sit on a half-byte boundary. Send the exact channels
+				// that the local hex field and a later handshake will read.
 				colorConfig.SetColor(color);
-				_router.SetLocalPlayerColor(color);
-				_session.ReportLocalPlayerColor(color);
+				var selected = colorConfig.CurrentColor;
+				_router.SetLocalPlayerColor(selected);
+				_session.ReportLocalPlayerColor(selected);
 			},
 			DrainSessionNotices = DrainSessionNotices,
 			TakeItem = uiActions.TakeItemFromRemote,

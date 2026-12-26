@@ -20,6 +20,7 @@ public class HostToGuestDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.HandshakeAck,
 		NetMsg.HandshakeRefused,
 		NetMsg.WorldJoin,
+		NetMsg.LoadingParty,
 		NetMsg.WorldReady,
 		NetMsg.LayerDescent,
 		NetMsg.StoryDecision,

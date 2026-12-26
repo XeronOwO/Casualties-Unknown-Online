@@ -27,6 +27,7 @@ internal sealed class StartGateCoordinator(
 	IWorldControl world,
 	LifePodPresentation lifePod,
 	RunCoordinator run,
+	LoadingPartyView party,
 	NativeLoadingTextSurface loadingText,
 	ILocalizationService localization,
 	ILogger<StartGateCoordinator> log)
@@ -82,6 +83,7 @@ internal sealed class StartGateCoordinator(
 		// roles (solo play has no session and never arms the keeper).
 		keeper.ShouldKeep = () => _session.SessionActive && !_run.IsPlaying;
 		keeper.Loading = () => HarmonyTraverse.ReadLoadingObject();
+		keeper.Party = party;
 		keeper.OnFirstKeep = () => _log.LogInformation("[Gate] keeping the loading screen up while waiting for the host.");
 	}
 
@@ -158,7 +160,11 @@ internal sealed class StartGateCoordinator(
 		_alerts.DelayUntilPlaying(native, () => _session.SessionActive && _run.IsPlaying && !_run.IsStartGateAlertWindow && !HarmonyTraverse.IsRegenerating());
 
 	/// <summary>Session ended — the queued popups belong to the dead run and must not replay into the next lobby.</summary>
-	internal void ResetSessionState() => _alerts.Clear();
+	internal void ResetSessionState()
+	{
+		party.Release();
+		_alerts.Clear();
+	}
 
 	/// <summary>
 	/// Start-gate pump: the host forces the gate after 30 s. Both sides

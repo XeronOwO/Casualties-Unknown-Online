@@ -346,7 +346,7 @@ internal sealed class SessionDriver(Options options)
 	/// the client has loaded, so the loop acts on what the state offers instead of clicking a control that
 	/// may not be built.
 	/// </summary>
-	public async Task<string> EnsureSecondMemberAsync(CancellationToken cancellationToken)
+	public async Task<string> EnsureSecondMemberAsync(CancellationToken cancellationToken, Func<Task>? observeEntry = null)
 	{
 		var url = _options.AltUrl;
 		var state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
@@ -367,6 +367,10 @@ internal sealed class SessionDriver(Options options)
 		do
 		{
 			state = await ReadJoiningMemberAsync(url, cancellationToken).ConfigureAwait(false);
+			if (observeEntry != null)
+			{
+				await observeEntry().ConfigureAwait(false);
+			}
 			if (IsTrue(state, "inWorld") && await IsInHostRunAsync(state, cancellationToken).ConfigureAwait(false))
 			{
 				return $"the second member joined the host's run after {deadline.Elapsed.TotalSeconds:F1}s";

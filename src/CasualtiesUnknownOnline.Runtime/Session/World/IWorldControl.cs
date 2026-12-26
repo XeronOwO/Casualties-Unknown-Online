@@ -9,14 +9,15 @@ using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
-/// <summary>
-/// The world surface packet handlers operate on — implemented by WorldService.
-/// Handlers depend on this narrow interface instead of the concrete service,
-/// which keeps the constructor graph acyclic (abstract extraction, user rule).
-/// </summary>
+/// <summary>World operations and events available to packet handlers.</summary>
 public interface IWorldControl : IWorldSocialControl
 {
 	StoryChannel Story { get; }
+
+	/// <summary>The host's current loading artwork roster, including players without bodies yet.</summary>
+	IReadOnlyList<ulong> LoadingParticipants { get; }
+
+	void ReceiveLoadingParty(IReadOnlyList<ulong> participants);
 
 	/// <summary>The guest report-recovery surface (block state, partial damage, break drops): the channels that own their tables, reached directly instead of through forwarding members.</summary>
 	IWorldBlockReportControl BlockReports { get; }

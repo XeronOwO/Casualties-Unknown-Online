@@ -132,8 +132,11 @@ and world diff a restore delivers.
 
 ## What the player sees and hears
 
-A lobby screen listing the party; the world appearing when the host starts the run; the same world again after a
-continue, with each player back on their own body.
+The lobby lists the party. During loading each participant has a seat inside the opening pod or on the ground
+of the next layer. The host sends the group as players enter or leave, so teammates appear before their bodies
+are ready. Each client uses the character choices it knows and shades an unknown seat. The game's own image
+remains in place for one person. These figures follow the original animation and take no input. They have no
+effect on readiness. After a continue each player returns to their own body.
 
 ## Records
 

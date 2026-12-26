@@ -1758,6 +1758,7 @@ internal static class CaseRegistry
 		new DrinkCase(), // native consumption, retained cells and stale guest reports
 		// (a row the sweep lists under the unhooked item families).
 		new LayerPanelCase(),
+		new LoadingPartyCase(),
 		new LayerArrivalCase(),
 		new LayerArrivalCharacterClearanceCase(),
 		new LayerArrivalCharacterClearanceCase(replay: true),

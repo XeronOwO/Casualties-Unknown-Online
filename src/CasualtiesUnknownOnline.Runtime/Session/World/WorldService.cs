@@ -35,11 +35,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	private readonly FluidKernelReadProjection _fluidKernelRead;
 	public RunDecisionService Decisions { get; }
 
-	/// <summary>
-	/// Host only: a run is in progress but the host has not entered the world
-	/// yet (click moment → world entry). A handshake during this window may
-	/// follow immediately.
-	/// </summary>
+	/// <summary>Members can follow a pending run before the host arrives.</summary>
 	public bool HostRunPending => _startGate.HostRunPending;
 
 	/// <summary>Host only: the start-gate lifecycle (armed member set, 30 s fallback) — its own responsibility.</summary>
@@ -106,9 +102,18 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_runProjection = new WorldRunProjection(session, kernelAuthority, projectionHealth, worldParams => WorldParams = worldParams, log);
 		_runProjection.Bind();
 		session.SessionEnded += ResetSessionState;
+		_messages.Loading.Bind();
 	}
 
-	public void SetHostRunPending(bool pending) => _startGate.SetHostRunPending(pending);
+	public IReadOnlyList<ulong> LoadingParticipants => _messages.Loading.Participants;
+
+	public void ReceiveLoadingParty(IReadOnlyList<ulong> participants) => _messages.Loading.Receive(participants);
+
+	public void SetHostRunPending(bool pending)
+	{
+		_startGate.SetHostRunPending(pending);
+		_messages.Loading.BeginRun(pending);
+	}
 
 	public void FireWorldReadyReceived() => WorldReadyReceived?.Invoke();
 
@@ -205,6 +210,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_runProjection.Unbind();
 		_kernelProtocol.RunAdoptedWithoutInstruction -= FireEntryNamesAnotherRun;
 		_session.SessionEnded -= ResetSessionState;
+		_messages.Loading.Unbind();
 		_reportFallbacks.Unbind();
 	}
 
@@ -562,6 +568,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void ResetRunState()
 	{
+		_messages.Loading.Reset();
 		Story.Reset();
 		_kernelAuthority.ResetSessionState();
 		WorldParams = null;

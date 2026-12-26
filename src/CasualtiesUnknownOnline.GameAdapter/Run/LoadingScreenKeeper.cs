@@ -26,6 +26,8 @@ internal sealed class LoadingScreenKeeper : MonoBehaviour
 	/// <summary>One-shot log hook — the keeper's first re-show (observable in the peer logs).</summary>
 	public Action? OnFirstKeep;
 
+	internal LoadingPartyView? Party;
+
 	private bool _kept;
 
 	private void LateUpdate()
@@ -36,7 +38,13 @@ internal sealed class LoadingScreenKeeper : MonoBehaviour
 		}
 
 		var loading = Loading?.Invoke();
-		if (ShouldKeep())
+		UpdateVisibility(loading, ShouldKeep());
+		Party?.Draw(loading);
+	}
+
+	private void UpdateVisibility(GameObject? loading, bool keep)
+	{
+		if (keep)
 		{
 			if (loading == null || loading.activeSelf) // Unity object — ==
 			{

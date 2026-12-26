@@ -16,6 +16,7 @@ internal sealed class WorldEntryInvitations(
 	ILogger<WorldService> log)
 {
 	internal bool FreshRun { get; set; }
+	internal LoadingParty Loading { get; } = new(session, sender);
 
 	internal void InviteAwaiting(bool isTutorial, ulong runEpoch, bool retry)
 	{
@@ -92,6 +93,7 @@ internal sealed class WorldEntryInvitations(
 			return false;
 		}
 
+		Loading.Invited(member, retry);
 		if (invitation.RunBaselineFollows)
 		{
 			kernel.SendCheckpoint(member, entryRetry: retry);

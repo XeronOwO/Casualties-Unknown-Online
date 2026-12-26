@@ -124,6 +124,7 @@ id|TravelInstruction=173
 id|StoryProgress=174
 id|StoryDecision=175
 id|GameplayInstruction=176
+id|LoadingParty=177
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -196,6 +197,7 @@ msg|LayerAdvanceRequestMsg
 msg|LayerDescentMsg
 msg|LimbStateEventMsg
 msg|LiquidStackMsg
+msg|LoadingPartyMsg
 msg|LocationPingMsg
 msg|MedicalOperationCancelMsg
 msg|MedicalOperationEndCommittedMsg
@@ -738,6 +740,7 @@ member|LimbStateEventMsg|9|CharacterItemMsg|single
 member|LimbStateEventMsg|10|uint64|single
 member|LiquidStackMsg|1|string|single
 member|LiquidStackMsg|2|float|single
+member|LoadingPartyMsg|1|uint64|repeated
 member|LocationPingMsg|1|uint64|single
 member|LocationPingMsg|2|NetVector2Msg|single
 member|LocationPingMsg|3|LocationPingKind|single

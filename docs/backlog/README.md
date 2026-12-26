@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Loading screen roster](in-progress/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
+- [Experiment subject selectors](in-progress/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.
 - [Log archive dates](todo/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
 - [First actions of new enemies](todo/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
 - [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
@@ -62,6 +61,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Loading screen roster](done/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
 - [Remove ineffective switches](done/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
 - [Clearer binding wording](done/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
 - [Spawned characters](done/spawned-character-lifecycle.md) — **High** — Retire spawncharacter in multiplayer and preserve the native solo command.

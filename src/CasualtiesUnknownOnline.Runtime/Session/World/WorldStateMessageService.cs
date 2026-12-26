@@ -69,6 +69,7 @@ internal sealed class WorldStateMessageService(
 	/// <summary>Table cap — a fully-mined world would otherwise grow without bound. Internal so the pending-report table's own cap can be asserted against it.</summary>
 	internal const int MaxDamagedBlocks = BlockStateChannel.MaxDamagedBlocks;
 
+	internal LoadingParty Loading => _invitations.Loading;
 	private readonly WorldEntryInvitations _invitations = new(session, sender, generations, kernelProtocol, playerStatus, log);
 	private WorldStartParams? _worldParams;
 
@@ -461,7 +462,12 @@ internal sealed class WorldStateMessageService(
 	public void SendWorldJoinTo(ulong steamId, ulong runEpoch) =>
 		_invitations.InviteMember(steamId, runEpoch, WorldParams?.IsTutorial ?? false);
 
-	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt, int? targetLayer) => Descent.Send(twice, podRequester, podAttempt, targetLayer);
+	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt, int? targetLayer)
+	{
+		var passengers = Descent.Send(twice, podRequester, podAttempt, targetLayer);
+		Loading.Descend(passengers);
+		return passengers;
+	}
 
 	public void FireLayerDescentReceived(LayerDescentMsg msg) => Descent.Receive(msg);
 
@@ -488,6 +494,7 @@ internal sealed class WorldStateMessageService(
 	public void ResetSessionState()
 	{
 		_descent?.Reset();
+		Loading.Reset();
 		WorldParams = null;
 		_invitations.FreshRun = false;
 		// The captured run clocks belong to the world that read them: a session that

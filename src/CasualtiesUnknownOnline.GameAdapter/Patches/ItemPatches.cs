@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
@@ -27,6 +28,11 @@ internal static class ItemPatches
 		private static bool Prefix(CustomItemBehaviour __instance)
 		{
 			var item = NativeItem(__instance);
+			if (item != null && item.id == DrillMotor.Definition && PatchBridge.Impl?.IsSessionActive == true)
+			{
+				return DrillMotor.AllowNative(item);
+			}
+
 			if (item == null || !NonAuthoritativeItemImpactPolicy.CanExpire(item.id, item.condition)
 				|| (item.id == "gravbag" && !item.battery.hasBattery)
 				|| PatchBridge.Impl is not { } session)

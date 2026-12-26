@@ -41,6 +41,11 @@ values ride the character data (the 1 Hz stream), and one-shot sounds ride their
   `!breathing` or `averagePain > 50[f]`; then `consciousness < 70f` or `energy < 20f` or `averagePain > 35f`; and only then
   `totalHappiness > 50f` for the happy face. A remote face therefore needs pain, energy, shock, adrenaline, breathing,
   consciousness and happiness — which is exactly the set the 1 Hz snapshot carries.
+- **A heavy drill follows the operator's attack starts, including misses.** Only a real use drives the motor.
+  Player state carries the current drive bit, independent of the arm animation and inventory updates.
+  On the listener, the source follows the body across inventory redraws and winds down with the game's
+  pitch and volume curves. The host and listeners clear stale drive after half a second without an
+  update. The laser drill, plasma cutter and ordinary swings play individual attack clips.
 - **One-shot character sounds are relayed with their clip identity.** A consumption plays the game's own clips — the
   accepted reading names them: "the guest and a third client each replayed the exact `Consume` clips (`eatCrunch`,
   `drink`)".

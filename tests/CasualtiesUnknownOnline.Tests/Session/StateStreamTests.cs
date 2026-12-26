@@ -135,6 +135,42 @@ public class StateStreamTests
 	}
 
 	[Fact]
+	public void DrillUseReachesAnotherListenerAndExpiresWhenTheOperatorStopsReporting()
+	{
+		using var w = ItemSimWorld.Create();
+		foreach (var node in w.Driver.Nodes)
+		{
+			node.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene", default);
+		}
+
+		w.Driver.Tick(33);
+		var user = w.G1.Services.GetRequiredService<IEntitySyncControl>();
+		var host = w.Host.Services.GetRequiredService<IEntitySyncControl>();
+		var listener = w.G2.Services.GetRequiredService<IEntitySyncControl>();
+		void Start() => user.PublishLocalState(default, default, default, isRight: true, standing: true,
+			alive: true, conscious: true, crouching: false, drillRunning: true);
+		bool Heard() => listener.GetRemotePlayer(w.G1.SteamId)?.DrillRunning == true;
+
+		Start();
+		w.Driver.TickUntil(Heard, maxMs: 450);
+		Assert.True(host.GetRemotePlayer(w.G1.SteamId)!.DrillRunning);
+		Assert.False(listener.LocalPlayer.DrillRunning);
+		Assert.False(listener.GetRemotePlayer(w.G1.SteamId)!.IsAttacking);
+
+		// No operator update and no release packet. Host broadcasts must stop sustaining the last report.
+		w.Driver.Network.Advance(550);
+		w.Host.Update();
+		Assert.False(host.GetRemotePlayer(w.G1.SteamId)!.DrillRunning);
+		Assert.False(Heard());
+
+		Start();
+		w.Driver.TickUntil(Heard, maxMs: 450);
+		user.PublishLocalState(default, default, default, isRight: true, standing: true,
+			alive: true, conscious: true, crouching: false);
+		w.Driver.TickUntil(() => !Heard(), maxMs: 450);
+	}
+
+	[Fact]
 	public void GuestReport_ReachesHostAndUpdatesSyncedMember()
 	{
 		using var w = ItemSimWorld.Create();

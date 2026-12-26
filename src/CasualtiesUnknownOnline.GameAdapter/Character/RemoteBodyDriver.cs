@@ -115,6 +115,8 @@ internal sealed class RemoteBodyDriver : MonoBehaviour
 	/// <summary>Last applied attack-swing flag — the ArmsSwing clip plays only on the flag's rising edge.</summary>
 	public bool PrevAttacking;
 
+	internal AudioSource? DrillSource;
+
 	/// <summary>Last applied swing sequence — the ArmsSwing clip replays when the sequence CHANGES (rapid swings inside one held flag window), the flag edge being the old-sender fallback.</summary>
 	public byte PrevSwingSeq;
 

@@ -37,6 +37,23 @@ public sealed class PlayerStreamExchange(
 	private uint _nextStateSeq;
 
 	private uint _nextReportSeq;
+	private int _publishedMs;
+
+	internal void PublishMotor(bool running, int nowMs)
+	{
+		entities.LocalPlayer.DrillRunning = running;
+		_publishedMs = nowMs;
+	}
+
+	internal void ExpireMotors(int nowMs)
+	{
+		// A fresh host broadcast must not extend a stopped member's last active report.
+		entities.LocalPlayer.ExpireDrill(nowMs, _publishedMs);
+		foreach (var player in entities.RemotePlayers)
+		{
+			player.ExpireDrill(nowMs, player.StateReceivedMs);
+		}
+	}
 
 	public void ResetSessionState()
 	{

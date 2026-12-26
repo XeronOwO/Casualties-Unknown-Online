@@ -151,6 +151,7 @@ internal static class SessionStatePump
 		// (idle timer resets on movement, NapCoroutine plays the lay clips).
 		if (driver != null)
 		{
+			DrillMotor.Present(driver, entity.DrillRunning && entity.Alive && entity.Conscious && !entity.Sleeping);
 			if (entity.Sitting != driver.PrevSitting)
 			{
 				var wasSitting = driver.PrevSitting;

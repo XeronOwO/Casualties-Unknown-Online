@@ -44,6 +44,7 @@ public class EntityStateRoundtripTests
 		(0x08u, e => e.InWater),
 		(0x10u, e => e.Moving),
 		(0x20u, e => e.Exercising),
+		(0x40u, e => e.DrillRunning),
 	];
 
 	private static PlayerEntity NewEntity(bool isAttacking = false) =>
@@ -91,9 +92,9 @@ public class EntityStateRoundtripTests
 			or |= bit;
 		}
 
-		Assert.Equal(6, ExtendedFlagBits.Length);
-		Assert.Equal(6, ExtendedFlagBits.Select(b => b.Bit).Distinct().Count());
-		Assert.Equal(0x3Fu, or);
+		Assert.Equal(7, ExtendedFlagBits.Length);
+		Assert.Equal(7, ExtendedFlagBits.Select(b => b.Bit).Distinct().Count());
+		Assert.Equal(0x7Fu, or);
 
 		foreach (var (bit, get) in ExtendedFlagBits)
 		{
@@ -113,6 +114,36 @@ public class EntityStateRoundtripTests
 
 			Assert.Equal(bit, entity.ToWirePlayerStreamState().ExtendedFlags);
 		}
+	}
+
+	[Fact]
+	public void MotorSignalDoesNotStartAnArmSwingAndClearsOnRelease()
+	{
+		var player = NewEntity();
+		new WirePlayerStreamState { ExtendedFlags = 0x40u }.ApplyTo(player);
+		Assert.False(player.IsAttacking);
+		Assert.Equal(0x40u, player.ToWirePlayerStreamState().ExtendedFlags);
+		new WirePlayerStreamState().ApplyTo(player);
+		Assert.Equal(0u, player.ToWirePlayerStreamState().ExtendedFlags);
+	}
+
+	[Theory]
+	[InlineData(500, true, true, false, true)]
+	[InlineData(501, true, true, false, false)]
+	[InlineData(20, true, false, false, false)]
+	[InlineData(20, false, true, false, false)]
+	[InlineData(20, true, true, true, false)]
+	public void MotorExpiresBeforeRelayingStaleOrInterruptedUse(int elapsed, bool alive, bool conscious, bool sleeping, bool running)
+	{
+		var player = NewEntity();
+		player.Alive = alive;
+		player.Conscious = conscious;
+		player.Sleeping = sleeping;
+		player.DrillRunning = true;
+		const int received = int.MaxValue - 50;
+		player.ExpireDrill(unchecked(received + elapsed), received);
+		Assert.Equal(running, player.DrillRunning);
+		Assert.Equal(running ? 0x40u : 0u, player.ToWirePlayerStreamState().ExtendedFlags);
 	}
 
 	[Fact]

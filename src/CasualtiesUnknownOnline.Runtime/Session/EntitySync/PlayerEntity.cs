@@ -92,6 +92,18 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 	/// </summary>
 	public bool IsAttacking { get; set; }
 
+	/// <summary>Heavy drill drive is independent of the arm swing and of the clone's pose cooldown.</summary>
+	public bool DrillRunning { get; set; }
+
+	internal void ExpireDrill(int nowMs, int sampleMs)
+	{
+		// Several dropped snapshots are harmless. A lost release must not survive a stalled report stream.
+		if (DrillRunning && (!Alive || !Conscious || Sleeping || unchecked((uint)(nowMs - sampleMs)) > 500u))
+		{
+			DrillRunning = false;
+		}
+	}
+
 	/// <summary>
 	/// Rolling per-swing sequence (0 = never swung): the render proxy replays
 	/// the swing clip when this changes — every swing, even several inside one

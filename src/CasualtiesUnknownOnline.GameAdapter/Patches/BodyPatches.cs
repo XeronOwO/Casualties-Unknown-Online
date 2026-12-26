@@ -113,6 +113,7 @@ internal static class BodyPatches
 		private sealed class AttackState
 		{
 			internal bool WillRun;
+			internal bool ToolStarted;
 			internal bool IsLocalBody;
 			internal float Recovery;
 			internal string? AttackAnim;
@@ -135,6 +136,8 @@ internal static class BodyPatches
 			__state = new AttackState
 			{
 				WillRun = starts && isLocalBody && atk.doAttackAnim,
+				// Attack returns whether it hit a target. Driving a drill through air also starts the motor.
+				ToolStarted = starts && isLocalBody && !atk.doAttackAnim && CallContext.IsWithin(CallContext.Origin.CharacterItemUse),
 				Recovery = starts && isLocalBody && PatchBridge.Impl?.IsSessionActive == true
 					? MeleeRecovery.Multiplier(__instance.stamina, __instance.actualStaminaStrength, atk.physicalSwing, atk.staminaUse > 0f)
 					: 1f,
@@ -159,6 +162,11 @@ internal static class BodyPatches
 		private static void Postfix(Body __instance, AttackState __state)
 		{
 			__state.SoundScope?.Dispose();
+			if (__state.ToolStarted && __instance.attackCooldown > 0f && PatchBridge.Impl?.IsSessionActive == true)
+			{
+				DrillMotor.Started(__instance);
+			}
+
 			if (__state.Recovery > 1f && __instance.attackCooldown > 0f)
 			{
 				// Scale the completed native cooldown, including contact and stimulant modifiers.

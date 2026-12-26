@@ -1114,3 +1114,5 @@ docs/backlog/todo/continuous-state-cost.md | keep | index | docs/backlog/README.
 docs/backlog/todo/world-index-repair.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/contextual-help.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/world-backdrop-colour.md | keep | index | docs/backlog/README.md

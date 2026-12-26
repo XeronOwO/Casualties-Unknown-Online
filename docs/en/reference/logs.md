@@ -20,7 +20,9 @@ each step is [How a world is saved](../internals/save-archive.md) and
 
 - `latest.log` is appended to during a session (`FileShare.Read`, so an external tailer can follow it),
   and at the next start-up a non-empty previous file is compressed to
-  `BepInEx/logs/<yyyy-MM-dd>-<n>.log.gz` — the archive name is the first free number for that date.
+  `BepInEx/logs/<yyyy-MM-dd>-<n>.log.gz`. The date is the last time the previous file was written,
+  in local time. Sessions that cross midnight use the day they ended. The number is the first
+  unused one for that date.
 - A failed compression leaves `latest.log` in place and the session appends to it, so a crash tail is
   never lost to a failed rotation.
 - Logging never throws: a locked or unwritable directory disables the file sink instead of breaking the

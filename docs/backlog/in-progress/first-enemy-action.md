@@ -1,6 +1,6 @@
 # First actions of new enemies
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest: 2026-12-26 / Log review
 

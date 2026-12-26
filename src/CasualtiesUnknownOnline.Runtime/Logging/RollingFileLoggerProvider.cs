@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -11,8 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Logging;
 
 /// <summary>
 /// Minecraft-style file logging: writes to <c>&lt;logDirectory&gt;/latest.log</c>;
-/// on startup the previous session's log is compressed to a timestamped
-/// <c>yyyy-MM-dd-N.log.gz</c>. Pure BCL — no BepInEx dependency, so it also
+/// on startup the previous session's log is compressed using its local last write date
+/// in <c>yyyy-MM-dd-N.log.gz</c>. Pure BCL — no BepInEx dependency, so it also
 /// serves a future dedicated server. Never throws — logging must not crash.
 /// The configurable minimum level is enforced here so hot reload affects the
 /// file sink without rebuilding the logging factory.
@@ -112,9 +113,10 @@ public sealed class RollingFileLoggerProvider : ILoggerProvider
 
 		try
 		{
-			if (new FileInfo(latest).Length > 0)
+			var previous = new FileInfo(latest);
+			if (previous.Length > 0)
 			{
-				CompressToGz(latest, FindAvailableArchiveName(DateTime.Now));
+				CompressToGz(latest, FindAvailableArchiveName(previous.LastWriteTime));
 			}
 
 			File.Delete(latest);
@@ -127,21 +129,22 @@ public sealed class RollingFileLoggerProvider : ILoggerProvider
 
 	private string FindAvailableArchiveName(DateTime date)
 	{
+		var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 		for (var n = 1; n < 100_000; n++)
 		{
-			var path = Path.Combine(_directory, $"{date:yyyy-MM-dd}-{n}{ArchiveSuffix}");
+			var path = Path.Combine(_directory, $"{day}-{n}{ArchiveSuffix}");
 			if (!File.Exists(path))
 			{
 				return path;
 			}
 		}
-		return Path.Combine(_directory, $"{date:yyyy-MM-dd}-{Environment.TickCount}{ArchiveSuffix}");
+		return Path.Combine(_directory, $"{day}-{Environment.TickCount}{ArchiveSuffix}");
 	}
 
 	private static void CompressToGz(string sourcePath, string targetPath)
 	{
 		using var input = File.OpenRead(sourcePath);
-		using var output = File.Create(targetPath);
+		using var output = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
 		using var gzip = new GZipStream(output, CompressionLevel.Optimal);
 		input.CopyTo(gzip);
 	}

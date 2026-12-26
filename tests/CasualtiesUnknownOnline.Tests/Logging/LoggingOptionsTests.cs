@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using CasualtiesUnknownOnline.Runtime;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Logging;
@@ -21,6 +22,74 @@ namespace CasualtiesUnknownOnline.Tests.Logging;
 [Trait("Category", "Integration")]
 public class LoggingOptionsTests
 {
+	[Fact]
+	public void RotationUsesBothSourceDatesAndPreservesOccupiedSuffixes()
+	{
+		var directory = NewLogDirectory();
+		Directory.CreateDirectory(directory);
+		var latest = Path.Combine(directory, "latest.log");
+		var legacy = Path.Combine(directory, "legacy.log");
+		var occupied = Path.Combine(directory, "2002-05-07-1.log.gz");
+		File.WriteAllText(occupied, "existing archive");
+		File.WriteAllText(legacy, "old session");
+		File.SetLastWriteTime(legacy, new DateTime(2002, 5, 6, 23, 58, 0, DateTimeKind.Local));
+		File.WriteAllText(latest, "before midnight\nafter midnight\n");
+		File.SetLastWriteTime(latest, new DateTime(2002, 5, 7, 0, 3, 0, DateTimeKind.Local));
+
+		StartSession(directory, legacy);
+
+		Assert.Equal("existing archive", File.ReadAllText(occupied));
+		Assert.Equal("old session", ReadArchive(Path.Combine(directory, "2002-05-06-1.log.gz")));
+		Assert.Equal("before midnight\nafter midnight\n", ReadArchive(Path.Combine(directory, "2002-05-07-2.log.gz")));
+		Assert.False(File.Exists(legacy));
+		Assert.DoesNotContain("midnight", File.ReadAllText(latest));
+		Assert.Contains("new session", File.ReadAllText(latest));
+	}
+
+	[Fact]
+	public void EmptyLogStartsFreshWithoutAnArchive()
+	{
+		var directory = NewLogDirectory();
+		Directory.CreateDirectory(directory);
+		File.WriteAllText(Path.Combine(directory, "latest.log"), "");
+
+		StartSession(directory);
+
+		Assert.Empty(Directory.GetFiles(directory, "*.log.gz"));
+		Assert.Contains("new session", File.ReadAllText(Path.Combine(directory, "latest.log")));
+	}
+
+	[Fact]
+	public void FailedRotationAppendsToThePreviousLog()
+	{
+		var directory = NewLogDirectory();
+		Directory.CreateDirectory(Path.Combine(directory, "2002-05-07-1.log.gz"));
+		var latest = Path.Combine(directory, "latest.log");
+		File.WriteAllText(latest, "crash tail\n");
+		File.SetLastWriteTime(latest, new DateTime(2002, 5, 7, 7, 0, 0, DateTimeKind.Local));
+
+		StartSession(directory);
+
+		var contents = File.ReadAllText(latest);
+		Assert.StartsWith("crash tail\n", contents);
+		Assert.Contains("new session", contents);
+	}
+
+	private static void StartSession(string directory, string? legacy = null)
+	{
+		var options = new MutableOptionsMonitor<LoggingOptions>(new LoggingOptions());
+		using var provider = new RollingFileLoggerProvider(directory, legacy, options);
+		provider.CreateLogger("Test").LogInformation("new session");
+	}
+
+	private static string ReadArchive(string path)
+	{
+		using var input = File.OpenRead(path);
+		using var gzip = new GZipStream(input, CompressionMode.Decompress);
+		using var reader = new StreamReader(gzip);
+		return reader.ReadToEnd();
+	}
+
 	[Fact]
 	public void RollingFileProvider_DefaultInformation_SuppressesDebug_WritesInformation()
 	{

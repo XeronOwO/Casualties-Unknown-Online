@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Spawned characters](in-progress/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
+- [Remove the dune mode command](in-progress/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
 ### Review
+- [Spawned characters](review/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 ### Todo
-- [Remove the dune mode command](todo/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
 - [Movement in restored worlds](todo/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 - [Continuous tool sounds](todo/continuous-tool-sounds.md) — **High** — Match remote tool audio to actual use and release.
 - [Bleeding after a full bandage](todo/bandage-bleeding.md) — **High** — Restore the effect of a completed treatment.

@@ -1090,8 +1090,8 @@ docs/backlog/done/mercenary-route-supplies.md | keep | index | docs/backlog/READ
 docs/backlog/done/spawn-world-entities.md | keep | index | docs/backlog/README.md
 docs/backlog/done/spawn-category-gravity.md | keep | index | docs/backlog/README.md
 docs/backlog/done/unchipped-target.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/spawned-character-lifecycle.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/remove-dune-mode.md | keep | index | docs/backlog/README.md
+docs/backlog/review/spawned-character-lifecycle.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/remove-dune-mode.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/restored-world-hitches.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/bandage-bleeding.md | keep | index | docs/backlog/README.md

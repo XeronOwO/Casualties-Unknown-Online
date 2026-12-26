@@ -12,6 +12,16 @@
   change bumps it in the same change); business logic references `Abstractions` only.
 - Build, gates and commit rules: [`../AGENTS.md`](../AGENTS.md).
 
+## Review new or changed settings and actions
+
+- Read the visible label and value or button text on its own. Can a player tell what
+  will change? Replace jargon or an unclear name before adding help.
+- Consider who is affected, prerequisites, timing and how long the change lasts.
+  If any of these would surprise the player, explain the relevant detail on hover
+  at each decision point. Skip hints that only repeat the control.
+- Check the [interaction guidelines](../docs/design/surfaces/online-window.md#what-the-player-sees-and-hears)
+  in both languages and for each affected role.
+
 ## Diagnostic logging
 
 Assume the only report available is from a player using the default Information

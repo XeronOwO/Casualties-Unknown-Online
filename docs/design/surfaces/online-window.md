@@ -152,6 +152,15 @@ Membership, host rules and network state, as the session already carries them.
 
 A compact window with pages, listing the party and the session's state, opening and closing without interrupting play.
 
+**Design guidance for settings and actions.** Players should be able to decide whether to act
+without trying the control first. Keep the label clear. Where the outcome depends on another
+setting, a permission or a time limit, use a short hover hint to explain the dependency.
+For example, the host needs to understand both conditions for a member to run cheat commands
+when looking at either the session switch or the grant button. Keep hints inside the visible
+area, out of the pointer’s way, and dismiss them when the target leaves view or loses hover.
+Check that reading a hint never changes a setting or takes focus. See the
+[contextual help review](../../backlog/todo/contextual-help.md) for the pending interface audit.
+
 ## Records
 
 Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface),

@@ -27,6 +27,9 @@ Pair a plain-language name for the mod compatibility setting with an explanation
 of its practical effect. The wording change remains part of the separate label
 review even if the tooltip is available first.
 
+The [source review checklist](../../../src/AGENTS.md) applies the same decision
+to future settings and actions. Audit the existing interface separately.
+
 ## Run sheet
 
 - [ ] Review relevant controls across screens and roles. Record where help adds useful information and which labels need rewriting.

@@ -12,7 +12,7 @@ internal static class NativeGameplayPolicy
 {
 	internal static int PositionIndex(string command) => command switch
 	{
-		"spawn" or "spawncategory" or "spawncharacter" => 2,
+		"spawn" or "spawncategory" => 2,
 		"explode" or "floodfill" => 1,
 		_ => 0,
 	};
@@ -107,7 +107,6 @@ internal static class NativeGameplayPolicy
 		ModCommandPolicy.AreArgumentsValid(args) && name switch
 		{
 			"applylayermodifier" => args.Count == 1 && Index(args[0]),
-			"spawncharacter" => args.Count == 2 && args[0] is "0" or "1" or "2" && Point(args[1], out _),
 			_ => ValidOwnerAction(name, args),
 		};
 }

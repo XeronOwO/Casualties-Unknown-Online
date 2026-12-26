@@ -49,7 +49,7 @@ public sealed class NativeGameplayTests
 		{
 			var name = row.Groups[1].Value;
 			var local = native.ShouldRunNativeLocalCommand(name, false);
-			if (name == "dunemode")
+			if (name is "dunemode" or "spawncharacter")
 			{
 				Assert.Contains("Unavailable online", row.Value, StringComparison.Ordinal);
 				Assert.False(local || console.OwnsCommandName(name), name);
@@ -104,6 +104,8 @@ public sealed class NativeGameplayTests
 	[Theory]
 	[InlineData("dunemode", true)]
 	[InlineData("DuneMode", false)]
+	[InlineData("spawncharacter", true)]
+	[InlineData("SpawnCharacter", false)]
 	public void RetiredCommandsCannotRunOrAdvertiseThemselvesOnline(string name, bool grant)
 	{
 		var (host, guest, _) = Pair(grant);
@@ -124,6 +126,8 @@ public sealed class NativeGameplayTests
 			Assert.True(console.TryExecute("/help " + name));
 			Assert.Equal("console.command.unknown", console.Lines[^1].Key);
 			Assert.False(NativeGameplayPolicy.ValidInstruction(name.ToLowerInvariant(), []));
+			Assert.Equal(0, NativeGameplayPolicy.PositionIndex(name.ToLowerInvariant()));
+			Assert.Empty(console.Suggest("/" + name + " "));
 			Assert.Empty(Port(peer).Actions);
 		}
 	}
@@ -175,7 +179,6 @@ public sealed class NativeGameplayTests
 	[InlineData("/experience @s re", "res")]
 	[InlineData("/addxp @", "@a")]
 	[InlineData("/timescale 2", "20")]
-	[InlineData("/spawncharacter ", "2")]
 	[InlineData("/setlimbfield head h", "health")]
 	[InlineData("/setlimbfield @s head h", "health")]
 	public void NativeArgumentsCompleteInTheirOwnSlot(string line, string word)
@@ -198,16 +201,17 @@ public sealed class NativeGameplayTests
 	}
 
 	[Fact]
-	public void GuestPointerIsResolvedBeforeSharedEditsAndOwnerInstructions()
+	public void GuestPointerIsResolvedOnlyForSupportedCommands()
 	{
 		var (host, guest, _) = Pair();
 		Port(guest).Pointer = new(2.25f, -5f);
 		Assert.True(Console(guest).TryExecute("/explode cursor 1-2"));
 		Assert.True(Console(guest).TryExecute("/floodfill cursor 4"));
-		Assert.True(Console(guest).TryExecute("/spawncharacter 2 cursor"));
+		Assert.False(Console(guest).TryExecute("/spawncharacter 2 cursor"));
+		Assert.Equal("console.command.unknown", Console(guest).Lines[^1].Key);
 		Assert.True(Console(guest).TryExecute("/applylayermodifier 1"));
-		Assert.Equal(["explode 2.25,-5.0 1-2", "floodfill 2.25,-5.0 4", "spawncharacter 2 2.25,-5.0", "applylayermodifier 1"], Port(host).Actions);
-		Assert.Equal(["spawncharacter 2 2.25,-5.0", "applylayermodifier 1"], Port(guest).Actions);
+		Assert.Equal(["explode 2.25,-5.0 1-2", "floodfill 2.25,-5.0 4", "applylayermodifier 1"], Port(host).Actions);
+		Assert.Equal(["applylayermodifier 1"], Port(guest).Actions);
 	}
 
 	[Fact]
@@ -220,6 +224,9 @@ public sealed class NativeGameplayTests
 		msg.Generation = WorldGenerationReports.StampOf(host);
 		network.Deliver(GuestId, HostId, NetPacket.Encode(NetMsg.GameplayInstruction, msg));
 		msg.Name = "saveandquit";
+		Deliver();
+		msg.Name = "spawncharacter";
+		msg.Arguments = ["2", "2.25,-5.0"];
 		Deliver();
 		msg.Name = "addxp";
 		msg.Arguments = ["int", "NaN"];

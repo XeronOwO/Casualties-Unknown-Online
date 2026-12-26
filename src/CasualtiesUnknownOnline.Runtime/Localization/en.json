@@ -528,8 +528,6 @@
   "console.cmd.explode.usage": "/explode <position> [parameters...]",
   "console.cmd.floodfill.desc": "Fill connected space with liquid.",
   "console.cmd.floodfill.usage": "/floodfill <position> <liquid>",
-  "console.cmd.spawncharacter.desc": "Spawn a character at a position.",
-  "console.cmd.spawncharacter.usage": "/spawncharacter <0|1|2> <position>",
   "console.cmd.nukeplayerprefs.desc": "Delete a local preference or all local progress.",
   "console.cmd.nukeplayerprefs.usage": "/nukeplayerprefs <key|*> --confirm",
   "cheat.achievements_disabled": "Cheats disabled achievements until you restart the game.",

@@ -67,7 +67,8 @@ public sealed class NativeConsoleInput
 	}
 
 	internal static bool IsRetiredCommand(string name) =>
-		name.Equals("dunemode", StringComparison.OrdinalIgnoreCase);
+		name.Equals("dunemode", StringComparison.OrdinalIgnoreCase)
+		|| name.Equals("spawncharacter", StringComparison.OrdinalIgnoreCase);
 
 	internal void ShowAchievementWarning() => _service?.ShowAchievementWarning();
 

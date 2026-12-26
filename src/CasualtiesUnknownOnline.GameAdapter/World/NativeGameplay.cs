@@ -111,10 +111,6 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 				return true;
 			case "applylayermodifier":
 				return int.TryParse(args[0], out var index) && (uint)index < LayerModifier.availableModifiers.Length;
-			case "spawncharacter":
-				var world = WorldGeneration.world;
-				var grid = new WorldCoordinates((int)world.width, (int)world.height);
-				return NativeGameplayPolicy.Point(args[1], out var point) && grid.TryCell(point, out _);
 			case "locate":
 				return ConsoleScript.FindObjectsWithName(args[0]).Count > 0;
 			case "setbodyfield":

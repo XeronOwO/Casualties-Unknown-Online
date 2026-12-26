@@ -110,10 +110,6 @@ internal sealed class NativeGameplayCommands(
 		"/floodfill <position> <liquid>")]
 	private ConsoleAnswer FloodFill(IReadOnlyList<string> args) => AnswerOnHost("floodfill", session.LocalSteamId, args);
 
-	[ConsoleCommand("spawncharacter", "Spawn a character at a position.", CommandPermission.Cheat,
-		"/spawncharacter <0|1|2> <position>")]
-	private ConsoleAnswer SpawnCharacter(IReadOnlyList<string> args) => AnswerOnHost("spawncharacter", session.LocalSteamId, args);
-
 	public ConsoleAnswer AnswerOnHost(string command, ulong requester, IReadOnlyList<string> args)
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive || !session.LocalInWorld
@@ -297,8 +293,6 @@ internal sealed class NativeGameplayCommands(
 					return summon.Summon(id, WorldSummonKind.Item, destination, "").Kind != ConsoleAnswerKind.Refusal;
 				});
 				return placed == category.Count ? Created(command, placed) : Count(command, placed, category.Count);
-			case "spawncharacter" when args.Count == 3 && args[1] is "0" or "1" or "2":
-				return Layer(command, requester, generation, [args[1], point]);
 			case "floodfill" when args.Count == 3 && byte.TryParse(args[2], out _):
 				return Apply(command, [point, args[2]]);
 			case "explode" when args.Count <= 15 && NativeGameplayPolicy.ExplosionArguments(args):

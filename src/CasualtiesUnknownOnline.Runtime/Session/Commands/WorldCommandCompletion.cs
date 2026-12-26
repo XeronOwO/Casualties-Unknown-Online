@@ -97,9 +97,9 @@ internal sealed class WorldCommandCompletion(
 			return Words(["cursor", "player", "random"]);
 		}
 
-		if (index == 1 && name is "spawncharacter" or "timescale")
+		if (index == 1 && name == "timescale")
 		{
-			return Words(name == "timescale" ? ["1", "5", "20"] : ["0", "1", "2"]);
+			return Words(["1", "5", "20"]);
 		}
 
 		if (name == "spawncategory" && index == 1)

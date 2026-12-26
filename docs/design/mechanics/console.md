@@ -76,7 +76,7 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | `repeat` (ConsoleScript.cs:1251) | Runs a local command string repeatedly with a delay. | Native local wrapper. Each expanded command is dispatched by CUO. |
 | `explode` (ConsoleScript.cs:1266) | Creates a local explosion at a position. `C`, `W`. | Host resolves the explosion at the issuer’s precise point with the optional damage settings. |
 | `floodfill` (ConsoleScript.cs:1344) | Fills local world tiles with liquid. `C`, `W`. | Host starts the native liquid fill on the selected cell. |
-| `spawncharacter` (ConsoleScript.cs:1360) | Spawns a character in the local world. `C`, `W`. | Use the same character and point on each participant in the current layer. |
+| `spawncharacter` (ConsoleScript.cs:1360) | Spawns a character in the local world. `C`, `W`. | Unavailable online. The native command creates an unowned body without a player identity. Outside a session the game still handles it. Normal character selection is unchanged. |
 | `echo` (ConsoleScript.cs:1374) | Toggles native console command output. | Native local utility. |
 | `ui` (ConsoleScript.cs:1387) | Toggles this client's game interface. `W`. | Native local utility. |
 | `freecam` (ConsoleScript.cs:1393) | Toggle free camera. While following, the same rule applies as for `/spectate freefly`. | CUO local. Independent use requires cheat permission. |

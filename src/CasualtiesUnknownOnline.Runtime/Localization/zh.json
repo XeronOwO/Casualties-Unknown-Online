@@ -528,8 +528,6 @@
   "console.cmd.explode.usage": "/explode <位置> [参数…]",
   "console.cmd.floodfill.desc": "在连通空间灌入液体。",
   "console.cmd.floodfill.usage": "/floodfill <位置> <液体>",
-  "console.cmd.spawncharacter.desc": "在指定位置生成角色。",
-  "console.cmd.spawncharacter.usage": "/spawncharacter <0|1|2> <位置>",
   "console.cmd.nukeplayerprefs.desc": "删除本机指定设置或全部本机进度。",
   "console.cmd.nukeplayerprefs.usage": "/nukeplayerprefs <键名|*> --confirm",
   "cheat.achievements_disabled": "已使用作弊指令。重启游戏前无法获得成就。",

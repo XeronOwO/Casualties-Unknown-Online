@@ -420,8 +420,6 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.spawn.usage",
 		"console.cmd.spawncategory.desc",
 		"console.cmd.spawncategory.usage",
-		"console.cmd.spawncharacter.desc",
-		"console.cmd.spawncharacter.usage",
 		"console.cmd.spectate.desc",
 		"console.cmd.spectate.usage",
 		"console.cmd.starterkit.desc",

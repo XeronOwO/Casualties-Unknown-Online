@@ -254,13 +254,14 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 			return;
 		}
 
-		if (string.IsNullOrEmpty(entity.id))
+		var prefabId = RuntimeEntityFactory.ReplayId(entity);
+		if (string.IsNullOrEmpty(prefabId))
 		{
 			return; // no prefab id — nothing to recreate on the peers
 		}
 
 		var pos = entity.transform.position;
-		var key = NextCreationKey(entity.id, pos.x, pos.y);
+		var key = NextCreationKey(prefabId, pos.x, pos.y);
 		RuntimeEntityCreation.Stamp(entity, key); // the creation key the death hook reports later (the entity may drift)
 		_created.Track(key, entity);
 		if (entity.GetComponentInChildren<GeyserScript>() != null) // Unity object — ==

@@ -70,7 +70,7 @@ public class CommandConsoleMemberWorldSummonTests
 	{
 		var (host, guest, summons) = CreateMemberSummonSession(switchOpen: true, grant: true);
 
-		var answer = Run(guest, "/summon beartrap player");
+		var answer = Run(guest, "/summon entity casualties_unknown:beartrap player");
 
 		Assert.Equal("player-2001: Summoned beartrap at (1.0, 2.0).", answer);
 		// The member's own scene answered the position word; the HOST's seam created the object.

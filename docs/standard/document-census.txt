@@ -1087,8 +1087,8 @@ docs/backlog/done/persistent-cheat-grants.md | keep | index | docs/backlog/READM
 docs/backlog/done/held-carton-pose.md | keep | index | docs/backlog/README.md
 docs/backlog/done/sleep-while-riding.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mercenary-route-supplies.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/spawn-world-entities.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/spawn-category-gravity.md | keep | index | docs/backlog/README.md
+docs/backlog/done/spawn-world-entities.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/spawn-category-gravity.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/unchipped-target.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spawned-character-lifecycle.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/remove-dune-mode.md | keep | index | docs/backlog/README.md
@@ -1116,3 +1116,4 @@ docs/backlog/todo/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/contextual-help.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-backdrop-colour.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/place-world-structures.md | keep | index | docs/backlog/README.md

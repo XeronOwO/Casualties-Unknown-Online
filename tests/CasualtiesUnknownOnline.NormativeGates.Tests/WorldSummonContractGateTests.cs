@@ -44,8 +44,8 @@ public class WorldSummonContractGateTests
 		{ "var isItemDefinition = Item.GlobalItems?.ContainsKey(prefabId) == true;", "var isItemDefinition = false;" },
 		{ "if (kind == WorldSummonKind.Item)", "if (kind == WorldSummonKind.Entity)" },
 		{ "if (!isItemDefinition)", "if (notAnItem)" },
-		{ "'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. An entity prefab is summoned without the word: /summon {prefabId}. Nothing was created.", "lost item-word sentence" },
-		{ "if (isItemDefinition)", "if (anItem)" },
+		{ "'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. For a world entity, use /summon entity {prefabId}. Nothing was created.", "lost item-word sentence" },
+		{ "if (isItemDefinition && !entities.TryFind(prefabId, out _))", "if (anItem)" },
 		{ "'{prefabId}' is an item definition, so it is summoned as a loose item entity: /summon item {prefabId}{StateHint(state)}. Nothing was created.", "lost bare-item sentence" },
 		{ "if (state is not null)", "if (state is null)" },
 		{ "'{prefabId}' is not an item definition, so it takes no state argument — an entity's creation-time values are the game's own. Nothing was created.", "lost entity-state sentence" },
@@ -61,7 +61,7 @@ public class WorldSummonContractGateTests
 		{ "var created = RuntimeEntityFactory.TryCreate(prefabId, new Vector2(x, y), _log, \"Summon\");", "var created = RuntimeEntityFactory.TryCreate(prefabId);" },
 		{ "if (created == null)", "if (created != null)" },
 		{ "no prefab '{prefabId}' could be materialized: it is not an item definition this build knows, and no world-entity prefab by that id exists.", "lost unknown-prefab sentence" },
-		{ "if (string.IsNullOrEmpty(created.id))", "if (created.id is null)" },
+		{ "if (string.IsNullOrEmpty(RuntimeEntityFactory.ReplayId(created)))", "if (created.id is null)" },
 		{ "Object.Destroy(created.gameObject)", "Object.Keep(created.gameObject)" },
 		{ "the prefab '{prefabId}' carries no entity id, so no peer could recreate it. Nothing was created.", "lost id-recreatable sentence" },
 		{ "switch (anchor)", "switch (kind)" },
@@ -111,9 +111,9 @@ public class WorldSummonContractGateTests
 				"the type word no longer chooses the item branch", failures);
 			Require(trySummon, "if (!isItemDefinition)",
 				"the item word no longer refuses an id that is not in the game's item table", failures);
-			Require(trySummon, "'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. An entity prefab is summoned without the word: /summon {prefabId}. Nothing was created.",
+			Require(trySummon, "'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. For a world entity, use /summon entity {prefabId}. Nothing was created.",
 				"the refusal for the item word with a non-item prefab lost its sentence", failures);
-			Require(trySummon, "if (isItemDefinition)",
+			Require(trySummon, "if (isItemDefinition && !entities.TryFind(prefabId, out _))",
 				"the bare form no longer distinguishes an item definition from an entity prefab", failures);
 			Require(trySummon, "'{prefabId}' is an item definition, so it is summoned as a loose item entity: /summon item {prefabId}{StateHint(state)}. Nothing was created.",
 				"the bare item definition's refusal lost its sentence or the operator's state hint", failures);
@@ -163,7 +163,7 @@ public class WorldSummonContractGateTests
 				"a failed creation is no longer detected before the id check", failures);
 			Require(summonEntity, "no prefab '{prefabId}' could be materialized: it is not an item definition this build knows, and no world-entity prefab by that id exists.",
 				"the refusal for a prefab neither table knows lost its sentence", failures);
-			Require(summonEntity, "if (string.IsNullOrEmpty(created.id))",
+			Require(summonEntity, "if (string.IsNullOrEmpty(RuntimeEntityFactory.ReplayId(created)))",
 				"a created prefab with no entity id is no longer detected", failures);
 			Require(summonEntity, "Object.Destroy(created.gameObject)",
 				"an entity prefab without an id is no longer destroyed, so it would exist on the host only", failures);
@@ -314,13 +314,13 @@ public class WorldSummonContractGateTests
 				{
 					if (!isItemDefinition)
 					{
-						return Refused($"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. An entity prefab is summoned without the word: /summon {prefabId}. Nothing was created.");
+						return Refused($"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. For a world entity, use /summon entity {prefabId}. Nothing was created.");
 					}
 
 					return SummonItem(prefabId, state, x, y);
 				}
 
-				if (isItemDefinition)
+				if (isItemDefinition && !entities.TryFind(prefabId, out _))
 				{
 					return Refused($"'{prefabId}' is an item definition, so it is summoned as a loose item entity: /summon item {prefabId}{StateHint(state)}. Nothing was created.");
 				}
@@ -357,7 +357,7 @@ public class WorldSummonContractGateTests
 					return Refused($"no prefab '{prefabId}' could be materialized: it is not an item definition this build knows, and no world-entity prefab by that id exists.");
 				}
 
-				if (string.IsNullOrEmpty(created.id))
+				if (string.IsNullOrEmpty(RuntimeEntityFactory.ReplayId(created)))
 				{
 					Object.Destroy(created.gameObject);
 					return Refused($"the prefab '{prefabId}' carries no entity id, so no peer could recreate it. Nothing was created.");

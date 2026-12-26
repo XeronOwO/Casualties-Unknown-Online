@@ -200,6 +200,8 @@ public static class GameAdapterComposition
 		// Building content binding: typed building DTOs build runtime
 		// BuildingEntity templates and feed the existing EntitySpawned channel.
 		services.AddSingleton<GameAdapterBuildingContentProvider>();
+		services.AddSingleton<EntityPrefabCatalog>();
+		services.AddSingleton<IEntityPrefabQuery>(p => p.GetRequiredService<EntityPrefabCatalog>());
 		services.AddSingleton<IContentBindingProvider>(p => p.GetRequiredService<GameAdapterBuildingContentProvider>());
 		services.AddSingleton<ICuoService>(p => p.GetRequiredService<GameAdapterBuildingContentProvider>());
 		// Tile content binding: typed static tile DTOs are injected into the

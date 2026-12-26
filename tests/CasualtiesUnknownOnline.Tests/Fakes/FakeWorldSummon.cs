@@ -95,7 +95,7 @@ internal sealed class FakeWorldSummon : IWorldSummon
 			if (definition is null)
 			{
 				return new WorldSummonOutcome(false, 0, "", new GrantRefusal(
-					$"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. An entity prefab is summoned without the word: /summon {prefabId}. Nothing was created.",
+					$"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. For a world entity, use /summon entity {prefabId}. Nothing was created.",
 					"summon.answer.refused_unknown_item_prefab",
 					prefabId));
 			}
@@ -103,7 +103,7 @@ internal sealed class FakeWorldSummon : IWorldSummon
 			return SummonItem(prefabId, definition, state, x, y);
 		}
 
-		if (definition is not null)
+		if (definition is not null && !EntityPrefabs.Contains(prefabId) && !Animals.Contains(prefabId))
 		{
 			var hint = state is null ? "" : " {<state>}";
 			return new WorldSummonOutcome(false, 0, "", new GrantRefusal(

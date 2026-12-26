@@ -21,10 +21,9 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Spawning world entities](in-progress/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
+- [Physics for spawned categories](in-progress/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
 ### Review
 ### Todo
-- [Physics for spawned categories](todo/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
 - [Chip command targets](todo/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
 - [Spawned characters](todo/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 - [Remove the dune mode command](todo/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
@@ -40,7 +39,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Clearer binding wording](todo/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
 - [Remove ineffective switches](todo/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
 - [Loading screen roster](todo/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
-- [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Filter players by the type of subject they control.
+- [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.
 - [Log archive dates](todo/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
 - [First actions of new enemies](todo/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
 - [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
@@ -52,6 +51,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Contextual help](todo/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 - [Desolate tooltip](todo/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
 - [World backdrop](todo/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
+- [Placing complete structures](todo/place-world-structures.md) — **Medium** — Place named buildings with their tiles and contents.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
@@ -76,6 +76,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Spawning world entities](done/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
 - [Mercenary route supplies](done/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
 - [Resting on a teammate](done/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.
 - [Held cardboard boxes](done/held-carton-pose.md) — **High** — Align cartons with the carrier’s hands.

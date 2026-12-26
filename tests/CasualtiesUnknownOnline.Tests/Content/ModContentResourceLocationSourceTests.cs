@@ -22,6 +22,36 @@ public class ModContentResourceLocationSourceTests
 		new(new FakeContentControl(entries), NullLogger<ModContentResourceLocationSource>.Instance);
 
 	[Fact]
+	public void BuildingsRequireAnUnambiguousOwnerAndALiveTemplate()
+	{
+		var definitions = new FakeContentControl([
+			new("mod.a", new StubContentDefinition("snare", ModContentKind.Building), "moda"),
+			new("mod.a", new StubContentDefinition("beartrap", ModContentKind.Building), "moda"),
+			new("mod.a", new StubContentDefinition("crate", ModContentKind.Building), "moda"),
+			new("mod.b", new StubContentDefinition("crate", ModContentKind.Building), "modb")]);
+		var source = new ModContentResourceLocationSource(definitions, NullLogger<ModContentResourceLocationSource>.Instance,
+			entities: new BuildingQuery());
+
+		Assert.Equal("moda:snare", Assert.Single(source.Entries).Id.ToString());
+		Assert.True(source.TryResolveEntity("moda:snare", out var prefab));
+		Assert.Equal("snare", prefab);
+		Assert.True(source.TryResolveEntity("snare", out _));
+		Assert.True(source.TryResolveEntity("casualties_unknown:beartrap", out _));
+		foreach (var name in new[] { "moda:beartrap", "modb:snare", "casualties_unknown:snare", "crate", "moda:crate", "modb:crate" })
+		{
+			Assert.False(source.TryResolveEntity(name, out _), name);
+		}
+	}
+
+	private sealed class BuildingQuery : IEntityPrefabQuery
+	{
+		public IReadOnlyList<ResourceLocationEntry> NativeEntries => [];
+		public bool IsInjected(string bareId) => bareId is "snare" or "crate";
+		public bool IsInjected(ModContentRegistration registration) =>
+			registration.ModId == "mod.a" && IsInjected(registration.Definition.Id);
+	}
+
+	[Fact]
 	public void Entries_SkipBareIdRegisteredBySeveralMods()
 	{
 		var source = CreateSource(

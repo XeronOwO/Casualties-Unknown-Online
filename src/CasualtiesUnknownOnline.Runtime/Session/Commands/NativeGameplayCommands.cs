@@ -242,7 +242,7 @@ internal sealed class NativeGameplayCommands(
 		var origin = requester == session.LocalSteamId ? local : players.First(p => p.IsExecutor).Position;
 		if (command == "plushies")
 		{
-			return args.Count == 1 ? Create(command, origin, "plushie", game!.PlushieCount, 1f) : Invalid(command);
+			return args.Count == 1 ? Create(command, origin, "plushie", game!.PlushieCount, 1f, WorldSummonKind.Item) : Invalid(command);
 		}
 
 		var index = NativeGameplayPolicy.PositionIndex(command);
@@ -263,16 +263,26 @@ internal sealed class NativeGameplayCommands(
 					return Invalid(command);
 				}
 
-				var prefab = args[1];
-				if (prefab.Contains(':') && !ItemDefinitionId.TryResolve(prefab, items, out prefab))
+				// Check both kinds before the first creation or automatic pickup.
+				var token = args[1];
+				var prefab = ContentId.TryParse(token, out var address) ? address.Path : token;
+				var item = game!.IsItem(prefab) && ItemDefinitionId.TryResolve(token, items, out _);
+				var entity = items.TryResolveEntity(token, out _) && game.IsEntity(prefab);
+				if (item && entity)
 				{
-					return ItemDefinitionId.Unknown(args[1]);
+					return ConsoleAnswer.Refused($"'{token}' matches both an item and an entity. Use /summon item {token} or /summon entity {token}.",
+						"native.spawn_ambiguous", token);
+				}
+
+				if (!item && !entity)
+				{
+					return ConsoleAnswer.Refused($"No item or world entity matches '{token}'.", "native.spawn_unknown", token);
 				}
 
 				var dx = position.X - origin.X;
 				var dy = position.Y - origin.Y;
-				var pickup = dx * dx + dy * dy < 4f ? requester : 0;
-				return Create(command, position, prefab, amount, condition, pickup);
+				var pickup = item && dx * dx + dy * dy < 4f ? requester : 0;
+				return Create(command, position, prefab, amount, condition, item ? WorldSummonKind.Item : WorldSummonKind.Entity, pickup);
 			case "spawncategory" when args.Count == 3:
 				var category = game!.Category(args[1]);
 				if (category.Count == 0)
@@ -293,21 +303,21 @@ internal sealed class NativeGameplayCommands(
 		}
 	}
 
-	private ConsoleAnswer Create(string command, NetVector2 origin, string id, int count, float condition, ulong pickup = 0)
+	private ConsoleAnswer Create(string command, NetVector2 origin, string id, int count, float condition, WorldSummonKind kind, ulong pickup = 0)
 	{
 		if (count < 1 || string.IsNullOrWhiteSpace(id))
 		{
 			return Invalid(command);
 		}
 
+		var item = kind == WorldSummonKind.Item;
 		for (var i = 0; i < count; i++)
 		{
-			var item = game!.IsItem(id);
 			var x = command == "plushies" ? origin.X + (i - count * 0.5f) * 3.5f : origin.X;
 			var state = item ? SpawnState(command, id, i, condition) : "";
 			var answer = pickup != 0 && item
 				? interaction.GiveItem(pickup, id, -1, state)
-				: summon.Summon(id, item ? WorldSummonKind.Item : WorldSummonKind.Entity, new WorldSummonPosition(null, x, origin.Y), state);
+				: summon.Summon(id, kind, new WorldSummonPosition(null, x, origin.Y), state);
 			if (answer.Kind == ConsoleAnswerKind.Refusal)
 			{
 				return i == 0 ? answer : Count(command, i, count);

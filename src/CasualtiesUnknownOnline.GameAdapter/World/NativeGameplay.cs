@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -13,9 +14,11 @@ using Random = UnityEngine.Random;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>The runtime has already selected an owner and checked permission. Never re-enter the console parser.</summary>
-internal sealed class NativeGameplay(ILogger<NativeGameplay> log, WorldSummoner summoner) : INativeGameplay
+internal sealed class NativeGameplay(ILogger<NativeGameplay> log, WorldSummoner summoner, EntityPrefabCatalog entities) : INativeGameplay
 {
 	public bool IsItem(string name) => Item.GlobalItems?.ContainsKey(name) == true;
+
+	public bool IsEntity(string name) => entities.TryFind(name, out _);
 
 	public IReadOnlyList<string> Category(string category) =>
 		ItemLootPool.pool.ContainsKey(category) ? [.. ItemLootPool.AllItemsFromPool(category).Select(entry => entry.Item1)] : [];

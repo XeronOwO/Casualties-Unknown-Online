@@ -20,6 +20,18 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class UtilsCreateCustomPrefabPatch
 {
+	// A typed creation and its replay must select the building template
+	// even when an item template has the same resource path.
+	internal static GameObject? CreateBuilding(string id, Vector2 position)
+	{
+		if (PatchBridge.ModContent?.TryResolveBuildingTemplate(id, out var template) == true && template != null)
+		{
+			return Materialize(id, () => Object.Instantiate(template, position, Quaternion.identity));
+		}
+
+		return Utils.Create(id, position, 0f);
+	}
+
 	[HarmonyPatch(typeof(Utils), "Create", [typeof(string), typeof(Vector2), typeof(float)])]
 	internal static class PositionPatch
 	{
@@ -80,7 +92,10 @@ internal static class UtilsCreateCustomPrefabPatch
 
 		try
 		{
-			PatchBridge.ModContent?.ApplyCustomBuildingInstanceHooks(id, created);
+			if (created.GetComponent<BuildingEntity>() != null)
+			{
+				PatchBridge.ModContent?.ApplyCustomBuildingInstanceHooks(id, created);
+			}
 		}
 		catch
 		{

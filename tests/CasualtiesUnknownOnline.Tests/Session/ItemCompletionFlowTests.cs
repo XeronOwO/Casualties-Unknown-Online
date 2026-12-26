@@ -44,6 +44,23 @@ public class ItemCompletionFlowTests
 	}
 
 	[Fact]
+	public void EitherSummonGroupCanCompleteTheSameAddressRegardlessOfRegistrationOrder()
+	{
+		var id = ContentId.Parse("example:snare");
+		ResourceLocationEntry[] entries = [new(id, ModContentKind.Item, "Portable snare"), new(id, ModContentKind.Building, "Fixed snare")];
+		foreach (var source in new[] { entries, entries.Reverse().ToArray() })
+		{
+			var (host, _) = CreateSession(services => services.AddSingleton<IResourceLocationSource>(new StubResourceSource(source)));
+			var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+			Assert.Equal(id.ToString(), Assert.Single(completion.Suggest("/spawn snare")).Text);
+			Assert.Equal(id.ToString(), Assert.Single(completion.Suggest("/spawn Fixed")).Text);
+			Assert.Equal(id.ToString(), Assert.Single(completion.Suggest("/spawn Portable")).Text);
+			Assert.Equal(id.ToString(), Assert.Single(completion.Suggest("/summon item Portable")).Text);
+			Assert.Equal(id.ToString(), Assert.Single(completion.Suggest("/summon entity Fixed")).Text);
+		}
+	}
+
+	[Fact]
 	public void SummonUsesBareBuildingIdsAndFiltersUnrelatedKinds()
 	{
 		var recipes = Enumerable.Range(0, 65)
@@ -65,7 +82,22 @@ public class ItemCompletionFlowTests
 			Assert.Equal("cratebox", request.PrefabId);
 		}
 
-		Assert.Single(completion.Suggest("/summon "), candidate => candidate.Text == "item");
+		Assert.Equal(["item", "entity"], completion.Suggest("/summon ").Select(c => c.Text));
+		Assert.Equal("example:cratebox", Assert.Single(completion.Suggest("/summon entity Stor")).Text);
+		Assert.Equal("example:item", Assert.Single(completion.Suggest("/summon entity example:i")).Text);
+		Assert.Empty(completion.Suggest("/summon entity casualties_unknown:player"));
+		Assert.Empty(completion.Suggest("/summon entity cratesupply"));
+		Assert.Equal("casualties_unknown:cratesupply", Assert.Single(completion.Suggest("/summon item crate")).Text);
+
+		var names = completion.Suggest("/spawn ").Select(c => c.Text).ToArray();
+		Assert.Contains("example:cratebox", names);
+		Assert.Contains("casualties_unknown:cratesupply", names);
+		Assert.DoesNotContain("item", names);
+		Assert.DoesNotContain("entity", names);
+		Assert.Equal("example:cratebox", Assert.Single(completion.Suggest("/spawn Stor")).Text);
+		Assert.Equal("example:item", Assert.Single(completion.Suggest("/spawn item")).Text);
+		Assert.Equal(2, completion.Suggest("/spawn crate").Count);
+		Assert.Empty(completion.Suggest("/spawn casualties_unknown:player"));
 		Assert.Empty(completion.Suggest("/summon casualties_unknown:player"));
 		Assert.Contains(completion.Suggest("/summon medcrate \"\""), candidate => candidate.Text == "player");
 		Assert.Empty(completion.Suggest("/summon medcrate player {"));

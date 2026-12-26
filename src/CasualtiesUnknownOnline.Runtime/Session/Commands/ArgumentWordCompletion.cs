@@ -60,12 +60,12 @@ internal sealed class ArgumentWordCompletion(ModContentResourceLocationSource it
 	}
 
 	/// <summary>
-	/// The position argument: the second argument of the entity form, the third of <c>/summon item</c>. A token that starts with
+	/// The position argument: the second argument after a direct ID or the third in either explicit group. A token that starts with
 	/// <c>{</c> is the state, not a position, which the parser states too.
 	/// </summary>
 	private bool IsPositionSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
 	{
-		var argument = tokens.Count > 1 && string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
+		var argument = tokens.Count > 1 && WorldSummonParser.Group(tokens[1].Unquoted) != null
 			? 3
 			: 2;
 		return AtPosition(tokens, current, argument)

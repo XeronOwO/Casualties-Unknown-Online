@@ -13,8 +13,9 @@ member the host has granted cheat verbs. A player expects a refusal to say which
 |---|---|
 | `/heal`, `/reset` | restore a player's body (health, condition) |
 | `/give <player> <item>` | create one item in a player's inventory, with its own state |
-| `/data get|set` | read or write an item's own state in the item-data language |
-| `/summon` | create an entity |
+| `/data` | inspect an item or edit its state with `modify`, `merge` or `remove` |
+| `/summon item`, `/summon entity` | create one loose item with optional state or one world entity |
+| `/spawn <id>` | create one or more items or world entities at the requested point |
 | `/gamerule` | read or change a host rule |
 | `/spectate` | follow a member's body after death or an individual ending |
 | `/tp`, `/teleport` | move the requester or selected players to one player or an X Y position |
@@ -55,7 +56,7 @@ different kinds (`Runtime/Data/SnbtList.cs`, "Minecraft 1.21.5 does the same"), 
 state's own root compound (`GameAdapter/ItemStateSchema.cs`), so "which keys are legal here" is answered from the shape rather
 than a hand-written list.
 
-**`/summon` places its object at one of three native anchors.** `Runtime/GameAdapter/WorldSummonAnchor.cs` names them: the world
+Both creation commands accept a literal `x,y` or one of three native anchors. `Runtime/GameAdapter/WorldSummonAnchor.cs` names them: the world
 point under the POINTER (`Camera.main.ScreenToWorldPoint(Input.mousePosition)`), the local body's own position
 (`PlayerCamera.main.body.transform.position`), or a uniform point in the layer rectangle (`±halfWidth`, `±halfHeight`).
 

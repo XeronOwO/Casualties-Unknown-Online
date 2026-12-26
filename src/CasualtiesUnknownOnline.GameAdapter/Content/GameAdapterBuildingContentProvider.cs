@@ -115,6 +115,10 @@ public sealed class GameAdapterBuildingContentProvider(
 	{
 	}
 
+	internal bool OwnsTemplate(ModContentRegistration registration) =>
+		_owners.TryGetValue(registration.Definition.Id, out var owner) && owner == registration.ModId
+		&& TryResolveTemplate(registration.Definition.Id, out _);
+
 	/// <summary>
 	/// Resolve a custom runtime building template. Returns false when the id has
 	/// no template (either the DTO did not request one or the build failed).

@@ -1,7 +1,9 @@
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Data;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -25,7 +27,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// rung uses materializes and reports it, so a summoned item entity and a dropped one are the same fact and the
 /// same world object. <see cref="WorldSummonKind.Entity"/> names a world-entity prefab (an animal included),
 /// created through <c>Utils.Create</c> — the native call, extended to mod templates by
-/// <c>UtilsCreateCustomPrefabPatch</c>, never a <c>Resources.Load</c> pre-check — and it must carry a
+/// <c>UtilsCreateCustomPrefabPatch</c>. Both template sources must carry a
 /// <c>BuildingEntity</c> with a prefab id a peer could recreate.
 /// </para>
 ///
@@ -38,6 +40,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class WorldSummoner(
 	IItemGrantSource grant,
 	IItemControl items,
+	EntityPrefabCatalog entities,
 	ILogger<WorldSummoner> log) : IWorldSummon
 {
 	private readonly IItemGrantSource _grant = grant;
@@ -127,7 +130,7 @@ internal sealed class WorldSummoner(
 			if (!isItemDefinition)
 			{
 				return Refused(new GrantRefusal(
-					$"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. An entity prefab is summoned without the word: /summon {prefabId}. Nothing was created.",
+					$"'/summon item' names an item definition from the game's own item table, and '{prefabId}' is not one. For a world entity, use /summon entity {prefabId}. Nothing was created.",
 					"summon.answer.refused_unknown_item_prefab",
 					prefabId));
 			}
@@ -135,10 +138,9 @@ internal sealed class WorldSummoner(
 			return SummonItem(prefabId, state, x, y);
 		}
 
-		if (isItemDefinition)
+		if (isItemDefinition && !entities.TryFind(prefabId, out _))
 		{
-			// The bare form names a world entity; an item definition belongs to the other type word. Refused
-			// BEFORE anything is created, so no orphan object can outlive the answer.
+			// Only redirect an item-only name. An explicit entity can share a name with an item.
 			return Refused(new GrantRefusal(
 				$"'{prefabId}' is an item definition, so it is summoned as a loose item entity: /summon item {prefabId}{StateHint(state)}. Nothing was created.",
 				"summon.answer.refused_item_needs_the_word",
@@ -193,9 +195,28 @@ internal sealed class WorldSummoner(
 	/// <summary>One world entity (an animal included — the created BuildingEntity's own flags decide how it reports).</summary>
 	private WorldSummonOutcome SummonEntity(string prefabId, float x, float y)
 	{
-		// The attempt IS the check: a mod-registered template is not in Resources, and Utils.Create throws on a
-		// missing prefab (UtilsCreateCustomPrefabPatch serves the custom ones). The factory contains that throw,
-		// refuses an object without a BuildingEntity (destroying the orphan) and logs the concrete ground.
+		// Check the same mod and native templates the factory can create before
+		// starting a building that would immediately lose its support.
+		if (!entities.TryFind(prefabId, out var prefab) || prefab == null)
+		{
+			return Refused(new GrantRefusal($"Unknown world entity '{prefabId}'.", "summon.answer.refused_unknown_prefab", prefabId));
+		}
+
+		var world = WorldGeneration.world;
+		var grid = new WorldCoordinates((int)world.width, (int)world.height);
+		var point = new Vector2(x, y);
+		if (!grid.TryCell(new NetVector2(x, y), out _))
+		{
+			return Refused(new GrantRefusal("Choose a point inside the world.", "summon.answer.outside_world"));
+		}
+
+		if (prefab.requireGround && (!grid.TryCell(new NetVector2(x, y - 1f), out _)
+			|| world.GetBlock(point + Vector2.down) == 0))
+		{
+			return Refused(new GrantRefusal($"Place '{prefabId}' directly above a solid block.",
+				"summon.answer.requires_ground", prefabId));
+		}
+
 		var created = RuntimeEntityFactory.TryCreate(prefabId, new Vector2(x, y), _log, "Summon");
 		if (created == null) // Unity object — ==
 		{
@@ -205,7 +226,7 @@ internal sealed class WorldSummoner(
 				prefabId));
 		}
 
-		if (string.IsNullOrEmpty(created.id))
+		if (string.IsNullOrEmpty(RuntimeEntityFactory.ReplayId(created)))
 		{
 			// A prefab with no entity id cannot be reported — the creation message carries the id a peer
 			// recreates from — so it would exist on this side only. Destroy it instead of leaving the divergence.

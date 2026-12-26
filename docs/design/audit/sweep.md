@@ -27,7 +27,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter` | 102 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 109 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Content` | 37 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 80 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
@@ -80,7 +80,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Commands` | 97 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Content` | 8 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Content` | 9 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/EntitySync` | 41 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 122 | read |

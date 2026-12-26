@@ -46,39 +46,44 @@ public sealed class ResourceLocationCatalog(
 	private readonly ModResourceCompletionStore _modStages = modStages;
 	private readonly ILogger<ResourceLocationCatalog> _log = log;
 
-	public IReadOnlyList<ResourceLocationEntry> Entries
+	public IReadOnlyList<ResourceLocationEntry> Entries => Merge(null);
+
+	// Some commands have a typed argument. Select its kind before merging
+	// addresses so a registration of another kind cannot mask a valid name.
+	internal IEnumerable<ResourceLocationEntry> Candidates(Func<ResourceLocationEntry, bool>? eligible)
 	{
-		get
+		foreach (var source in _sources)
 		{
-			var merged = new Dictionary<ContentId, ResourceLocationEntry>();
-			foreach (var source in _sources)
+			foreach (var entry in source.Entries)
 			{
-				foreach (var entry in source.Entries)
+				if (entry.Id == default)
 				{
-					if (entry.Id == default)
-					{
-						// A source must never contribute an uninitialised id; it
-						// is not addressable and would break matching.
-						_log.LogWarning(
-							"[ContentId] {Source} contributed an entry with an uninitialised id — skipped.",
-							source.GetType().Name);
-						continue;
-					}
+					_log.LogWarning(
+						"[ContentId] {Source} contributed an entry with an uninitialised id — skipped.",
+						source.GetType().Name);
+					continue;
+				}
 
-					if (merged.ContainsKey(entry.Id))
-					{
-						_log.LogDebug(
-							"[ContentId] duplicate resource entry {Id} from {Source} — the first source wins.",
-							entry.Id, source.GetType().Name);
-						continue;
-					}
-
-					merged.Add(entry.Id, entry);
+				if (eligible is null || eligible(entry))
+				{
+					yield return entry;
 				}
 			}
-
-			return [.. merged.Values.OrderBy(entry => entry.Id)];
 		}
+	}
+
+	private IReadOnlyList<ResourceLocationEntry> Merge(Func<ResourceLocationEntry, bool>? eligible)
+	{
+		var merged = new Dictionary<ContentId, ResourceLocationEntry>();
+		foreach (var entry in Candidates(eligible))
+		{
+			if (!merged.TryAdd(entry.Id, entry))
+			{
+				_log.LogDebug("[ContentId] duplicate resource entry {Id} — the first source wins.", entry.Id);
+			}
+		}
+
+		return [.. merged.Values.OrderBy(entry => entry.Id)];
 	}
 
 	public IReadOnlyList<ResourceLocationEntry> Suggest(string prefix) => Suggest(prefix, null);
@@ -86,7 +91,7 @@ public sealed class ResourceLocationCatalog(
 	/// <summary>Rank every eligible match. Only the menu limits the number of visible rows.</summary>
 	internal IReadOnlyList<ResourceLocationEntry> Suggest(string prefix, Func<ResourceLocationEntry, bool>? eligible)
 	{
-		return SuggestFrom(prefix, eligible is null ? Entries : Entries.Where(eligible));
+		return SuggestFrom(prefix, Merge(eligible));
 	}
 
 	internal IReadOnlyList<ResourceLocationEntry> SuggestFrom(string prefix, IEnumerable<ResourceLocationEntry> entries)

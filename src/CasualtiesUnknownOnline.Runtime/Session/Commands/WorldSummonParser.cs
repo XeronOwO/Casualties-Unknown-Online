@@ -6,37 +6,20 @@ using CasualtiesUnknownOnline.Runtime.GameAdapter;
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
-/// The <c>/summon</c> grammar, as tokens after the verb — Minecraft's own summon template, mapped onto the game's
-/// identifiers:
-///
-/// <code>
-/// /summon &lt;prefabId&gt; [&lt;position&gt;]                 an entity or an animal
-/// /summon item &lt;itemId&gt; [&lt;position&gt;] [&lt;snbt&gt;]  a loose item entity
-/// </code>
-///
-/// <para>
-/// The TYPE WORD comes first, the shape Minecraft's command has: <c>item</c> names a loose item entity (the id is
-/// then a definition from the game's own item table, and the state document is the SAME one <c>/give</c> and
-/// <c>/data</c> speak), and anything else is a world-entity prefab. The two forms are kept apart rather than
-/// guessed from the table, so an operator always knows which family they asked for and the adapter can refuse a
-/// mismatched word by name. The position argument is the native console's own (<c>cursor</c>, <c>player</c>,
-/// <c>random</c> or <c>&lt;x&gt;,&lt;y&gt;</c>; the pointer when omitted), and the state is the item's own
-/// argument — exactly the document the give ladder's drop carries, which is what makes a summoned item entity and
-/// a dropped one the same fact.
-/// </para>
-///
-/// <para>
-/// With the position omitted and only one trailing token, a token that starts with <c>{</c> is the state and
-/// anything else is the position. Whether the game knows the prefab is the creation seam's answer, never this
-/// parser's guess.
-/// </para>
+/// Entity and item groups share the native position syntax. Only a loose
+/// item accepts a separate state document. A direct ID names an entity.
 /// </summary>
 internal static class WorldSummonParser
 {
-	internal const string Usage = "/summon <prefabId> [<position>] or /summon item <itemId> [<position>] [<snbt-state>]";
+	internal const string Usage = "/summon entity <id> [position] or /summon item <id> [position] [state]";
 
-	/// <summary>The type word that names a loose item entity — the only type word this command has; everything else is a prefab id.</summary>
+	/// <summary>The type word that names a loose item entity.</summary>
 	internal const string ItemKeyword = "item";
+	internal const string EntityKeyword = "entity";
+
+	internal static WorldSummonKind? Group(string token) =>
+		IsKeyword(token, ItemKeyword) ? WorldSummonKind.Item
+		: IsKeyword(token, EntityKeyword) ? WorldSummonKind.Entity : null;
 
 	/// <summary>The position vocabulary, quoted by refusals so an operator reads the accepted words rather than guessing.</summary>
 	internal const string PositionHelp = "cursor | player | random | <x>,<y>";
@@ -62,12 +45,18 @@ internal static class WorldSummonParser
 
 		var kind = WorldSummonKind.Entity;
 		var next = 0;
-		if (IsKeyword(tokens[0], ItemKeyword))
+		if (Group(tokens[0]) is { } group)
 		{
-			kind = WorldSummonKind.Item;
+			kind = group;
 			next = 1;
 			if (tokens.Count == 1)
 			{
+				if (group == WorldSummonKind.Entity)
+				{
+					error = new GrantRefusal($"Supply the entity ID after entity. Usage: {Usage}", "summon.answer.missing_entity");
+					return false;
+				}
+
 				error = new GrantRefusal($"{ItemKeyword} names a loose item entity and needs the item definition: /summon item <itemId> [<position>] [<snbt-state>]. Usage: {Usage}", "summon.answer.missing_item");
 				return false;
 			}

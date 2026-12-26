@@ -23,7 +23,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Content;
 public sealed class ModContentResourceLocationSource(
 	IModContentControl content,
 	ILogger<ModContentResourceLocationSource> log,
-	IInjectedItemQuery? injected = null) : IResourceLocationSource
+	IInjectedItemQuery? injected = null,
+	IEntityPrefabQuery? entities = null) : IResourceLocationSource
 {
 	// The game and saves use the bare key. Only drop the namespace when it names that key's actual owner.
 	internal bool OwnsItemAddress(string bareId, ContentId? address)
@@ -54,6 +55,48 @@ public sealed class ModContentResourceLocationSource(
 		return match is null ? injected is null && nativeSpelling : injected?.IsInjected(match) != false;
 	}
 
+	// Keep the native prefab scan out of unrelated item and block completion.
+	internal IReadOnlyList<ResourceLocationEntry> NativeEntities => entities?.NativeEntries ?? [];
+
+	internal bool TryResolveEntity(string token, out string prefabId)
+	{
+		prefabId = token;
+		ContentId? address = null;
+		if (token.Contains(ContentId.Separator))
+		{
+			if (!ContentId.TryParse(token, out var parsed))
+			{
+				return false;
+			}
+			address = parsed;
+			prefabId = parsed.Path;
+		}
+
+		var nativeSpelling = address is null || address.Value.IsBuiltIn;
+		if (entities?.IsInjected(prefabId) == false)
+		{
+			return nativeSpelling;
+		}
+
+		ModContentRegistration? match = null;
+		foreach (var entry in content.Entries)
+		{
+			if (entry.Definition.Kind != ModContentKind.Building || entry.Definition.Id != prefabId)
+			{
+				continue;
+			}
+
+			if (match is not null || (address is { } id && (id.IsBuiltIn || !entry.TryGetCanonicalId(out var candidate) || candidate != id)))
+			{
+				return false;
+			}
+
+			match = entry;
+		}
+
+		return match is null ? entities is null && nativeSpelling : entities?.IsInjected(match) != false;
+	}
+
 	public IReadOnlyList<ResourceLocationEntry> Entries
 	{
 		get
@@ -70,7 +113,8 @@ public sealed class ModContentResourceLocationSource(
 			foreach (var registration in registrations)
 			{
 				if (!registration.TryGetCanonicalId(out var id)
-					|| (registration.Definition.Kind == ModContentKind.Item && injected?.IsInjected(registration) == false))
+					|| (registration.Definition.Kind == ModContentKind.Item && injected?.IsInjected(registration) == false)
+					|| (registration.Definition.Kind == ModContentKind.Building && entities?.IsInjected(registration) == false))
 				{
 					continue;
 				}

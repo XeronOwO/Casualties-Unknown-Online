@@ -193,21 +193,32 @@ internal sealed class CommandConsoleCompletion(
 				: [];
 		}
 
-		if (string.Equals(command.Name, "summon", StringComparison.OrdinalIgnoreCase))
+		if (command.Name == "spawn")
+		{
+			return SuggestSpawnables(prefix, includeItems: true);
+		}
+
+		if (command.Name == "summon")
 		{
 			if (argumentIndex == 1)
 			{
-				// Building templates are registered by bare prefab id. The selector type casualties_unknown:player is not a prefab.
-				var prefabs = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Building
-					&& !string.Equals(entry.Id.Path, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase), bare: true);
-				return WorldSummonParser.ItemKeyword.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-					? [new CommandSuggestion(WorldSummonParser.ItemKeyword), .. prefabs]
-					: prefabs;
+				string[] groups = [WorldSummonParser.ItemKeyword, WorldSummonParser.EntityKeyword];
+				var words = groups.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+					.Select(word => new CommandSuggestion(word)).ToArray();
+				if (words.Length > 0)
+				{
+					return words;
+				}
+
+				return SuggestSpawnables(prefix, direct: true);
 			}
 
-			return argumentIndex == 2 && string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
-				? SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item)
-				: [];
+			return WorldSummonParser.Group(tokens[1].Unquoted) switch
+			{
+				WorldSummonKind.Item => SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item),
+				WorldSummonKind.Entity => SuggestSpawnables(prefix),
+				_ => [],
+			};
 		}
 
 		var kind = command.ArgumentKinds[argumentIndex - 1];
@@ -334,15 +345,33 @@ internal sealed class CommandConsoleCompletion(
 	};
 
 	/// <summary>
-	/// The catalog owns matching and ranking. Item arguments take canonical ids; entity prefabs take the game's bare id.
+	/// The catalog owns matching and ranking.
 	/// </summary>
-	private IReadOnlyList<CommandSuggestion> SuggestResourceLocations(string prefix, Func<ResourceLocationEntry, bool>? eligible = null, bool bare = false)
+	private IReadOnlyList<CommandSuggestion> SuggestSpawnables(string prefix, bool includeItems = false, bool direct = false)
+	{
+		bool Allowed(ResourceLocationEntry entry) => (includeItems && entry.Kind == ModContentKind.Item)
+			|| (entry.Kind == ModContentKind.Building && (!direct || WorldSummonParser.Group(entry.Id.Path) == null));
+		var entries = _resourceLocations is ResourceLocationCatalog catalog
+			? catalog.SuggestFrom(prefix, modContent.NativeEntities.Where(Allowed).Concat(catalog.Candidates(Allowed)).OrderBy(entry => entry.Id))
+			: _resourceLocations.Suggest(prefix).Where(Allowed);
+		// Rank both display names first, then offer each insertion only once.
+		return [.. entries.GroupBy(entry => entry.Id).Select(group =>
+		{
+			var entry = group.First();
+			var text = direct ? entry.Id.Path : entry.Id.ToString();
+			return group.Any(other => other.Kind != entry.Kind)
+				? new CommandSuggestion(text)
+				: new CommandSuggestion(text, CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]);
+		})];
+	}
+
+	private IReadOnlyList<CommandSuggestion> SuggestResourceLocations(string prefix, Func<ResourceLocationEntry, bool>? eligible = null)
 	{
 		var entries = eligible is null ? _resourceLocations.Suggest(prefix)
 			: _resourceLocations is ResourceLocationCatalog catalog ? catalog.Suggest(prefix, eligible)
 			: _resourceLocations.Suggest(prefix).Where(eligible);
 		return [.. entries.Select(entry => new CommandSuggestion(
-			bare ? entry.Id.Path : entry.Id.ToString(),
+			entry.Id.ToString(),
 			CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]))];
 	}
 

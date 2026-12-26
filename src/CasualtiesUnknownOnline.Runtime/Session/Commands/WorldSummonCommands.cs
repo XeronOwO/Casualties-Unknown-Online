@@ -27,7 +27,7 @@ internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbG
 	private readonly IWorldSummonControl _summon = summon;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
 
-	[ConsoleCommand("summon", "Create one world entity, animal or loose item entity at a position (a cheat verb).", CommandPermission.Anyone, WorldSummonParser.Usage, CommandArgumentKind.ResourceLocation, CommandArgumentKind.Text, Gate = ConsoleCommandGate.Cheat)]
+	[ConsoleCommand("summon", "Create one world entity, animal or loose item entity at a position (a cheat verb).", CommandPermission.Anyone, WorldSummonParser.Usage, CommandArgumentKind.Text, CommandArgumentKind.ResourceLocation, Gate = ConsoleCommandGate.Cheat)]
 	internal ConsoleAnswer Summon(IReadOnlyList<string> args)
 	{
 		if (args.Count < 2)
@@ -57,6 +57,14 @@ internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbG
 			return ItemDefinitionId.Unknown(request.PrefabId);
 		}
 
+		if (request.Kind == WorldSummonKind.Entity && !items.TryResolveEntity(request.PrefabId, out prefabId))
+		{
+			return UnknownEntity(request.PrefabId);
+		}
+
 		return _summon.Summon(prefabId, request.Kind, request.Position, request.StateText);
 	}
+
+	internal static ConsoleAnswer UnknownEntity(string token) =>
+		ConsoleAnswer.Refused($"Unknown world entity '{token}'.", "summon.answer.refused_unknown_prefab", token);
 }

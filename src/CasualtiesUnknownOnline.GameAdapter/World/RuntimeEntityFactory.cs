@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -24,6 +26,13 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class RuntimeEntityFactory
 {
+	// Native variants can share a display ID or have none at all. Replay
+	// needs the actual resource name, while the game still needs its own ID.
+	private static readonly ConditionalWeakTable<BuildingEntity, string> VariantNames = [];
+
+	internal static string ReplayId(BuildingEntity entity) =>
+		VariantNames.TryGetValue(entity, out var name) ? name : entity.id;
+
 	/// <summary>
 	/// Materialize <paramref name="prefabId"/> at <paramref name="pos"/> and
 	/// return its BuildingEntity, or null (logged) when it cannot be
@@ -31,10 +40,10 @@ internal static class RuntimeEntityFactory
 	/// </summary>
 	internal static BuildingEntity? TryCreate(string prefabId, Vector2 pos, ILogger log, string context)
 	{
-		GameObject createdGo;
+		GameObject? createdGo;
 		try
 		{
-			createdGo = Utils.Create(prefabId, pos, 0f);
+			createdGo = UtilsCreateCustomPrefabPatch.CreateBuilding(prefabId, pos);
 		}
 		catch (Exception ex)
 		{
@@ -59,6 +68,17 @@ internal static class RuntimeEntityFactory
 			return null;
 		}
 
+		if (prefabId != created.id)
+		{
+			VariantNames.Add(created, prefabId);
+		}
+
+		// The native spawn command sets this before the first visibility
+		// check. Replay and late join need the same support cell.
+		if (created.requireGround && WorldGeneration.world != null)
+		{
+			NativeBuildingSeat.Bind(WorldGeneration.world, created, WorldGeneration.world.WorldToBlockPos(pos + Vector2.down));
+		}
 		return created;
 	}
 }

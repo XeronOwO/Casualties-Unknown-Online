@@ -107,6 +107,31 @@ console mirror uses the same rendered line. A later change of language re-render
 The first native cheat can disable achievements. CUO displays that warning as a system notice
 so applying an instruction on another player cannot open their editor or add a synthetic command to recall.
 
+The native `/spawn <id> [position] [condition] [count]` has a single name slot.
+Players type an item or entity name directly. Both kinds appear together
+and complete to full IDs. The original condition slot still precedes count
+for both kinds and only affects items. A shared creation service does not
+change the native command's argument order or introduce a group prompt.
+Resolve the address against both catalogs before applying the count or
+automatic pickup. When both kinds match, refuse the command and show
+`/summon item` and `/summon entity` with the address the player entered.
+A namespace can distinguish two owners. If both kinds still share a full
+address, each must remain discoverable in its own group and create the
+chosen template even on replay.
+
+The CUO command `/summon` offers `item` and `entity` groups. For a trap,
+type `/spawn spike` or `/summon entity spike`, complete
+`casualties_unknown:spikestabber` and point just above solid ground. A
+grounded prefab checks the cell one unit below that point on the host.
+Each replay binds the same cell for later terrain changes. Native buildings,
+traps, animals and live mod templates use the resource name for replay.
+Variants can share a localized label and still have distinct resource names.
+
+`/summon entity <id> [position]` creates one entity. To create a loose item even
+within reach, use `/summon item casualties_unknown:bandage player {Condition:0.5f}`.
+Use the reported instance ID in `/data get id <id> Condition`. Inventory,
+world and container locations share one persistent item payload.
+
 The session accepts one to 128 copies per `spawn`. Items created within two units use the requester's
 give path. A loose magazine starts with rounds proportional to its condition. `heal true` keeps severed
 limbs detached. Quote a player named `true` or `false`. Native position words and skill names complete
@@ -159,7 +184,7 @@ grant. `keep` protects occupied cells. `outline` preserves the interior of a fil
   shorthand for `/heal @s`; `/give` keeps an explicit target because its first argument must distinguish player from item.
 - If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `casualties_unknown:` address.
   If two mods claim the same non-vanilla item key, neither address is offered and typing the bare id cannot
-  select a winner by load order. These rules do not apply to non-item prefabs in `/summon`.
+  select a winner by load order. Entity names follow the same ownership rule in the building catalog.
 - The world palette and player filter share the reserved namespace. The block
   `glass` resolves to `casualties_unknown:glass`. Both `@a[type=player]` and
   `@a[type=casualties_unknown:player]` select players. A different prefix

@@ -37,6 +37,18 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleWorldSummonTests
 {
 	[Fact]
+	public void EntityGroupAcceptsOwnedIdsAndRejectsForeignAddresses()
+	{
+		var (host, summon) = CreateSummonSession();
+		Assert.Contains("Summoned beartrap", Run(host, "/summon entity casualties_unknown:beartrap player"));
+		Assert.Contains("Summoned medcrate", Run(host, "/summon entity medcrate"));
+		Assert.DoesNotContain("Summoned", Run(host, "/summon entity other:beartrap player"));
+		Assert.DoesNotContain("Summoned", Run(host, "/summon entity"));
+		Assert.Equal(2, summon.Attempts.Count);
+		Assert.Equal(2, Registry(host).Entries.Count);
+	}
+
+	[Fact]
 	public void Host_SummonsAnEntity_ReportsTheCreationAndAnswersThePosition()
 	{
 		var (host, summon) = CreateSummonSession();
@@ -230,7 +242,7 @@ public class CommandConsoleWorldSummonTests
 		var answer = Run(host, "/summon notanprefab");
 
 		// The refusal is a keyed answer now: the catalogue's sentence, not the "Refused: <host's English>" wrapper.
-		Assert.Contains("No prefab 'notanprefab' could be materialized", answer);
+		Assert.Contains("Unknown world entity 'notanprefab'", answer);
 		Assert.Equal(0, Registry(host).Count);
 		Assert.Empty(WorldItems(host).GetWorldItemsForDiagnostics());
 		Assert.Equal(("notanprefab", WorldSummonKind.Entity, ""), Assert.Single(summon.Attempts));
@@ -259,7 +271,7 @@ public class CommandConsoleWorldSummonTests
 
 		var answer = Run(host, "/summon item beartrap player");
 
-		Assert.Contains("'/summon item' names an item definition", answer);
+		Assert.Contains("'beartrap' is not an item. For a world entity, use /summon entity beartrap.", answer);
 		Assert.Empty(summon.CreatedItems);
 		Assert.Equal(0, Registry(host).Count);
 	}

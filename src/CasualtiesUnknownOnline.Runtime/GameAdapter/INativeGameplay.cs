@@ -7,6 +7,7 @@ internal interface INativeGameplay
 {
 	bool TryApply(string name, IReadOnlyList<string> arguments);
 	bool IsItem(string name);
+	bool IsEntity(string name);
 	IReadOnlyList<string> Category(string category);
 	bool TryPlaceCategoryItem(string name, NetVector2 center);
 	IReadOnlyList<string> ArgumentWords(string name, int index);

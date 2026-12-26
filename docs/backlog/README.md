@@ -52,6 +52,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Continuous item updates](todo/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
 - [World list repair](todo/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
 - [Mood recovery during sleep](todo/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
+- [Contextual help](todo/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

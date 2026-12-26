@@ -10,7 +10,7 @@
 
 ## Expected outcome
 
-The label about native binding consistency leaves the actual effect unclear. Determine what it changes and explain that outcome in the language a player uses.
+Replace the technical name with a label that explains what changes for players. Use the [hover help](contextual-help.md) to explain the consequences in more detail. The label must make sense on its own.
 
 ## Run sheet
 

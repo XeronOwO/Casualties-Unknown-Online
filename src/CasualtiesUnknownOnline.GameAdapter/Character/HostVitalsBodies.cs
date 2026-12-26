@@ -250,6 +250,14 @@ internal sealed class HostVitalsBodies
 
 		HostVitalsOwned.Capture(driver.Body, driver.LastWrittenBleeds, out var blood, out var total);
 		ContinuousVitals.Write(data, blood, total, driver.LastWrittenBleeds);
+		foreach (var row in data.Limbs)
+		{
+			if (row.Index >= 0 && row.Index < driver.Body.limbs.Length)
+			{
+				row.BandageSlowAmount = driver.Body.limbs[row.Index].bandageSlowAmount;
+			}
+		}
+
 		driver.LastWrittenBloodVolume = blood;
 		driver.LastWrittenTotalBleedSpeed = total;
 		// The 10 Hz row is gated on this mark: a clone that cannot be seeded/advanced, a refused

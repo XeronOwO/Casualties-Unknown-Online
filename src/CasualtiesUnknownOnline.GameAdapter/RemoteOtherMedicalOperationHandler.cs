@@ -41,8 +41,9 @@ internal sealed class RemoteOtherMedicalOperationHandler
 			return false;
 		}
 
-		RemoteOtherUseSession session = null!;
-		session = new RemoteOtherUseSession(target, itemInstanceId, _domains.Session.LocalSteamId)
+		// An immediate release after pickup can precede the next periodic inventory report.
+		_domains.CharacterDataSync.ReportInventoryChanged(PlayerCamera.main.body);
+		var session = new RemoteOtherUseSession(target, itemInstanceId, _domains.Session.LocalSteamId)
 		{
 			Kind = MedicalOperationKind.Bandage,
 			LimbIndex = limbIndex,

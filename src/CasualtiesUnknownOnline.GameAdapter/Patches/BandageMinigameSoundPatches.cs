@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -24,11 +25,27 @@ internal static class BandageMinigameSoundPatches
 	[HarmonyPatch(typeof(BandageMinigame), "PhysicsUpdate")]
 	internal static class PhysicsUpdateSoundPatch
 	{
-		private static void Prefix(out IDisposable? __state) =>
-			__state = CaptureScopeGuard.IsLocalAction()
+		private readonly record struct Step(IDisposable? Sound, float Before);
+
+		private static void Prefix(BandageMinigame __instance, out Step __state)
+		{
+			var sound = CaptureScopeGuard.IsLocalAction()
 				? CallContext.Enter(CallContext.Origin.CharacterMedicalUse)
 				: null;
+			__state = new Step(sound, __instance.limb.bandageSlowAmount);
+		}
 
-		private static void Postfix(IDisposable? __state) => __state?.Dispose();
+		private static void Postfix(BandageMinigame __instance, Step __state)
+		{
+			__state.Sound?.Dispose();
+			var limb = __instance.limb;
+			var gained = limb.bandageSlowAmount - __state.Before;
+			if (gained > 0f && PatchBridge.Impl?.IsSessionActive == true
+				&& PlayerCamera.main != null && limb.body == PlayerCamera.main.body) // Unity objects — ==
+			{
+				// A caregiver works on a display body. Those portions already go through medical operations.
+				LocalDressingProgress.Set(limb, LocalDressingProgress.Read(limb) + gained);
+			}
+		}
 	}
 }

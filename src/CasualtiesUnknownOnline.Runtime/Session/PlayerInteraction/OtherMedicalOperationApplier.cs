@@ -89,26 +89,20 @@ internal sealed class OtherMedicalOperationApplier(
 			return false;
 		}
 
-		var wrapProgress = 1f / (18f * turns);
-		var remaining = session.Progress < 1f ? 1f - session.Progress : 0f;
-		if (remaining <= 0f)
+		// A roll can be partly used at admission. A late inventory report cannot refill it.
+		var step = 1f / (18f * turns);
+		var remaining = Math.Min(session.DressingLeft, newItem.Condition);
+		if (remaining <= 0f || newItem.ItemId != session.ItemId)
 		{
 			return false;
 		}
 
-		// The last wrap is whatever is left, not necessarily a whole one. Progress is a float, so
-		// the accumulated sum can sit a hair under 1 while one more full step no longer fits; the
-		// old check then rejected the very step that would have landed on 1, leaving the item alive
-		// just above zero condition. The game kept the minigame on screen with nothing left to give.
-		var last = remaining <= wrapProgress * 1.01f;
-		var applyScale = last ? remaining : wrapProgress;
-		ApplyScaled(newTarget.Health!, limb, profile, applyScale);
-		newItem.Condition = Math.Max(0f, newItem.Condition - profile.ConditionCost * applyScale);
-		session.Progress = last ? 1f : session.Progress + wrapProgress;
-
-		// A completed operation means a spent item: the native chain destroys the bandage at zero
-		// condition and the minigame ends because its currentItem is gone.
-		var destroyed = last || newItem.Condition <= 0f;
+		// Accumulated float error must not leave a sliver for one extra turn.
+		var destroyed = remaining <= step * 1.001f;
+		var portion = destroyed ? remaining : step;
+		RemoteBandageMinigameCatalog.ApplyPortion(newTarget.Health!, limb, profile, portion);
+		session.DressingLeft = newItem.Condition = destroyed ? 0f : remaining - portion;
+		session.Progress = Math.Min(1f, session.Progress + portion);
 		if (destroyed)
 		{
 			newOperator.Items.RemoveAll(i => i.InstanceId == session.ItemInstanceId);
@@ -123,6 +117,8 @@ internal sealed class OtherMedicalOperationApplier(
 		SyncOperatorItem(session.Operator, newItem, destroyed);
 
 		state = BuildState(session, newOperator, newTarget, destroyed ? null : newItem);
+		state.DressingId = session.ItemId;
+		state.DressingFraction = portion;
 		state.ItemDestroyed = destroyed;
 		return true;
 	}
@@ -492,26 +488,6 @@ internal sealed class OtherMedicalOperationApplier(
 		var index = FindItemIndex(data, itemId);
 		return index < 0 || index >= data.Items.Count ? null : PlayerCharacterAccess.CloneItem(data.Items[index]);
 	}
-
-	private static void ApplyScaled(
-		CharacterHealthMsg health,
-		CharacterLimbMsg limb,
-		RemoteHealProfile profile,
-		float scale)
-	{
-		limb.SkinHealAmount = Math.Max(0f, limb.SkinHealAmount + profile.SkinHealAmount * scale);
-		limb.BandageSlowAmount = Math.Max(0f, limb.BandageSlowAmount + profile.BandageSlowAmount * scale);
-		limb.Pain = Math.Max(0f, limb.Pain + profile.Pain * scale);
-		limb.BoneHealTimer = Math.Max(0f, limb.BoneHealTimer + profile.BoneHealTimer * scale);
-		limb.DislocationTimer = Math.Max(0f, limb.DislocationTimer + profile.DislocationTimer * scale);
-		limb.DisinfectionTime = Math.Max(0f, limb.DisinfectionTime + profile.DisinfectionTime * scale);
-		limb.BleedAmount = Math.Max(0f, limb.BleedAmount + profile.BleedAmount * scale);
-		limb.SkinHealth = Clamp100(limb.SkinHealth + profile.SkinHealth * scale);
-		limb.MuscleHealth = Clamp100(limb.MuscleHealth + profile.MuscleHealth * scale);
-		health.OpiateAmount = Math.Max(0f, health.OpiateAmount + profile.OpiateAmount * scale);
-	}
-
-	private static float Clamp100(float value) => Math.Max(0f, Math.Min(100f, value));
 
 	private static float RandomRange(float min, float max) => (float)(Rng.NextDouble() * (max - min) + min);
 }

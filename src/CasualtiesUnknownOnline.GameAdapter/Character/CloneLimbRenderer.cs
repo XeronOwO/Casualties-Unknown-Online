@@ -149,6 +149,7 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 		if (!preserveOwnedBleed)
 		{
 			limb.bleedAmount = limbData.BleedAmount;
+			limb.bandageSlowAmount = limbData.BandageSlowAmount;
 		}
 
 		limb.furBloodAmount = limbData.FurBloodAmount;
@@ -157,7 +158,6 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 		limb.boneHealTimer = limbData.BoneHealTimer;
 		limb.disinfectionTime = limbData.DisinfectionTime;
 		limb.shrapnel = limbData.Shrapnel;
-		limb.bandageSlowAmount = limbData.BandageSlowAmount;
 		limb.skinHealAmount = limbData.SkinHealAmount;
 
 		// The limb's per-clone material instance (Limb.Awake, Limb.cs:407-408)

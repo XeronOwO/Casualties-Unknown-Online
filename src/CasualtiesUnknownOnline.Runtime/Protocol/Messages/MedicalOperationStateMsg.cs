@@ -84,4 +84,11 @@ public sealed class MedicalOperationStateMsg
 	/// <summary>True for a committed prosthesis patch on a broken limb.</summary>
 	[ProtoMember(16)]
 	public bool RepairsBone { get; set; }
+
+	/// <summary>Type and fraction of the roll charged for this step, even when the roll is now gone.</summary>
+	[ProtoMember(17)]
+	public string? DressingId { get; set; }
+
+	[ProtoMember(18)]
+	public float DressingFraction { get; set; }
 }

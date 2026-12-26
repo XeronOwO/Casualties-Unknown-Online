@@ -11,6 +11,7 @@ public static class BandageHandDrive
 {
 	private static readonly Queue<string> UpdateTrace = new();
 	private static bool _pressPending;
+	private static bool _fullRoll;
 	private static KeyCode _attack;
 	private static float _radius;
 	private static float _step;
@@ -60,11 +61,18 @@ public static class BandageHandDrive
 		Active = true;
 	}
 
+	public static void StartFull(float radius, float step)
+	{
+		Start(radius, step);
+		_fullRoll = true;
+	}
+
 	public static void Stop()
 	{
 		if (Active)
 		{
 			Active = false;
+			_fullRoll = false;
 			VirtualInput.ReleaseKey(_attack);
 		}
 	}
@@ -85,7 +93,7 @@ public static class BandageHandDrive
 
 	private static void BeforePhysicsUpdate(BandageMinigame __instance)
 	{
-		if (!Active || !__instance.holdingBandage || __instance.didWrap)
+		if (!Active || !__instance.holdingBandage || (__instance.didWrap && !_fullRoll))
 		{
 			return;
 		}

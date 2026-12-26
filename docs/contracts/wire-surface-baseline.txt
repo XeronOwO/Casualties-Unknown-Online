@@ -494,6 +494,7 @@ member|CharacterLimbMsg|31|float|single
 member|CharacterLimbMsg|32|int32|single
 member|CharacterLimbMsg|33|string|single
 member|CharacterLimbMsg|34|string|single
+member|CharacterLimbMsg|35|float|single
 member|CharacterNativeFieldsMsg|1|float|repeated
 member|CharacterNativeFieldsMsg|2|int32|single
 member|CharacterNativeFieldsMsg|3|int32|repeated
@@ -788,6 +789,8 @@ member|MedicalOperationStateMsg|13|float|single
 member|MedicalOperationStateMsg|14|LiquidStackMsg|repeated
 member|MedicalOperationStateMsg|15|bool|single
 member|MedicalOperationStateMsg|16|bool|single
+member|MedicalOperationStateMsg|17|string|single
+member|MedicalOperationStateMsg|18|float|single
 member|MedicalOperationTargetCheckAnswerMsg|1|uint64|single
 member|MedicalOperationTargetCheckAnswerMsg|2|bool|single
 member|MedicalOperationTargetCheckAnswerMsg|3|string|single

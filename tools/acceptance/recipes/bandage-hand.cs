@@ -1,6 +1,6 @@
 // recipe: bandage-hand
 // args: mode=s radius=n step=n
-// serves: 1.0-rebuild-each-acceptance-row-from-the-game (row 7, medical-bandage)
+// serves: medical-bandage, bleeding-wrap, teammate-wrap
 // returns: ok, mode, active, frames, angle
 //
 // Starts or stops the staged bandage gesture. The driver places the hand at the roll and stages the attack edge
@@ -14,9 +14,18 @@
 	var type = findType("BandageHandDrive");
 	if (type == null) { return "{\"ok\":false,\"error\":\"the hand drive is not in this build\"}"; }
 	const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-	if (mode == "start") { type.GetMethod("Start", Flags).Invoke(null, new object[] { (float)radius, (float)step }); }
-	else if (mode == "stop") { type.GetMethod("Stop", Flags).Invoke(null, new object[0]); }
-	else { return "{\"ok\":false,\"error\":\"mode must be start or stop\"}"; }
+	if (mode == "start" || mode == "full")
+	{
+		type.GetMethod(mode == "full" ? "StartFull" : "Start", Flags).Invoke(null, new object[] { (float)radius, (float)step });
+	}
+	else if (mode == "stop")
+	{
+		type.GetMethod("Stop", Flags).Invoke(null, new object[0]);
+	}
+	else
+	{
+		return "{\"ok\":false,\"error\":\"mode must be start, full or stop\"}";
+	}
 	var active = (bool)type.GetProperty("Active", Flags).GetValue(null, null);
 	var frames = (int)type.GetProperty("Frames", Flags).GetValue(null, null);
 	var angle = (float)type.GetProperty("Angle", Flags).GetValue(null, null);

@@ -285,8 +285,9 @@ public class HostVitalsSuppressionPinTests
 		Assert.Contains("var hostTotalBleedSpeed = data.Health?.TotalBleedSpeed;", apply, StringComparison.Ordinal);
 		Assert.Contains("data.Health.BloodVolume = blood;", apply, StringComparison.Ordinal);
 		Assert.Contains("data.Health.TotalBleedSpeed = total;", apply, StringComparison.Ordinal);
-		Assert.Contains("previousBleeds.TryGetValue(limb.Index, out var previous)", apply, StringComparison.Ordinal);
-		Assert.Contains("limb.BleedAmount = previous;", apply, StringComparison.Ordinal);
+		Assert.Contains("previousLimbs.TryGetValue(limb.Index, out var previous)", apply, StringComparison.Ordinal);
+		Assert.Contains("limb.BleedAmount = Math.Max(limb.BleedAmount, previous.BleedAmount);", apply, StringComparison.Ordinal);
+		Assert.Contains("ContinuousVitals.MergeDressing(previous, limb);", apply, StringComparison.Ordinal);
 
 		var mutated = Mutate(apply, "data.Health.BloodVolume = blood;", "// dropped");
 		Assert.False(mutated.Contains("data.Health.BloodVolume = blood;", StringComparison.Ordinal));
@@ -326,7 +327,7 @@ public class HostVitalsSuppressionPinTests
 	{
 		var live = Stripped(ReadSource("Character", "CloneLimbRenderer.cs"));
 		var mutated = Mutate(live,
-			"\t\tif (!preserveOwnedBleed)\n\t\t{\n\t\t\tlimb.bleedAmount = limbData.BleedAmount;\n\t\t}",
+			"\t\tif (!preserveOwnedBleed)\n\t\t{\n\t\t\tlimb.bleedAmount = limbData.BleedAmount;\n\t\t\tlimb.bandageSlowAmount = limbData.BandageSlowAmount;\n\t\t}",
 			"\t\tlimb.bleedAmount = limbData.BleedAmount;");
 		Assert.False(RenderLimbPreservesOwnedBleed(mutated));
 	}
@@ -550,7 +551,8 @@ public class HostVitalsSuppressionPinTests
 
 	private static bool RenderLimbPreservesOwnedBleed(string source) =>
 		source.Contains("if (!preserveOwnedBleed)", StringComparison.Ordinal)
-		&& source.Contains("limb.bleedAmount = limbData.BleedAmount;", StringComparison.Ordinal);
+		&& source.Contains("limb.bleedAmount = limbData.BleedAmount;", StringComparison.Ordinal)
+		&& source.Contains("limb.bandageSlowAmount = limbData.BandageSlowAmount;", StringComparison.Ordinal);
 
 	/// <summary>The pass-scoped suppressions: class name and the exact guard the prefix must carry.</summary>
 	private static readonly (string Class, string Guard)[] PassScopedPatches =

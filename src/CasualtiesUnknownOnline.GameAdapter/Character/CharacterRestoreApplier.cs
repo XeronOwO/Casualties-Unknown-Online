@@ -137,6 +137,7 @@ internal sealed class CharacterRestoreApplier(
 			NativeProstheticState.Apply(limb, limbData);
 			if (applyComponents)
 			{
+				LocalDressingProgress.Set(limb, limbData.DressingApplied);
 				LimbComponentStateCodec.ApplyAuthoritative(limb, limbData.Components);
 			}
 		}

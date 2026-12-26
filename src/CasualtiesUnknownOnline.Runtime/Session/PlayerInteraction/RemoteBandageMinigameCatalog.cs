@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
@@ -43,6 +44,21 @@ public static class RemoteBandageMinigameCatalog
 		profile = null!;
 		turnsPerFullUse = 0f;
 		return false;
+	}
+
+	internal static void ApplyPortion(
+		CharacterHealthMsg health,
+		CharacterLimbMsg limb,
+		RemoteHealProfile profile,
+		float scale)
+	{
+		limb.SkinHealAmount = Math.Max(0f, limb.SkinHealAmount + profile.SkinHealAmount * scale);
+		limb.BandageSlowAmount = Math.Max(0f, limb.BandageSlowAmount + profile.BandageSlowAmount * scale);
+		limb.Pain = Math.Max(0f, limb.Pain + profile.Pain * scale);
+		limb.BoneHealTimer = Math.Max(0f, limb.BoneHealTimer + profile.BoneHealTimer * scale);
+		limb.DislocationTimer = Math.Max(0f, limb.DislocationTimer + profile.DislocationTimer * scale);
+		limb.DisinfectionTime = Math.Max(0f, limb.DisinfectionTime + profile.DisinfectionTime * scale);
+		health.OpiateAmount = Math.Max(0f, health.OpiateAmount + profile.OpiateAmount * scale);
 	}
 
 	private static Entry EntryFor(

@@ -33,6 +33,9 @@ internal sealed class OtherMedicalOperationSession
 	/// <summary>Bandage consumed fraction or amputation cut progress (0..1).</summary>
 	internal float Progress;
 
+	/// <summary>Upper bound on stock left across successive steps of this operation.</summary>
+	internal float DressingLeft = 1f;
+
 	/// <summary>Manual defib elapsed-drain already committed (seconds).</summary>
 	internal float ManualDefibSeconds;
 

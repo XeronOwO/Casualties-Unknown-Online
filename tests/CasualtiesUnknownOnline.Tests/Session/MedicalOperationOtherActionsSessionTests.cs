@@ -335,18 +335,21 @@ public sealed class MedicalOperationOtherActionsSessionTests
 		var state = states.Last();
 		Assert.True(state.ItemDestroyed);
 		Assert.Null(state.ItemAfter);
+		Assert.Equal(0.045f, characters.GetHostCharacterData()!.Limbs[1].BandageSlowAmount, 5);
 		var saved = characters.GetSavedCharacter(Guest1Id)!.Items;
 		Assert.DoesNotContain(saved, i => i.InstanceId == 79);
 	}
 
-	[Fact]
-	public void Bandage_ReachingAFullUseConsumesTheItem()
+	[Theory]
+	[InlineData(1f, 216)]
+	[InlineData(0.9166667f, 198)]
+	public void Bandage_ReachingTheEndOfAnyRollConsumesItExactlyOnce(float remaining, int steps)
 	{
 		var (host, guest) = CreatePair();
 		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
 		var items = host.Services.GetRequiredService<IItemControl>();
 		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, true, Limb(0), Limb(1), Limb(2)));
-		var bandage = Item(80, "bandage");
+		var bandage = Item(80, "bandage", condition: remaining);
 		characters.SaveCharacterData(Guest1Id, Snapshot(Guest1Id, true, bandage));
 		items.AdoptTransferredItem(Guest1Id, 80, bandage);
 		MarkInWorld(host);
@@ -364,12 +367,15 @@ public sealed class MedicalOperationOtherActionsSessionTests
 		// 18 wraps per turn, 12 turns for a bandage. The last wrap has to land even though the
 		// accumulated progress is a float and a whole step no longer fits — the old check rejected
 		// it, so the item sat just above zero and the minigame never ended.
-		for (var i = 0; i < 216; i++)
+		for (var i = 0; i <= steps; i++)
 		{
 			gOps.SendOtherUpdate(ack.OperationId, MedicalOperationUpdateAction.Wrap);
 		}
 
-		Assert.Equal(216, states.Count);
+		Assert.Equal(steps, states.Count);
+		Assert.All(states, step => Assert.Equal("bandage", step.DressingId));
+		Assert.Equal(remaining, states.Sum(step => step.DressingFraction), 4);
+		Assert.Equal(45f * remaining, characters.GetHostCharacterData()!.Limbs[1].BandageSlowAmount, 3);
 		Assert.False(states[states.Count - 2].ItemDestroyed);
 		Assert.True(states[states.Count - 1].ItemDestroyed);
 		Assert.Null(states[states.Count - 1].ItemAfter);

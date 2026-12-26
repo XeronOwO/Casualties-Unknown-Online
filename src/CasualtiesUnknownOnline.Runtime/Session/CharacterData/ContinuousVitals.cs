@@ -57,6 +57,10 @@ internal static class ContinuousVitals
 		{
 			var old = FindLimb(previous, limb.Index);
 			limb.BleedAmount = old?.BleedAmount ?? 0f;
+			if (old is not null)
+			{
+				MergeDressing(old, limb);
+			}
 		}
 	}
 
@@ -103,6 +107,19 @@ internal static class ContinuousVitals
 				limb.BleedAmount = limbBleeds[limb.Index];
 			}
 		}
+	}
+
+	/// <summary>Only new portions add to the host's remaining treatment. A live wound sample can include that same dose.</summary>
+	internal static void MergeDressing(CharacterLimbMsg before, CharacterLimbMsg report)
+	{
+		if (report.Dismembered || report.HasProsthetic || report.DressingApplied <= 0f
+			|| report.DressingApplied < before.DressingApplied)
+		{
+			return;
+		}
+
+		var gain = report.DressingApplied - before.DressingApplied;
+		report.BandageSlowAmount = Math.Max(report.BandageSlowAmount, before.BandageSlowAmount + gain);
 	}
 
 	private static CharacterLimbMsg? FindLimb(CharacterDataMsg data, int index)

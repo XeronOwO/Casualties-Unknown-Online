@@ -25,7 +25,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			RemoteMedicalOperationHandler.ApplyShrapnelState(msg);
 		}
 
-		if (msg.Kind == MedicalOperationKind.ProstheticRepair && msg.ItemDestroyed)
+		if (msg.Kind is MedicalOperationKind.ProstheticRepair or MedicalOperationKind.Bandage && msg.ItemDestroyed)
 		{
 			domains.CharacterDataSync.RetireCarriedItem(msg.OperatorSteamId, msg.ItemInstanceId);
 		}
@@ -43,7 +43,14 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.TargetLimbs,
 			msg.AppliedDose,
 			null,
-			terminal: false);
+			terminal: false,
+			patientNative: msg.Kind == MedicalOperationKind.Bandage);
+
+		if (msg.Kind == MedicalOperationKind.Bandage && msg.TargetSteamId == domains.Session.LocalSteamId
+			&& PlayerCamera.main != null && PlayerCamera.main.body != null) // Unity objects — ==
+		{
+			ApplyDressingPortion(PlayerCamera.main.body, msg);
+		}
 
 		if (msg.Kind == MedicalOperationKind.ProstheticRepair)
 		{
@@ -82,7 +89,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.AppliedDose,
 			msg.AwardedItem,
 			terminal: true,
-			patientNative: msg.Kind == MedicalOperationKind.Amputation);
+			patientNative: msg.Kind is MedicalOperationKind.Amputation or MedicalOperationKind.Bandage);
 	}
 
 	private void ApplyProgress(
@@ -153,7 +160,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 					// say this — it also means "no change" — so the line stays on screen.
 					RemoteMedicalOperationHandler.MarkAuthoritativeItemApplied(itemInstanceId);
 					RemoteOtherMedicalItemRestore.MarkApplied(itemInstanceId);
-					if (kind == MedicalOperationKind.ProstheticRepair)
+					if (kind is MedicalOperationKind.ProstheticRepair or MedicalOperationKind.Bandage)
 					{
 						// The kernel already consumed the material. Detach it before
 						// the inventory report and suppress Unity's deferred destroy report.
@@ -232,11 +239,58 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			domains.RemoteMedical.ApplyMedicalState(targetSteamId, health, limbs);
 		}
 
-		// The repair commit retires the carried row on every peer. An immediate
-		// snapshot from the host operator would arrive before that commit.
-		if (changed && !(kind == MedicalOperationKind.ProstheticRepair && itemDestroyed))
+		// Transfers already publish each stock change. Do not echo two whole
+		// inventories per wrap or capture an item pending destruction.
+		if (kind == MedicalOperationKind.Bandage)
+		{
+			if (terminal && (targetLocal || operatorLocal))
+			{
+				domains.CharacterDataSync.ReportInventoryChanged(body);
+			}
+		}
+		else if (changed && !(kind == MedicalOperationKind.ProstheticRepair && itemDestroyed))
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
+		}
+	}
+
+	private static void ApplyDressingPortion(Body body, MedicalOperationStateMsg step)
+	{
+		if (step.LimbIndex < 0 || step.LimbIndex >= body.limbs.Length || body.limbs[step.LimbIndex].dismembered
+			|| step.DressingId is null || !RemoteBandageMinigameCatalog.TryGet(step.DressingId, out var profile, out _)
+			|| step.DressingFraction is not (> 0f and <= 1f))
+		{
+			return;
+		}
+
+		// A full snapshot predates the patient's most recent healing, movement and injuries.
+		// Apply only the paid portion to the wound as it is now.
+		var limb = body.limbs[step.LimbIndex];
+		var wound = new CharacterLimbMsg
+		{
+			SkinHealAmount = limb.skinHealAmount,
+			BandageSlowAmount = limb.bandageSlowAmount,
+			Pain = limb.pain,
+			BoneHealTimer = limb.boneHealTimer,
+			DislocationTimer = limb.dislocationTimer,
+			DisinfectionTime = limb.disinfectionTime,
+		};
+		var health = new CharacterHealthMsg();
+		if (profile.OpiateAmount > 0f)
+		{
+			PainkillersSync.Capture(body, health);
+		}
+
+		RemoteBandageMinigameCatalog.ApplyPortion(health, wound, profile, step.DressingFraction);
+		limb.skinHealAmount = wound.SkinHealAmount;
+		limb.bandageSlowAmount = wound.BandageSlowAmount;
+		limb.pain = wound.Pain;
+		limb.boneHealTimer = wound.BoneHealTimer;
+		limb.dislocationTimer = wound.DislocationTimer;
+		limb.disinfectionTime = wound.DisinfectionTime;
+		if (profile.OpiateAmount > 0f)
+		{
+			PainkillersSync.Apply(body, health);
 		}
 	}
 

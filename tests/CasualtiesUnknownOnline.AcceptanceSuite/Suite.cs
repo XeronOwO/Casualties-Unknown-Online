@@ -1721,6 +1721,8 @@ internal static class CaseRegistry
 		// the moment the staged press lands. The item's minigame advances over frames, so the row takes
 		// as long as the game needs and declares no restore of its own.
 		new MedicalBandageCase(),
+		new BleedingWrapCase(),
+		new TeammateWrapCase(),
 		new ItemRestingsCase(),
 		new ItemCustomizationCase(),
 		new FlareCase(),

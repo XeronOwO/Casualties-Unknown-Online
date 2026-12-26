@@ -36,6 +36,18 @@ medical operation the two clients perform together, which is why the drag gestur
   applied to a guess.
 - A topical applies a measured dose to the selected limb; a limb tool runs the item's own limb action; a bandage or
   splint starts the item's own minigame.
+- Each completed step of a wrap earns treatment only on the selected limb. A new bandage
+  has 12 turns of 18 steps each. The first turn triggers feedback while most of the roll
+  is still available. Each step adds 45/216 units of dressing. While any remains, the
+  native limb spends 1.25 units per second on top of natural clotting. Interrupting a wrap
+  leaves the remaining roll available.
+- During self-care the body owner counts actual additions to each limb, including those
+  already spent before the next character report. The host advances the remaining amount
+  on the same simulation that owns bleeding. Injury updates and regular reports share the
+  count, and restoring a character restores the count along with the wound. A caregiver
+  works on the display body. The host charges only the stock left for each accepted
+  step and sends that portion to the patient, who applies it to the live wound. Replacing
+  the whole body on each step would rewind natural recovery between reports.
 - A prosthetic repair opens the native patch minigame for the operator. The host keeps the
   material claim, checks each patch against the current held item and publishes the result
   to the patient. Leaving the operation preserves completed patches and their material cost.

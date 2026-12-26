@@ -287,6 +287,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			Target = target,
 			ItemInstanceId = msg.ItemInstanceId,
 			ItemId = originalItem?.ItemId ?? "",
+			DressingLeft = originalItem?.Condition ?? 0f,
 			LimbIndex = msg.LimbIndex,
 			Kind = msg.Kind,
 			StartedMs = now,
@@ -349,7 +350,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (!TryGet(msg.OperationId, out var session) || session!.Operator != sender)
+		if (!_sessions.TryGetValue(msg.OperationId, out var session) || session.Operator != sender)
 		{
 			_log.LogWarning("[MedicalOps3] update refused for unknown/wrong operation {OperationId} from {Sender}.", msg.OperationId, sender);
 			return;
@@ -421,7 +422,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (!TryGet(msg.OperationId, out var session) || session!.Operator != sender)
+		if (!_sessions.TryGetValue(msg.OperationId, out var session) || session.Operator != sender)
 		{
 			return;
 		}
@@ -458,7 +459,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (!TryGet(msg.OperationId, out var session) || session!.Operator != sender)
+		if (!_sessions.TryGetValue(msg.OperationId, out var session) || session.Operator != sender)
 		{
 			return;
 		}
@@ -583,9 +584,6 @@ internal sealed class OtherMedicalOperationSessionService(
 			Kind = msg.Kind,
 		}, operatorId);
 	}
-
-	private bool TryGet(ulong operationId, out OtherMedicalOperationSession? session) =>
-		_sessions.TryGetValue(operationId, out session);
 
 	private static bool IsStage3Kind(MedicalOperationKind kind) =>
 		kind is MedicalOperationKind.Bandage

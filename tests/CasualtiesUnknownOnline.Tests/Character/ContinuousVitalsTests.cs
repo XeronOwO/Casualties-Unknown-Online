@@ -88,6 +88,52 @@ public class ContinuousVitalsTests
 		Assert.Equal(0f, next.Limbs[1].BleedAmount, 3);
 	}
 
+	[Fact]
+	public void SlowWrapCreditsEveryNewPortionOnlyOnceEvenIfTheLocalDoseExpired()
+	{
+		var prior = Snapshot(90f, 0f, [(1, 22f), (2, 22f)]);
+		prior.Limbs[0].DressingApplied = 2f;
+		prior.Limbs[0].BandageSlowAmount = 0.25f;
+		var next = Snapshot(90f, 0f, [(2, 0f), (1, 0f)]);
+		next.Limbs[1].DressingApplied = 3.25f;
+		ContinuousVitals.Preserve(prior, next);
+		Assert.Equal(1.5f, next.Limbs[1].BandageSlowAmount);
+		Assert.Equal(22f, next.Limbs[1].BleedAmount);
+		Assert.Equal(0f, next.Limbs[0].BandageSlowAmount);
+
+		next.Limbs[1].BandageSlowAmount = 0.75f;
+		var repeat = Snapshot(90f, 0f, [(1, 22f)]);
+		repeat.Limbs[0].DressingApplied = 3.25f;
+		ContinuousVitals.Preserve(next, repeat);
+		Assert.Equal(0.75f, repeat.Limbs[0].BandageSlowAmount);
+	}
+
+	[Fact]
+	public void InjuryBetweenReportsAndAVisibleDoseAreNotTwoMoreWraps()
+	{
+		var data = Snapshot(90f, 0f, [(1, 22f)]);
+		var eventLimb = new CharacterLimbMsg { Index = 1, BleedAmount = 24f, DressingApplied = 4f, BandageSlowAmount = 3.5f };
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(data, new LimbStateEventMsg { Limbs = [eventLimb] });
+		Assert.Equal(4f, data.Limbs[0].BandageSlowAmount);
+		var next = Snapshot(90f, 0f, [(1, 20f)]);
+		next.Limbs[0].DressingApplied = 4f;
+		next.Limbs[0].BandageSlowAmount = 3.5f;
+		ContinuousVitals.Preserve(data, next);
+		Assert.Equal(4f, next.Limbs[0].BandageSlowAmount);
+		Assert.Equal(24f, next.Limbs[0].BleedAmount);
+	}
+
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, true)]
+	public void ReplacementLimbsDoNotInheritDressing(bool dismembered, bool prosthetic)
+	{
+		var old = new CharacterLimbMsg { DressingApplied = 9f, BandageSlowAmount = 3f };
+		var next = new CharacterLimbMsg { DressingApplied = 10f, Dismembered = dismembered, HasProsthetic = prosthetic };
+		ContinuousVitals.MergeDressing(old, next);
+		Assert.Equal(0f, next.BandageSlowAmount);
+	}
+
 	private static CharacterDataMsg Snapshot(float blood, float total, (int Index, float Bleed)[] bleeds)
 	{
 		var data = new CharacterDataMsg

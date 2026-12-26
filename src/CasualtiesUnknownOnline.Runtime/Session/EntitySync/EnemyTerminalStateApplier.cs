@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
@@ -49,15 +51,10 @@ public static class EnemyTerminalStateApplier
 	/// </summary>
 	public static void ApplyLimbState(CharacterDataMsg data, LimbStateEventMsg msg)
 	{
-		var previousBleeds = new Dictionary<int, float>();
-		var previousSeveredBleeds = new Dictionary<int, float>();
+		var previousLimbs = new Dictionary<int, CharacterLimbMsg>();
 		foreach (var limb in data.Limbs)
 		{
-			previousBleeds[limb.Index] = limb.BleedAmount;
-			if (limb.Dismembered)
-			{
-				previousSeveredBleeds[limb.Index] = limb.BleedAmount;
-			}
+			previousLimbs[limb.Index] = limb;
 		}
 
 		if (msg.Limbs.Count > 0)
@@ -65,13 +62,15 @@ public static class EnemyTerminalStateApplier
 			data.Limbs = [.. msg.Limbs];
 			foreach (var limb in data.Limbs)
 			{
+				previousLimbs.TryGetValue(limb.Index, out var previous);
 				if (limb.Dismembered)
 				{
-					limb.BleedAmount = previousSeveredBleeds.TryGetValue(limb.Index, out var residual) ? residual : 0f;
+					limb.BleedAmount = previous is { Dismembered: true } ? previous.BleedAmount : 0f;
 				}
-				else if (previousBleeds.TryGetValue(limb.Index, out var previous) && limb.BleedAmount < previous)
+				else if (previous is not null)
 				{
-					limb.BleedAmount = previous; // the host holds the last written value; never lower it
+					limb.BleedAmount = Math.Max(limb.BleedAmount, previous.BleedAmount);
+					ContinuousVitals.MergeDressing(previous, limb);
 				}
 			}
 		}

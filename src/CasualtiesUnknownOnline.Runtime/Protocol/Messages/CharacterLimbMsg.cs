@@ -153,6 +153,10 @@ public sealed class CharacterLimbMsg
 	[ProtoMember(34)]
 	public string? ProstheticAppearancePath { get; set; }
 
+	/// <summary>Cumulative native self-wrap applied to this limb, including portions already spent between reports.</summary>
+	[ProtoMember(35)]
+	public float DressingApplied { get; set; }
+
 	internal CharacterLimbMsg Copy()
 	{
 		var copy = (CharacterLimbMsg)MemberwiseClone();

@@ -21,12 +21,11 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Bleeding after a full bandage](in-progress/bandage-bleeding.md) — **High** — Restore the effect of a completed treatment.
+- [Multiplayer rule templates](in-progress/host-rule-templates.md) — **Medium** — Save and reuse host settings from Management.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 - [Spawned characters](review/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 ### Todo
-- [Multiplayer rule templates](todo/host-rule-templates.md) — **Medium** — Save and reuse host settings from Management.
 - [Spectator visibility rules](todo/spectator-visibility-rules.md) — **High** — Let the host control observation without granting cheats.
 - [Connection mode layout](todo/connection-layout.md) — **Medium** — Keep controls stable when changing transport.
 - [Player colour selection](todo/player-colour-picker.md) — **Medium** — Give random colours a clear action and support precise picks.
@@ -72,6 +71,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Bleeding after a full bandage](done/bandage-bleeding.md) — **High** — Preserve each wrap during self-care and teammate care.
 - [Continuous tool sounds](done/continuous-tool-sounds.md) — **High** — Match remote tool audio to actual use and release.
 - [Remove the dune mode command](done/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
 - [Chip command targets](done/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.

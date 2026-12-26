@@ -241,6 +241,11 @@ backpack never changes an item that player owns, so there is no intent for it, a
 
 ## What the player sees
 
+Once an item enters a hand, an inventory slot or a container, the new parent determines
+its pose. A delayed world update cannot move or rotate it, even on the first packet.
+A dropped item resumes world physics as soon as it is free. See the
+[guest pickup check](../../backlog/done/held-carton-pose.md).
+
 An item looks the same in a teammate's hands as in their own: the same model, the same condition-driven appearance, the
 same "in use" animation, and the same sounds at the same moments. A difference between the two views is a defect of the
 mechanic that produced it, not a rendering detail.

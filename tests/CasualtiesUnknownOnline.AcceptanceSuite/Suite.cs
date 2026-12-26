@@ -1919,6 +1919,7 @@ internal static class CaseRegistry
 		new RidingHudCase(),
 		new LifepodShowerOwnershipCase(),
 		new HeldItemPoseCase(),
+		new CartonPickupCase(),
 		new DirectBodyCarryCase(),
 		new BodyPoseOwnershipCase(),
 		// Keep the shared starting platform dry until movement and posture checks finish.

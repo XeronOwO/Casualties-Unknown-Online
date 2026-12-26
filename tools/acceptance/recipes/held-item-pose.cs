@@ -16,7 +16,10 @@
 			foreach (var item in slot.GetComponentsInChildren<Item>(true)) {
 				if (!item || item.transform.parent != slot.transform) { continue; }
 				var tr = item.transform;
+				var sprite = item.GetComponent<UnityEngine.SpriteRenderer>();
+				var center = sprite.bounds.center - slot.transform.position;
 				rows.Add(new { self = body == local, character = body.charType, id = item.id, slot = slot.slot, own = slot.limb.body == body,
+					drawn = sprite.enabled && item.gameObject.activeInHierarchy, center = center.magnitude, simulated = item.rb.simulated,
 					offset = (tr.position - slot.transform.position).magnitude, angle = tr.localEulerAngles.z, scale = tr.localScale.x * slot.limb.transform.localScale.x });
 			}
 		}

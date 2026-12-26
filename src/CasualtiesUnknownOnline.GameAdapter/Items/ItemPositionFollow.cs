@@ -296,15 +296,12 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			return;
 		}
 
-		// A standing item object is another member's carried item incarnated locally, so the position
-		// stream is not its source of truth (the data is): a move entry can still be in flight for its
-		// id — the host streamed it while the data held that id as a world row, and the data has since
-		// moved it into somebody's inventory — and switching the body to local physics or aligning the
-		// position would write a world-item fact onto a non-authoritative copy. The target stays
-		// registered for now; the next pump pass drops it, reading the same category (ItemWorldSync's
-		// classifiers).
-		if (StandingItems.Is(item))
+		// A purchase or pickup can reach a slot before its first world move arrives.
+		// Apply the same custody check as Update before touching the transform or body.
+		if (!ItemWorldSync.IsStandaloneWorldItem(item))
 		{
+			_follow.Remove(itemId);
+			_guard.Remove(itemId);
 			return;
 		}
 

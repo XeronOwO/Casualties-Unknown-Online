@@ -74,7 +74,7 @@ internal sealed class HeldItemPoseCase : AcceptanceCase
 			&& Attached(held) && Attached(clone);
 	}
 
-	private static JsonElement? Find(JsonElement view, string id, bool local)
+	internal static JsonElement? Find(JsonElement view, string id, bool local)
 	{
 		var items = view.GetProperty("items").EnumerateArray().Where(item =>
 			item.GetProperty("self").GetBoolean() == local && item.GetProperty("id").GetString() == id).ToArray();

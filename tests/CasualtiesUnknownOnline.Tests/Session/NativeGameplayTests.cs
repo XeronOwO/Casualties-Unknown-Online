@@ -27,7 +27,7 @@ public sealed class NativeGameplayTests
 		internal List<string> Actions { get; } = [];
 		public bool IsItem(string name) => name is "bandage" or "plushie";
 		public bool IsEntity(string name) => scene.EntityPrefabs.Contains(name) || scene.Animals.Contains(name);
-		public IReadOnlyList<string> Category(string category) => category == "medical" ? ["bandage", "syringe"] : [];
+		public IReadOnlyList<string> Category(string category) => category == "medical" ? ["bandage", "waterbottle"] : [];
 		public IReadOnlyList<string> ArgumentWords(string name, int index) => (name, index) switch
 		{
 			("spawncategory", 0) => ["medical"],
@@ -35,11 +35,7 @@ public sealed class NativeGameplayTests
 			("setlimbfield", 1) => ["health"],
 			_ => [],
 		};
-		public bool TryPlaceCategoryItem(string name, NetVector2 center)
-		{
-			Actions.Add(name + " " + NativeGameplayPolicy.Coordinates(center));
-			return true;
-		}
+		public NetVector2 CategoryDropPoint(NetVector2 center) => center;
 		public int? MagazineCapacity(string prefab) => null;
 		public int PlushieCount => 2;
 		internal NetVector2? Pointer { get; set; }
@@ -231,15 +227,31 @@ public sealed class NativeGameplayTests
 	}
 
 	[Fact]
-	public void CategoriesUseTheMemberPointerAndLooseSpawnsUseTypedItemState()
+	public void CategoriesUseTheMemberPointerAndTheUsualLooseItemPath()
 	{
 		var (host, guest, _) = Pair();
 		Port(guest).Pointer = new(12f, 19f);
 		Assert.True(Console(guest).TryExecute("/spawncategory medical"));
-		Assert.Equal(["bandage 12.0,19.0", "syringe 12.0,19.0"], Port(host).Actions);
+		var scene = (FakeWorldSummon)host.Services.GetRequiredService<IWorldSummon>();
+		Assert.Equal([("bandage", WorldSummonKind.Item, ""), ("waterbottle", WorldSummonKind.Item, "")], scene.Attempts);
+		Assert.Equal(2, scene.CreatedItems.Count);
+		foreach (var peer in new[] { host, guest })
+		{
+			var loose = peer.Services.GetRequiredService<ItemService>().GetWorldItemsForDiagnostics();
+			Assert.Equal(2, loose.Select(row => row.ItemId).Distinct().Count());
+			Assert.All(loose, row => Assert.Equal(new NetVector2(12f, 19f), row.Pos));
+		}
 		Assert.Empty(Port(guest).Actions);
 		Assert.True(Console(guest).TryExecute("/spawncategory missing"));
 		Assert.Equal(ConsoleLineKind.Error, Console(guest).Lines[^1].Kind);
+		Assert.Equal(2, scene.Attempts.Count);
+	}
+
+	[Fact]
+	public void LooseSpawnsUseTypedItemState()
+	{
+		var (host, guest, _) = Pair();
+		Port(guest).Pointer = new(12f, 19f);
 		Assert.True(Console(guest).TryExecute("/spawn bandage cursor 0.5 2"));
 		var scene = (FakeWorldSummon)host.Services.GetRequiredService<IWorldSummon>();
 		Assert.Equal(2, scene.CreatedItems.Count);

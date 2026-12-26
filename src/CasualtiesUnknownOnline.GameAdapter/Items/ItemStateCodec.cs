@@ -202,16 +202,6 @@ internal static class ItemStateCodec
 				continue;
 			}
 
-			if (comp is ItemInstanceId { ZeroGravity: true })
-			{
-				states.Add(new ComponentStateMsg
-				{
-					TypeName = nameof(Rigidbody2D),
-					Fields = [new() { Name = nameof(Rigidbody2D.gravityScale), Kind = SaveableFieldKind.Float, FloatValue = 0f }],
-				});
-				continue;
-			}
-
 			var plan = ItemComponentFields.For(comp.GetType());
 			if (!plan.Included)
 			{
@@ -363,16 +353,6 @@ internal static class ItemStateCodec
 					&& item.GetComponent<ItemLock>() == null)
 				{
 					item.gameObject.AddComponent<ItemLock>();
-				}
-				continue;
-			}
-
-			if (state.TypeName == nameof(Rigidbody2D))
-			{
-				if (state.Fields is [{ Name: nameof(Rigidbody2D.gravityScale), Kind: SaveableFieldKind.Float, FloatValue: 0f }]
-					&& item.TryGetComponent<ItemInstanceId>(out var marker))
-				{
-					marker.SuspendGravity();
 				}
 				continue;
 			}

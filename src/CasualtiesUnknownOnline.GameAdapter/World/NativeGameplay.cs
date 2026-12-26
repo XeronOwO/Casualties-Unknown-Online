@@ -14,7 +14,7 @@ using Random = UnityEngine.Random;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>The runtime has already selected an owner and checked permission. Never re-enter the console parser.</summary>
-internal sealed class NativeGameplay(ILogger<NativeGameplay> log, WorldSummoner summoner, EntityPrefabCatalog entities) : INativeGameplay
+internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCatalog entities) : INativeGameplay
 {
 	public bool IsItem(string name) => Item.GlobalItems?.ContainsKey(name) == true;
 
@@ -23,13 +23,13 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, WorldSummoner 
 	public IReadOnlyList<string> Category(string category) =>
 		ItemLootPool.pool.ContainsKey(category) ? [.. ItemLootPool.AllItemsFromPool(category).Select(entry => entry.Item1)] : [];
 
-	public bool TryPlaceCategoryItem(string name, NetVector2 center)
+	public NetVector2 CategoryDropPoint(NetVector2 center)
 	{
 		var delta = Random.insideUnitCircle * 3f;
 		var world = WorldGeneration.world;
 		var grid = new WorldCoordinates((int)world.width, (int)world.height);
 		var point = new NetVector2(center.X + delta.x, center.Y + delta.y);
-		return summoner.TryPlaceCategoryItem(name, grid.TryCell(point, out _) ? point : center);
+		return grid.TryCell(point, out _) ? point : center;
 	}
 
 	public IReadOnlyList<string> ArgumentWords(string name, int index)

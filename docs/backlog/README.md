@@ -21,10 +21,9 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Physics for spawned categories](in-progress/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
+- [Chip command targets](in-progress/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
 ### Review
 ### Todo
-- [Chip command targets](todo/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
 - [Spawned characters](todo/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 - [Remove the dune mode command](todo/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
 - [Movement in restored worlds](todo/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
@@ -76,6 +75,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Physics for spawned categories](done/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
 - [Spawning world entities](done/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
 - [Mercenary route supplies](done/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
 - [Resting on a teammate](done/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.

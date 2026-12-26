@@ -55,7 +55,7 @@ public class WorldSummonContractGateTests
 		{ "if (!IsInWorld(out var worldRefusal))", "if (false)" },
 		{ "if (!_grant.TryCreate(prefabId, state, out var item, out var refusal) || item is null)", "if (!_grant.TryCreate(prefabId))" },
 		{ "the item definition '{prefabId}' could not be created by this build.", "lost fact-refusal sentence" },
-		{ "if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, \"Summon\", out var createRefusal, floating))", "if (!_worldItems.TryCreateAt(item))" },
+		{ "if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, \"Summon\", out var createRefusal))", "if (!_worldItems.TryCreateAt(item))" },
 		{ "the item '{prefabId}' could not be materialized at the position.", "lost materialization-refusal sentence" },
 		{ "var stateText = state is null ? \"\" : SnbtWriter.Write(ItemStateDocument.Describe(item));", "var stateText = \"\";" },
 		{ "var created = RuntimeEntityFactory.TryCreate(prefabId, new Vector2(x, y), _log, \"Summon\");", "var created = RuntimeEntityFactory.TryCreate(prefabId);" },
@@ -131,7 +131,7 @@ public class WorldSummonContractGateTests
 				"the entity branch no longer dispatches to SummonEntity", failures);
 		}
 
-		var summonItem = SourceScan.MethodBody(text, "private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y, bool floating = false)");
+		var summonItem = SourceScan.MethodBody(text, "private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y)");
 		if (summonItem.Length == 0)
 		{
 			failures.Add("SummonItem() not found — the item entity path would pass by checking nothing");
@@ -142,7 +142,7 @@ public class WorldSummonContractGateTests
 				"SummonItem() no longer creates the fact through the give verb's creation port", failures);
 			Require(summonItem, "the item definition '{prefabId}' could not be created by this build.",
 				"the refusal a creation port answers without its own reason lost its sentence", failures);
-			Require(summonItem, "if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, \"Summon\", out var createRefusal, floating))",
+			Require(summonItem, "if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, \"Summon\", out var createRefusal))",
 				"SummonItem() no longer materializes through the give drop's shared WorldItemCreation", failures);
 			Require(summonItem, "the item '{prefabId}' could not be materialized at the position.",
 				"the refusal for an unmaterializable item lost its sentence", failures);
@@ -333,14 +333,14 @@ public class WorldSummonContractGateTests
 				return SummonEntity(prefabId, x, y);
 			}
 
-			private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y, bool floating = false)
+			private WorldSummonOutcome SummonItem(string prefabId, SnbtValue? state, float x, float y)
 			{
 				if (!_grant.TryCreate(prefabId, state, out var item, out var refusal) || item is null)
 				{
 					return Refused(refusal ?? $"the item definition '{prefabId}' could not be created by this build.");
 				}
 
-				if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, "Summon", out var createRefusal, floating))
+				if (!_worldItems.TryCreateAt(new Vector3(x, y, 0f), item, "Summon", out var createRefusal))
 				{
 					return Refused(createRefusal ?? $"the item '{prefabId}' could not be materialized at the position.");
 				}

@@ -9,7 +9,7 @@ internal interface INativeGameplay
 	bool IsItem(string name);
 	bool IsEntity(string name);
 	IReadOnlyList<string> Category(string category);
-	bool TryPlaceCategoryItem(string name, NetVector2 center);
+	NetVector2 CategoryDropPoint(NetVector2 center);
 	IReadOnlyList<string> ArgumentWords(string name, int index);
 	int? MagazineCapacity(string prefab);
 	int PlushieCount { get; }

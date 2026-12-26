@@ -33,6 +33,9 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		var second = $"{x + 2} {y + 1}";
 		var start = context.MemberId;
 		var categoryItems = new HashSet<string>();
+		var floor = y + 2;
+		var center = x + 1 + (x + 1.5f < Number(area, "px") ? -5 : 5);
+		var dropY = floor + 4.5f;
 		try
 		{
 			await Sample(host, "install", token);
@@ -140,14 +143,28 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		await context.RejoinMemberAsync(token);
 		Require(context.MemberId == start, "rejoin changed identity");
 		await Compare("rejoin", 11, 7);
-		await FloatingItems("rejoin");
+		await SettledItems("rejoin");
 		var cut = await SaveContinueCycle.LeaveWorldAsync(context, token);
 		CheckSave(context, cut, Int(area, "col"), Int(area, "row"));
 		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, start, token);
 		await SaveContinueCycle.ContinueOnlyAsync(context, token);
 		context.Note(await run.WaitForMemberToFollowContinueAsync(start, token));
 		await Compare("restored", 11, 7);
-		await FloatingItems("restored");
+		await SettledItems("restored");
+		await DrillGravity("native", 0f);
+		await DrillGravity("online", 1f);
+
+		async Task DrillGravity(string route, float expected)
+		{
+			var check = await fixture.ReadAsync(host, "drill-gravity", token, ("route", route));
+			context.Read(route + " drill release", check);
+			var rows = Rows(check).ToArray();
+			Require(rows.Length == 2 && rows.Count(row => Flag(row, "thrown")) == 1
+				&& rows.All(row => Flag(row, "held") && Flag(row, "released")
+					&& Number(row, "initial") == expected && Number(row, "inHand") == expected
+					&& Number(row, "after") == expected && (!Flag(row, "thrown") || Number(row, "speed") > 0)),
+				route + " drill pickup, drop or throw did not preserve the creation physics " + check);
+		}
 
 		Task<JsonElement> Sample(string url, string mode, CancellationToken ct) =>
 			fixture.ReadAsync(url, "world-commands", ct, ("mode", mode),
@@ -163,37 +180,74 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			return answer;
 		}
 
+		Task<JsonElement> Pool(string url, string mode = "read", string id = "0") =>
+			fixture.ReadAsync(url, "category-items", token, ("mode", mode), ("id", id));
+
+		static IEnumerable<JsonElement> Rows(JsonElement state) => state.GetProperty("rows").EnumerateArray();
+
 		async Task Category()
 		{
-			var before = await Sample(host, "pool", token);
+			var before = await Pool(host);
 			var category = Text(before, "category");
 			var count = Int(before, "expected");
-			var existing = before.GetProperty("rows").EnumerateArray().Select(row => Text(row, "id")).ToHashSet();
+			var existing = Rows(before).Select(row => Text(row, "id")).ToHashSet();
 			IEnumerable<JsonElement> Added(JsonElement state) =>
-				state.GetProperty("rows").EnumerateArray().Where(row => !existing.Contains(Text(row, "id")));
-			await Command(guest, "/spawncategory " + category + " player", token);
-			var placed = await UntilAsync(() => Sample(host, "pool", token), s => Added(s).Count() == count, "host category items", token);
+				Rows(state).Where(row => !existing.Contains(Text(row, "id")));
+			// A rolling control can leave an open platform. Give each control its
+			// own release point and keep the landing area clear of nearby terrain.
+			await Command(host, $"/fill {center - 6} {floor} {center + 6} {floor + 8} casualties_unknown:air", token);
+			await Command(host, $"/fill {center - 7} {floor - 1} {center + 7} {floor - 1} casualties_unknown:wood keep", token);
+			foreach (var wall in new[] { center - 7, center + 7 })
+			{
+				await Command(host, $"/fill {wall} {floor} {wall} {floor + 7} casualties_unknown:wood", token);
+			}
+			var destination = FormattableString.Invariant($"{center + 0.5f},{dropY}");
+			await Command(guest, $"/spawncategory {category} {destination}", token);
+			var placed = await UntilAsync(() => Pool(host), s => Added(s).Count() == count, "host category items", token);
 			categoryItems.UnionWith(Added(placed).Select(row => Text(row, "id")));
 			context.Read("scattered category on host", placed);
-			Require(categoryItems.Count == count && Added(placed).All(row => Number(row, "gravity") == 0)
+			Require(categoryItems.Count == count
 				&& Added(placed).Select(row => (Number(row, "px"), Number(row, "py"))).Distinct().Count() > 1,
-				"category items did not have distinct identities, scattered positions and zero gravity");
-			await FloatingItems("spawn");
+				"category did not scatter separate items");
+
+			var ordinary = Text(Added(placed).First(), "name");
+			await Command(host, FormattableString.Invariant($"/summon item {ordinary} {center - 4.5f},{dropY}"), token);
+			await Command(host, FormattableString.Invariant($"/summon item plushie {center + 5.5f},{dropY}"), token);
+			var controls = await UntilAsync(() => Pool(host), s => Added(s).Count() == count + 2, "individual controls", token);
+			context.Read("individual loose controls on host", controls);
+			var ids = categoryItems.ToHashSet();
+			categoryItems.UnionWith(Added(controls).Select(row => Text(row, "id")));
+			Require(categoryItems.Count == count + 2 && Added(controls).Any(row => Text(row, "name") == "plushie"),
+				"missing plushie or matching loose item");
+			await SettledItems("spawn");
+
+			await Command(guest, $"/tp @s {center} {floor + 2}", token);
+			bool InReach(JsonElement row) => ids.Contains(Text(row, "id")) && Flag(row, "reachable");
+			var nearby = await UntilAsync(() => Pool(guest), s => Rows(s).Any(InReach), "category pickup range", token);
+			var id = Text(Rows(nearby).First(InReach), "id");
+			var picked = await Pool(guest, "pickup", id);
+			Require(Flag(picked, "held"), "guest failed to pick up the category item");
+			await UntilAsync(() => Pool(host), s => Rows(s).All(row => Text(row, "id") != id), "host pickup", token);
+			var released = await Pool(guest, "drop", id);
+			Require(!Flag(released, "held"), "guest failed to drop the category item");
+			context.Read("guest released a category item", released);
+			await SettledItems("released");
 		}
 
-		async Task FloatingItems(string stage)
+		async Task SettledItems(string stage)
 		{
 			bool Match(JsonElement state)
 			{
-				var rows = state.GetProperty("rows").EnumerateArray().Where(row => categoryItems.Contains(Text(row, "id"))).ToArray();
+				var rows = Rows(state).Where(row => categoryItems.Contains(Text(row, "id"))).ToArray();
 				return rows.Length == categoryItems.Count && categoryItems.SetEquals(rows.Select(row => Text(row, "id")))
-					&& rows.All(row => Number(row, "gravity") == 0);
+					&& rows.All(row => Number(row, "gravity") > 0 && Number(row, "speed") < 0.15f
+						&& Number(row, "py") >= floor - 0.25f && Number(row, "py") < floor + 1.5f);
 			}
 
 			foreach (var url in new[] { host, guest })
 			{
-				var label = stage + (url == host ? " host" : " member") + " floating items";
-				context.Read(label, await UntilAsync(() => Sample(url, "pool", token), Match, label, token));
+				var label = stage + (url == host ? " host" : " member") + " settled items";
+				context.Read(label, await UntilAsync(() => Pool(url), Match, label, token));
 			}
 		}
 

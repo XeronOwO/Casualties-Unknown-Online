@@ -290,7 +290,12 @@ internal sealed class NativeGameplayCommands(
 					return Invalid(command);
 				}
 
-				var placed = category.Count(id => game.TryPlaceCategoryItem(id, position));
+				var placed = category.Count(id =>
+				{
+					var drop = game.CategoryDropPoint(position);
+					var destination = new WorldSummonPosition(null, drop.X, drop.Y);
+					return summon.Summon(id, WorldSummonKind.Item, destination, "").Kind != ConsoleAnswerKind.Refusal;
+				});
 				return placed == category.Count ? Created(command, placed) : Count(command, placed, category.Count);
 			case "spawncharacter" when args.Count == 3 && args[1] is "0" or "1" or "2":
 				return Layer(command, requester, generation, [args[1], point]);

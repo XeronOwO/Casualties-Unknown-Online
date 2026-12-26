@@ -9,29 +9,6 @@
 	var game = WorldGeneration.world;
 	var camera = PlayerCamera.main;
 	if (!game || !camera || !camera.body || !game.worldExists) return "{\"ok\":false,\"error\":\"missing-world\"}";
-	if (mode == "pool")
-	{
-		var category = "";
-		var expected = int.MaxValue;
-		foreach (var entry in ItemLootPool.pool)
-		{
-			if (entry.Value.Count < 2 || entry.Value.Count > expected || string.IsNullOrWhiteSpace(entry.Key) || entry.Key.Contains(" ")) continue;
-			if (entry.Value.Count == expected && string.CompareOrdinal(entry.Key, category) >= 0) continue;
-			category = entry.Key;
-			expected = entry.Value.Count;
-		}
-		if (category == "") return "{\"ok\":false,\"error\":\"no-eligible-category\"}";
-		var poolRows = new System.Collections.Generic.List<object>();
-		foreach (var item in UnityEngine.Object.FindObjectsOfType<Item>())
-		{
-			if (!ItemLootPool.pool[category].Contains(item.id)) continue;
-			var identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
-			var physics = item.GetComponent<UnityEngine.Rigidbody2D>();
-			if (identity == null || identity.Id == 0 || physics == null) continue;
-			poolRows.Add(new {id=identity.Id.ToString(),name=item.id,gravity=physics.gravityScale,px=item.transform.position.x,py=item.transform.position.y});
-		}
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,category,expected,rows=poolRows});
-	}
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var runtime = typeof(CasualtiesUnknownOnline.Runtime.CuoBootstrap).Assembly;
 	var access = services.GetService(runtime.GetType("CasualtiesUnknownOnline.Runtime.GameAdapter.ICommandBlockAccess", true));

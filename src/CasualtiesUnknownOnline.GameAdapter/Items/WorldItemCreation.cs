@@ -38,7 +38,7 @@ internal sealed class WorldItemCreation(IItemControl items, ILogger log)
 	/// client cannot materialize the prefab; nothing is created in that case.
 	/// <paramref name="context"/> names the caller in the log (<c>Give</c>, <c>Summon</c>).
 	/// </summary>
-	internal bool TryCreateAt(Vector3 position, CharacterItemMsg item, string context, out string? refusal, bool floating = false)
+	internal bool TryCreateAt(Vector3 position, CharacterItemMsg item, string context, out string? refusal)
 	{
 		refusal = null;
 		var prefab = ItemPrefabResolver.Load(item.ItemId);
@@ -67,10 +67,6 @@ internal sealed class WorldItemCreation(IItemControl items, ILogger log)
 		{
 			var identity = created.gameObject.AddComponent<ItemInstanceId>();
 			identity.Id = item.InstanceId;
-			if (floating)
-			{
-				identity.SuspendGravity();
-			}
 		}
 
 		ItemStateCodec.RestoreTopLevel(created, item);

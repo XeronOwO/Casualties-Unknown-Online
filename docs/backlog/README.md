@@ -21,8 +21,32 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Sleep controls during play](in-progress/sleep-hud-access.md) — **High** — Keep the roster and wake action reachable.
 ### Review
 ### Todo
+- [Remembered cheat permissions](todo/persistent-cheat-grants.md) — **High** — Separate cheat access from admission and restore grants.
+- [Held cardboard boxes](todo/held-carton-pose.md) — **High** — Align cartons with the carrier’s hands.
+- [Resting on a teammate](todo/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.
+- [Mercenary route supplies](todo/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
+- [Spawning world entities](todo/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
+- [Physics for spawned categories](todo/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
+- [Chip command targets](todo/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
+- [Spawned characters](todo/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
+- [Remove the dune mode command](todo/remove-dune-mode.md) — **Medium** — Retire the one-way command and all public routes.
+- [Movement in restored worlds](todo/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
+- [Continuous tool sounds](todo/continuous-tool-sounds.md) — **High** — Match remote tool audio to actual use and release.
+- [Bleeding after a full bandage](todo/bandage-bleeding.md) — **High** — Restore the effect of a completed treatment.
+- [Multiplayer rule templates](todo/host-rule-templates.md) — **Medium** — Save and reuse host settings from Management.
+- [Spectator visibility rules](todo/spectator-visibility-rules.md) — **High** — Let the host control observation without granting cheats.
+- [Connection mode layout](todo/connection-layout.md) — **Medium** — Keep controls stable when changing transport.
+- [Player colour selection](todo/player-colour-picker.md) — **Medium** — Give random colours a clear action and support precise picks.
+- [Language placement](todo/preferences-language-order.md) — **Medium** — Show language above colour vision settings.
+- [Joining character selection](todo/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
+- [Clearer binding wording](todo/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
+- [Remove ineffective switches](todo/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
+- [Loading screen roster](todo/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
+- [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Filter players by the type of subject they control.
+- [Log archive dates](todo/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
@@ -93,46 +117,26 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
 - [A broken fan blade can generate scrap twice](done/1.0-fan-blade-break-is-local.md) — **High** — one blade creates one shared scrap.
 - [A fan's world damage depends on which client sees it](done/1.0-fan-world-damage-is-decided-twice.md) — **High** — the host owns world hits.
-
 - [A guest's fan blade can destroy a shared world item](done/1.0-fan-repeats-world-item-damage.md) — **High** — the host owns ground-loot hits.
-
 - [The host occasionally stalls at the lab entrance](done/1.0-lab-entrance-movement-stalls.md) — **High** — walking resumes after arrival.
-
 - [A lab guard door spends its spawn twice](done/1.0-lab-guard-door-spawns-twice.md) — **High** — one shared charge spawns one guard.
-
 - [Remote prosthetic repair](done/1.0-remote-prosthetic-repair.md) — **High** — the repair runs with the operator and spends their material.
-
 - [Rebuild rows from the game](done/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
-
 - [One acceptance run covers every case](done/1.0-one-acceptance-run-covers-every-case.md) — **High** — measure core and milestone coverage.
-
 - [The batch compares the two clients' live world](done/1.0-the-batch-compares-live-world-state.md) — **High** — native terrain parity inside a batch.
-
 - [Run change ordering](done/1.0-the-run-change-arrives-after-its-batches.md) — **High** — guests adopt the epoch before its first batch.
-
 - [A relayed break retains native sound](done/1.0-a-relayed-break-never-presents.md) — **High** — adjacent breaks each present on the receiver.
-
 - [Generated geyser placements survive Continue](done/1.0-the-restore-cancels-its-own-wait.md) — **High** — the saved stock layout is reconciled.
-
 - [Guest opening kit](done/1.0-the-guests-body-outlives-its-world.md) — **High** — the fresh run grants all four supplies.
 - [Run lifecycle and world projection](done/1.0-run-lifecycle-and-world-projection.md) — **Medium** — separate owners for layer reset and entry.
-
 - [Rejoined member's item identity](done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — the saved ID survives two entries.
-
 - [Heal and item placement](done/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — both bodies recovered in the full batch.
-
 - [Restored clone markers](done/1.0-the-hosts-clone-misses-a-marker.md) — **Medium** — the host renders both members' markers after Continue.
-
 - [Long-run save cuts](done/1.0-the-save-cut-that-never-commits.md) — **High** — command and menu cuts committed in the milestone.
-
 - [Bandage wrap press](done/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — waits for the native minigame before pressing.
-
 - [Split the code audit ledger](done/1.0-split-the-code-audit-ledger.md) — **Low** — six area ledgers reached from one index.
-
 - [Give guest batch replay its own owner](done/1.0-split-the-kernel-protocol-service.md) — **Low** — guest revision ordering and range repair.
-
 - [The run's preset never reaches the start](done/1.0-the-runs-preset-never-reaches-the-start.md) — **High** — the world starts chipped.
-
 - [The runtime entities outlive the world](done/1.0-the-runtime-entities-outlive-the-world.md) — **High** — the leave drops the runtime creations.
 - [Give refused for a distance](done/1.0-a-give-refused-for-a-distance-the-member-never-had.md) — **High** — the world hand-over reaches the member's bag.
 - [The game window never takes the front](done/1.0-the-game-window-never-takes-the-front.md) — **High** — zero foreground in both watches.
@@ -186,7 +190,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [The overlay's buttons are silent](done/overlay-buttons-are-silent.md) — **Medium** — every control plays the game's own click.
 - [1.0: a capability installs and comes off as a unit](done/1.0-capability-install-units.md) — **High** — an optional capability turned off is gone.
 - [IP direct shows the purchase notice when Steam is not ready](done/ip-direct-shows-the-purchase-notice.md) — **High** — IP runs ask first.
-
 - [1.0: a customized item reaches the other clients](done/1.0-item-customization-truth.md) — **Highest** — the display shows the owner's label and colour.
 - [1.0: layers beyond the fifth need no adapter change](done/1.0-layers-beyond-the-fifth.md) — **Medium** — the depth is data; nothing caps it.
 - [1.0: dune mode needs no sync](done/1.0-dune-mode.md) — **Low** — presentation-only, read from the release code.
@@ -197,7 +200,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [The wire carries a prosthetic](done/1.0-the-wire-carries-no-prosthetic.md) — **High** — the member's clone shows the owner's peg.
 - [The continued run's dropped rows](done/1.0-the-continued-run-meets-reports-for-items-it-never-carried.md) — **High** — a destroy is judged.
 - [1.0: the release's run settings reach the baseline and the save](done/1.0-run-settings-extended.md) — **High** — 50 keys ride the run row.
-
 - [Save backups are too many and disorganized](done/save-backups-overwhelm-the-archive.md) — **High** — deletes, an editable ceiling, runs not folders.
 - [Console input keys break Minecraft's rules](done/console-input-keys-violate-the-minecraft-rules.md) — **Medium** — empty Enter closes; up walks history.
 - [The native console is an unpoliced authority hole](done/native-console-is-unpoliced.md) — **High** — refuses the report and pushes the host's record back.
@@ -213,7 +215,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Recursive crafting as a standalone mod](done/recursive-crafting-mod.md) — **Low-Medium** — resolver, panel third state, merge and the look read.
 - [Native run field parity](done/save-native-run-field-parity.md) — **Medium-High** — all three rows read: the multipliers, the crafting flag, the named field.
 - [S3 — Mid-run consistent cut and world diff](done/save-mid-run-consistent-cut.md) — **High** — every in-game row is machine-read.
-
 - [Drag-use aims at the model, not a fixed circle](done/cross-player-drag-use-model-bounds.md) — **Medium** — the pointer opens the teammate it is on.
 - [A guest keeps a dead lobby](done/a-guest-keeps-a-dead-lobby.md) — **High** — the guest leaves the dead lobby and joins the next one.
 - [S2 — Layer-end save and restore](done/save-layer-end-save-and-restore.md) — **High** — six rows read; Continue stays lit without the native save.
@@ -221,7 +222,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [S3.4b — Native character fields](done/save-native-character-field-parity.md) — **Medium-High** — the three displays read back after a continue.
 - [Handshake identity and refusal reasons](done/handshake-identity-and-refusal-report.md) — **Medium** — a refusal names the dimension in the guest's own words.
 - [The wire surface is recorded beside the protocol version](done/wire-surface-baseline.md) — **Medium** — the surface is recorded; the gate arms at release.
-
 - [The command console is a contract](done/the-command-console-is-a-contract.md) — **High** — one key, two languages; row 13 read.
 - [Cross-player semantics from the game's own data](done/mod-cross-player-native-semantics.md) — **High** — the cross rows are measured.
 - [Display proxy reports itself as a spawn](done/display-proxy-reported-its-own-spawn.md) — **High** — the storm's loop is gone.
@@ -262,58 +262,32 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Guest background ghost item sounds](done/guest-background-ghost-item-ground-sounds.md) — **Medium** — ghost impacts suppressed by role.
 - [Remote medical treatment operations](done/remote-medical-treatment-operations.md) — **Medium** — the limb drag commits through the host-arbitrated operation.
 - [Escape closing the console also opens the pause menu](done/escape-closing-the-console-also-opens-the-pause-menu.md) — **Low** — one press, one surface.
-
 - [Enter on an empty console does not close it](done/console-enter-on-empty-does-not-close.md) — **Low** — four rows judged.
-
 - [A limb component applied outside a world throws every frame](done/a-limb-component-applied-outside-a-world-throws-every-frame.md) — **Critical** — fixed
-
 - [No compatibility branches before the first release](done/no-compatibility-branches-before-the-first-release.md) — **High** — gate proven, rows read.
-
 - [Completion is not a command system yet](done/completion-list-keys-and-ids-disagree.md) — **High** — five defects, one list, eight rows.
-
 - [A disconnected member leaves his arrow on the HUD](done/a-disconnected-member-leaves-his-arrow-on-the-hud.md) — **Medium** — leaves and returns.
-
 - [Selectors exclude the executor](done/selectors-exclude-the-executor.md) — **Medium** — every row judged, including the solo case.
-
 - [The host rolls a second drop set](done/host-blast-rolls-a-second-drop-set.md) — **Medium** — one set, both clients.
-
 - [The oversized classes](done/split-the-oversized-classes.md) — **High** — twenty splits, queue empty, debt file empty.
-
 - [The player context menu's name is not drawn](done/context-menu-name-wraps-behind-actions.md) — **Medium** — user-confirmed, rows settled.
-
 - [Item custody: one authority and one local projection](done/item-custody-single-authority.md) — **Critical** — all five rows pass.
-
 - [The satellite mods failed to load](done/music-and-recursive-crafting-mods-fail-to-load.md) — **High** — three rows judged.
 - [Player-facing text is localized per receiver](done/player-facing-text-localized-per-receiver.md) — **High** — every row judged 2026-11-01.
-
 - [A command owns its usage line](done/a-command-owns-its-usage-line.md) — **Medium** — five rows judged, closed by the review sweep.
-
 - [The console caret lines up with the text](done/console-caret-misaligned-with-text.md) — **Medium** — done.
-
 - [A world item is rendered by a display object](done/a-world-item-is-rendered-by-a-display-object.md) — **High** — done.
-
 - [The context menu does not block the pointer](done/context-menu-does-not-block-the-pointer.md) — **High** — done.
-
 - [The hand-staged pointer gives way to the virtual pointer](done/the-acceptance-channel-replaces-its-staged-pointer.md) — **High** — done.
-
 - [A drag out of a backpack drops the item](done/use-drag-out-of-a-backpack-drops-the-item.md) — **Critical** — done.
-
 - [The console's completion shows nothing while a command is typed](done/console-completion-shows-no-suggestions.md) — **High** — done.
-
 - [Closing a teammate's backpack teleports the ring before it shrinks](done/closing-a-teammates-backpack-teleports-the-ring.md) — **Medium-High** — done.
-
 - [New recipe files are rejected by the evaluator](done/new-recipe-files-are-rejected-by-the-evaluator.md) — **High** — done.
-
 - [A give from the ground swallows the item](done/give-from-the-ground-swallows-the-item.md) — **High** — fixed.
-
 - [A dragged display proxy vanishes out of an opened remote backpack](done/drop-out-of-a-remote-backpack-keeps-the-item.md) — **High** — fixed.
-
 - [A dropped container arrives empty on the other side](done/a-dropped-container-arrives-empty-on-the-other-side.md) — **High** — judged.
-
 - [A zero player id rendered as a player named player-0](done/a-zero-player-id-rendered-as-a-name.md) — **High** — fixed, judged.
-
 - [Right-clicking an item also opens the member menu](done/right-click-on-an-item-also-opens-the-menu.md) — **High** — judged.
-
 - [Giving an item into another player's backpack is not the native transfer](done/give-into-backpack-plays-no-sound.md) — **High** — closed: click only.
 - [Merge the remote-inventory design into the corpus](done/merge-remote-inventory-design-into-corpus.md) — **Medium** — the rules live in the corpus
 - [The run coordinator is over the class-size line](done/run-coordinator-over-the-class-line.md) — **Medium** — the size exemption was already on record.
@@ -415,7 +389,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [The version shows the build's commit](done/version-string-build-suffix.md) — **Low** — the log, the UI and the tools.
 - [A break log line names the wrong shape](done/block-break-log-names-the-wrong-shape.md) — **Low** — it names the shape it judged.
 - [The body census should name a carried item's own instance id](done/item-census-own-instance-id.md) — **Low-Medium** — the id a write target asks for.
-
 - [Host rules reach the members, and both sides check](done/host-rules-replication.md) — **Medium-High** — accepted; the announcement and the two-sided check.
 - [Online UI art and controls are placeholders](done/online-ui-art-and-controls-overhaul.md) — **High** — accepted; the blocks read and size as declared.
 - [The item data write verb](done/item-data-write-commands.md) — **Medium-High** — `/data set` for the holder; a member's write is the host's rule.

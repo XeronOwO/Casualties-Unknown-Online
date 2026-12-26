@@ -1,6 +1,5 @@
 using CasualtiesUnknownOnline.GameAdapter.Items;
-using HarmonyLib;
-using UnityEngine;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Protocol.Wire;
@@ -13,26 +12,22 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>The route belongs to the run. Only the player who triggered it gets the native UI and XP.</summary>
 internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionService decisions, ItemKernelAuthority kernel,
-	CarriedInventoryReporter carried, ITimeSource time, IItemControl items)
+	CarriedInventoryReporter carried, ITimeSource time, IItemControl items, MercenaryChipSite chipSite)
 {
 	private sealed record Gesture(WorldReportGeneration Generation, ulong Id, Body Body, Item Item, ItemInfo.Use Use, long Started);
 	private Gesture? _pending;
-	private ulong _trackedChipId;
-	private WorldReportGeneration? _trackedChipGeneration;
-	private static readonly AccessTools.FieldRef<WorldGeneration, Transform> NativeChip =
-		AccessTools.FieldRefAccess<WorldGeneration, Transform>("chip");
 	private WorldReportGeneration? _projected;
 
 	internal void BindToSession()
 	{
 		decisions.CommandRejected += Rejected;
-		items.ItemPickedUp += OnItemPickedUp;
+		items.ItemPickedUp += chipSite.PickedUp;
 	}
 
 	internal void Unbind()
 	{
 		decisions.CommandRejected -= Rejected;
-		items.ItemPickedUp -= OnItemPickedUp;
+		items.ItemPickedUp -= chipSite.PickedUp;
 		ResetLayer();
 	}
 
@@ -40,8 +35,7 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 	{
 		_pending = null;
 		_projected = null;
-		_trackedChipId = 0;
-		_trackedChipGeneration = null;
+		chipSite.Clear();
 	}
 
 	internal bool Handle(Body body, Item item)
@@ -73,42 +67,6 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 		return true;
 	}
 
-	private void TrackChip(WorldReportGeneration generation, WorldGeneration world)
-	{
-		if (_trackedChipGeneration != generation)
-		{
-			_trackedChipGeneration = generation;
-			_trackedChipId = 0;
-		}
-
-		var chip = NativeChip(world);
-		if (chip != null && chip.parent == null && chip.GetComponent<Item>() is { } item
-			&& item.GetComponent<ItemInstanceId>() is { Id: not 0 } instance)
-		{
-			_trackedChipId = instance.Id;
-		}
-	}
-
-	private void OnItemPickedUp(ulong itemId)
-	{
-		var world = WorldGeneration.world;
-		if (_trackedChipId == 0 || itemId != _trackedChipId || world == null)
-		{
-			return;
-		}
-
-		_trackedChipId = 0;
-		var chip = NativeChip(world);
-		if (chip != null)
-		{
-			NativeChip(world) = null!;
-		}
-		if (PlayerCamera.main != null)
-		{
-			PlayerCamera.main.SetChipIndicatorPos(null);
-		}
-	}
-
 	private void Rejected(WireCommandKind kind, ulong id, RejectionReason reason)
 	{
 		if (kind != WireCommandKind.ActivateMercenaryRun || _pending is not { } pending || pending.Id != id)
@@ -130,7 +88,7 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 		{
 			return;
 		}
-		TrackChip(generation, world);
+		chipSite.Refresh();
 		if (generation == _projected)
 		{
 			return;

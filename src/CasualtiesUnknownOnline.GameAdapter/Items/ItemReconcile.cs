@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -20,6 +21,7 @@ internal sealed class ItemReconcile(
 	ItemApplication itemApplication,
 	StandingItemMaterializer standing,
 	DropProtectionGuard guard,
+	MercenaryChipSite chipSite,
 	ILogger<ItemReconcile> log)
 {
 	private readonly IItemControl _items = items;
@@ -218,6 +220,7 @@ internal sealed class ItemReconcile(
 				Land(w, ref spawned, ref notTaken);
 			}
 
+			chipSite.FinishReconciliation();
 			if (killed > 0 || spawned > 0 || stray > 0 || notTaken > 0)
 			{
 				_log.LogInformation("[Reconcile] {Count} items: killed {Killed}, spawned {Spawned}, not taken {NotTaken}, dropped {Stray} late id-less world item(s).",
@@ -246,18 +249,26 @@ internal sealed class ItemReconcile(
 		{
 			_log.LogInformation("[Reconcile] {Type} (id {ItemId}) was standing as a carried row — retired for its world row.", w.Item.ItemId, w.ItemId);
 		}
-		else if (ItemApplication.FindWorldItem(w.ItemId) != null) // Unity object — ==
+		else
 		{
-			return;
+			var existing = ItemApplication.FindWorldItem(w.ItemId);
+			if (existing != null) // Unity object — ==
+			{
+				// Join can deliver individual spawns just before the first snapshot.
+				chipSite.Observe(w.ItemId, existing);
+				return;
+			}
 		}
 
 		_app.SpawnWorldItem(w);
-		if (ItemApplication.FindWorldItem(w.ItemId) == null) // Unity object — ==
+		var landed = ItemApplication.FindWorldItem(w.ItemId);
+		if (landed == null) // Unity object — ==
 		{
 			notTaken++;
 			return;
 		}
 
+		chipSite.Observe(w.ItemId, landed);
 		spawned++;
 	}
 }

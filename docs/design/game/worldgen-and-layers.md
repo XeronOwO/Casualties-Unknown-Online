@@ -47,7 +47,10 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   a scanner during this layer. The client checks native eligibility at depth zero. The host checks the layer, settings
   and scanner location. Only the winning player runs the native reward and UI. Other clients project the route
   and scarf recipe silently (`Item.cs:6108-6127`, `WorldGeneration.cs:331,1431`). Descent promotes the route.
-- The native chip transform clears the scanner position when its item becomes carried (`reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1133-1136`, `PlayerCamera.SetChipIndicatorPos`). Remote pickup destroys a client's world copy without parenting it (`ItemApplication.cs:87-100`), so CUO tracks the shared item id and clears that client's native marker through the same method (`MercenaryRunSync.cs:77-109`). Every scanner stops pointing at that one chip after a player picks it up.
+- A scanner points to the first unclaimed chip at a shared site. Both local pickup
+  (`WorldGeneration.cs:1133-1136`) and remote removal (`ItemApplication.cs:89-99`) move
+  that target to the next chip. The last pickup clears it for everyone. A dropped, previously
+  collected chip no longer belongs to the site. See [route supplies](../../backlog/done/mercenary-route-supplies.md).
 - `WorldGeneration.cs:5185-5207` draws from the native pool. Depths 0, 1 and 10 exclude `hideOnFirstLayer`.
   On the other eligible layers the mercenary route excludes `UnchippedModifier`. The host records the index
   (-1 for a miss) and RNG continuation after mini-barrel placement and the fade. Guests wait at that fade,
@@ -92,7 +95,18 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - At `biomeDepth == 10` the trigger flips to `position.y > halfHeight - 5f` (`:1138`).
 - With `mercscarf` in the body (`FindByIdThorough("mercscarf")`) the run ends in `MercEnding()` (`:1147`); otherwise the
   `SurfaceBreachCutscene()` plays and then `RegenerateWorld(false)` (`:1205`) — the lab, not the credits.
-- CUO keeps one shared set of six chip sites. The Merc recipe is known at INT 18; its native result check
+- Each eligible player can encounter a scanner capsule at depth zero (`WorldGeneration.cs:1127-1132`).
+  A single activation is enough for the group. At depths 1, 2, 3, 4, 6 and 8 the native site
+  (`WorldGeneration.cs:1946-1990`) supplies one chip per participant when the route is active.
+  All copies share the native position and freeze in place with `ItemLock`. Only the
+  first remaining item in ID order renders and receives collision or pickup queries.
+  This keeps the physical footprint of one chip as the party grows. A successful pickup
+  exposes the next copy. Joining and restoring use the remaining IDs and site locks.
+  A loose chip dropped nearby stays loose. Ordinary loot and incidental sites keep the
+  native rules.
+- The scarf consumes one scarf, one circuit board with at least 90 percent condition and the
+  six different chips (`Recipes.cs:4265-4308`, `RecipeItem.cs:161-184,204`).
+  The Merc recipe is known at INT 18. Its native result check
   (`RecipeUnlockTable.cs:142-162`, `RecipeResult.cs:11-23`) still produces a scarf at INT 17, with reduced
   condition on the low roll. At INT 16 or lower, that 50% roll can consume all eight materials without a
   scarf; INT 15 also takes the native injury branch. A failed craft leaves the ordinary exit available.

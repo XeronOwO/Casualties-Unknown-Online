@@ -359,7 +359,8 @@ internal sealed class GameAdapterDomains
 		StandingMaterializer = new StandingItemMaterializer(session, items, FactTable, loggerFactory.CreateLogger<StandingItemMaterializer>());
 		ItemApplication = new ItemApplication(items, world, session, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
 		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
-		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, loggerFactory.CreateLogger<ItemReconcile>());
+		var chipSite = new MercenaryChipSite();
+		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());
 		var itemReports = new ItemReportCommitter(items, OperationTrace, loggerFactory.CreateLogger<ItemReportCommitter>());
 		ItemIds = itemIds; // ids are (counter, SteamId) — the counter reports the high-water mark and resumes from the host's grant on join/reconnect; the container owns the instance so the console /give seam allocates through the same counter
@@ -380,14 +381,14 @@ internal sealed class GameAdapterDomains
 		// One bind/materialize/drop algorithm, two authorities: the guest applies the
 		// host's generation snapshot with it, the host applies a restored cut's item set
 		// to the layer it just regenerated (GeneratedItemAuthority).
-		var itemReconcile = new GeneratedItemReconcile(ItemApplication, loggerFactory.CreateLogger<GeneratedItemReconcile>());
-		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, loggerFactory.CreateLogger<GeneratedItemAuthority>());
+		var itemReconcile = new GeneratedItemReconcile(ItemApplication, chipSite, loggerFactory.CreateLogger<GeneratedItemReconcile>());
+		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, chipSite, loggerFactory.CreateLogger<GeneratedItemAuthority>());
 		GenItemApplication = new GeneratedItemApplication(items, itemReconcile, loggerFactory.CreateLogger<GeneratedItemApplication>());
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
-		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items);
+		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, loggerFactory.CreateLogger<EnemySyncCoordinator>());
 		var buildingEntities = new WorldBuildingEntitySync(session, world, EnemySync, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());

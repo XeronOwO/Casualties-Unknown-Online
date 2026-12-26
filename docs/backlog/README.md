@@ -21,10 +21,9 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Mercenary route supplies](in-progress/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
+- [Spawning world entities](in-progress/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
 ### Review
 ### Todo
-- [Spawning world entities](todo/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
 - [Physics for spawned categories](todo/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
 - [Chip command targets](todo/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
 - [Spawned characters](todo/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
@@ -77,6 +76,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Mercenary route supplies](done/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
 - [Resting on a teammate](done/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.
 - [Held cardboard boxes](done/held-carton-pose.md) — **High** — Align cartons with the carrier’s hands.
 - [Remembered cheat permissions](done/persistent-cheat-grants.md) — **High** — Separate cheat access from admission and restore grants.

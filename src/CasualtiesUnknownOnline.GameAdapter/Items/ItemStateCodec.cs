@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Log = Microsoft.Extensions.Logging.ILogger;
@@ -194,6 +195,13 @@ internal static class ItemStateCodec
 				continue;
 			}
 
+			if (comp is ItemLock && item.transform.parent == null && WorldGeneration.world != null
+				&& MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id))
+			{
+				states.Add(new ComponentStateMsg { TypeName = nameof(ItemLock) });
+				continue;
+			}
+
 			if (comp is ItemInstanceId { ZeroGravity: true })
 			{
 				states.Add(new ComponentStateMsg
@@ -348,6 +356,17 @@ internal static class ItemStateCodec
 		var components = item.GetComponents<Component>();
 		foreach (var state in states)
 		{
+			if (state.TypeName == nameof(ItemLock))
+			{
+				if (item.transform.parent == null && WorldGeneration.world != null
+					&& MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id)
+					&& item.GetComponent<ItemLock>() == null)
+				{
+					item.gameObject.AddComponent<ItemLock>();
+				}
+				continue;
+			}
+
 			if (state.TypeName == nameof(Rigidbody2D))
 			{
 				if (state.Fields is [{ Name: nameof(Rigidbody2D.gravityScale), Kind: SaveableFieldKind.Float, FloatValue: 0f }]

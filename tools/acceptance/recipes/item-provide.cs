@@ -9,7 +9,8 @@
 // reports what the body already carries (the starting-supply grant); mode=create
 // reproduces the native grant (Utils.Create + Body.PickUpItem(force:true)) when the
 // run's startingsupplies setting did not hand the item out; mode=pickup takes the
-// nearest matching world item through the native pickup guards; mode=drop takes the
+// nearest matching world item, or pickup-chip targets the scanner marker, both
+// through the native pickup guards. mode=drop takes the
 // body's own item of that type out again through Body.DropItem(item), which is the
 // game's own drop and reports nothing CUO-side unless the carrier sees it. A created
 // item enters AFTER the first registration report — the row-2 shape (an id added after
@@ -19,8 +20,8 @@
 	const System.Reflection.BindingFlags instanceFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var type = {{s:type}};
 	var mode = {{s:mode}};
-	if (mode != "find" && mode != "create" && mode != "pickup" && mode != "drop" && mode != "slots") {
-		return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be find, create, pickup, drop or slots\"}";
+	if (mode != "find" && mode != "create" && mode != "pickup" && mode != "pickup-chip" && mode != "drop" && mode != "slots") {
+		return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be find, create, pickup, pickup-chip, drop or slots\"}";
 	}
 	var camera = PlayerCamera.main;
 	var body = camera != null ? camera.body : null;
@@ -166,11 +167,22 @@
 			force = true;
 		}
 		else {
+			var target = mode == "pickup-chip"
+				? typeof(WorldGeneration).GetField("chip", instanceFlags).GetValue(WorldGeneration.world) as UnityEngine.Transform
+				: null;
+			if (mode == "pickup-chip") {
+				if (target == null) { return "{\"ok\":false,\"error\":\"no-scanner-target\"}"; }
+				UnityEngine.Physics2D.SyncTransforms();
+				var centre = target.GetComponent<UnityEngine.Collider2D>().bounds.center;
+				var hit = UnityEngine.Physics2D.OverlapPoint(centre, UnityEngine.LayerMask.GetMask("Item"));
+				if (hit == null || hit.transform != target) { return "{\"ok\":false,\"error\":\"site-pickup-obstructed\"}"; }
+			}
 			var found = UnityEngine.Object.FindObjectsOfType(typeof(Item));
 			var best = 0f;
 			for (var i = 0; i < found.Length; i++) {
 				var candidate = found[i] as Item;
 				if (candidate == null || candidate.id != type) { continue; }
+				if (mode == "pickup-chip" && candidate.transform != target) { continue; }
 				if (candidate.GetComponentInParent<Body>() != null) { continue; }
 				var distance = UnityEngine.Vector2.Distance(candidate.transform.position, body.transform.position);
 				if (held == null || distance < best) { held = candidate; best = distance; }

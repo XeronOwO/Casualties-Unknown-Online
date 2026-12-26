@@ -36,6 +36,7 @@ internal sealed class GeneratedItemAuthority(
 	IItemControl items,
 	ItemIdAllocator ids,
 	GeneratedItemReconcile reconcile,
+	MercenaryChipSite chipSite,
 	ILogger<GeneratedItemAuthority> log)
 {
 	private readonly ISessionControl _session = session;
@@ -110,6 +111,14 @@ internal sealed class GeneratedItemAuthority(
 			entries.Add(BuildEntry(item, slotIndex: -1));
 		}
 
+		// These copies have not had their first Start yet. Allocate and
+		// publish them now, before the ordinary runtime item hook runs.
+		foreach (var extra in MercenaryChipSite.ExtraChips(_session))
+		{
+			entries.Add(BuildEntry(extra, slotIndex: -1));
+		}
+
+		chipSite.FinishReconciliation();
 		_items.PublishGeneratedItems(entries);
 		_log.LogInformation("[GenItems] host published {Ground} ground items.", entries.Count);
 	}
@@ -138,6 +147,7 @@ internal sealed class GeneratedItemAuthority(
 	private WorldItem BuildEntry(Item item, int slotIndex)
 	{
 		var itemId = _ids.Allocate(item);
+		chipSite.Observe(itemId, item);
 		NameContainerContents(item);
 		var pos = item.transform.position;
 		var vel = item.rb.velocity;

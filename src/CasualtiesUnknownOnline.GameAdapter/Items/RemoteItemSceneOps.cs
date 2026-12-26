@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Logger = Microsoft.Extensions.Logging.ILogger;
@@ -487,6 +488,14 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 	/// </summary>
 	private bool BindExistingItem(Item existing, WorldItem w)
 	{
+		// A loose chip dropped near the site cannot inherit the regenerated
+		// site's lock, even when it is the first matching row to arrive.
+		if (WorldGeneration.world != null && MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, existing.id)
+			&& existing.GetComponent<ItemLock>() != null && !w.Item.Components.Exists(c => c.TypeName == nameof(ItemLock)))
+		{
+			return false;
+		}
+
 		var existingId = existing.GetComponent<ItemInstanceId>();
 		if (existingId != null && existingId.Id != w.ItemId) // Unity object — ==; bound to a different id
 		{

@@ -29,6 +29,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 /// </summary>
 internal sealed class GeneratedItemReconcile(
 	ItemApplication itemApplication,
+	MercenaryChipSite chipSite,
 	ILogger<GeneratedItemReconcile> log)
 {
 	private readonly ItemApplication _itemApplication = itemApplication;
@@ -39,6 +40,7 @@ internal sealed class GeneratedItemReconcile(
 		using (WorldItemLandingLookup.EnterReconcile())
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
+			chipSite.Clear();
 			var bound = 0;
 			var materialized = 0;
 			var refused = new List<string>();
@@ -64,6 +66,7 @@ internal sealed class GeneratedItemReconcile(
 					var landed = ItemApplication.FindWorldItem(entry.ItemId);
 					if (landed != null) // Unity object — ==
 					{
+						chipSite.Observe(entry.ItemId, landed);
 						// FixedUpdate can run before Item.Update checks the restored position's chunk.
 						// Let that first native check enable physics, including near a remote player.
 						if (restoringCut && landed.transform.parent == null)
@@ -138,6 +141,7 @@ internal sealed class GeneratedItemReconcile(
 			_log.LogInformation(
 				"[ItemReconcile] {Entries} authoritative entry/entries: {Bound} bound, {Materialized} materialized, {Destroyed} unclaimed local(s) destroyed, {Refused} not taken.",
 				entries.Count, bound, materialized, destroyed, refused.Count);
+			chipSite.FinishReconciliation();
 			return new GeneratedItemReconcileOutcome(entries.Count, bound, materialized, destroyed, refused);
 		}
 	}

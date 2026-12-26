@@ -104,32 +104,69 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 			&& Flag(chips[0], "locked") && Flag(chips[1], "locked"), "the two clients disagree on the shared chip or native scanner target");
 		await CheckScannerIconsAsync(context, cancellationToken).ConfigureAwait(false);
 
-		var placed = await context.RecipeAsync("drill-pod-body", cancellationToken, ("mode", "place"),
-			("x", Text(chips[0], "chipX")), ("y", Text(chips[0], "chipY")), ("bodyInstance", Text(chips[0], "bodyInstance"))).ConfigureAwait(false);
-		Require(Flag(placed, "ok"), "the host could not reach the shared chip using the scenario's native pickup path: " + placed);
-		JsonElement? pickup;
-		try
-		{
-			pickup = await context.RecipeAsync("item-provide", cancellationToken, ("type", "regenerationchip"), ("mode", "pickup")).ConfigureAwait(false);
-			context.Read("host-picked-chip", pickup);
-			Require(Flag(pickup, "ok") && Flag(pickup, "picked") && Text(pickup, "instanceId") == Text(chips[0], "chipId"),
-				"the host did not pick up the exact shared chip through the game's pickup rules: " + pickup);
-		}
-		finally
-		{
-			var restored = await context.RecipeAsync("drill-pod-body", cancellationToken, ("mode", "unpin"),
-				("x", "0"), ("y", "0"), ("bodyInstance", Text(chips[0], "bodyInstance"))).ConfigureAwait(false);
-			Require(Flag(restored, "ok"), "the host body did not return to its own simulation");
-		}
+		var ids = Text(chips[0], "chipIds").Split(',');
+		Require(ids.Length == 2 && chips.All(s => Text(s, "positions") == "1")
+			&& Text(chips[0], "chipIds") == Text(chips[1], "chipIds"),
+			"the host and guest did not see the same two distinct site chips");
+		var pile = await context.RecipeAsync("mercenary-route", cancellationToken, ("mode", "pile")).ConfigureAwait(false);
+		context.Read("frozen chip stack", pile);
+		Require(Flag(pile, "ok") && Text(pile, "checkedCount") == "32", "a buried chip had overlapping or missing hits: " + pile);
+		await CollectAsync(context, false, chips[0], cancellationToken).ConfigureAwait(false);
+		var remainingId = ids.Single(id => id != Text(chips[0], "chipId"));
+		await Task.WhenAll(OneLeft(false), OneLeft(true)).ConfigureAwait(false);
+		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false));
+		var remaining = await Task.WhenAll(OneLeft(false), OneLeft(true)).ConfigureAwait(false);
+		await CollectAsync(context, true, remaining[1], cancellationToken).ConfigureAwait(false);
 		var markers = await Task.WhenAll(WaitForMarkerClear(false), WaitForMarkerClear(true)).ConfigureAwait(false);
 		Require(markers.All(state => !Flag(state, "marker") && !Flag(state, "pointed") && !Flag(state, "tracked")),
 			"one client retained the native scanner target after the shared chip was picked up: " + string.Join(" | ", markers.Select(s => s!.Value.ToString())));
 
 		Task<JsonElement?> WaitForMarkerClear(bool remote) => WaitAsync(context, remote, "scanner marker clear", s => Text(s, "depth") == "1" && Text(s, "chipCount") == "0" && !Flag(s, "marker") && !Flag(s, "pointed") && !Flag(s, "tracked") && !Flag(s, "icon"), cancellationToken);
 
+		Task<JsonElement?> OneLeft(bool remote) => WaitAsync(context, remote, "one unclaimed site chip",
+			s => Text(s, "depth") == "1" && Text(s, "chipCount") == "1" && Text(s, "chipId") == remainingId
+				&& SinglePickup(s, "1") && Flag(s, "locked") && Flag(s, "pointed") && Flag(s, "tracked") && Flag(s, "icon") == remote, cancellationToken);
+		static bool SinglePickup(JsonElement? state, string count) =>
+			Text(state, "exposed") == "1" && Text(state, "visible") == "1" && Text(state, "frozen") == count;
 		Task<JsonElement?> ChipAsync(bool remote) => WaitAsync(context, remote, "first chip layer", s => Text(s, "depth") == "1" && Flag(s, "baseline")
-			&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "" && Text(s, "chipCount") == "1"
+			&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "" && Text(s, "chipCount") == "2" && SinglePickup(s, "2")
 			&& Text(s, "chipId") is not ("0" or "") && Flag(s, "pointed") && Flag(s, "held") == remote && Flag(s, "icon") == remote, cancellationToken);
+	}
+
+	private static async Task CollectAsync(CaseContext context, bool guest, JsonElement? chip, CancellationToken token)
+	{
+		var url = guest ? context.Session.MemberUrl : context.Session.HostUrl;
+		Task<JsonElement?> Place(string mode, CancellationToken ct) => context.Session.RecipeAtAsync(url, "drill-pod-body",
+			new Dictionary<string, string>
+			{
+				["mode"] = mode,
+				["x"] = Text(chip, "chipX"),
+				["y"] = Text(chip, "chipY"),
+				["bodyInstance"] = Text(chip, "bodyInstance"),
+			}, ct);
+
+		var placed = await Place("place", token).ConfigureAwait(false);
+		Require(Flag(placed, "ok"), "could not reach the site chip: " + placed);
+		try
+		{
+			await WaitAsync(context, guest, "site within active physics range",
+				s => Text(s, "chipId") == Text(chip, "chipId") && Flag(s, "inRange"), token).ConfigureAwait(false);
+			var pickup = await context.Session.RecipeAtAsync(url, "item-provide", new Dictionary<string, string>
+			{
+				["type"] = "regenerationchip",
+				["mode"] = "pickup-chip",
+			}, token).ConfigureAwait(false);
+			context.Read(guest ? "guest-picked-chip" : "host-picked-chip", pickup);
+			Require(Flag(pickup, "ok") && Flag(pickup, "picked") && Text(pickup, "instanceId") == Text(chip, "chipId"),
+				"the native pickup did not take the pointed chip: " + pickup);
+		}
+		finally
+		{
+			var restored = await Place("unpin", CancellationToken.None).ConfigureAwait(false);
+			Require(Flag(restored, "ok"), "the body did not return to its own simulation");
+		}
 	}
 
 	private static async Task CheckScannerIconsAsync(CaseContext context, CancellationToken token)

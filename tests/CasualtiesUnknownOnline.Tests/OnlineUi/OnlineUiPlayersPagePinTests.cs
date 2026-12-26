@@ -48,7 +48,8 @@ public sealed class OnlineUiPlayersPagePinTests
 		Assert.Contains("sleep.roster.details", sleep, StringComparison.Ordinal);
 		Assert.Contains("sleep.roster.collapse", sleep, StringComparison.Ordinal);
 		Assert.Contains("disclosure.IsExpanded", sleep, StringComparison.Ordinal);
-		Assert.Contains("actions[CloseControlId] = _ => disclosure.Dismiss();", sleep, StringComparison.Ordinal);
+		Assert.DoesNotContain("sleep.roster.close", sleep, StringComparison.Ordinal);
+		Assert.DoesNotContain("disclosure.Dismiss", sleep, StringComparison.Ordinal);
 		Assert.Contains("disclosure.ObserveRoster(rosterState);", sleep, StringComparison.Ordinal);
 		Assert.DoesNotContain("_sleepRosterDisclosure.Reset()", overlay, StringComparison.Ordinal);
 	}

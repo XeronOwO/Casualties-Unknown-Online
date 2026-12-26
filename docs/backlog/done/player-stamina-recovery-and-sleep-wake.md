@@ -76,11 +76,9 @@ were composed without native keyboard ownership. The HUDs now yield to native
 text input and CUO modal surfaces. The sleep roster defaults to a compact
 summary with player-controlled details and retains the local wake action or a
 visible refusal. A review of the actual play view also showed that a compact
-top-centred HUD still had no way to leave the screen. It now has a visible
-close control. The close lasts while the roster is unchanged, and a sleep/wake
-or in-world membership change restores the compact view. The details state
-collapses whenever foreground input takes priority. The new close and restore
-path still needs fresh in-game visual verification before acceptance.
+top-centred HUD still had no way to leave the screen. That revision added a close control that hid the HUD until membership or sleep changed.
+The [current sleep HUD](../../design/surfaces/sleep-hud.md) keeps the count and wake
+controls accessible instead. The observations below describe their tested revisions.
 
 **Current-build rerun (2026-12-23):** Artifact
 `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build `27388784`

@@ -40,10 +40,8 @@ Sleep roster and voluntary waking belong in a dedicated sleep interface, not
 the Players page. It must appear in the sleep context without requiring players
 to open or inspect the general Online UI. Keep enabled, host-disabled and
 forced-sleep states visually distinct and explain refusals where they occur.
-The local player can close the ambient sleep status while the roster is
-unchanged; a sleep/wake or in-world membership change restores its compact
-state. This gives the player a clear path back to the game view without moving
-sleep actions or the roster onto the Players page.
+The [sleep controls](../../design/surfaces/sleep-hud.md) now collapse to the count
+so the player can reopen details without waiting for a roster change.
 
 The sleep status surface and its state probes are separate from the Players
 page. The rider stop action is a local HUD; its two-client behavior and actual

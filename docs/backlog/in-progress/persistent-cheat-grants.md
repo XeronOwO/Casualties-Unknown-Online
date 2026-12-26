@@ -1,6 +1,6 @@
 # Remembered cheat permissions
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest: 2026-12-26 / Issue 2 and 12b
 

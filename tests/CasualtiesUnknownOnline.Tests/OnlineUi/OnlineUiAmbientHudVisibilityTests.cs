@@ -25,32 +25,35 @@ public sealed class OnlineUiAmbientHudVisibilityTests
 	}
 
 	[Fact]
-	public void SleepRosterCanBeExpandedCollapsedAndDismissedByTheLocalPlayer()
+	public void SleepRosterCanReopenRepeatedlyUntilSleepEnds()
 	{
 		var disclosure = new OnlineUiSleepRosterDisclosure();
-		disclosure.ObserveRoster("host:1,guest:0");
+		const string sameRoster = "host:1,guest:0";
+		disclosure.ObserveRoster(sameRoster);
 
-		Assert.False(disclosure.IsExpanded);
-		Assert.False(disclosure.IsDismissed);
+		for (var pass = 0; pass < 2; pass++)
+		{
+			Assert.False(disclosure.IsExpanded);
+			disclosure.Toggle();
+			disclosure.ObserveRoster(sameRoster);
+			Assert.True(disclosure.IsExpanded);
+			disclosure.Toggle();
+			disclosure.ObserveRoster(sameRoster);
+			Assert.False(disclosure.IsExpanded);
+		}
 
 		disclosure.Toggle();
-		Assert.True(disclosure.IsExpanded);
-
 		disclosure.Collapse();
+		disclosure.ObserveRoster(sameRoster);
 		Assert.False(disclosure.IsExpanded);
 
-		disclosure.Dismiss();
-		Assert.True(disclosure.IsDismissed);
-
-		disclosure.ObserveRoster("host:1,guest:0");
-		Assert.True(disclosure.IsDismissed);
-
+		disclosure.Toggle();
 		disclosure.ObserveRoster("host:1,guest:1");
-		Assert.False(disclosure.IsDismissed);
 		Assert.False(disclosure.IsExpanded);
 
+		disclosure.Toggle();
 		disclosure.Reset();
-		Assert.False(disclosure.IsDismissed);
+		disclosure.ObserveRoster(sameRoster);
 		Assert.False(disclosure.IsExpanded);
 	}
 }

@@ -11,8 +11,6 @@ internal static class OnlineUiSleepHudDrawer
 {
 	private const string WakeControlId = "sleep.wake";
 	private const string ToggleControlId = "sleep.roster.toggle";
-	private const string CloseControlId = "sleep.roster.close";
-	private const string CloseCaption = "×";
 
 	internal static OnlineUiPanelModel? Build(
 		OnlineUiContext ctx,
@@ -66,11 +64,6 @@ internal static class OnlineUiSleepHudDrawer
 			return null;
 		}
 
-		if (disclosure.IsDismissed)
-		{
-			return null;
-		}
-
 		var duplicateNames = players
 			.GroupBy(player => player.Name.Trim(), StringComparer.OrdinalIgnoreCase)
 			.Where(group => group.Count() > 1)
@@ -82,7 +75,6 @@ internal static class OnlineUiSleepHudDrawer
 		var sleeping = players.Where(player => player.Sleeping).ToArray();
 		var awake = players.Where(player => !player.Sleeping).ToArray();
 		actions[ToggleControlId] = _ => disclosure.Toggle();
-		actions[CloseControlId] = _ => disclosure.Dismiss();
 		var rows = new List<OnlineUiRowModel>();
 		var wakeButton = localSleeping && localWake == LocalVoluntaryWakeResult.Available
 			? OnlineUiElementModel.Button(WakeControlId, ctx.T("sleep.wake_button"), 86f)
@@ -90,7 +82,6 @@ internal static class OnlineUiSleepHudDrawer
 		var wakeRefusal = localSleeping && localWake is LocalVoluntaryWakeResult.HostDisabled or LocalVoluntaryWakeResult.ForcedSleep
 			? ctx.T(localWake == LocalVoluntaryWakeResult.HostDisabled ? "sleep.wake_refused_host" : "sleep.wake_refused_forced")
 			: null;
-		var closeButton = OnlineUiElementModel.Button(CloseControlId, CloseCaption, 34f);
 
 		if (disclosure.IsExpanded)
 		{
@@ -114,7 +105,6 @@ internal static class OnlineUiSleepHudDrawer
 				ToggleControlId,
 				ctx.T("sleep.roster.collapse"),
 				90f)));
-			rows.Add(OnlineUiRowModel.Of(closeButton));
 		}
 		else
 		{
@@ -130,8 +120,6 @@ internal static class OnlineUiSleepHudDrawer
 				actions[WakeControlId] = _ => ctx.LocalVoluntaryWake?.TryWake();
 				compact.Add(compactWakeButton);
 			}
-
-			compact.Add(closeButton);
 
 			rows.Add(OnlineUiRowModel.Of([.. compact]));
 			if (wakeRefusal is not null)

@@ -21,10 +21,9 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Sleep controls during play](in-progress/sleep-hud-access.md) — **High** — Keep the roster and wake action reachable.
+- [Remembered cheat permissions](in-progress/persistent-cheat-grants.md) — **High** — Separate cheat access from admission and restore grants.
 ### Review
 ### Todo
-- [Remembered cheat permissions](todo/persistent-cheat-grants.md) — **High** — Separate cheat access from admission and restore grants.
 - [Held cardboard boxes](todo/held-carton-pose.md) — **High** — Align cartons with the carrier’s hands.
 - [Resting on a teammate](todo/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.
 - [Mercenary route supplies](todo/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
@@ -53,6 +52,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Delivery during departure](todo/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.
 - [Continuous item updates](todo/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
 - [World list repair](todo/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
+- [Mood recovery during sleep](todo/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
@@ -77,6 +77,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Sleep controls during play](done/sleep-hud-access.md) — **High** — Keep the roster and wake action reachable.
 - [Portable verification](done/portable-verification-evidence.md) — **High** — Keep checks on tickets and protect retained evidence.
 - [World colour filters](done/world-colour-filters.md) — **Medium** — Local, luminance-preserving scene colours.
 - [Nearby MP3 playback](done/player-music-sync-playback.md) — **Medium** — Ordinary Play starts nearby listeners together.

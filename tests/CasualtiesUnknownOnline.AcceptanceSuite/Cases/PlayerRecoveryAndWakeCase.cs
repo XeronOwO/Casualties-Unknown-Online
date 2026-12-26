@@ -61,7 +61,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			RequirePlayersPageIsReadOnly(hostPlayers, "host");
 			await context.Session.ActionAsync(context.Session.HostUrl, "close-window", cancellationToken).ConfigureAwait(false);
 			var hostSleepHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
-			Require(!Boolean(hostSleepHud, "wakeButton")
+			Require(!Boolean(hostSleepHud, "wakeButton") && !Boolean(hostSleepHud, "closeButton")
 				&& Boolean(hostSleepHud, "toggleButton") && !Boolean(hostSleepHud, "expanded")
 				&& ContainsAnyText(hostSleepHud, "sleep", "睡眠中")
 				&& Boolean(hostSleepHud, "summaryFits")
@@ -70,7 +70,8 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the host's sleep HUD was not compact or did not explain the disabled wake: " + Raw(hostSleepHud));
 			await ClickSleepHudToggleAsync(context, context.Session.HostUrl, hostSleepHud, cancellationToken).ConfigureAwait(false);
 			var expandedHostSleepHud = await WaitForSleepHudExpansionAsync(context, context.Session.HostUrl, true, cancellationToken).ConfigureAwait(false);
-			Require(ContainsAnyText(expandedHostSleepHud, "sleeping", "正在睡觉")
+			Require(!Boolean(expandedHostSleepHud, "closeButton")
+				&& ContainsAnyText(expandedHostSleepHud, "sleeping", "正在睡觉")
 				&& ContainsAnyText(expandedHostSleepHud, "awake", "清醒")
 				&& ContainsAnyText(expandedHostSleepHud, "collapse", "收起"),
 				"the requested sleep details did not expose both roster groups and a way back to compact view: " + Raw(expandedHostSleepHud));
@@ -86,20 +87,17 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the sleep HUD was not yielding while the native console owned keyboard input: " + Raw(hiddenSleepHud));
 			await context.RecipeAsync("console-close", CancellationToken.None).ConfigureAwait(false);
 			var resumedSleepHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
-			Require(!Boolean(resumedSleepHud, "expanded") && Boolean(resumedSleepHud, "closeButton")
+			Require(!Boolean(resumedSleepHud, "expanded") && !Boolean(resumedSleepHud, "closeButton")
 				&& ContainsAnyText(resumedSleepHud, "details", "详情"),
 				"the sleep HUD did not resume in its compact state after native console input ended: " + Raw(resumedSleepHud));
-			await ClickSleepHudButtonAsync(context, context.Session.HostUrl, resumedSleepHud, "closeX", "closeY", "close", cancellationToken).ConfigureAwait(false);
-			var dismissedSleepHud = await WaitForSleepHudVisibilityAsync(context, context.Session.HostUrl, false, cancellationToken).ConfigureAwait(false);
-			Require(Boolean(dismissedSleepHud, "exists") && !Boolean(dismissedSleepHud, "nativeConsoleActive"),
-				"the local player could not dismiss the sleep HUD during ordinary play: " + Raw(dismissedSleepHud));
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-			var stillDismissedSleepHud = await context.Session.RecipeAtAsync(context.Session.HostUrl,
-				"sleep-hud-state", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
-			Require(!Boolean(stillDismissedSleepHud, "visible"),
-				"the dismissed sleep HUD reopened without a sleep roster change: " + Raw(stillDismissedSleepHud));
+			await ClickSleepHudToggleAsync(context, context.Session.HostUrl, resumedSleepHud, cancellationToken).ConfigureAwait(false);
+			var reopenedHost = await WaitForSleepHudExpansionAsync(context, context.Session.HostUrl, true, cancellationToken).ConfigureAwait(false);
+			Require(!Boolean(reopenedHost, "closeButton") && ContainsAnyText(reopenedHost, "collapse", "收起"),
+				"the host could not reopen the same roster after using the console: " + Raw(reopenedHost));
+			context.Read("host reopened sleep details", reopenedHost);
 			var awakeMemberSleepHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
-			Require(Boolean(awakeMemberSleepHud, "visible") && !Boolean(awakeMemberSleepHud, "wakeButton"),
+			Require(Boolean(awakeMemberSleepHud, "visible") && !Boolean(awakeMemberSleepHud, "wakeButton")
+				&& !Boolean(awakeMemberSleepHud, "expanded") && !Boolean(awakeMemberSleepHud, "closeButton"),
 				"the awake member did not see the host's sleep roster without opening the Online UI: " + Raw(awakeMemberSleepHud));
 			var deniedHostWake = await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "wake")).ConfigureAwait(false);
 			Require(StringValue(deniedHostWake, "wakeResult") == "HostDisabled" && Boolean(deniedHostWake, "sleeping"),
@@ -109,7 +107,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			await WaitForRulesAsync(context, "1", true, cancellationToken).ConfigureAwait(false);
 			var memberNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "voluntary")).ConfigureAwait(false);
 			Require(StringValue(memberNap, "readiness") == "Available", "the member did not receive permission for a voluntary wake: " + Raw(memberNap));
-			var changedHostSleepHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			var changedHostSleepHud = await WaitForSleepHudExpansionAsync(context, context.Session.HostUrl, false, cancellationToken, "2/2").ConfigureAwait(false);
 			Require(!Boolean(changedHostSleepHud, "expanded") && ContainsAnyText(changedHostSleepHud, "2/2")
 				&& Boolean(changedHostSleepHud, "summaryFits")
 				&& Boolean(changedHostSleepHud, "wakeButton")
@@ -123,6 +121,20 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				&& Boolean(memberSleepHud, "summaryFits")
 				&& Math.Abs(Number(memberSleepHud, "wakeY") - Number(memberSleepHud, "toggleY")) < 1f,
 				"the permitted sleeper did not receive a one-line count and aligned wake control on the independent HUD: " + Raw(memberSleepHud));
+			for (var pass = 0; pass < 2; pass++)
+			{
+				await ClickSleepHudToggleAsync(context, context.Session.MemberUrl, memberSleepHud, cancellationToken).ConfigureAwait(false);
+				var details = await WaitForSleepHudExpansionAsync(context, context.Session.MemberUrl, true, cancellationToken).ConfigureAwait(false);
+				Require(!Boolean(details, "closeButton") && Boolean(details, "interactable"),
+					"member details lost the wake action or allowed dismissal: " + Raw(details));
+				await ClickSleepHudToggleAsync(context, context.Session.MemberUrl, details, cancellationToken).ConfigureAwait(false);
+				memberSleepHud = await WaitForSleepHudExpansionAsync(context, context.Session.MemberUrl, false, cancellationToken).ConfigureAwait(false);
+				Require(!Boolean(memberSleepHud, "closeButton") && Boolean(memberSleepHud, "interactable")
+					&& Boolean(memberSleepHud, "toggleButton") && ContainsAnyText(memberSleepHud, "2/2"),
+					"the unchanged roster did not keep both actions available: " + Raw(memberSleepHud));
+			}
+
+			context.Read("member compact controls after two cycles", memberSleepHud);
 			await ClickWakeButtonAsync(context, context.Session.MemberUrl, memberSleepHud, cancellationToken).ConfigureAwait(false);
 			var memberWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "read")).ConfigureAwait(false);
 			Require(!Boolean(memberWake, "sleeping"),
@@ -154,6 +166,9 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the forced sleeper was woken despite the host setting: " + Raw(forcedWake));
 			await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
 			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
+
+			await WaitForSleepHudVisibilityAsync(context, context.Session.HostUrl, false, cancellationToken).ConfigureAwait(false);
+			await WaitForSleepHudVisibilityAsync(context, context.Session.MemberUrl, false, cancellationToken).ConfigureAwait(false);
 
 			var sleepingPills = await context.MemberRecipeAsync("item-provide", cancellationToken,
 				("type", "sleepingpills"), ("mode", "create")).ConfigureAwait(false);
@@ -363,7 +378,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		for (var attempt = 0; attempt < 30; attempt++)
 		{
 			state = await context.Session.RecipeAtAsync(url, "sleep-hud-state", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
-			if (Boolean(state, "visible") == visible)
+			if (Boolean(state, "visible") == visible && (!visible || HasSleepLayout(state)))
 			{
 				return state;
 			}
@@ -374,13 +389,21 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		throw new AssertionException("the sleep HUD did not reach visible=" + visible + ": " + Raw(state));
 	}
 
-	private static async Task<JsonElement?> WaitForSleepHudExpansionAsync(CaseContext context, string url, bool expanded, CancellationToken cancellationToken)
+	// Unity can expose old and new rows together between a panel rebuild and the layout pass.
+	private static bool HasSleepLayout(JsonElement? state) =>
+		Boolean(state, "canvasEnabled") && Number(state, "panelHeight") > 0
+		&& Boolean(state, "toggleButton") && Number(state, "toggleY") > 0
+		&& !(ContainsAnyText(state, "details", "详情") && ContainsAnyText(state, "collapse", "收起"));
+
+	private static async Task<JsonElement?> WaitForSleepHudExpansionAsync(CaseContext context, string url, bool expanded,
+		CancellationToken cancellationToken, string? expectedCount = null)
 	{
 		JsonElement? state = null;
 		for (var attempt = 0; attempt < 30; attempt++)
 		{
 			state = await context.Session.RecipeAtAsync(url, "sleep-hud-state", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
-			if (Boolean(state, "visible") && Boolean(state, "expanded") == expanded)
+			if (Boolean(state, "visible") && HasSleepLayout(state) && Boolean(state, "expanded") == expanded
+				&& (expectedCount is null || ContainsAnyText(state, expectedCount)))
 			{
 				return state;
 			}

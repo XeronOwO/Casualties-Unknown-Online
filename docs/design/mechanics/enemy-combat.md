@@ -63,8 +63,17 @@ the host's, and every other client holds them as projections.
 
 ## Refusals
 
-None of its own: an enemy's attack is not refused, it is judged. A notification that arrives twice is dropped rather than
-applied twice.
+A guest reserves the sequence on arrival. A bound attacker acts immediately.
+A chase, bite or crystal lunge can arrive before the corresponding animal.
+On the first announcement the host brings the next delta forward for
+each member whose stream has yet to include that enemy. The guest
+allows up to 250 ms for the matching copy, identity and first pose. Check local sight or contact only after binding and applying
+the pose. Unrelated animals can act while one is waiting.
+
+The queue holds 128 notices. The oldest expires on overflow. Repeats cannot
+renew the deadline. A removal cancels pending actions even if no state ever
+arrived. Generation, roster and session resets clear waiting actions. The
+host never resends an attack or decides that a delayed hit landed.
 
 ## Who judges
 

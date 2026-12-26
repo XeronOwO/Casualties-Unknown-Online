@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
@@ -58,6 +59,18 @@ internal sealed class PeerSendSchedule<T>(AdaptiveStreamId stream) where T : new
 		}
 
 		return _due;
+	}
+
+	// Make the next update due without dropping the recipient's delta history.
+	internal void ExpediteWhen(Predicate<T> needsUpdate)
+	{
+		foreach (var peer in _peers.Values)
+		{
+			if (needsUpdate(peer.State))
+			{
+				peer.Timer.Reset();
+			}
+		}
 	}
 
 	internal void Remove(ulong peer) => _peers.Remove(peer);

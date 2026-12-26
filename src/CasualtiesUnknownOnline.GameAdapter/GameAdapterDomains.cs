@@ -390,7 +390,7 @@ internal sealed class GameAdapterDomains
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
-		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, loggerFactory.CreateLogger<EnemySyncCoordinator>());
+		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, time, loggerFactory.CreateLogger<EnemySyncCoordinator>());
 		var buildingEntities = new WorldBuildingEntitySync(session, world, EnemySync, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
 		var dropBoundJudge = new BlockDropBoundJudge(items, tileContent, loggerFactory.CreateLogger<BlockDropBoundJudge>());
 		BlockBreakSync = new BlockBreakSync(session, world, items, blockBreakState, buildingEntities, dropBoundJudge, OperationTrace, loggerFactory.CreateLogger<BlockBreakSync>());

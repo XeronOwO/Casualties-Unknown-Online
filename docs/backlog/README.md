@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [First actions of new enemies](in-progress/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
+- [Spent hazards in checkpoints](in-progress/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 - [Final use of consumables](todo/consumed-item-replies.md) — **Medium** — Reconcile late replies with item destruction.
 - [Delivery during departure](todo/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.
 - [Continuous item updates](todo/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
@@ -59,6 +58,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [First actions of new enemies](done/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
 - [Log archive dates](done/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
 - [Experiment subject selectors](done/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.
 - [Loading screen roster](done/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.

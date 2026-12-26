@@ -158,6 +158,7 @@ internal sealed class EnemyRosterBinder(
 		}
 
 		var aligned = unresolvedCount == 0 && roster.All(state => _bindings.Contains(state.EntityId));
+		ApplyAllStates();
 		_log.LogInformation("[Enemy] roster adopted: {Rows} rows ({Kept} kept, {Reused} reused, {Built} built, {Destroyed} surplus destroyed, {Dropped} stale bindings dropped, {Unresolved} unresolved) — aligned={Aligned}.",
 			roster.Count, roster.Count - unboundStates.Count, reused, built, destroyed, dropped, unresolvedCount, aligned);
 	}
@@ -165,7 +166,7 @@ internal sealed class EnemyRosterBinder(
 	/// <summary>A runtime-spawned enemy the 20 Hz stream announced before the next snapshot: the kernel fact names its prefab, the creation channel already created the local copy, and the two are close in time. Bind per id (nearest same-prefab copy inside the reuse radius); anything not bound here is materialized or reused by the next snapshot, which is the backfill of record.</summary>
 	internal void OnStateReceived()
 	{
-		TryAdoptNewRows();
+		TryAdoptNewRows(applyPose: false);
 		ApplyAllStates();
 	}
 
@@ -278,7 +279,7 @@ internal sealed class EnemyRosterBinder(
 		DestroyCopy(entity);
 	}
 
-	private void TryAdoptNewRows()
+	internal void TryAdoptNewRows(bool applyPose = true)
 	{
 		var unbound = _enemies.Enemies.Where(state => !_bindings.Contains(state.EntityId)).ToList();
 		if (unbound.Count == 0)
@@ -341,6 +342,10 @@ internal sealed class EnemyRosterBinder(
 			used[bestIndex] = true;
 			_bindings.Bind(candidates[bestIndex], state.EntityId);
 			Freeze(candidates[bestIndex]);
+			if (applyPose)
+			{
+				_presentation.Apply(candidates[bestIndex], state);
+			}
 			adopted++;
 			_log.LogDebug("[Enemy] live roster row {Enemy} bound the local {Prefab} at ({X:F1},{Y:F1}).",
 				state.EntityId, prefab, copies[bestIndex].Position.X, copies[bestIndex].Position.Y);

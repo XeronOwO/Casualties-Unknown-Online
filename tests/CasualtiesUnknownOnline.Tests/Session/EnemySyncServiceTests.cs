@@ -171,6 +171,32 @@ public class EnemySyncServiceTests
 	}
 
 	[Fact]
+	public void FirstAttackBringsForwardOnlyTheMissingPoseAndKeepsTheDeltaHistory()
+	{
+		using var w = ItemSimWorld.Create();
+		var host = w.Host.Services.GetRequiredService<EnemySyncService>();
+		var guest = w.G1.Services.GetRequiredService<EnemySyncService>();
+		var known = Enemy(1, 4f, 3f);
+		var opening = Enemy(2, 5f, 3f);
+		host.PublishEnemyStates([known]);
+		w.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		var count = 0;
+		guest.EnemyStateReceived += () => count++;
+		w.Driver.TickUntil(() => count > 0, maxMs: 200);
+		var before = count;
+		host.SendEnemyAttack(opening.EntityId, EnemyAttackKind.SpiderChase);
+		host.SendEnemyAttack(opening.EntityId, EnemyAttackKind.SpiderBite);
+		host.PublishEnemyStates([known, opening]);
+		w.Driver.Tick(1);
+		Assert.NotNull(guest.GetEnemy(opening.EntityId));
+		Assert.Equal(before + 1, count);
+		host.SendEnemyAttack(known.EntityId, EnemyAttackKind.SpiderChase);
+		host.PublishEnemyStates([known, opening]);
+		w.Driver.Tick(1);
+		Assert.Equal(before + 1, count);
+	}
+
+	[Fact]
 	public void RosterUnstable_HoldsThePeriodicStream_NotJustTheSnapshots()
 	{
 		// A layer transition: the rows in the host's buffer name the layer being
@@ -308,6 +334,24 @@ public class EnemySyncServiceTests
 		Assert.NotNull(finalEnemy);
 		Assert.Equal(10f, finalEnemy!.Health);
 		Assert.Equal(new NetVector2(4f, 4f), finalEnemy.Position);
+	}
+
+	[Fact]
+	public void RemovalBeforeTheFirstStateCancelsPendingAttacksAndRejectsLateOnes()
+	{
+		using var w = ItemSimWorld.Create();
+		var enemies = w.G1.Services.GetRequiredService<EnemySyncService>();
+		var id = new NetworkEntityId(1, 2, 0);
+		var removed = new List<NetworkEntityId>();
+		var received = new List<uint>();
+		enemies.EnemyRemovedReceived += removed.Add;
+		enemies.EnemyAttackReceived += message => received.Add(message.AttackSeq);
+		enemies.FireEnemyAttackReceived(new EnemyAttackMsg { EnemyId = id.ToNetworkEntityIdMsg(), AttackSeq = 1 });
+		ApplyKernelRemoval(w.G1, new EntityId(id.Epoch, id.Counter, id.Generation));
+		enemies.FireEnemyAttackReceived(new EnemyAttackMsg { EnemyId = id.ToNetworkEntityIdMsg(), AttackSeq = 2 });
+
+		Assert.Equal(id, Assert.Single(removed));
+		Assert.Equal(1u, Assert.Single(received));
 	}
 
 	[Fact]

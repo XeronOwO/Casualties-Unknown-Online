@@ -42,6 +42,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	private readonly Dictionary<NetworkEntityId, EnemyEntity> _enemies = [];
 	private readonly HashSet<NetworkEntityId> _removedEnemies = [];
+	private readonly HashSet<NetworkEntityId> _openingAttacks = [];
 	private IReadOnlyList<EnemySpawnEntryMsg> _runtimeSpawns = [];
 	private uint _nextEnemySeq; // host: EnemyState broadcast seq
 	private readonly PeerSendSchedule<EnemyHistory> _sends = new(AdaptiveStreamId.EnemyStateBroadcast);
@@ -122,15 +123,9 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		_enemies.TryGetValue(id, out var entity) ? entity : null;
 
 	/// <summary>
-	/// Guest side: the durable kernel fact's identity columns for one id, used by
-	/// the live adoption pass for an id the live stream has announced but the last
-	/// snapshot did not carry. BOTH fields come from the SAME fact: the stream frame
-	/// carries presentation only, so the buffer row of an id no snapshot has
-	/// introduced yet reads <see cref="EnemyEntity.RuntimeSpawned"/> false and has no
-	/// prefab — taking either from that row would judge a runtime spawn as generation
-	/// output and refuse the creation-channel copy that is the one bindable copy
-	/// (batch 20261021-e, row 4). False while the fact has not reached this member
-	/// yet — the next batch retries.
+	/// Look up both identity columns in the same kernel fact. A live stream
+	/// can precede the first snapshot and lacks both prefab and runtime
+	/// marker. Retry on the next batch when the fact has yet to arrive.
 	/// </summary>
 	public bool TryGetEnemyFacts(NetworkEntityId id, out string prefabId, out bool runtimeSpawned)
 	{
@@ -157,6 +152,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	/// <summary>Host side: a world/layer is generating, regenerating or absent — the rows in the buffer name the layer being left, so neither the snapshot nor the live stream is published until the new layer's capture is complete.</summary>
 	public void MarkRosterUnstable()
 	{
+		_openingAttacks.Clear();
 		Persistence?.InvalidateCapture();
 		_rosterPublisher.MarkUnstable();
 	}
@@ -175,14 +171,9 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		=> EnemyBiteReceived?.Invoke(sender, msg);
 
 	/// <summary>
-	/// Host side: announce an enemy attack to every in-world guest. The remote
-	/// clone has no colliders, so the host's own collision callback can never
-	/// reach a guest — and the host does not decide who was hit either: it
-	/// publishes the enemy's action with a per-enemy attack identity, and each
-	/// guest judges the connection on its own view and reports the terminal
-	/// state. Reliable: the announcement is one-shot. With no in-world guest there
-	/// is nobody to judge, so nothing is sent and no identity is stamped — the next
-	/// action announces with a fresh sequence.
+	/// Announce the action once to each in-world guest. Only the victim's
+	/// local collision test can decide the hit. A first attack also requests
+	/// a prompt pose for guests that have never received this enemy.
 	/// </summary>
 	public void SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind)
 	{
@@ -200,6 +191,10 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 		var seq = _nextAttackSeq.TryGetValue(enemyId, out var previous) ? previous + 1u : 1u;
 		_nextAttackSeq[enemyId] = seq;
+		if (seq == 1)
+		{
+			_openingAttacks.Add(enemyId);
+		}
 		var msg = new EnemyAttackMsg
 		{
 			EnemyId = enemyId.ToNetworkEntityIdMsg(),
@@ -212,7 +207,13 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	}
 
 	/// <summary>An announced enemy attack arrived on this guest — surface it for the Game Adapter to judge against its own body and apply locally.</summary>
-	public void FireEnemyAttackReceived(EnemyAttackMsg msg) => EnemyAttackReceived?.Invoke(msg);
+	public void FireEnemyAttackReceived(EnemyAttackMsg msg)
+	{
+		if (!_removedEnemies.Contains(msg.EnemyId.ToNetworkEntityId()))
+		{
+			EnemyAttackReceived?.Invoke(msg);
+		}
+	}
 
 	/// <summary>
 	/// Report a crystal-lunge terminal state: the victim's local body already
@@ -257,6 +258,12 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		if (_session.Role != SessionRole.Guest)
 		{
 			_enemyKernel.Sync(published);
+			if (_openingAttacks.Count > 0)
+			{
+				_sends.ExpediteWhen(history => _openingAttacks.Any(id => _enemies.ContainsKey(id)
+					&& !history.LastSent.ContainsKey((id.Epoch, id.Counter, id.Generation))));
+				_openingAttacks.Clear();
+			}
 			Persistence?.Publish(published);
 		}
 	}
@@ -317,18 +324,11 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	{
 		if (!_rosterPublisher.IsReady)
 		{
-			// The buffer still holds the layer being LEFT (the host does not capture
-			// while its world generates): announcing those rows as live state would
-			// let a member's live pass bind an old-layer id to a copy of the new
-			// scene, which the next roster then destroys as stale. The snapshot path
-			// is held for the same reason; the first settled capture republishes.
+			// The buffer still describes the layer being left. Wait for a settled capture.
 			return;
 		}
 
-		// Only what changed since the last tick, with a full keyframe every second: the stream used to carry every enemy
-		// every tick (a flat 4,005 B per frame against ~50 mostly idle crawlers — the host's largest single carrier of a
-		// ~200 KB/s send rate with nothing moving). The receiving side is update-only, so a subset is legal; the
-		// keyframe is what bounds a dropped unreliable packet's staleness to a second instead of "until it moves again".
+		// Each peer receives deltas and a full keyframe every second to repair losses.
 		var all = _enemies.Values.Select(e => e.ToWireEnemyStreamState()).ToList();
 		var seq = ++_nextEnemySeq;
 		foreach (var target in targets)
@@ -385,10 +385,9 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	private void RemoveEnemy(NetworkEntityId id)
 	{
-		var wasPresent = _enemies.Remove(id);
-		_removedEnemies.Add(id);
+		_enemies.Remove(id);
 		_terminalHealthRevision.Remove(id);
-		if (wasPresent)
+		if (_removedEnemies.Add(id))
 		{
 			_log.LogInformation("[Enemy] guest removed enemy {Enemy} from kernel batch.", id);
 			EnemyRemovedReceived?.Invoke(id);
@@ -588,6 +587,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		_removedEnemies.Clear();
 		_terminalHealthRevision.Clear();
 		_nextAttackSeq.Clear();
+		_openingAttacks.Clear();
 		_runtimeSpawns = [];
 		_rosterPublisher.Reset();
 		_nextEnemySeq = 0;

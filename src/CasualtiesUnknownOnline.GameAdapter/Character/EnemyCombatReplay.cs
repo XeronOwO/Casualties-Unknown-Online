@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Time;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -26,6 +27,7 @@ internal sealed class EnemyCombatReplay(
 	EnemySyncService enemies,
 	IMapper mapper,
 	CharacterDataSync characterData,
+	ITimeSource time,
 	Func<NetworkEntityId, BuildingEntity?> findEntity,
 	ILogger<EnemySyncCoordinator> log)
 {
@@ -46,25 +48,45 @@ internal sealed class EnemyCombatReplay(
 			return;
 		}
 
-		var enemyId = msg.EnemyId.ToNetworkEntityId();
-		if (!_ledger.ShouldJudge(enemyId, msg.AttackSeq))
+		_ledger.Receive(msg, time.NowMs);
+		if (!IsBound(msg.EnemyId.ToNetworkEntityId()))
 		{
-			_log.LogInformation("[Enemy] attack {Kind} #{Seq} of enemy {Enemy} was already judged — ignored.",
-				msg.Kind, msg.AttackSeq, enemyId);
-			return;
+			_log.LogInformation("[Enemy] waiting for binding {Enemy} #{Seq} ({Kind}).", msg.EnemyId.ToNetworkEntityId(), msg.AttackSeq, msg.Kind);
 		}
+		Flush();
+	}
 
-		var entity = _findEntity(enemyId);
-		if (entity == null) // Unity object — ==
+	internal bool HasPending => _ledger.HasPending;
+
+	internal void ClearPending() => _ledger.ClearPending();
+
+	internal void Reset() => _ledger.Reset();
+
+	internal void Remove(NetworkEntityId id) => _ledger.Remove(id);
+
+	internal void Flush()
+	{
+		if (_ledger.HasPending && _session.SessionActive && _session.Role == SessionRole.Guest)
 		{
-			_log.LogWarning("[Enemy] attack {Kind} #{Seq} arrived for unknown enemy {Enemy} — the snapshot binding may not have arrived yet; the attack is dropped.",
-				msg.Kind, msg.AttackSeq, enemyId);
+			_ledger.Drain(time.NowMs, IsBound, Judge);
+		}
+	}
+
+	private bool IsBound(NetworkEntityId id) => _findEntity(id) != null;
+
+	private void Judge(EnemyAttackMsg msg)
+	{
+		var enemyId = msg.EnemyId.ToNetworkEntityId();
+		var entity = _findEntity(enemyId);
+		if (entity == null || !entity.gameObject.activeInHierarchy)
+		{
 			return;
 		}
 
 		switch (msg.Kind)
 		{
 			case EnemyAttackKind.SpiderChase:
+				_log.LogInformation("[Enemy] playing chase {Enemy} #{Seq} on the bound copy.", enemyId, msg.AttackSeq);
 				if (entity.GetComponentInChildren<SpiderHandler>() is { } spider)
 				{
 					EnemyAttackLocalProbe.PlayVisibleChaseMusic(spider);

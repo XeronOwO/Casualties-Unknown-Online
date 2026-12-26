@@ -1,32 +1,70 @@
+using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 /// <summary>
-/// Victim-side attack identity ledger: an announced enemy attack carries the
-/// host's per-enemy monotonic sequence, and the client that judges it applies at
-/// most ONE attack per identity. A repeated announcement, a reordered one and a
-/// stale one (an older sequence than one already judged) are all dropped, which
-/// is what makes "one attack applies at most once" independent of the transport.
-///
-/// The identity of the HIGHEST JUDGED attack is recorded whatever the judgment
-/// decided: an attack judged as a miss must not be re-judged and applied later
-/// by a duplicate. The enemy id carries the world/layer epoch, so an id
-/// re-allocated in a later generation starts a fresh entry. The ledger is never
-/// evicted and does not need to be: an id can only be reused across sessions (the
-/// epoch is per-session and the id counter never resets inside one), and a new
-/// session starts with a fresh ledger.
+/// A notice may precede the guest's enemy copy. Claim the sequence on arrival
+/// so a duplicate cannot deal damage later, even after a miss or a timeout.
 /// </summary>
 public sealed class EnemyAttackLedger
 {
-	private readonly Dictionary<NetworkEntityId, uint> _lastJudged = [];
+	private const int BindingWindowMs = 250;
+	private const int Capacity = 128;
+	private readonly Dictionary<NetworkEntityId, uint> _lastReceived = [];
+	private readonly List<(NetworkEntityId Id, EnemyAttackMsg Attack, long ReceivedMs)> _pending = [];
 
-	/// <summary>
-	/// True when this announcement is new for its enemy and must be judged by the
-	/// local client; false for a repeat, a reorder, and for a message carrying no
-	/// identity (sequence 0 — the host always stamps one, so 0 is malformed and
-	/// fails closed).
-	/// </summary>
+	public bool HasPending => _pending.Count > 0;
+
+	public void Receive(EnemyAttackMsg attack, long nowMs)
+	{
+		var id = attack.EnemyId.ToNetworkEntityId();
+		if (!ShouldJudge(id, attack.AttackSeq))
+		{
+			return;
+		}
+
+		if (_pending.Count == Capacity)
+		{
+			_pending.RemoveAt(0);
+		}
+		_pending.Add((id, attack, nowMs));
+	}
+
+	public void Drain(long nowMs, Func<NetworkEntityId, bool> bound, Action<EnemyAttackMsg> judge)
+	{
+		for (var i = 0; i < _pending.Count;)
+		{
+			var (id, attack, receivedMs) = _pending[i];
+			var age = unchecked((int)(nowMs - receivedMs));
+			if (age is < 0 or >= BindingWindowMs)
+			{
+				_pending.RemoveAt(i);
+				continue;
+			}
+			if (!bound(id))
+			{
+				i++;
+				continue;
+			}
+
+			// Remove before invoking game code, including any nested callbacks.
+			_pending.RemoveAt(i);
+			judge(attack);
+		}
+	}
+
+	public void Remove(NetworkEntityId enemyId) => _pending.RemoveAll(entry => entry.Id == enemyId);
+
+	public void ClearPending() => _pending.Clear();
+
+	public void Reset()
+	{
+		ClearPending();
+		_lastReceived.Clear();
+	}
+
 	public bool ShouldJudge(NetworkEntityId enemyId, uint attackSeq)
 	{
 		if (attackSeq == 0)
@@ -34,12 +72,12 @@ public sealed class EnemyAttackLedger
 			return false;
 		}
 
-		if (_lastJudged.TryGetValue(enemyId, out var lastJudged) && attackSeq <= lastJudged)
+		if (_lastReceived.TryGetValue(enemyId, out var lastJudged) && attackSeq <= lastJudged)
 		{
 			return false;
 		}
 
-		_lastJudged[enemyId] = attackSeq;
+		_lastReceived[enemyId] = attackSeq;
 		return true;
 	}
 }

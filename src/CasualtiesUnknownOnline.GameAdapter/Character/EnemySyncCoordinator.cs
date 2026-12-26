@@ -3,6 +3,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Time;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
 
@@ -49,13 +50,14 @@ internal sealed class EnemySyncCoordinator
 		EnemySyncService enemies,
 		IMapper mapper,
 		CharacterDataSync characterData,
+		ITimeSource time,
 		ILogger<EnemySyncCoordinator> log)
 	{
 		_session = session;
 		_enemies = enemies;
 		_log = log;
 		_capture = new EnemyStateCapture(log);
-		_combat = new EnemyCombatReplay(session, enemies, mapper, characterData, FindEntityById, log);
+		_combat = new EnemyCombatReplay(session, enemies, mapper, characterData, time, FindEntityById, log);
 		_presentation = new EnemyPresentationApplier(log);
 		_binder = new EnemyRosterBinder(enemies, _bindings, _runtimeAnimals, _localAnimals, _presentation, _capture.CreatablePrefabId, log);
 	}
@@ -71,6 +73,7 @@ internal sealed class EnemySyncCoordinator
 
 	internal void BindToSession()
 	{
+		_session.SessionEnded += _combat.Reset;
 		_enemies.EnemySnapshotReceived += OnEnemySnapshotReceived;
 		_enemies.EnemyStateReceived += OnEnemyStateReceived;
 		_enemies.EnemyRemovedReceived += OnEnemyRemoved;
@@ -82,6 +85,8 @@ internal sealed class EnemySyncCoordinator
 
 	internal void Unbind()
 	{
+		_session.SessionEnded -= _combat.Reset;
+		_combat.Reset();
 		_enemies.EnemySnapshotReceived -= OnEnemySnapshotReceived;
 		_enemies.EnemyStateReceived -= OnEnemyStateReceived;
 		_enemies.EnemyRemovedReceived -= OnEnemyRemoved;
@@ -162,6 +167,11 @@ internal sealed class EnemySyncCoordinator
 			_adoptionPending = false;
 			_binder.AdoptRoster();
 		}
+		if (settled && _combat.HasPending)
+		{
+			_binder.TryAdoptNewRows();
+			_combat.Flush();
+		}
 	}
 
 	/// <summary>
@@ -179,6 +189,7 @@ internal sealed class EnemySyncCoordinator
 
 	private void ClearRosterState()
 	{
+		_combat.ClearPending();
 		_bindings.Clear();
 		_binder.ForgetAll();
 		_capture.Clear();
@@ -237,6 +248,7 @@ internal sealed class EnemySyncCoordinator
 	/// counterpart of the update-only 20 Hz state stream.</summary>
 	private void OnEnemyRemoved(NetworkEntityId id)
 	{
+		_combat.Remove(id);
 		var entity = _binder.Unbind(id);
 		// The per-id damage-reconcile record goes with the id even when the object
 		// is already gone; otherwise it survives until the layer reset.
@@ -478,6 +490,7 @@ internal sealed class EnemySyncCoordinator
 		}
 
 		_binder.AdoptRoster();
+		_combat.Flush();
 	}
 
 	private void OnEnemyStateReceived()
@@ -494,6 +507,7 @@ internal sealed class EnemySyncCoordinator
 		}
 
 		_binder.OnStateReceived();
+		_combat.Flush();
 	}
 
 	/// <summary>

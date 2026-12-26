@@ -151,6 +151,7 @@ internal static class OnlineUiAdminDrawer
 
 	private static string? RuleHelp(OnlineUiContext ctx, HostRuleId id) => id switch
 	{
+		HostRuleId.NativeBindingParity => ctx.T("admin.parity_help"),
 		HostRuleId.AllowSpectating => ctx.T("admin.watch_help"),
 		HostRuleId.AllowSpectatorFreeCamera => ctx.T("admin.camera_help"),
 		HostRuleId.SpectatorMirrorEffects => ctx.T("admin.effects_help"),
@@ -197,7 +198,7 @@ internal static class OnlineUiAdminDrawer
 						{
 							Write(choices[index]);
 						}
-					}, width: 270f, action: reset);
+					}, width: 270f, action: reset, hoverText: RuleHelp(ctx, row.Id));
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "Unknown host rule kind");

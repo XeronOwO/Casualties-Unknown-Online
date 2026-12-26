@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Clearer binding wording](in-progress/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
+- [Remove ineffective switches](in-progress/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Remove ineffective switches](todo/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
 - [Loading screen roster](todo/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
 - [Experiment subject selectors](todo/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.
 - [Log archive dates](todo/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
@@ -64,6 +63,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Clearer binding wording](done/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
 - [Spawned characters](done/spawned-character-lifecycle.md) — **High** — Retire spawncharacter in multiplayer and preserve the native solo command.
 - [Joining character selection](done/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
 - [Language placement](done/preferences-language-order.md) — **Medium** — Show language above colour vision settings.

@@ -854,10 +854,11 @@
   "spectator.receipt_enter": "观看其他人（观察者模式）",
   "spectator.watched_notice": "{0} 正在观战你",
   "spectator.watching_stopped": "{0} 不再观战你",
-  "admin.rule_native_binding_parity": "原生绑定一致性",
-  "admin.parity_allow": "允许",
-  "admin.parity_warn": "警告",
-  "admin.parity_require": "要求一致",
+  "admin.rule_native_binding_parity": "同一模组声明的游戏功能不同时",
+  "admin.parity_allow": "允许加入",
+  "admin.parity_warn": "允许加入并记录",
+  "admin.parity_require": "拒绝加入",
+  "admin.parity_help": "加入时，房主只核对双方都安装的模组。若两边声明调用的游戏功能不同，或只有一方提供声明，就按此规则处理。“记录”指写入房主的日志。",
   "admin.answer.unknown_member": "未知成员'{0}'。",
   "admin.answer.host_session": "只有主机能在联机期间修改作弊权限。",
   "admin.answer.ip_direct": "尚未验证该玩家的直连身份。请让对方重新连接后再更改权限。",
@@ -1008,5 +1009,7 @@
   "handshake.refused.save_schema": "主机读取的存档格式是 {0}，这台客户端是 {1}。两边必须读写同一种存档格式。",
   "handshake.refused.mod_set": "主机的模组集合不接受这台客户端（{0}；主机：{1}，本客户端：{2}）。两边必须加载同一批会影响状态的模组。",
   "handshake.refused.mod_version": "模组 {0} 的版本不同（主机：{1}，本客户端：{2}）。两边必须用同一个版本。",
+  "handshake.refused.mod_binding": "无法加入。模组 {0} 声明的游戏功能不同（房主为 {1}，本机为 {2}）。请与房主核对是否使用了同一份模组安装包。",
+  "handshake.binding_missing": "未声明",
   "handshake.refused.unknown": "主机拒绝了这台客户端的加入（{0}）。"
 }

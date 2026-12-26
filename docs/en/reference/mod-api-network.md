@@ -169,7 +169,7 @@ member is created:
 | — | malformed list (empty or duplicated id, invalid mode/permissions, unparseable state-bearing version) | **reject** |
 | discovery not yet run | anything | **"pending" refusal** — the guest's 1 s retry re-runs the check |
 | any mode | same mod id and version, but a **different content set** | **report** — the member is admitted and the host records the difference, naming the mod and both [content fingerprints](glossary.md); never a refusal (the comparison cannot be complete enough to gate entry) |
-| any mode | same mod id, a **different declared native binding** (a declaration against none included) | **allow / warn / reject** by the host's `NativeBindingParity` rule: allow is silent, warn (the default) admits the member and records the mismatch, require rejects — naming the mod and both declarations |
+| any mode | same mod id, a **different declared native binding** (a declaration against none included) | **allow / warn / require** by the host's `NativeBindingParity` rule: allow is silent, warn (the default) admits the member and records the mismatch, require rejects — naming the mod and both declarations |
 
 **Content parity** is reported, never judged, and that is a ruling rather than a gap. Each `ModInfoMsg` carries
 the [content fingerprint](glossary.md) of the content its mod registered — the mod id, the content id, the
@@ -200,6 +200,8 @@ declaration is new: a host that refused by default would lock out every session 
 first, and an undeclared binding is invisible anyway. The comparison is exact after trimming (ordinal,
 case-sensitive): two spellings that differ only in surrounding whitespace match, two casings do not —
 a third-party author must spell the binding identically to pass a `require` host.
+
+If the host requires a match, `HandshakeRefusedMsg` identifies the mod with `ModBinding` (dimension 7). An empty value means that side declared nothing. The joining player sees the explanation in their own CUO language.
 
 What parity proves: for a mod both sides list, the two sides' declarations agree, so a host that
 requires it knows every admitted member either declared the same binding or was refused. What it does

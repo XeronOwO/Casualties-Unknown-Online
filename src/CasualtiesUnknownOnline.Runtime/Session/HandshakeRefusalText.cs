@@ -28,6 +28,11 @@ public static class HandshakeRefusalText
 			HandshakeDimension.SaveSchema => text.Format("handshake.refused.save_schema", msg.HostValue, msg.GuestValue),
 			HandshakeDimension.ModSet => text.Format("handshake.refused.mod_set", msg.Detail, msg.HostValue, msg.GuestValue),
 			HandshakeDimension.ModVersion => text.Format("handshake.refused.mod_version", msg.Detail, msg.HostValue, msg.GuestValue),
+			HandshakeDimension.ModBinding => text.Format("handshake.refused.mod_binding", msg.Detail,
+				Declaration(text, msg.HostValue), Declaration(text, msg.GuestValue)),
 			_ => text.Format("handshake.refused.unknown", msg.Detail),
 		};
+
+	private static string Declaration(ILocalizationService text, string value) =>
+		string.IsNullOrEmpty(value) ? text.T("handshake.binding_missing") : value;
 }

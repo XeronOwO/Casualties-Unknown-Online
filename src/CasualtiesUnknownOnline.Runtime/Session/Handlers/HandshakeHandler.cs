@@ -292,7 +292,8 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 	{
 		_log.LogWarning(
 			"Handshake from {Peer} refused: {Dimension} ({Host} vs {Member}); {Detail}.",
-			sender, refusal.Dimension, refusal.HostValue, refusal.GuestValue, refusal.Detail);
+			sender, refusal.Dimension, Display(refusal.HostValue), Display(refusal.GuestValue), refusal.Detail);
+
 		_sender.Send(sender, NetMsg.HandshakeRefused, new HandshakeRefusedMsg
 		{
 			Dimension = (byte)refusal.Dimension,
@@ -300,5 +301,7 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 			HostValue = refusal.HostValue,
 			GuestValue = refusal.GuestValue,
 		});
+
+		static string Display(string value) => value.Length == 0 ? "none" : value;
 	}
 }

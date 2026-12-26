@@ -31,10 +31,11 @@ public sealed class OnlineUiHostRulesTests
 		var scale = HostRuleCensus.Of(HostRuleId.PiggybackWeightMultiplier);
 		Assert.Equal("0.8001", OnlineUiHostRules.ValueLabel(language, scale, "0.8001"));
 		Assert.Equal("warn", OnlineUiHostRules.ValueLabel(language, access, "warn"));
-		Assert.Equal("警告", OnlineUiHostRules.ValueLabel(language, parity, "warn"));
+		Assert.Equal("允许加入并记录", OnlineUiHostRules.ValueLabel(language, parity, "warn"));
 		Assert.Equal("仅昏迷或死亡", OnlineUiHostRules.ValueLabel(language, access, "unconscious_or_dead"));
 		monitor.Set(new LocalizationOptions { Language = "en" });
 		Assert.Equal("Unconscious or dead only", OnlineUiHostRules.ValueLabel(language, access, "unconscious_or_dead"));
+		Assert.Equal("Allow and log", OnlineUiHostRules.ValueLabel(language, parity, "warn"));
 	}
 
 	[Theory]

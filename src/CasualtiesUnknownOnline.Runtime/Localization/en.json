@@ -853,10 +853,11 @@
   "spectator.receipt_enter": "Watch the others (spectator mode)",
   "spectator.watched_notice": "{0} is watching you",
   "spectator.watching_stopped": "{0} stopped watching you",
-  "admin.rule_native_binding_parity": "Native binding parity",
-  "admin.parity_allow": "Allow",
-  "admin.parity_warn": "Warn",
-  "admin.parity_require": "Require",
+  "admin.rule_native_binding_parity": "If a mod lists different game functions",
+  "admin.parity_allow": "Allow joining",
+  "admin.parity_warn": "Allow and log",
+  "admin.parity_require": "Block joining",
+  "admin.parity_help": "On join, the host compares the game functions listed by each copy of a shared mod. If only one copy lists any, that counts as a difference too. “Allow and log” adds a warning to the host’s log.",
   "admin.answer.unknown_member": "Unknown member '{0}'.",
   "admin.answer.host_session": "Only the host edits the cheat roster, and only while its session runs.",
   "admin.answer.ip_direct": "This player's IP-direct identity has not been verified. Reconnect before changing permissions.",
@@ -1008,5 +1009,7 @@
   "handshake.refused.save_schema": "The host reads save schema {0}; this client reads {1}. Both sides must read and write the same save format.",
   "handshake.refused.mod_set": "The host's mod set does not admit this client ({0}; host: {1}, this client: {2}). Both sides must load the same state-bearing mods.",
   "handshake.refused.mod_version": "Mod {0} differs in version (host: {1}, this client: {2}). Both sides must run the same version of it.",
+  "handshake.refused.mod_binding": "Cannot join. Mod {0} lists different game functions (host {1}, yours {2}). Check that you and the host installed the same copy of the mod.",
+  "handshake.binding_missing": "unspecified",
   "handshake.refused.unknown": "The host refused this client ({0})."
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -310,19 +311,23 @@ public class ModHandshakeTests
 	public void DifferingDeclarations_RequirePolicy_RefusesAndNamesTheModAndBothDeclarations()
 	{
 		var recorder = new RecordingLoggerFactory();
-		var (host, _) = CreatePair(
+		var (host, guest) = CreatePair(
 			[Manifest(NetworkMode.RequiresAllPlayers, binding: "Game.Code.Foo")],
 			[Info(NetworkMode.RequiresAllPlayers, binding: "Game.Code.Bar")],
 			parity: NativeBindingParity.Require, recorder: recorder);
 
 		Assert.False(GuestHandshaken(host), "require refuses the member before it is created");
 		Assert.Empty(host.Session.Members);
+		Assert.True(guest.Services.GetRequiredService<ISessionNotices>().TryTake(out var notice));
+		Assert.Contains(ModId, notice.Text);
+		Assert.Contains("Game.Code.Foo", notice.Text);
+		Assert.Contains("Game.Code.Bar", notice.Text);
 		Assert.Contains(
 			recorder.Messages(LogLevel.Warning, "HandshakeHandler"),
 			message => message.Contains(ModId, StringComparison.Ordinal)
 				&& message.Contains("Game.Code.Bar", StringComparison.Ordinal)
 				&& message.Contains("Game.Code.Foo", StringComparison.Ordinal)
-				&& message.Contains("refused: ModSet", StringComparison.Ordinal));
+				&& message.Contains("refused: ModBinding", StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -359,7 +364,7 @@ public class ModHandshakeTests
 			message => message.Contains(ModId, StringComparison.Ordinal)
 				&& message.Contains("Game.Code.Foo", StringComparison.Ordinal)
 				&& message.Contains("vs none", StringComparison.Ordinal)
-				&& message.Contains("refused: ModSet", StringComparison.Ordinal));
+				&& message.Contains("refused: ModBinding", StringComparison.Ordinal));
 	}
 
 	[Fact]

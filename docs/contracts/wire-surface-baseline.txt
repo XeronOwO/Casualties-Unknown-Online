@@ -1252,6 +1252,7 @@ enum|HandshakeDimension|CuoBuild=3
 enum|HandshakeDimension|SaveSchema=4
 enum|HandshakeDimension|ModSet=5
 enum|HandshakeDimension|ModVersion=6
+enum|HandshakeDimension|ModBinding=7
 enum|HeadMouthState|Closed=0
 enum|HeadMouthState|HalfOpen=1
 enum|HeadMouthState|Open=2

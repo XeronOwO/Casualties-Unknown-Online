@@ -247,11 +247,13 @@ internal sealed class OnlineUiPageBuilder
 		int optionIndex,
 		Action<int> selected,
 		float width = 0f,
-		OnlineUiElementModel? action = null)
+		OnlineUiElementModel? action = null,
+		string? hoverText = null)
 	{
 		var key = Key(id);
 		_actions[key] = intent => selected(intent.Index);
-		_rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Dropdown(key, label, options, optionIndex, width)).WithSettingAction(action));
+		var element = OnlineUiElementModel.Dropdown(key, label, options, optionIndex, width) with { HoverText = hoverText };
+		_rows.Add(OnlineUiRowModel.Of(element).WithSettingAction(action));
 	}
 
 	/// <summary>A row of label plus slider; <paramref name="changed"/> gets the value it now holds.</summary>

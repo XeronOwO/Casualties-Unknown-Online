@@ -115,7 +115,7 @@ internal static class PluginDependencyRegistrar
 				new AcceptableValueRange<double>(weightRow.Range!.Value.Minimum, weightRow.Range.Value.Maximum)));
 		var nativeBindingParity = config.Bind("HostRules", "NativeBindingParity", "warn",
 			new ConfigDescription(
-				"Host-only: how a member's declared native binding is judged when it differs from the host's own for a mod both sides list. allow = no check; warn = admit the member and record the mismatch in the host's log (default); require = refuse the member.",
+				"When a player joins, compare the game functions each shared mod declares. If they differ, allow lets the player join, warn also logs the difference on the host (default), and require blocks the join.",
 				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(nativeBindingRow)])));
 		var radiationLineStopsAboveTheFloor = config.Bind("HostRules", "RadiationLineStopsAboveTheFloor", true,
 			new ConfigDescription("True = the radiation line stops a margin above the layer floor instead of descending past it, so the bottom of a layer stays livable and a group can share supplies and rest. False = the game's own uncapped descent."));

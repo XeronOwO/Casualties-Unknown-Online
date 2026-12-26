@@ -114,7 +114,7 @@ public static class HandshakeModAdmission
 
 			if (parity == NativeBindingParity.Require)
 			{
-				return Refuse(hostMod.Id, HandshakeDimension.ModSet, Declared(hostBinding), Declared(guestBinding));
+				return Refuse(hostMod.Id, HandshakeDimension.ModBinding, hostBinding ?? "", guestBinding ?? "");
 			}
 
 			if (parity == NativeBindingParity.Warn)

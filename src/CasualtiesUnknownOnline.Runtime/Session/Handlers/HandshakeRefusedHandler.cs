@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -43,7 +44,7 @@ public sealed class HandshakeRefusedHandler(
 			return;
 		}
 
-		if (msg.Dimension is 0 or > (byte)HandshakeDimension.ModVersion)
+		if (msg.Dimension == 0 || !Enum.IsDefined(typeof(HandshakeDimension), (int)msg.Dimension))
 		{
 			_log.LogWarning("[Handshake] a refusal arrived with an unknown dimension {Dimension} — dropped.", msg.Dimension);
 			return;

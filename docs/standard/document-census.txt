@@ -1101,8 +1101,8 @@ docs/backlog/done/connection-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/done/player-colour-picker.md | keep | index | docs/backlog/README.md
 docs/backlog/done/preferences-language-order.md | keep | index | docs/backlog/README.md
 docs/backlog/done/guest-character-opening.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/binding-language.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/hide-inactive-rules.md | keep | index | docs/backlog/README.md
+docs/backlog/done/binding-language.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/hide-inactive-rules.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/loading-player-count.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/subject-kind-selector.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/log-archive-date.md | keep | index | docs/backlog/README.md

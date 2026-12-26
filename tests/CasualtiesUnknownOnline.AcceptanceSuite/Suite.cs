@@ -1751,6 +1751,7 @@ internal static class CaseRegistry
 		new SpectatorPresentationCase(), // the watcher's screen/HUD/audio are the watched body's, not the local one
 		new SpectatorRulesCase(),
 		new SpectatorOptionsCase(),
+		new ModJoinRuleCase(),
 		new TraderCase(),
 		new TraderBackpackCase(),
 		new RemoteTradeCase(),

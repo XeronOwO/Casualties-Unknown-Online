@@ -19,6 +19,13 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
 
 ## Rules and states
 
+- **Admin → Joining with mods.** A host sees the outcome for a mod that
+  lists different game functions on the two installations. Allow the
+  join, allow it and log a warning on the host, or block the join.
+  Members see the same choice in their own language. Both views explain
+  that the check compares declarations for shared mods at join time.
+  A blocked guest sees the mod name and what each side declared.
+
 - **Admin → Spectating.** The host chooses ordinary observation, free movement
   and the followed player's effects and sounds. Members see the same values
   read-only. Hovering explains when each applies. The [spectator HUD](../mechanics/spectator.md)

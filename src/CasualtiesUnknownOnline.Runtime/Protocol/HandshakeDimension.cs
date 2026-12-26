@@ -29,4 +29,7 @@ public enum HandshakeDimension
 
 	/// <summary>One mod's own network version (SemVer precedence).</summary>
 	ModVersion = 6,
+
+	/// <summary>A shared mod declares different game code on the two installations.</summary>
+	ModBinding = 7,
 }

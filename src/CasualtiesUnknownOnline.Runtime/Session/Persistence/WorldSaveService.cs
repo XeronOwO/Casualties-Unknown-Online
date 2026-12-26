@@ -143,8 +143,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			restoredIds,
 			enemyRoster,
 			modWorldState,
-			cheatPermissions,
-			transport);
+			cheatPermissions);
 
 		_claims = new PendingCharacterClaims(_restore, characters, log);
 		var clock = utcNow ?? (() => DateTime.UtcNow);
@@ -324,8 +323,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		}
 
 		_modWorldState?.Clear();
-		_cheatPermissions?.ResetForNewRun();
-		_cheatPermissions?.AutoGrantWhitelistedMembers(_session.Members.Select(member => member.SteamId));
+		_cheatPermissions?.RestoreSessionGrants([]);
 
 		// A new run owns the next generation, whatever happens to the folder below:
 		// a request armed for a previous world must never cut this one, and a restore

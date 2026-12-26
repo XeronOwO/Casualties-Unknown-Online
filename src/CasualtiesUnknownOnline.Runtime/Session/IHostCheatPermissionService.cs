@@ -15,7 +15,6 @@ public interface IHostCheatPermissionService
 	bool AddToWhitelist(ulong steamId, out string refusal);
 	bool RemoveFromWhitelist(ulong steamId, out string refusal);
 	IReadOnlyList<ulong> CaptureSessionGrants();
-	void RestoreSessionGrants(IEnumerable<ulong> steamIds, bool fromIpDirect);
+	void RestoreSessionGrants(IEnumerable<ulong> archivedGrants);
 	void ResetForNewRun();
-	void AutoGrantWhitelistedMembers(IEnumerable<ulong> steamIds);
 }

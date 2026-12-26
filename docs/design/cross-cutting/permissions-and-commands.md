@@ -68,8 +68,10 @@ point under the POINTER (`Camera.main.ScreenToWorldPoint(Input.mousePosition)`),
   locally, by name, before anything is applied or sent … a closed permission costs no round trip, and the operator reads the
   reason where they typed the verb", and it decides in a fixed order: no active session ("the host's own permission IS the
   online switch, and a member's grant is a grant for a session"), then the host's own standing, then the member's grant.
-- Member cheats are off by default. Only the host may grant or revoke them using `/op` and `/deop`.
-  Notify each affected member and distribute the updated roster. The host's switch governs all grants.
+- Member cheats are off by default. The host can grant or revoke them from the Admin member list
+  or with `/op` and `/deop`. The member sees the current grant and any restriction from the host switch.
+  A separate, host-only setting automatically grants cheats on future verified joins and world loads.
+  It does not control admission. See [save and restore rules](saves-and-recovery.md).
 - A write verb is checked on BOTH sides: the member's roster says whether it may run it, and the host checks the same rule
   when the request arrives.
 - **A mod's command is shape-checked by the framework and semantically checked by the host's copy of the mod.**

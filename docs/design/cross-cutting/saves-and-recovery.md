@@ -12,7 +12,7 @@ come back where they were when the cut was taken.
 - The kernel checkpoint: every domain's authoritative state at the cut.
 - The run baseline: what the run was generated from.
 - Each present member's character data, keyed by the identity that player presents with.
-- The host's current Steam session-cheat grants in `cheat-permissions.json`. The host-local reconnect whitelist stays
+- The host's current Steam session-cheat grants in `cheat-permissions.json`. The list of automatic grants stays
   outside the world archive and is stored in the host configuration area. It uses Steam account IDs on Steam and
   stable peer IDs derived from authenticated signing keys on IP direct.
 - The world diff: what changed in the world since the baseline.
@@ -93,10 +93,11 @@ come back where they were when the cut was taken.
   for the absent player. Archive schema 2 rejects old name-based saves without rewriting them.
 - **Cheat authorization has two independent layers.** Steam session grants are written with the current world cut and
   restored on Continue. IP-direct grants are scoped to that direct session and are not captured as archive grants. A
-  host-local reconnect whitelist is persisted separately and auto-grants a member on admission. It is keyed by the
+  separate host-local list grants cheats to verified members on admission, on new runs and on Continue. Apply it
+  even when the member joined the lobby before loading the world. It is keyed by the
   Steam account ID on Steam or by the stable peer ID derived from the authenticated signing key on IP direct. Revoking
-  a session grant leaves the whitelist unchanged until the operator removes it explicitly. A world opened over
-  IP-direct drops archived Steam session grants with a named reason. A saved character does not carry either layer.
+  a current grant leaves automatic grants unchanged. Turning off automatic grants preserves the current grant.
+  Over direct IP, only report discarded archive grants when the archive actually contained them. A saved character does not carry either layer.
   A cut has a single grant roster, which may be empty. A malformed roster or duplicate rows leave all archived
   grants unset and produce a damage report. Continue can still restore the world and its characters.
 - **Switching transports requires proof on both sides of the link.** The host records a direct

@@ -48,23 +48,27 @@ internal static class OnlineUiAdminDrawer
 			return;
 		}
 
+		if (IsHost(ctx))
+		{
+			page.Muted(ctx.T("admin.cheat.auto_hint"));
+		}
+
 		foreach (var row in rows)
 		{
 			page.Label(OnlineUiMemberListDrawer.Identity(ctx, row));
-			var status = OnlineUiMemberListDrawer.RosterStatus(ctx, row);
+			page.Muted(OnlineUiMemberListDrawer.RosterStatus(ctx, row));
 			if (IsHost(ctx))
 			{
 				if (!row.IsLocal && row.Handshaken)
 				{
-					status += "   |   " + OnlineUiMemberListDrawer.CheatStatus(ctx, row);
+					page.Muted(OnlineUiMemberListDrawer.CheatStatus(ctx, row));
 				}
 			}
 			else if (row.IsLocal && ctx.Session.Role == SessionRole.Guest && ctx.Session.SessionActive)
 			{
-				status += "   |   " + OnlineUiMemberListDrawer.LocalCheatStatus(ctx, row.SteamId);
+				page.Muted(OnlineUiMemberListDrawer.LocalCheatStatus(ctx, row.SteamId));
 			}
 
-			page.Muted(status);
 			var actions = OnlineUiMemberListDrawer.AdminActions(ctx, row);
 			if (actions.Count > 0)
 			{

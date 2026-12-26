@@ -1,6 +1,6 @@
 # Held cardboard boxes
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest: 2026-12-26 / Issue 3
 

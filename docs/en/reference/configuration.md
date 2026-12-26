@@ -106,15 +106,16 @@ stays on the host: those are exactly the rows a member's client reads.
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | Host-only: the share of LIVING players that must have finished the current layer before the host's end-of-layer panel shows its two choices. `1.0` = every living player. The host's own body's state does not matter: a host below the threshold sees no panel even after finishing, and the panel appears even when the host's body is dead. |
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manualWorldSpeedPermission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energyRecoveryRate`. |
-| `AllowVoluntaryWake` | `false` | `true`, `false` | Host-only: allow a player to end their own ordinary nap early from the Players page. The sleep roster lists living in-world members as sleeping or not sleeping. Turning this off keeps the wake action visible, and clicking it shows the game's floating refusal message. Forced sleep, including medication effects, cannot be ended through this action. Also controlled by `/gamerule allowVoluntaryWake`. |
+| `AllowVoluntaryWake` | `false` | `true`, `false` | The host can let players end an ordinary nap early from the sleep panel. The compact count stays available while anyone sleeps. Open or collapse the roster at any time. When waking is disabled or a drug or other effect forces sleep, the panel explains why the player cannot wake early. Also controlled by `/gamerule allowVoluntaryWake`. |
 
 The host grants or revokes session access under **Admin → Session members**, or with `/op` and `/deop`.
 Members can read the announced grant on their own row. The host can edit the roster while the switch is off.
 Members cannot run these commands until the host enables it.
 
-**The host stores the reconnect whitelist separately.** Revoking a grant leaves a whitelisted player eligible for
-automatic access on the next verified join. Removing the whitelist entry leaves a current grant in place.
-To stop access now and prevent automatic regrant on reconnect, revoke the grant and remove the whitelist entry.
+**Auto-grant cheats** remembers the member on this host across games. It grants cheats on the next
+verified join, when a new game starts or when the host loads a save with the member already present.
+It has no effect on who can join. Use **Grant cheats now** for immediate access. Turning off automatic
+grants leaves the current grant in place. To remove both, also choose **Revoke cheats now**.
 
 Continue can restore Steam session grants from a world save. Direct grants last for the current direct session.
 Opening a Steam world over a direct connection discards archived grants. Character recovery across transports

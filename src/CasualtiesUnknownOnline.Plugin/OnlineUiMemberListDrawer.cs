@@ -126,7 +126,7 @@ internal static class OnlineUiMemberListDrawer
 		var state = (row.IsCheatGranted, row.IsCheatWhitelisted) switch
 		{
 			(true, true) => ctx.T("admin.cheat.granted_whitelisted"),
-			(true, false) => ctx.T("admin.cheat.granted"),
+			(true, false) => ctx.T("admin.cheat.granted_only"),
 			(false, true) => ctx.T("admin.cheat.whitelisted"),
 			_ => ctx.T("admin.cheat.neither"),
 		};
@@ -220,7 +220,7 @@ internal static class OnlineUiMemberListDrawer
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.deop.{row.SteamId:X}",
 					ctx.T("admin.cheat.revoke"),
-					74f,
+					140f,
 					() => InvokeCheatPermissionAction(ctx, ctx.RevokeCheat, row.SteamId)));
 			}
 			else
@@ -228,7 +228,7 @@ internal static class OnlineUiMemberListDrawer
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.op.{row.SteamId:X}",
 					ctx.T("admin.cheat.grant"),
-					74f,
+					140f,
 					() => InvokeCheatPermissionAction(ctx, ctx.GrantCheat, row.SteamId)));
 			}
 
@@ -237,7 +237,7 @@ internal static class OnlineUiMemberListDrawer
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.unwhitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.unwhitelist"),
-					96f,
+					160f,
 					() => InvokeCheatPermissionAction(ctx, ctx.RemoveCheatWhitelist, row.SteamId)));
 			}
 			else
@@ -245,7 +245,7 @@ internal static class OnlineUiMemberListDrawer
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.whitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.whitelist"),
-					96f,
+					160f,
 					() => InvokeCheatPermissionAction(ctx, ctx.AddCheatWhitelist, row.SteamId)));
 			}
 		}

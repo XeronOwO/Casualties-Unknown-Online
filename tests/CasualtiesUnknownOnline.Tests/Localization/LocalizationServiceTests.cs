@@ -8,6 +8,33 @@ namespace CasualtiesUnknownOnline.Tests.Localization;
 
 public sealed class LocalizationServiceTests
 {
+	[Theory]
+	[InlineData("en", "cheats", "now", "auto", "joins", "whitelist")]
+	[InlineData("zh", "作弊", "本局", "跨局", "加入", "白名单")]
+	public void MemberControlsDistinguishImmediateCheatsFromAutomaticGrants(
+		string language, string cheats, string now, string automatic, string join, string ambiguous)
+	{
+		var service = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new LocalizationOptions { Language = language }));
+		foreach (var key in new[] { "grant", "revoke", "whitelist", "unwhitelist", "granted_only", "granted_whitelisted", "whitelisted", "neither" })
+		{
+			var text = service.T("admin.cheat." + key);
+			Assert.DoesNotContain(ambiguous, text, StringComparison.OrdinalIgnoreCase);
+			Assert.DoesNotContain(join, text, StringComparison.OrdinalIgnoreCase);
+			if (key is not ("whitelist" or "unwhitelist"))
+			{
+				Assert.Contains(now, text, StringComparison.OrdinalIgnoreCase);
+				Assert.Contains(cheats, text, StringComparison.OrdinalIgnoreCase);
+			}
+			if (key is not ("grant" or "revoke"))
+			{
+				Assert.Contains(automatic, text, StringComparison.OrdinalIgnoreCase);
+			}
+		}
+
+		Assert.Contains(join, service.T("admin.cheat.auto_hint"), StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(cheats, service.T("admin.cheat.auto_hint"), StringComparison.OrdinalIgnoreCase);
+	}
+
 	[Fact]
 	public void ARegisteredModLanguageIsOfferedAndReadsItsOwnKeys()
 	{

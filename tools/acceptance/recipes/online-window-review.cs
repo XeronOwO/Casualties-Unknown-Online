@@ -1,6 +1,6 @@
 // recipe: online-window-review
 // args: language=s
-// serves: online-window-review, settings-page, worlds-page
+// serves: online-window-review, settings-page, worlds-page, host-crash-restart
 // Read the existing window. A language switch is allowed only for an owned
 // acceptance profile and only when the live editor points to that directory.
 ((System.Func<string>)(() => {
@@ -25,6 +25,12 @@
 	var labels = new System.Collections.Generic.List<string>();
 	var clipped = new System.Collections.Generic.List<string>();
 	var overflow = 0;
+	var cheats = new System.Collections.Generic.List<string>();
+	var clippedCheats = new System.Collections.Generic.List<string>();
+	var cheatLabels = new System.Collections.Generic.Dictionary<string, string>();
+	foreach (var key in new string[]{"auto_hint","grant","revoke","whitelist","unwhitelist","granted_only","granted_whitelisted","whitelisted","neither","granted","ungranted"}) {
+		cheatLabels[locale.T("admin.cheat." + key)] = key;
+	}
 	// Read active page labels, without the pooled controls, tab captions or the full geometry dump.
 	var page = new System.Collections.Generic.List<string>();
 	if (panel) {
@@ -37,6 +43,11 @@
 				if (text.isTextOverflowing) clipped.Add(text.text);
 			} else {
 				if (text.isTextOverflowing) overflow++;
+				var caption = text.text.Split('|')[0].Trim();
+				if (content && text.transform.IsChildOf(content) && cheatLabels.ContainsKey(caption)) {
+					cheats.Add(cheatLabels[caption]);
+					if (text.isTextOverflowing) clippedCheats.Add(cheatLabels[caption]);
+				}
 				if (content && text.transform.IsChildOf(content) && page.Count < 32)
 					page.Add(text.text.Length <= 200 ? text.text : text.text.Substring(0, 200));
 				if (labels.Count < 12) labels.Add(text.text.Length <= 70 ? text.text : text.text.Substring(0, 70));
@@ -49,5 +60,5 @@
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, language = locale.Language, frame = Time.frameCount,
 		visible = panel != null, mods = ui.Layouts.Count > 0, tabs = names, complete = string.Join("|", expected) == string.Join("|", names),
-		clipped, overflow, labels, page, width = Screen.width, height = Screen.height });
+		clipped, overflow, labels, page, cheats, clippedCheats, width = Screen.width, height = Screen.height });
 }))()

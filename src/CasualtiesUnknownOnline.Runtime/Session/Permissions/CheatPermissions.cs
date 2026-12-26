@@ -186,7 +186,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 		{
 			if (_whitelisted.Contains(steamId))
 			{
-				refusal = ConsoleAnswer.Refused($"{steamId} is already on the cheat whitelist.", "admin.answer.already_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
+				refusal = ConsoleAnswer.Refused($"{steamId} already has automatic cheat grants enabled.", "admin.answer.already_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 
@@ -194,7 +194,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 			if (!_persistence.Save(_whitelisted))
 			{
 				_whitelisted.Remove(steamId);
-				refusal = ConsoleAnswer.Refused($"Could not persist the cheat whitelist entry for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
+				refusal = ConsoleAnswer.Refused($"Could not enable automatic cheat grants for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 		}
@@ -215,14 +215,14 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 		{
 			if (!_whitelisted.Remove(steamId))
 			{
-				refusal = ConsoleAnswer.Refused($"{steamId} is not on the cheat whitelist.", "admin.answer.not_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
+				refusal = ConsoleAnswer.Refused($"{steamId} does not have automatic cheat grants enabled.", "admin.answer.not_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 
 			if (!_persistence.Save(_whitelisted))
 			{
 				_whitelisted.Add(steamId);
-				refusal = ConsoleAnswer.Refused($"Could not persist the cheat whitelist removal for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
+				refusal = ConsoleAnswer.Refused($"Could not disable automatic cheat grants for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 		}
@@ -254,21 +254,29 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 		}
 	}
 
-	public void RestoreSessionGrants(IEnumerable<ulong> steamIds, bool fromIpDirect)
+	/// <summary>Build one roster for a new or restored world, including members who joined in the lobby.</summary>
+	public void RestoreSessionGrants(IEnumerable<ulong> archivedGrants)
 	{
-		lock (_sync)
+		var direct = _transport.IsIpDirect;
+		var grants = new HashSet<ulong>(archivedGrants.Where(id => id != 0));
+		if (direct && grants.Count > 0)
 		{
-			if (fromIpDirect)
-			{
-				_granted = [];
-				_log.LogInformation("[Cheat] a Steam world was opened over IP-direct — its archived session grants were dropped; the host must grant verified direct identities separately.");
-				return;
-			}
-
-			_granted = Sorted([.. steamIds.Where(id => id != 0).Distinct()]);
+			_log.LogInformation("[Cheat] Ignored {Count} archived grants because this session uses direct IP.", grants.Count);
+			grants.Clear();
 		}
 
-		_log.LogInformation("[Cheat] restored {Count} session grant(s) from the world archive.", Granted.Count);
+		// Admission and world entry may occur in either order. A saved character never
+		// confers access, even if the two transports can identify the same character.
+		var eligible = _session.Members.Select(member => member.SteamId).Where(CanManage).ToArray();
+		var archivedCount = grants.Count;
+		lock (_sync)
+		{
+			grants.UnionWith(eligible.Where(_whitelisted.Contains));
+			_granted = Sorted([.. grants]);
+		}
+
+		_log.LogInformation("[Cheat] Applied {Archived} archived grants and {Automatic} additional automatic grants.",
+			archivedCount, grants.Count - archivedCount);
 	}
 
 	public void ResetForNewRun()
@@ -276,14 +284,6 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 		lock (_sync)
 		{
 			_granted = [];
-		}
-	}
-
-	public void AutoGrantWhitelistedMembers(IEnumerable<ulong> steamIds)
-	{
-		foreach (var steamId in steamIds)
-		{
-			AutoGrantWhitelisted(steamId);
 		}
 	}
 
@@ -315,8 +315,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 
 	private void AutoGrantWhitelisted(ulong steamId)
 	{
-		if (_session.Role != SessionRole.Host
-			|| (_transport.IsIpDirect && _transport.VerifiedDirectFingerprint(steamId) is null))
+		if (!CanManage(steamId))
 		{
 			return;
 		}
@@ -331,7 +330,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 			_granted = Sorted([.. _granted, steamId]);
 		}
 
-		_log.LogInformation("[Cheat] auto-granted whitelisted SteamID {SteamId} on admission.", steamId);
+		_log.LogInformation("[Cheat] automatically granted cheat commands to member {PeerId} on admission.", steamId);
 	}
 
 	/// <summary>

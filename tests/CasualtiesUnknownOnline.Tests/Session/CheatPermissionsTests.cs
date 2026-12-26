@@ -237,6 +237,64 @@ public class CheatPermissionsTests
 		Assert.False(roster.IsGranted(Unverified), "a direct peer without a verified signing key cannot inherit a grant");
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void ContinueReappliesRememberedGrantsToPresentMembersAfterRestart(bool direct)
+	{
+		const ulong Late = 4001;
+		const ulong Pending = 5001;
+		const ulong Archived = 6001;
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", "cheat-whitelist", Guid.NewGuid().ToString("N"), "whitelist.bin");
+		var store = new CheatPermissionFileStore(path, NullLogger<CheatPermissionFileStore>.Instance);
+		Assert.True(store.Save([Guest, Late, Pending]));
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		var transport = new FakeTransportIdentity { LocalPeerId = Host, IsIpDirect = direct };
+		transport.VerifiedFingerprints[Guest] = "verified";
+		transport.VerifiedFingerprints[Other] = "different";
+		transport.VerifiedFingerprints[Late] = "late";
+		transport.VerifiedFingerprints[Pending] = "pending";
+		using var roster = new CheatPermissions(session, transport, store, NullLogger<CheatPermissions>.Instance);
+		session.AddMember(Guest, "Player");
+		session.FireMemberAdded(Guest);
+		session.AddMember(Other, "Player");
+		session.AddMember(Pending, "Pending", handshaken: false);
+		Assert.True(roster.IsGranted(Guest));
+		Assert.True(roster.Grant(Other, out _));
+
+		roster.RestoreSessionGrants([Archived]);
+
+		Assert.True(roster.IsGranted(Guest));
+		Assert.False(roster.IsGranted(Other));
+		Assert.False(roster.IsGranted(Pending));
+		Assert.False(roster.IsGranted(Late));
+		Assert.Equal(!direct, roster.IsGranted(Archived));
+		Assert.Equal(direct ? new[] { Guest } : [Guest, Archived], roster.Granted);
+		session.AddMember(Late, "Late");
+		session.FireMemberAdded(Late);
+		Assert.True(roster.IsGranted(Late));
+		Assert.True(roster.RemoveFromWhitelist(Guest, out _));
+		Assert.True(roster.IsGranted(Guest));
+		roster.RestoreSessionGrants([]);
+		Assert.Equal([Late], roster.Granted);
+	}
+
+	[Fact]
+	public void ContinueDoesNotAnnounceAnUnverifiedDirectMember()
+	{
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		var transport = new FakeTransportIdentity { IsIpDirect = true, LocalPeerId = Host };
+		transport.VerifiedFingerprints[Guest] = "verified";
+		using var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
+		session.AddMember(Guest, "Member");
+		Assert.True(roster.AddToWhitelist(Guest, out _));
+		transport.VerifiedFingerprints.Clear();
+
+		roster.RestoreSessionGrants([Guest]);
+
+		Assert.Empty(roster.Granted);
+	}
+
 	[Fact]
 	public void RestoringTheSameCharacterCannotCarryAnOperatorGrantAcrossTransports()
 	{
@@ -246,7 +304,7 @@ public class CheatPermissionsTests
 		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
 		using var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
 		session.AddMember(Guest, "Twin");
-		roster.RestoreSessionGrants([Other], fromIpDirect: true);
+		roster.RestoreSessionGrants([Other]);
 		Assert.Empty(roster.Granted);
 		Assert.False(roster.IsGranted(Guest));
 		Assert.True(roster.Grant(Guest, out _));
@@ -255,7 +313,7 @@ public class CheatPermissionsTests
 
 		transport.IsIpDirect = false;
 		session.AddMember(Other, "Renamed");
-		roster.RestoreSessionGrants(archived, fromIpDirect: false);
+		roster.RestoreSessionGrants(archived);
 		Assert.False(roster.IsGranted(Other));
 		Assert.False(roster.IsGranted(Guest));
 	}
@@ -263,11 +321,14 @@ public class CheatPermissionsTests
 	[Fact]
 	public void RestoringFromIpDirect_DropsArchivedSessionGrants()
 	{
-		var roster = Roster(out var session);
+		var transport = new FakeTransportIdentity { LocalPeerId = Host, IsIpDirect = true };
+		transport.VerifiedFingerprints[Guest] = "verified";
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		using var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
 		session.AddMember(Guest, "bob");
 		Assert.True(roster.Grant(Guest, out _));
 
-		roster.RestoreSessionGrants([Guest], fromIpDirect: true);
+		roster.RestoreSessionGrants([Guest]);
 
 		Assert.Empty(roster.Granted);
 		Assert.False(roster.IsGranted(Guest));

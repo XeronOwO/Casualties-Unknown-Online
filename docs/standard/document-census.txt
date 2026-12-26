@@ -1083,8 +1083,8 @@ docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/RE
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md
 docs/backlog/done/portable-verification-evidence.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/sleep-hud-access.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/persistent-cheat-grants.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/held-carton-pose.md | keep | index | docs/backlog/README.md
+docs/backlog/done/persistent-cheat-grants.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/held-carton-pose.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sleep-while-riding.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/mercenary-route-supplies.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spawn-world-entities.md | keep | index | docs/backlog/README.md

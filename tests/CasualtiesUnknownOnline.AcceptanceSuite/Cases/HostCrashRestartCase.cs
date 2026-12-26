@@ -35,6 +35,13 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
+		using var supervisor = context.Session.HostCrashChannel();
+		var permissions = supervisor is null ? null : new RememberedCheatGrants(context);
+		if (permissions is not null)
+		{
+			await permissions.BeforeRestartAsync(cancellationToken).ConfigureAwait(false);
+		}
+
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);
 		var memberSlot = Text(memberItem, "slot");
 		Require(memberSlot.Length > 0, "the member has no starting item to colour: " + Raw(memberItem));
@@ -59,7 +66,6 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		context.Read("object census before the crash", censusBefore);
 
 		var baselinesBefore = await ReadMemberBaselineCountAsync(context, cancellationToken).ConfigureAwait(false);
-		using var supervisor = context.Session.HostCrashChannel();
 		context.Session.ClientExits?.Expect(pid);
 		if (supervisor is null)
 		{
@@ -147,6 +153,10 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		context.Read("stored after the restart", storedAfter);
 		Require(ReadMarkerId(storedAfter) == markerId, "the host restart changed the stored marker's identity: " + Raw(storedAfter));
 		await VerifyLiveMarkerAsync(context, markerId, cancellationToken).ConfigureAwait(false);
+		if (permissions is not null)
+		{
+			await permissions.AfterRestartAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	private static async Task VerifyLiveMarkerAsync(CaseContext context, string markerId, CancellationToken cancellationToken)

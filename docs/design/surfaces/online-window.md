@@ -26,6 +26,8 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   covering either action. The status strip names the teammate or gives free
   camera movement keys.
 
+- **Preferences → Language.** Keep this first, directly above colour vision.
+  Switching languages updates the open page and preserves the colour map.
 - **Preferences → Colour vision.** Choose Original (off), Red to violet or Green to teal. Compare
   the preview swatches or look at the scene. The choice takes effect immediately and stays on
   this client. Apply the same luminance-preserving

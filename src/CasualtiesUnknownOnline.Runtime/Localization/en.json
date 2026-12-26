@@ -650,7 +650,7 @@
   "console.session_ended": "Session ended.",
   "content.cu_player": "Player",
   "prefs.title": "MULTIPLAYER PREFERENCES",
-  "prefs.local_note": "These are local CUO preferences only; they are not synced to other players.",
+  "prefs.local_note": "Preferences are saved here. Teammates can see your marker color.",
   "prefs.vision": "COLOUR VISION",
   "prefs.world_palette": "Game view colours",
   "prefs.palette_original": "Original (off)",

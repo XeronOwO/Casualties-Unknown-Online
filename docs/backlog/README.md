@@ -21,12 +21,11 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Language placement](in-progress/preferences-language-order.md) — **Medium** — Show language above colour vision settings.
+- [Joining character selection](in-progress/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 - [Spawned characters](review/spawned-character-lifecycle.md) — **High** — Resolve the command’s purpose and broken character lifecycle.
 ### Todo
-- [Joining character selection](todo/guest-character-opening.md) — **Medium** — Open character choice directly for guests.
 - [Clearer binding wording](todo/binding-language.md) — **Medium** — Explain the affected behavior in everyday terms.
 - [Remove ineffective switches](todo/hide-inactive-rules.md) — **Medium** — Show only settings that can take effect.
 - [Loading screen roster](todo/loading-player-count.md) — **Medium** — Reflect the actual number of players during loading.
@@ -67,6 +66,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Language placement](done/preferences-language-order.md) — **Medium** — Show language above colour vision settings.
 - [Player colour selection](done/player-colour-picker.md) — **Medium** — Give random colours a clear action and support precise picks.
 - [Connection mode layout](done/connection-layout.md) — **Medium** — Keep controls stable when changing transport.
 - [Spectator visibility rules](done/spectator-visibility-rules.md) — **High** — Let the host control observation without granting cheats.

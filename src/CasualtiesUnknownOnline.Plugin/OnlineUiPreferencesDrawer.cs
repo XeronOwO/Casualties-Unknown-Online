@@ -82,11 +82,11 @@ internal static class OnlineUiPreferencesDrawer
 		page.Section(ctx.T("prefs.title"));
 		page.Muted(ctx.T("prefs.local_note"));
 
+		BuildLanguage(ctx, page);
+
 		BuildWorldPalette(ctx, page);
 
 		BuildLogLevel(ctx, page);
-
-		BuildLanguage(ctx, page);
 
 		BuildColor(ctx, page);
 	}

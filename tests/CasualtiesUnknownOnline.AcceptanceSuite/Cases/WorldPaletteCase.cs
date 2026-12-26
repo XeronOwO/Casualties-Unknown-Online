@@ -25,7 +25,7 @@ internal sealed class WorldPaletteCase : AcceptanceCase
 			var unchanged = await Read(guest, token);
 			Require(Number(unchanged, "choice") == Number(peer, "choice") && Number(unchanged, "passes") == Number(peer, "passes"),
 				"host choice changed the other view " + unchanged);
-			await Choose(guest, 2, token);
+			await Choose(guest, 2, token, checkLanguage: true);
 			CheckSamples(context, "teal", await client.ReadAsync(guest, "world-palette-samples", token));
 			await Choose(host, 0, token);
 			Require(Number(await Read(guest, token), "choice") == 2, "turning off one view reset the other");
@@ -55,7 +55,7 @@ internal sealed class WorldPaletteCase : AcceptanceCase
 		Task<JsonElement> Read(string url, CancellationToken ct, string action = "read", int index = 0) =>
 			client.ReadAsync(url, Name, ct, ("action", action), ("choice", index.ToString(CultureInfo.InvariantCulture)));
 
-		async Task Choose(string url, int index, CancellationToken ct)
+		async Task Choose(string url, int index, CancellationToken ct, bool checkLanguage = false)
 		{
 			await session.ActionAsync(url, "open-window", ct);
 			await session.ActionAsync(url, "click", ct, ("-Control", "tab.preferences"));
@@ -73,6 +73,24 @@ internal sealed class WorldPaletteCase : AcceptanceCase
 				"world colour pass", ct);
 			context.Read((url == host ? "host " : "guest ") + index, state);
 			Require(!Flag(state, "unavailable") && !Flag(state, "clipped") && Flag(state, "saved"), "world colour choice " + state);
+			Require(Flag(state, "paired"), "language must appear above colour vision " + state);
+			if (checkLanguage)
+			{
+				Require(Text(state, "language") == "en", "changing colour vision changed the language");
+				foreach (var language in new[] { "zh", "en" })
+				{
+					var position = (int)Number(state, language + "Index");
+					await Read(url, ct, "language-open", position);
+					await UntilAsync(() => Read(url, ct), row => Flag(row, "languageOpen"), "language options", ct);
+					await Read(url, ct, "language-choose", position);
+					var switched = await UntilAsync(() => Read(url, ct), row =>
+						!Flag(row, "languageOpen") && Text(row, "language") == language && Number(row, "languageIndex") == position
+						&& Flag(row, "paired") && !Flag(row, "clipped"), "new labels on the same page", ct);
+					context.Read("guest language " + language, switched);
+					Require(Number(switched, "choice") == index && Number(switched, "selected") == index
+						&& Flag(switched, "rendered") && Flag(switched, "saved"), "language reset the colour map " + switched);
+				}
+			}
 			await session.CloseWindowAsync(url, ct);
 		}
 	}

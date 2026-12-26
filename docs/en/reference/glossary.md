@@ -120,7 +120,7 @@ its first use in a page. The exact Chinese rendering of each term is registered 
 - **Interaction panel** — the CUO panel opened with the configured key, `F6` by default.
 - **Host rules** — the gameplay switches the host owns.
 - **Pinyin search** — lets the game's search boxes match Chinese by pinyin.
-- **Configuration profile** — a named snapshot of every setting, saved beside the config file.
+- **Rule template** — a named set of multiplayer rules that the host can reuse from Admin.
 - **Hot reload** — a settings change taking effect without restarting the game.
 
 ## Working on CUO

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.World;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -54,9 +53,6 @@ internal sealed class OnlineUiOverlay
 
 	/// <summary>Invoked when the user picks a local player colour; null returns the marker to automatic.</summary>
 	internal Action<PlayerColorValue?>? ChangePlayerColor;
-
-	/// <summary>Full CUO config template store (saved named BepInEx profiles).</summary>
-	internal ConfigurationProfileStore? Profiles;
 
 	/// <summary>Set by the host: drains one pending session-liveness notice into the status line
 	/// (a member dropped for a refusing link, a host gone silent); null when the composition has none.</summary>

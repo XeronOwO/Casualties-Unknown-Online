@@ -16,7 +16,7 @@ in [Logs](logs.md).
 | The settings file | `BepInEx/config/CasualtiesUnknownOnline.cfg` — BepInEx names it after the plugin GUID, `CasualtiesUnknownOnline` |
 | Cross-world Mod state (`IModState`) | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | The host's ban list | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
-| [Configuration profiles](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.profile` |
+| [Rule templates](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.rules` |
 
 - The plugin binds every entry at startup and saves the file, so a section added by an update (for
   example `[UI]`) appears in an existing install instead of staying invisible.
@@ -37,10 +37,14 @@ in [Logs](logs.md).
   refusing. The declaration is `HostRuleCensus.ConservativeValue` and the order is
   `HostRuleValueText.ChoicesForClamp`; the save options clamp again on their own, a second line of
   defence for a caller that builds them directly rather than what makes a file value safe.
-- A **configuration profile** is a named snapshot of every bound entry. Capturing writes one
-  `.profile` file (schema version 1); applying sets each stored entry, counts what it applied and
-  skipped, and reports the entries it could not set. A profile name is 1–64 characters and may not
-  contain a path separator.
+- A **rule template** saves the host's multiplayer rules. In an active session, open
+  **Admin → Rule templates**, enter a name of up to 32 characters and select **Save current rules**.
+  Choose **Review** to compare a saved set with the current session. **Apply rules** updates the
+  host's saved settings and sends the new rules to members. **Replace** updates a template from
+  the current session. Deleting a template leaves live rules alone.
+- Templates include the session-wide permission for cheat commands. Individual grants, bans,
+  personal preferences and connection settings stay separate. An incomplete or invalid template
+  leaves current rules unchanged. Replace it with a valid set from Admin.
 
 ## `[Sync]`
 
@@ -175,7 +179,7 @@ World-archive policy. The host owns it, and the runtime reads it at each decisio
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
 | `Language` | `en` | `en`, `zh` | CUO interface language. The localization service normalizes anything starting with `zh` to Chinese and everything else to English. |
-| `PlayerColor` | *(empty)* | *(empty)*, `#RRGGBB`, `#RRGGBBAA` | Player marker colour. Empty = an automatic, stable per-SteamId palette colour; otherwise the colour itself, in the game's own hex idiom (`#RRGGBB`, or `#RRGGBBAA` for a translucent marker). It is a local preference shared through the handshake and roster messages, and a saved configuration profile carries it like every other entry. |
+| `PlayerColor` | *(empty)* | *(empty)*, `#RRGGBB`, `#RRGGBBAA` | Player marker colour. Empty = an automatic, stable per-SteamId palette colour; otherwise the colour itself, in the game's own hex idiom (`#RRGGBB`, or `#RRGGBBAA` for a translucent marker). This local preference travels in the handshake and roster messages. Rule templates leave it alone. |
 
 ## `[IpDirect]`
 
@@ -236,7 +240,7 @@ change (and for the payload cap, a protocol-adjacent decision).
 - [The mod API contract](mod-api.md) — the policy constants above as a mod author meets them
 - [How a world is saved](../internals/save-archive.md) — cuts, backups and what the save keys control
 - [Build, test and deploy the plugin](../contributing/build-and-test.md) — deploying the plugin that reads this file
-- [Glossary](glossary.md) — host rules, hot reload, configuration profile, native binding
+- [Glossary](glossary.md) — host rules, hot reload, rule template, native binding
 
 ---
 

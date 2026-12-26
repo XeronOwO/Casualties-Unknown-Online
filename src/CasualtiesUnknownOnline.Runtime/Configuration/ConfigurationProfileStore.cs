@@ -2,278 +2,266 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BepInEx.Configuration;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using Microsoft.Extensions.Logging;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Configuration;
 
-/// <summary>
-/// Named full-configuration templates for BepInEx <see cref="ConfigFile"/>.
-/// A profile captures every currently registered entry (language, log level,
-/// IP-direct, host rules, state cadence, diagnostics, and any future preference
-/// that is bound through the same file). Saving is a snapshot; applying writes
-/// the captured values back through the same entries, so every
-/// <c>IOptionsMonitor&lt;T&gt;</c> consumer sees the change through the normal
-/// BepInEx SettingChanged path without a restart.
-///
-/// The store deliberately does not interpret individual settings: it is a
-/// profile transport, not a schema. Unknown settings from an older/newer
-/// profile are skipped when applying; missing settings are ignored. This keeps
-/// templates usable across builds without pretending to migrate config schema.
-/// </summary>
-public sealed class ConfigurationProfileStore(
-	ConfigFile config,
-	string directory,
-	ILogger<ConfigurationProfileStore> log)
+/// <summary>Local named sets of host rules. No access to general configuration or member data.</summary>
+public sealed class ConfigurationProfileStore(string directory, ILogger<ConfigurationProfileStore> log)
 {
-	public const int CurrentSchemaVersion = 1;
-	public const string ProfileFileExtension = ".profile";
-
-	private readonly ConfigFile _config = config ?? throw new ArgumentNullException(nameof(config));
-	private readonly string _directory = directory ?? throw new ArgumentNullException(nameof(directory));
-	private readonly ILogger<ConfigurationProfileStore> _log = log ?? throw new ArgumentNullException(nameof(log));
-
-	/// <summary>Captures the current full config and writes it as a named profile.</summary>
-	public bool TrySaveCurrent(string name, out string error)
+	public enum Result
 	{
-		name = (name ?? "").Trim();
-		if (!IsValidProfileName(name))
-		{
-			error = "Profile name must be 1-64 characters and may not contain path separators.";
-			return false;
-		}
-
-		try
-		{
-			var document = new ConfigurationProfileDocument();
-			foreach (var definition in _config.Keys)
-			{
-				var entry = _config[definition];
-				if (entry is null)
-				{
-					continue;
-				}
-
-				document.Entries.Add(new ConfigurationProfileEntry
-				{
-					Section = definition.Section,
-					Key = definition.Key,
-					SerializedValue = entry.GetSerializedValue() ?? "",
-				});
-			}
-
-			var path = GetPath(name);
-			if (!WriteAtomically(document, path))
-			{
-				error = $"Could not write profile '{name}' to {path}.";
-				return false;
-			}
-
-			_log.LogInformation("Saved configuration profile '{Name}' with {Count} entries to {Path}.", name, document.Entries.Count, path);
-			error = "";
-			return true;
-		}
-		catch (Exception ex)
-		{
-			_log.LogWarning(ex, "Failed to save configuration profile '{Name}'.", name);
-			error = ex.Message;
-			return false;
-		}
+		None,
+		InvalidName,
+		ReadFailed,
+		WriteFailed,
+		Incompatible,
+		Exists,
+		ApplyFailed,
+		RestoreFailed,
+		Changed,
+		Applied,
+		Saved,
+		Deleted,
 	}
 
-	/// <summary>Applies a named profile to the live BepInEx config and persists it.</summary>
-	public bool TryApply(string name, out string error)
+	public const int NameLimit = 32;
+	public const string ProfileFileExtension = ".rules";
+	private const int SchemaVersion = 1;
+
+	public bool TrySave(string name, HostRuleSet current, bool replace, out Result error)
 	{
-		name = (name ?? "").Trim();
-		if (!IsValidProfileName(name))
+		if (!IsValid(name))
 		{
-			error = "Profile name must be 1-64 characters and may not contain path separators.";
+			error = Result.InvalidName;
 			return false;
 		}
 
-		var path = GetPath(name);
-		if (!File.Exists(path))
-		{
-			error = $"No profile named '{name}'.";
-			return false;
-		}
-
-		ConfigurationProfileDocument document;
+		var path = PathFor(name);
+		var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 		try
 		{
-			using var stream = File.OpenRead(path);
-			document = Serializer.Deserialize<ConfigurationProfileDocument>(stream) ?? throw new InvalidDataException("Profile deserialized to null.");
-			if (document.Version != CurrentSchemaVersion)
+			var document = new ConfigurationProfileDocument { Version = SchemaVersion };
+			foreach (var rule in HostRuleCensus.Rows)
 			{
-				error = $"Profile '{name}' uses schema {document.Version}; this build reads {CurrentSchemaVersion}.";
-				return false;
-			}
-		}
-		catch (Exception ex)
-		{
-			_log.LogWarning(ex, "Failed to read configuration profile '{Name}' from {Path}.", name, path);
-			error = $"Profile '{name}' could not be read: {ex.Message}";
-			return false;
-		}
-
-		var applied = 0;
-		var skipped = 0;
-		var failed = 0;
-		foreach (var entry in document.Entries)
-		{
-			if (entry is null || string.IsNullOrEmpty(entry.Section) || string.IsNullOrEmpty(entry.Key))
-			{
-				skipped++;
-				continue;
+				document.Entries.Add(new ConfigurationProfileEntry { Name = rule.Name, Value = HostRuleValueText.Describe(current, rule) });
 			}
 
-			var definition = new ConfigDefinition(entry.Section, entry.Key);
-			if (!_config.ContainsKey(definition))
-			{
-				skipped++;
-				continue;
-			}
-
-			try
-			{
-				_config[definition].SetSerializedValue(entry.SerializedValue);
-				applied++;
-			}
-			catch (Exception ex)
-			{
-				failed++;
-				_log.LogWarning(ex, "Failed to apply profile '{Name}' entry {Section}.{Key}.", name, entry.Section, entry.Key);
-			}
-		}
-
-		try
-		{
-			_config.Save();
-		}
-		catch (Exception ex)
-		{
-			_log.LogWarning(ex, "Failed to save BepInEx config after applying profile '{Name}'.", name);
-			error = ex.Message;
-			return false;
-		}
-
-		_log.LogInformation("Applied configuration profile '{Name}': {Applied} applied, {Skipped} skipped, {Failed} failed.", name, applied, skipped, failed);
-		if (failed > 0)
-		{
-			error = $"Profile '{name}' applied {applied} entries, skipped {skipped}, and failed on {failed}.";
-			return false;
-		}
-
-		error = "";
-		return true;
-	}
-
-	/// <summary>Deletes a named profile.</summary>
-	public bool TryDelete(string name, out string error)
-	{
-		name = (name ?? "").Trim();
-		if (!IsValidProfileName(name))
-		{
-			error = "Profile name must be 1-64 characters and may not contain path separators.";
-			return false;
-		}
-
-		var path = GetPath(name);
-		if (!File.Exists(path))
-		{
-			error = $"No profile named '{name}'.";
-			return false;
-		}
-
-		try
-		{
-			File.Delete(path);
-			_log.LogInformation("Deleted configuration profile '{Name}' ({Path}).", name, path);
-			error = "";
-			return true;
-		}
-		catch (Exception ex)
-		{
-			_log.LogWarning(ex, "Failed to delete configuration profile '{Name}' from {Path}.", name, path);
-			error = ex.Message;
-			return false;
-		}
-	}
-
-	/// <summary>Returns saved profile names sorted ordinally (case-insensitive by file name).</summary>
-	public IReadOnlyList<string> ListProfiles()
-	{
-		if (!Directory.Exists(_directory))
-		{
-			return [];
-		}
-
-		return
-		[
-			.. Directory.GetFiles(_directory, "*" + ProfileFileExtension)
-				.Select(Path.GetFileNameWithoutExtension)
-				.Where(name => !string.IsNullOrEmpty(name))
-				.Select(name => name!)
-				.OrderBy(name => name, StringComparer.OrdinalIgnoreCase),
-		];
-	}
-
-	public bool Exists(string name) =>
-		IsValidProfileName(name) && File.Exists(GetPath(name));
-
-	private string GetPath(string name) => Path.Combine(_directory, name + ProfileFileExtension);
-
-	private bool WriteAtomically(ConfigurationProfileDocument document, string path)
-	{
-		Directory.CreateDirectory(_directory);
-		var tempPath = path + ".tmp";
-		try
-		{
-			using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+			Directory.CreateDirectory(directory);
+			using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
 			{
 				Serializer.Serialize(stream, document);
 				stream.Flush(true);
 			}
 
-			if (File.Exists(path))
+			if (replace)
 			{
-				File.Replace(tempPath, path, destinationBackupFileName: null);
+				File.Replace(temporary, path, destinationBackupFileName: null);
 			}
 			else
 			{
-				File.Move(tempPath, path);
+				File.Move(temporary, path);
 			}
 
+			error = Result.None;
+			log.LogInformation("Saved a template with {Count} multiplayer rules.", document.Entries.Count);
+			return true;
+		}
+		catch (Exception ex) when (IsFileFailure(ex))
+		{
+			error = !replace && File.Exists(path) ? Result.Exists : Result.WriteFailed;
+			log.LogWarning("Could not save a rule template ({Reason}).", ex.GetType().Name);
+			return false;
+		}
+		finally
+		{
+			try
+			{
+				File.Delete(temporary);
+			}
+			catch (Exception ex) when (IsFileFailure(ex))
+			{
+				log.LogWarning("Could not clean up a temporary rule template ({Reason}).", ex.GetType().Name);
+			}
+		}
+	}
+
+	/// <summary>Validate the whole set before making a preview or offering a write.</summary>
+	public bool TryRead(string name, out IReadOnlyDictionary<HostRuleId, string> values, out Result error)
+	{
+		values = new Dictionary<HostRuleId, string>();
+		if (!IsValid(name))
+		{
+			error = Result.InvalidName;
+			return false;
+		}
+
+		error = Result.Incompatible;
+		try
+		{
+			using var stream = File.OpenRead(PathFor(name));
+			var document = Serializer.Deserialize<ConfigurationProfileDocument>(stream);
+			if (document is not { Version: SchemaVersion } || document.Entries.Count != HostRuleCensus.Rows.Count)
+			{
+				return false;
+			}
+
+			var parsed = new Dictionary<HostRuleId, string>();
+			foreach (var entry in document.Entries)
+			{
+				if (HostRuleCensus.Find(entry.Name) is not { } rule || parsed.ContainsKey(rule.Id)
+					|| !HostRuleValueText.TryParse(rule, entry.Value, out var canonical, out _) || canonical != entry.Value)
+				{
+					return false;
+				}
+
+				parsed.Add(rule.Id, canonical);
+			}
+
+			values = parsed;
+			error = Result.None;
 			return true;
 		}
 		catch (Exception ex)
 		{
-			_log.LogWarning(ex, "Failed to atomically write configuration profile to {Path}.", path);
-			TryDeleteTemp(tempPath);
+			log.LogWarning("Could not read a rule template ({Reason}).", ex.GetType().Name);
+			if (IsFileFailure(ex) && ex is not EndOfStreamException)
+			{
+				error = Result.ReadFailed;
+			}
+
 			return false;
 		}
 	}
 
-	private static bool IsValidProfileName(string name) =>
-		!string.IsNullOrWhiteSpace(name)
-		&& name.Length <= 64
-		&& name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-		&& name != "."
-		&& name != "..";
-
-	private void TryDeleteTemp(string tempPath)
+	/// <summary>Apply exactly the reviewed values in one host update. A changed file needs a fresh preview.</summary>
+	public bool TryApply(string name, IReadOnlyDictionary<HostRuleId, string> preview, HostRuleSet current,
+		IHostRulesEditor editor, Action save, out Result error)
 	{
+		if (!TryRead(name, out var values, out error))
+		{
+			return false;
+		}
+
+		var changes = new List<(HostRuleId Id, string Old, string New)>();
+		foreach (var rule in HostRuleCensus.Rows)
+		{
+			if (!preview.TryGetValue(rule.Id, out var expected) || values[rule.Id] != expected)
+			{
+				error = Result.Changed;
+				return false;
+			}
+
+			var before = HostRuleValueText.Describe(current, rule);
+			if (before != expected)
+			{
+				changes.Add((rule.Id, before, expected));
+			}
+		}
+
+		if (changes.Count == 0)
+		{
+			return true;
+		}
+
+		var applied = 0;
 		try
 		{
-			if (File.Exists(tempPath))
+			foreach (var change in changes)
 			{
-				File.Delete(tempPath);
+				if (!editor.TrySet(change.Id, change.New, out _))
+				{
+					error = Result.ApplyFailed;
+					return false;
+				}
+
+				applied++;
 			}
+
+			save();
+			log.LogInformation("Applied {Count} rules from a multiplayer template.", applied);
+			return true;
 		}
 		catch (Exception ex)
 		{
-			_log.LogWarning(ex, "Failed to remove the abandoned profile temp file {Path}.", tempPath);
+			log.LogWarning("Could not apply a rule template ({Reason}).", ex.GetType().Name);
+			error = Result.ApplyFailed;
+			return false;
+		}
+		finally
+		{
+			if (error != Result.None)
+			{
+				for (var index = applied - 1; index >= 0; index--)
+				{
+					var change = changes[index];
+					if (!editor.TrySet(change.Id, change.Old, out _))
+					{
+						log.LogError("Could not restore rule {Rule} after an unsuccessful template write.", change.Id);
+						error = Result.RestoreFailed;
+					}
+				}
+			}
 		}
 	}
+
+	public bool TryDelete(string name, out Result error)
+	{
+		if (!IsValid(name))
+		{
+			error = Result.InvalidName;
+			return false;
+		}
+
+		try
+		{
+			var path = PathFor(name);
+			if (!File.Exists(path))
+			{
+				error = Result.ReadFailed;
+				return false;
+			}
+
+			File.Delete(path);
+			error = Result.None;
+			return true;
+		}
+		catch (Exception ex) when (IsFileFailure(ex))
+		{
+			log.LogWarning("Could not delete a rule template ({Reason}).", ex.GetType().Name);
+			error = Result.WriteFailed;
+			return false;
+		}
+	}
+
+	public bool TryList(out string[] names)
+	{
+		try
+		{
+			names = Directory.Exists(directory)
+				? [.. Directory.GetFiles(directory, "*" + ProfileFileExtension)
+					.Select(Path.GetFileNameWithoutExtension)
+					.Where(IsValid)
+					.OrderBy(name => name, StringComparer.OrdinalIgnoreCase)]
+				: [];
+			return true;
+		}
+		catch (Exception ex) when (IsFileFailure(ex))
+		{
+			log.LogWarning("Could not list rule templates ({Reason}).", ex.GetType().Name);
+			names = [];
+			return false;
+		}
+	}
+
+	private string PathFor(string name) => Path.Combine(directory, name + ProfileFileExtension);
+
+	private static bool IsValid(string name) =>
+		!string.IsNullOrWhiteSpace(name) && name.Length <= NameLimit && name == name.Trim()
+		&& !name.EndsWith(".", StringComparison.Ordinal) && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+		&& name.IndexOfAny(['/', '\\', '<', '>']) < 0 && !name.Any(char.IsControl);
+
+	private static bool IsFileFailure(Exception ex) => ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
 }

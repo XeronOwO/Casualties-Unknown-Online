@@ -26,11 +26,7 @@ internal sealed class OnlineUiWindowState
 
 	internal string? Error;
 
-	internal string ProfileNameInput = "";
-
-	internal string? ProfileStatus;
-
-	internal bool ProfileStatusIsError;
+	internal OnlineUiRuleTemplates? Templates;
 
 	/// <summary>
 	/// The text the Preferences page's colour field is showing, or null while it is showing the stored colour

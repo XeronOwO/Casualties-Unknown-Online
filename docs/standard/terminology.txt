@@ -89,7 +89,7 @@ native binding | 原生绑定 | 原生绑定（native binding） | 原生接口�
 native api | 原生操作注册表 | 原生操作注册表 | 原生接口，游戏 API，原生操作登记表 | the curated registry of game-side operations a mod may call through AccessNativeApi
 building runtime | 建筑运行时 | 建筑运行时 | 建筑数据，建筑存储 | the host-persistent mod building table the adapter turns into Unity behaviour
 feature matrix | 特性矩阵 | 特性矩阵 | 特征表，功能矩阵 | the table of game features and their sync status; the CSV file is the machine copy
-configuration profile | 配置档案 | 配置档案（configuration profile） | 配置模板，配置方案 | a named snapshot of every configuration setting, stored beside the config file
+rule template | 规则模板 | 规则模板（rule template） | 配置档案，配置方案 | a named set of multiplayer rules saved by the host
 payload | 载荷 | 载荷 | 数据包，内容体 | the bytes one frame carries on the wire; a mod never sees them, because it hands the framework a value and the framework encodes it
 value | 值 | 值（value） | 数据，载荷 | the typed data model a mod carries across or stores in a CUO surface (`ModValue`): a boolean, integer, number, text, binary leaf, list or map
 declared packet | 声明数据包 | 声明数据包（declared packet） | 自定义包，消息包 | a mod-owned message id with its own declared sender and delivery policy and its own handler chain, routed by the framework

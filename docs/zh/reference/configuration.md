@@ -13,13 +13,17 @@
 | 设置文件 | `BepInEx/config/CasualtiesUnknownOnline.cfg` —— BepInEx 按插件 GUID 命名，也就是 `CasualtiesUnknownOnline` |
 | 跨世界模组状态（`IModState`） | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | 主机的封禁名单 | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
-| [配置档案](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.profile` |
+| [规则模板](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.rules` |
 
 - 插件在启动时绑定全部配置项并保存文件，所以某个更新新加的段（比如 `[UI]`）会出现在老安装里，而不是悄悄藏着。
 - 下表的默认值、取值范围与合法取值都是精确的；文字说明是本页对 BepInEx 写在配置文件里那一行旁白的转述。声明本身在 `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs`（`[Session] InteractionPanelKey` 绑在 `Plugin.cs` 里）。
 - **[热重载](glossary.md)**：运行时在每次做决定时读一次选项监视器，所以改完文件不用重启游戏就生效。联机界面的管理页与控制台的 `/gamerule` 命令改的是同一批配置项。
 - BepInEx 的注解会在 CUO 读到文件值之前先夹一次，而且夹得很硬：`AcceptableValueRange` 把越界数字替换成边界值；`AcceptableValueList` 把任何它不接受的文本——拼写错误，或者只是大小写不同，因为匹配是逐字符的——替换成列表的**第一项**。所以两条三档主机规则各自声明一个回退档，插件把它放在第一位（`RemoteBackpackAccess` 是 `deny`，`NativeBindingParity` 是 `warn`），不认识的取值只会落在这个回退档上，绝不会落在开放的 `allow`；对 `NativeBindingParity` 来说这个回退档就是文档里的默认档，不是最严档，所以把 `require` 写成别的形式会变成 `warn`，而不是继续拒绝。声明在 `HostRuleCensus.ConservativeValue`，顺序由 `HostRuleValueText.ChoicesForClamp` 决定；存档选项自己还会再夹一次，那是给直接构建选项的调用方的第二道防线，而不是文件值之所以安全的原因。
-- **配置档案**是全部已绑定配置项的一份带名字的快照。抓取时写一个 `.profile` 文件（结构版本 1）；套用时逐条写入，统计成功与跳过的条数，并报告写不进去的那些。档案名 1–64 个字符，不能包含路径分隔符。
+- 房主可以把一套联机规则保存为**规则模板（rule template）**。开房后进入**管理 → 规则模板**，输入不超过 32 个字符的名称，点**保存当前规则**。
+  下次开房时，先点**查看差异**，确认哪些设置会变，再点**应用规则**。房主的设置会保存，成员也会收到新规则。
+  **覆盖**会把当前规则写入已有模板。删除模板不会改变当前规则。
+- 模板包含是否允许成员使用作弊命令的总开关。对个人的授权、封禁记录、个人偏好和连接设置都不会随模板变动。
+  模板不完整或内容无效时，当前规则保持不变。可在管理页用当前规则覆盖该模板。
 
 ## `[Sync]`
 
@@ -107,7 +111,7 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 | 键 | 默认值 | 合法范围 | 作用 |
 |---|---|---|---|
 | `Language` | `en` | `en`、`zh` | CUO 界面语言。本地化服务把以 `zh` 开头的值归一到中文，其余一律归到英文。 |
-| `PlayerColor` | （空） | （空）、`#RRGGBB`、`#RRGGBBAA` | 玩家标记颜色。留空 = 按 SteamId 稳定的自动配色；其余情况直接写颜色本身，用游戏自己的十六进制写法（`#RRGGBB`，半透明就再加两位 `#RRGGBBAA`）。它是本地偏好，通过握手与花名册消息共享；保存的配置模板会像其他条目一样带上它。 |
+| `PlayerColor` | （空） | （空）、`#RRGGBB`、`#RRGGBBAA` | 玩家标记颜色。留空 = 按 SteamId 稳定的自动配色；其余情况直接写颜色本身，用游戏自己的十六进制写法（`#RRGGBB`，半透明就再加两位 `#RRGGBBAA`）。这项个人偏好通过握手和花名册消息共享，不受规则模板影响。 |
 
 ## `[IpDirect]`
 
@@ -162,7 +166,7 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 - [模组接口契约](mod-api.md) —— 上面那些策略常量在模组作者眼里的样子
 - [世界怎么存档](../internals/save-archive.md) —— 切片、备份，以及存档那几个键到底管什么
 - [构建、测试与部署插件](../contributing/build-and-test.md) —— 部署那个会读这份配置文件的插件
-- [术语表](glossary.md) —— 主机规则、热重载、配置档案、原生绑定
+- [术语表](glossary.md) —— 主机规则、热重载、规则模板、原生绑定
 
 ---
 

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using BepInEx.Configuration;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 namespace CasualtiesUnknownOnline;
@@ -133,9 +135,33 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		return true;
 	}
 
+	private bool _writingTemplate;
+
+	internal bool TryApplyTemplate(ConfigurationProfileStore profiles, string name,
+		IReadOnlyDictionary<HostRuleId, string> preview, HostRuleSet current, out ConfigurationProfileStore.Result error)
+	{
+		// Each setting still raises its normal change event. The announcer coalesces
+		// those events on the next update, after the complete set has been written.
+		var saveOnChange = _config.SaveOnConfigSet;
+		_config.SaveOnConfigSet = false;
+		_writingTemplate = true;
+		try
+		{
+			return profiles.TryApply(name, preview, current, this, _config.Save, out error);
+		}
+		finally
+		{
+			_writingTemplate = false;
+			_config.SaveOnConfigSet = saveOnChange;
+		}
+	}
+
 	private void Set<T>(ConfigEntry<T> entry, T value)
 	{
 		entry.Value = value;
-		_config.Save();
+		if (!_writingTemplate && !_config.SaveOnConfigSet)
+		{
+			_config.Save();
+		}
 	}
 }

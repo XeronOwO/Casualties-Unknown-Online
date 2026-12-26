@@ -25,6 +25,8 @@
 	var labels = new System.Collections.Generic.List<string>();
 	var clipped = new System.Collections.Generic.List<string>();
 	var overflow = 0;
+	var clippedPage = new System.Collections.Generic.List<string>();
+	var inputHints = 0;
 	var cheats = new System.Collections.Generic.List<string>();
 	var clippedCheats = new System.Collections.Generic.List<string>();
 	var cheatLabels = new System.Collections.Generic.Dictionary<string, string>();
@@ -42,7 +44,22 @@
 				names.Add(text.text);
 				if (text.isTextOverflowing) clipped.Add(text.text);
 			} else {
-				if (text.isTextOverflowing) overflow++;
+				if (text.isTextOverflowing)
+				{
+					overflow++;
+					if (content && text.transform.IsChildOf(content))
+					{
+						var field = text.GetComponentInParent<TMPro.TMP_InputField>();
+						if (field && field.placeholder == text)
+						{
+							inputHints++;
+						}
+						else
+						{
+							clippedPage.Add(text.gameObject.name + "|" + text.text);
+						}
+					}
+				}
 				var caption = text.text.Split('|')[0].Trim();
 				if (content && text.transform.IsChildOf(content) && cheatLabels.ContainsKey(caption)) {
 					cheats.Add(cheatLabels[caption]);
@@ -60,5 +77,5 @@
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, language = locale.Language, frame = Time.frameCount,
 		visible = panel != null, mods = ui.Layouts.Count > 0, tabs = names, complete = string.Join("|", expected) == string.Join("|", names),
-		clipped, overflow, labels, page, cheats, clippedCheats, width = Screen.width, height = Screen.height });
+		clipped, overflow, labels, page, clippedPage, inputHints, cheats, clippedCheats, width = Screen.width, height = Screen.height });
 }))()

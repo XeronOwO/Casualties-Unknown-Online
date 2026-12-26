@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline;
 /// <summary>
 /// Preferences page: local CUO multiplayer personal settings, deliberately
 /// separate from the game's own options — the world palette, UI language, CUO log level,
-/// the local player colour and the saved configuration profiles. All of them are
+/// and the local player colour. All of them are
 /// BepInEx-config-backed and apply immediately without a restart.
 ///
 /// <para>
@@ -89,8 +89,6 @@ internal static class OnlineUiPreferencesDrawer
 		BuildLanguage(ctx, page);
 
 		BuildColor(ctx, page);
-
-		BuildProfiles(ctx, page);
 	}
 
 	private static void BuildWorldPalette(OnlineUiContext ctx, OnlineUiPageBuilder page)
@@ -336,87 +334,5 @@ internal static class OnlineUiPreferencesDrawer
 		}
 
 		return -1;
-	}
-
-	private static void BuildProfiles(OnlineUiContext ctx, OnlineUiPageBuilder page)
-	{
-		if (ctx.Profiles is not { } profiles)
-		{
-			return;
-		}
-
-		page.Section(ctx.T("prefs.profiles"));
-		page.Muted(ctx.T("prefs.profiles_hint"));
-
-		page.Row(
-			page.LabelElement(ctx.T("prefs.profile_name"), color: OnlineUiTheme.Muted),
-			page.TextFieldElement(
-				"prefs.profile_name",
-				"",
-				ctx.State.ProfileNameInput,
-				maxLength: 32,
-				edited: text => ctx.State.ProfileNameInput = text,
-				width: 200f),
-			page.ButtonElement("prefs.profile_save", ctx.T("prefs.profile_save"), () => SaveProfile(ctx, profiles), width: 110f));
-
-		page.Space();
-		var saved = profiles.ListProfiles();
-		if (saved.Count == 0)
-		{
-			page.Muted(ctx.T("prefs.profiles_empty"));
-		}
-
-		foreach (var name in saved)
-		{
-			page.Row(
-				page.LabelElement(name),
-				page.ButtonElement(
-					$"prefs.profile_apply.{name}",
-					ctx.T("prefs.profile_apply"),
-					() => SetProfileStatus(
-						ctx,
-						profiles.TryApply(name, out var error)
-							? ctx.F("prefs.profile_applied", name)
-							: ctx.F("prefs.profile_error", error),
-						isError: error.Length > 0),
-					width: 80f),
-				page.ButtonElement(
-					$"prefs.profile_delete.{name}",
-					ctx.T("prefs.profile_delete"),
-					() => SetProfileStatus(
-						ctx,
-						profiles.TryDelete(name, out var error)
-							? ctx.F("prefs.profile_deleted", name)
-							: ctx.F("prefs.profile_error", error),
-						isError: error.Length > 0),
-					width: 80f));
-		}
-
-		if (ctx.State.ProfileStatus is { } status)
-		{
-			// The status keeps the muted body size and takes the outcome's colour, as the IMGUI row did.
-			var color = ctx.State.ProfileStatusIsError ? OnlineUiTheme.Error : OnlineUiTheme.Positive;
-			page.Muted($"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{status}</color>");
-		}
-	}
-
-	private static void SaveProfile(OnlineUiContext ctx, ConfigurationProfileStore profiles)
-	{
-		var name = ctx.State.ProfileNameInput.Trim();
-		if (profiles.TrySaveCurrent(name, out var error))
-		{
-			ctx.State.ProfileNameInput = "";
-			SetProfileStatus(ctx, ctx.F("prefs.profile_saved", name), isError: false);
-		}
-		else
-		{
-			SetProfileStatus(ctx, ctx.F("prefs.profile_error", error), isError: true);
-		}
-	}
-
-	private static void SetProfileStatus(OnlineUiContext ctx, string status, bool isError)
-	{
-		ctx.State.ProfileStatus = status;
-		ctx.State.ProfileStatusIsError = isError;
 	}
 }

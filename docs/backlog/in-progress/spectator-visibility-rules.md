@@ -1,6 +1,6 @@
 # Spectator visibility rules
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest: 2026-12-26 / Suggestion 2
 

@@ -226,7 +226,6 @@ internal sealed class OnlineUiHost
 				_router.SetLocalPlayerColor(color);
 				_session.ReportLocalPlayerColor(color);
 			},
-			Profiles = _profiles,
 			DrainSessionNotices = DrainSessionNotices,
 			TakeItem = uiActions.TakeItemFromRemote,
 			OpenRemoteBackpack = (id, name) => OpenNativeSurface(uiActions.OpenRemoteBackpackFromUi(id, name)),

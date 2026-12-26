@@ -49,6 +49,13 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   adapter draw a heading frame without taking pointer input.
 - The first frame of a different tab starts at its top. The shared scroll view keeps its position while the same
   page updates; `OnlineUiWindowView.ApplyTabs` stops motion only when the selected tab id changes.
+- **Admin → Rule templates.** The active host can name the current multiplayer rules,
+  compare a saved set with the current session and apply the displayed changes. Replacing
+  a template saves the current rules into that slot. Deleting it leaves live rules alone.
+  Both actions ask for confirmation. Closing the window or leaving Admin cancels pending
+  actions. The template list stays out of the ordinary rules and member list. Only rows
+  from the host rule census go into a template. Personal settings, individual grants
+  and bans stay with their owners.
 - **Admin shows four permanent groups:** access and permissions, player interactions, run and layer settings,
   death and respawn. Each header counts changed settings among the rows the reader can see. The comparison is
   against a fresh install, never the previous lobby, the reader's local configuration or the fallback for a

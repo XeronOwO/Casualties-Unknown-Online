@@ -3,16 +3,16 @@ using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+using CasualtiesUnknownOnline.Tests.Session;
 using Microsoft.Extensions.Logging.Abstractions;
+using ProtoBuf;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Configuration;
 
-/// <summary>
-/// The named full-config template store: save/apply/delete/list lifecycle,
-/// hot-reload through BepInEx entry changes, stale-entry tolerance and
-/// corruption failure behavior.
-/// </summary>
+/// <summary>Host rule persistence, personal setting isolation and safe application.</summary>
 public sealed class ConfigurationProfileStoreTests
 {
 	[Fact]
@@ -45,89 +45,59 @@ public sealed class ConfigurationProfileStoreTests
 	}
 
 	[Fact]
-	public void SaveCurrent_ThenApply_RestoresAllBoundEntries()
+	public void ApplyingRulesLeavesPersonalChoicesAlone()
 	{
 		var root = CreateRoot();
 		try
 		{
 			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			var language = config.Bind("UI", "Language", "en", "lang");
+			var language = config.Bind("UI", "Language", "en", "language");
+			var display = config.Bind("IpDirect", "DisplayName", "local-only", "name");
 			var level = config.Bind("Logging", "MinimumLevel", "Information", "level");
 			var hz = config.Bind("Sync", "StateStreamHz", 20, "hz");
+			var grant = config.Bind("Permissions", "Remembered", "private-list", "grants");
+			var store = CreateStore(root);
+			var defaults = OnlineUiHostRules.Defaults;
+			var wanted = defaults with
+			{
+				AllowLateJoin = !defaults.AllowLateJoin,
+				SaveInventory = !defaults.SaveInventory,
+				EnergyRecoveryRate = 2.5f,
+				AllowSleepWhileRiding = true,
+			};
 
-			Assert.True(store.TrySaveCurrent("coop", out var error), error);
+			Assert.True(store.TrySave("coop", wanted, false, out var error), error.ToString());
 			language.Value = "zh";
+			display.Value = "alternate";
 			level.Value = "Debug";
 			hz.Value = 5;
-
-			Assert.True(store.TryApply("coop", out error), error);
-
-			Assert.Equal("en", language.Value);
-			Assert.Equal("Information", level.Value);
-			Assert.Equal(20, hz.Value);
-			Assert.Contains("coop", store.ListProfiles());
-		}
-		finally
-		{
-			Cleanup(root);
-		}
-	}
-
-	[Fact]
-	public void Apply_SkipsEntriesThatNoLongerExistInCurrentConfig()
-	{
-		var root = CreateRoot();
-		try
-		{
-			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			var existing = config.Bind("A", "Value", 1, "existing");
-			var removed = config.Bind("B", "Value", "old", "removed");
-
-			Assert.True(store.TrySaveCurrent("t", out var error), error);
-			Assert.True(config.Remove(removed.Definition));
-
-			existing.Value = 2;
-
-			Assert.True(store.TryApply("t", out error), error);
-			Assert.Equal(1, existing.Value);
-		}
-		finally
-		{
-			Cleanup(root);
-		}
-	}
-
-	[Fact]
-	public void Apply_TriggersBepInExOptionsMonitorHotReload()
-	{
-		var root = CreateRoot();
-		try
-		{
-			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			var hz = config.Bind("Sync", "StateStreamHz", 20, "hz");
-			using var monitor = new BepInExOptionsMonitor<StateStreamOptions>(
-				config,
-				() => new StateStreamOptions { StateStreamHz = hz.Value },
-				hz.Definition);
-			var changes = 0;
-			using var _ = monitor.OnChange((value, _) =>
+			grant.Value = "other-list";
+			var file = ReadDocument(root);
+			Assert.Equal(HostRuleCensus.Rows.Select(row => row.Name), file.Entries.Select(entry => entry.Name));
+			Assert.Equal(OnlineUiHostRules.Groups(true).SelectMany(group => group.Rows).OrderBy(row => row.Id),
+				HostRuleCensus.Rows.OrderBy(row => row.Id));
+			foreach (var entry in file.Entries)
 			{
-				changes++;
-				Assert.Equal(20, value.StateStreamHz);
-			});
+				Assert.Equal(HostRuleValueText.Describe(wanted, HostRuleCensus.Find(entry.Name)!), entry.Value);
+			}
 
-			Assert.True(store.TrySaveCurrent("hot", out var error), error);
-			hz.Value = 5;
-			Assert.Equal(5, monitor.CurrentValue.StateStreamHz);
-
-			Assert.True(store.TryApply("hot", out error), error);
-
-			Assert.Equal(20, hz.Value);
-			Assert.Equal(20, monitor.CurrentValue.StateStreamHz);
-			Assert.Equal(2, changes); // manual set + profile apply both hot-reload the monitor
+			var reopened = CreateStore(root);
+			Assert.True(reopened.TryRead("coop", out var preview, out error), error.ToString());
+			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
+			var saves = 0;
+			Assert.True(reopened.TryApply("coop", preview, defaults, editor, () => saves++, out error), error.ToString());
+			Assert.Equal(1, saves);
+			Assert.Equal(4, editor.Applied.Count);
+			Assert.Contains((HostRuleId.AllowSleepWhileRiding, "true"), editor.Applied);
+			Assert.Contains((HostRuleId.EnergyRecoveryRate, "2.5"), editor.Applied);
+			Assert.Contains(editor.Applied, pair => pair.Rule == HostRuleId.SaveInventory);
+			Assert.Equal("zh", language.Value);
+			Assert.Equal("alternate", display.Value);
+			Assert.Equal("Debug", level.Value);
+			Assert.Equal(5, hz.Value);
+			Assert.Equal("other-list", grant.Value);
+			Assert.True(reopened.TryApply("coop", preview, wanted, editor, () => saves++, out error), error.ToString());
+			Assert.Equal(1, saves);
 		}
 		finally
 		{
@@ -136,23 +106,107 @@ public sealed class ConfigurationProfileStoreTests
 	}
 
 	[Fact]
-	public void ListProfiles_IsSortedAndDeleteRemoves()
+	public void ATemplateSurvivesReopeningAndHotReloadsTheRuleWithoutReplayingPrivateSettings()
 	{
 		var root = CreateRoot();
 		try
 		{
 			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			config.Bind("A", "Value", 1, "one");
+			var language = config.Bind("UI", "Language", "en", "language");
+			var setting = config.Bind("HostRules", "AllowSleepWhileRiding", false, "riding");
+			Assert.True(CreateStore(root).TrySave("coop", OnlineUiHostRules.Defaults with { AllowSleepWhileRiding = true }, false, out _));
+			language.Value = "zh";
+			config.Save();
 
-			Assert.True(store.TrySaveCurrent("zeta", out var error), error);
-			Assert.True(store.TrySaveCurrent("alpha", out error), error);
+			var reopened = CreateConfig(root);
+			var live = reopened.Bind(setting.Definition, false, setting.Description);
+			using var monitor = new BepInExOptionsMonitor<HostRulesOptions>(reopened,
+				() => new HostRulesOptions { AllowSleepWhileRiding = live.Value }, live.Definition);
+			var changes = 0;
+			using var listener = monitor.OnChange((_, _) => changes++);
+			var store = CreateStore(root);
+			Assert.True(store.TryRead("coop", out var preview, out _));
+			Assert.True(store.TryApply("coop", preview, OnlineUiHostRules.Defaults, new RidingEditor(live), reopened.Save, out _));
+			Assert.Equal(1, changes);
+			Assert.True(monitor.CurrentValue.AllowSleepWhileRiding);
+			var after = CreateConfig(root);
+			Assert.True(after.Bind(setting.Definition, false, setting.Description).Value);
+			Assert.Equal("zh", after.Bind(language.Definition, "en", language.Description).Value);
+		}
+		finally
+		{
+			Cleanup(root);
+		}
+	}
 
-			Assert.Equal(["alpha", "zeta"], store.ListProfiles());
+	private sealed class RidingEditor(ConfigEntry<bool> entry) : IHostRulesEditor
+	{
+		public bool TrySet(HostRuleId rule, string value, out string? error)
+		{
+			Assert.Equal(HostRuleId.AllowSleepWhileRiding, rule);
+			entry.Value = bool.Parse(value);
+			error = null;
+			return true;
+		}
+	}
 
-			Assert.True(store.TryDelete("alpha", out error), error);
-			Assert.Equal(["zeta"], store.ListProfiles());
-			Assert.False(store.TryDelete("missing", out _));
+	[Theory]
+	[InlineData("missing")]
+	[InlineData("unrelated")]
+	[InlineData("repeated")]
+	[InlineData("invalid")]
+	[InlineData("corrupt")]
+	[InlineData("version")]
+	[InlineData("changed")]
+	public void CannotApplyAnIncompleteOrChangedPreview(string fault)
+	{
+		var root = CreateRoot();
+		try
+		{
+			var store = CreateStore(root);
+			var current = OnlineUiHostRules.Defaults;
+			Assert.True(store.TrySave("coop", current with { AllowSleepWhileRiding = true }, false, out _));
+			Assert.True(store.TryRead("coop", out var preview, out _));
+			var file = ReadDocument(root);
+			var last = file.Entries[^1];
+			switch (fault)
+			{
+				case "missing":
+					file.Entries.Remove(last);
+					break;
+				case "repeated":
+					last.Name = file.Entries[0].Name;
+					break;
+				case "unrelated":
+					last.Name = "Language";
+					break;
+				case "invalid":
+					last.Value = "-99";
+					break;
+				case "version":
+					file.Version++;
+					break;
+				case "changed":
+					file.Entries[0].Value = file.Entries[0].Value == "true" ? "false" : "true";
+					break;
+			}
+
+			using (var stream = File.Create(Path.Combine(root, "coop.rules")))
+			{
+				if (fault == "corrupt")
+				{
+					stream.WriteByte(0xff);
+				}
+				else
+				{
+					Serializer.Serialize(stream, file);
+				}
+			}
+
+			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
+			Assert.False(store.TryApply("coop", preview, current, editor, () => Assert.Fail("unexpected save"), out var error));
+			Assert.NotEqual(ConfigurationProfileStore.Result.None, error);
+			Assert.Empty(editor.Applied);
 		}
 		finally
 		{
@@ -161,19 +215,20 @@ public sealed class ConfigurationProfileStoreTests
 	}
 
 	[Fact]
-	public void InvalidProfileNames_AreRejected()
+	public void AFailedSaveRestoresOnlyTheChangedRulesInReverseOrder()
 	{
 		var root = CreateRoot();
 		try
 		{
-			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			config.Bind("A", "Value", 1, "one");
-
-			Assert.False(store.TrySaveCurrent("", out _));
-			Assert.False(store.TrySaveCurrent("bad/name", out _));
-			Assert.False(store.TryApply("..", out _));
-			Assert.False(store.TryDelete("bad\\name", out _));
+			var store = CreateStore(root);
+			var current = OnlineUiHostRules.Defaults;
+			Assert.True(store.TrySave("coop", current with { AllowSleepWhileRiding = true, EnergyRecoveryRate = 3f }, false, out _));
+			Assert.True(store.TryRead("coop", out var preview, out _));
+			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
+			Assert.False(store.TryApply("coop", preview, current, editor, () => throw new IOException(), out _));
+			Assert.Equal(4, editor.Applied.Count);
+			Assert.Equal((HostRuleId.AllowSleepWhileRiding, "false"), editor.Applied[2]);
+			Assert.Equal((HostRuleId.EnergyRecoveryRate, "1"), editor.Applied[3]);
 		}
 		finally
 		{
@@ -182,19 +237,39 @@ public sealed class ConfigurationProfileStoreTests
 	}
 
 	[Fact]
-	public void Apply_CorruptProfile_ReturnsError()
+	public void NewNamesCannotReplaceAnotherSetOrReadAFullProfile()
 	{
 		var root = CreateRoot();
 		try
 		{
-			var config = CreateConfig(root);
-			var store = CreateStore(root, config);
-			config.Bind("A", "Value", 1, "one");
-			var badPath = Path.Combine(root, "bad" + ConfigurationProfileStore.ProfileFileExtension);
-			File.WriteAllText(badPath, "not a protobuf profile");
+			var store = CreateStore(root);
+			var rules = OnlineUiHostRules.Defaults;
+			File.WriteAllText(Path.Combine(root, "old.profile"), "untouched");
+			foreach (var bad in new[] { "", " ", "../other", "bad/name", @"bad\name", "<mark>", ".", "..", new string('a', 33) })
+			{
+				Assert.False(store.TrySave(bad, rules, false, out _));
+				Assert.False(store.TryRead(bad, out _, out _));
+				Assert.False(store.TryDelete(bad, out _));
+			}
 
-			Assert.False(store.TryApply("bad", out var error));
-			Assert.Contains("bad", error);
+			Assert.True(store.TrySave("zeta", rules, false, out _));
+			Assert.True(store.TrySave("alpha", rules, false, out _));
+			Assert.True(store.TryList(out var names));
+			Assert.Equal(["alpha", "zeta"], names);
+			var replacement = rules with { EnergyRecoveryRate = 4f };
+			Assert.False(store.TrySave("alpha", replacement, false, out _));
+			Assert.True(store.TryRead("alpha", out var before, out _));
+			Assert.Equal("1", before[HostRuleId.EnergyRecoveryRate]);
+			Assert.True(store.TrySave("alpha", replacement, true, out _));
+			Assert.True(store.TryRead("alpha", out var after, out _));
+			Assert.Equal("4", after[HostRuleId.EnergyRecoveryRate]);
+			Assert.True(store.TryDelete("alpha", out _));
+			Assert.False(store.TryDelete("alpha", out _));
+			Assert.True(store.TryList(out names));
+			Assert.Equal(["zeta"], names);
+			Assert.False(store.TryRead("old", out _, out _));
+			Assert.Equal("untouched", File.ReadAllText(Path.Combine(root, "old.profile")));
+			Assert.Empty(Directory.GetFiles(root, "*.tmp"));
 		}
 		finally
 		{
@@ -202,8 +277,14 @@ public sealed class ConfigurationProfileStoreTests
 		}
 	}
 
-	private static ConfigurationProfileStore CreateStore(string root, ConfigFile config) =>
-		new(config, root, NullLogger<ConfigurationProfileStore>.Instance);
+	private static ConfigurationProfileDocument ReadDocument(string root)
+	{
+		using var stream = File.OpenRead(Path.Combine(root, "coop.rules"));
+		return Serializer.Deserialize<ConfigurationProfileDocument>(stream);
+	}
+
+	private static ConfigurationProfileStore CreateStore(string root) =>
+		new(root, NullLogger<ConfigurationProfileStore>.Instance);
 
 	private static ConfigFile CreateConfig(string root)
 	{

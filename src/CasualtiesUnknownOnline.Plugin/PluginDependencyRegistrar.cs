@@ -226,8 +226,7 @@ internal static class PluginDependencyRegistrar
 
 		// Local player marker colour: empty = the automatic per-SteamId palette, otherwise the colour's
 		// own hex text (#RRGGBB, or #RRGGBBAA for a translucent marker) — an arbitrary colour is not an
-		// index. This is a local preference shared through handshake / roster messages; config profiles
-		// capture it like every other option.
+		// index. This local preference travels through the handshake and roster.
 		var playerColor = config.Bind("UI", "PlayerColor", "",
 			new ConfigDescription(
 				"Player marker colour. Empty = an automatic per-SteamId palette colour; #RRGGBB = a chosen colour, or #RRGGBBAA to make the marker translucent."));
@@ -332,9 +331,7 @@ internal static class PluginDependencyRegistrar
 
 		AdapterType.DisabledCapabilities = disabledIds;
 
-		// Full-configuration templates: a named snapshot of every bound BepInEx
-		// entry, stored beside the live config. The store is plugin-side because
-		// it needs the concrete ConfigFile; the Runtime owns the mechanics.
+		// Each client keeps its own rule templates beside its configuration.
 		var configDirectory = Path.GetDirectoryName(config.ConfigFilePath);
 		if (string.IsNullOrEmpty(configDirectory))
 		{
@@ -346,7 +343,6 @@ internal static class PluginDependencyRegistrar
 			Path.Combine(configDirectory, "CasualtiesUnknownOnline.command-history.txt"),
 			p.GetRequiredService<ILogger<ConsoleHistoryFile>>()));
 		services.AddSingleton(p => new ConfigurationProfileStore(
-			config,
 			profileDirectory,
 			p.GetRequiredService<ILogger<ConfigurationProfileStore>>()));
 

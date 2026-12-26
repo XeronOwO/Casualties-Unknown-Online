@@ -36,6 +36,11 @@ internal sealed class OnlineUiWindow
 	/// </summary>
 	internal OnlineUiWindowModel? Build(OnlineUiContext ctx, Dictionary<string, Action<OnlineUiIntent>> actions)
 	{
+		if (!_state.Visible || _state.Page != OnlineUiPage.Admin || !OnlineUiAdminDrawer.CanEdit(ctx))
+		{
+			_state.Templates = null;
+		}
+
 		if (!_state.Visible || _state.Page != OnlineUiPage.Worlds)
 		{
 			_state.PendingWorldAction = null;

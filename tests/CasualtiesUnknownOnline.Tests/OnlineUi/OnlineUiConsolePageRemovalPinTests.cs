@@ -246,8 +246,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		// the field match is word-bounded: the console input SESSION is not the deleted buffer
 		var mutated = Mutate(
 			ReadWindowStateSource(),
-			"internal string ProfileNameInput = \"\";",
-			"internal ConsoleInputSession Session = null!;\n\n\tinternal string ProfileNameInput = \"\";");
+			"internal OnlineUiRuleTemplates? Templates;",
+			"internal ConsoleInputSession Session = null!;\n\n\tinternal OnlineUiRuleTemplates? Templates;");
 		Assert.True(WindowStateHolds(mutated));
 	}
 

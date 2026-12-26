@@ -13,6 +13,18 @@ internal static class OnlineUiAdminDrawer
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
 		var isHost = IsHost(ctx);
+		if (CanEdit(ctx) && ctx.Profiles is not null)
+		{
+			if (ctx.State.Templates is { } templates)
+			{
+				templates.Build(ctx, page);
+				return;
+			}
+
+			page.Section(ctx.T("admin.host_rules"),
+				page.ButtonElement("admin.templates", ctx.T("admin.templates"), () => OnlineUiRuleTemplates.Open(ctx), 182f));
+		}
+
 		BuildRules(ctx, page, isHost);
 		BuildMembers(ctx, page);
 
@@ -76,6 +88,8 @@ internal static class OnlineUiAdminDrawer
 			}
 		}
 	}
+
+	internal static bool CanEdit(OnlineUiContext ctx) => IsHost(ctx) && ctx.RulesEditor is not null;
 
 	private static bool IsHost(OnlineUiContext ctx) => ctx.Session.Role == SessionRole.Host && ctx.Session.SessionActive;
 

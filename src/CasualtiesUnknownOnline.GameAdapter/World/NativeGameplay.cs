@@ -106,8 +106,6 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 				return args.Count == 0 || (args.Count == 1 && !string.IsNullOrWhiteSpace(args[0]));
 			case "saveandquit":
 				return WorldGeneration.world.biomeDepth < 9;
-			case "dunemode":
-				return !DuneMode.dune;
 			case "explode":
 			case "floodfill":
 				return true;

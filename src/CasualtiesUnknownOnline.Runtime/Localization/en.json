@@ -512,8 +512,6 @@
   "console.cmd.locate.usage": "/locate [target] <object> [index]",
   "console.cmd.fullbright.desc": "Toggle full lighting.",
   "console.cmd.fullbright.usage": "/fullbright [target]",
-  "console.cmd.dunemode.desc": "Start Dune mode until restart.",
-  "console.cmd.dunemode.usage": "/dunemode",
   "console.cmd.saveandquit.desc": "Save the shared run and return to the menu.",
   "console.cmd.saveandquit.usage": "/saveandquit",
   "console.cmd.timescale.desc": "Request a shared world speed.",

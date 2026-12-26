@@ -512,8 +512,6 @@
   "console.cmd.locate.usage": "/locate [目标] <物体> [序号]",
   "console.cmd.fullbright.desc": "切换全亮显示。",
   "console.cmd.fullbright.usage": "/fullbright [目标]",
-  "console.cmd.dunemode.desc": "启用 Dune 模式，重启后失效。",
-  "console.cmd.dunemode.usage": "/dunemode",
   "console.cmd.saveandquit.desc": "保存本局并返回主菜单。",
   "console.cmd.saveandquit.usage": "/saveandquit",
   "console.cmd.timescale.desc": "请求调整世界流速。",

@@ -85,7 +85,7 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | `playsound` (ConsoleScript.cs:1453) | Plays a sound on this client. | Native local utility. |
 | `fullbright` (ConsoleScript.cs:1462) | Toggles local debug lighting. `C`. | CUO cheat, default self. Toggle each selected client’s lighting. |
 | `plushies` (ConsoleScript.cs:1468) | Spawns local plushies. `C`, `W`. | Host creates the collection in a line at the requester. |
-| `dunemode` (ConsoleScript.cs:1479) | Enables a local mode until the game restarts. `C`. | Local cheat only. Never start it on another client. |
+| `dunemode` (ConsoleScript.cs:1479) | Enables a local mode until the game restarts. `C`. | Unavailable online. Both consoles omit this entry and reject it even through binds, aliases and repeat. Choosing the Dune character is independent. |
 | `errorlogging` (ConsoleScript.cs:1490) | Toggles native console error logging. | Native local utility. |
 
 `addliquid` is assigned to a local variable at `ConsoleScript.cs:1072` and

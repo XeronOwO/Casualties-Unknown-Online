@@ -150,7 +150,9 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 ## Dune mode
 
 - `DuneMode` is a scene-level effect (`DuneMode.cs:12-30`): it swaps objects' materials to `Special/DuneMaterial` and
-  shuffles them every 20 s (`ShuffleObjects`). It is presentation only — no gameplay rule lives there.
+  refreshes its list of objects every 20 seconds. The effect persists across scenes until restart.
+  Its [console command](../mechanics/console.md) is unavailable online. Selecting the Dune character
+  does not start this effect.
 
 ## What this page does not cover
 

@@ -97,7 +97,7 @@ internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : 
 		}
 	}
 
-	private static async Task StartMixedCharacterRunAsync(CaseContext context, string preset, CancellationToken token)
+	internal static async Task StartMixedCharacterRunAsync(CaseContext context, string preset, CancellationToken token)
 	{
 		await context.Session.LeaveMemberSessionAndWorldAsync(token);
 		context.Note(await context.Session.EnsureHostSessionAsync(token));
@@ -171,7 +171,7 @@ internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : 
 		return clearances;
 	}
 
-	private static async Task RestoreMenuSelectionsAsync(CaseContext context)
+	internal static async Task RestoreMenuSelectionsAsync(CaseContext context)
 	{
 		using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 		try

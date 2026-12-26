@@ -7,12 +7,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// <summary>Local-only operations must never become host relay routes.</summary>
 internal sealed class LocalConsoleCommands(INativeGameplay? game = null) : IConsoleCommandGroup
 {
-	[ConsoleCommand("dunemode", "Start Dune mode until restart.", CommandPermission.Cheat,
-		"/dunemode")]
-	private ConsoleAnswer DuneMode(IReadOnlyList<string> args) => args.Count == 1 && game?.TryApply("dunemode", []) == true
-		? ConsoleAnswer.Ok("Started Dune mode.", "travel.applied", "dunemode")
-		: ConsoleAnswer.Refused("Could not start Dune mode.", "native.failed", "dunemode");
-
 	[ConsoleCommand("nukeplayerprefs", "Delete a local preference or all local progress.", CommandPermission.Cheat,
 		"/nukeplayerprefs <key|*> --confirm")]
 	private ConsoleAnswer NukePlayerPrefs(IReadOnlyList<string> args)

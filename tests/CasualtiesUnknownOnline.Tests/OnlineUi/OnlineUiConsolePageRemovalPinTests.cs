@@ -354,8 +354,6 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.deaths.usage",
 		"console.cmd.deop.desc",
 		"console.cmd.deop.usage",
-		"console.cmd.dunemode.desc",
-		"console.cmd.dunemode.usage",
 		"console.cmd.explode.desc",
 		"console.cmd.explode.usage",
 		"console.cmd.fill.desc",

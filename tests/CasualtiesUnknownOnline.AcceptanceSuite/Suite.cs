@@ -1731,6 +1731,7 @@ internal static class CaseRegistry
 		new WorldCommandsCase(),
 		new SpawnEntitiesCase(),
 		new ChipCommandCase(),
+		new RetiredCommandCase(),
 		new Mp3PlayerCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),

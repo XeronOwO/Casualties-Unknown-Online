@@ -1,12 +1,57 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 internal static class NativeConsolePatches
 {
+	// Keep the fixed native table intact for solo play and alias collision checks.
+	// The native editor looks up rows, Tab and a completed word separately.
+	[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.Search))]
+	internal static class Suggestions
+	{
+		private static void Postfix(List<Command> __result)
+		{
+			if (PatchBridge.Impl is { IsSessionActive: true })
+			{
+				__result.RemoveAll(static command => NativeConsoleInput.IsRetiredCommand(command.name));
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.SearchFirst))]
+	internal static class Complete
+	{
+		private static void Postfix(string input, ref Command? __result)
+		{
+			if (__result != null && PatchBridge.Impl is { IsSessionActive: true }
+				&& NativeConsoleInput.IsRetiredCommand(__result.name))
+			{
+				var matches = ConsoleScript.Search(input);
+				__result = matches.Count > 0 ? matches[0] : null;
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.HandleDescriptionText))]
+	internal static class Description
+	{
+		private static bool Prefix(ConsoleScript __instance, string[] args)
+		{
+			if (args.Length <= 1 || PatchBridge.Impl is not { IsSessionActive: true }
+				|| !NativeConsoleInput.IsRetiredCommand(args[0]))
+			{
+				return true;
+			}
+
+			__instance.descriptionText.text = "";
+			return false;
+		}
+	}
+
 	[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.ToggleActiveState))]
 	internal static class Toggle
 	{

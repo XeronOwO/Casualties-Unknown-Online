@@ -122,6 +122,13 @@ public sealed class NativeGameplayTests
 		{
 			var name = row.Groups[1].Value;
 			var local = native.ShouldRunNativeLocalCommand(name, false);
+			if (name == "dunemode")
+			{
+				Assert.Contains("Unavailable online", row.Value, StringComparison.Ordinal);
+				Assert.False(local || console.OwnsCommandName(name), name);
+				continue;
+			}
+
 			Assert.True(local ^ console.OwnsCommandName(name), name);
 			Assert.DoesNotContain("Unknown-command", row.Value);
 			Assert.Equal(local, row.Value.Contains("Native local", StringComparison.Ordinal));
@@ -162,11 +169,36 @@ public sealed class NativeGameplayTests
 		Assert.True(Console(host).TryExecute("/coagulate @a"));
 		Assert.Equal(["addxp str 10", "coagulate"], Port(host).Actions);
 		Assert.Equal(["coagulate"], Port(guest).Actions);
-		Assert.True(Console(guest).TryExecute("/dunemode"));
-		Assert.Equal("dunemode", Port(guest).Actions[^1]);
 		Assert.False(Console(guest).TryExecute("/saveandquit"));
 		Assert.True(Console(host).TryExecute("/nukeplayerprefs"));
 		Assert.Equal(2, Port(host).Actions.Count);
+	}
+
+	[Theory]
+	[InlineData("dunemode", true)]
+	[InlineData("DuneMode", false)]
+	public void RetiredCommandsCannotRunOrAdvertiseThemselvesOnline(string name, bool grant)
+	{
+		var (host, guest, _) = Pair(grant);
+		foreach (var peer in new[] { host, guest })
+		{
+			var console = (CommandConsoleService)Console(peer);
+			var native = new NativeConsoleInput();
+			native.Bind(console);
+			Assert.False(console.TryExecute("/" + name));
+			Assert.Equal("console.command.unknown", console.Lines[^1].Key);
+			Assert.False(native.ShouldRunNativeLocalCommand(name, false));
+			Assert.False(native.ShouldRunNativeLocalCommand(name, true));
+			Assert.False(native.Execute([name]));
+			Assert.Equal("console.command.unknown", console.Lines[^1].Key);
+			Assert.DoesNotContain(console.Commands, command => command.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+			Assert.DoesNotContain(console.Suggest("/" + name[..4]), row => row.Text.Equals(name, StringComparison.OrdinalIgnoreCase));
+			Assert.DoesNotContain(console.Suggest("/help " + name[..4]), row => row.Text.Equals(name, StringComparison.OrdinalIgnoreCase));
+			Assert.True(console.TryExecute("/help " + name));
+			Assert.Equal("console.command.unknown", console.Lines[^1].Key);
+			Assert.False(NativeGameplayPolicy.ValidInstruction(name.ToLowerInvariant(), []));
+			Assert.Empty(Port(peer).Actions);
+		}
 	}
 
 	[Fact]
@@ -193,7 +225,7 @@ public sealed class NativeGameplayTests
 	public void UngrantedSpeakerCannotChangeAnybodyElsesState()
 	{
 		var (host, guest, _) = Pair(grant: false);
-		foreach (var line in new[] { "/xp @a int 1", "/coagulate", "/talk @a message", "/dunemode", "/nukeplayerprefs * --confirm", "/explode 0,1" })
+		foreach (var line in new[] { "/xp @a int 1", "/coagulate", "/talk @a message", "/nukeplayerprefs * --confirm", "/explode 0,1" })
 		{
 			Assert.Equal(line.StartsWith("/talk", StringComparison.Ordinal), Console(guest).TryExecute(line));
 			Assert.Equal(ConsoleLineKind.Error, Console(guest).Lines[^1].Kind);

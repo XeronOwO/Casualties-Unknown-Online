@@ -41,7 +41,8 @@ public sealed class NativeConsoleInput
 	/// </summary>
 	public bool ShouldRunNativeLocalCommand(string commandName, bool isConfiguredNativeAlias)
 	{
-		if (_service is null || _service.OwnsCommandName(commandName, includeMods: isConfiguredNativeAlias))
+		if (_service is null || IsRetiredCommand(commandName)
+			|| _service.OwnsCommandName(commandName, includeMods: isConfiguredNativeAlias))
 		{
 			return false;
 		}
@@ -65,6 +66,9 @@ public sealed class NativeConsoleInput
 			"setconsoleheight" or
 			"ui";
 	}
+
+	internal static bool IsRetiredCommand(string name) =>
+		name.Equals("dunemode", StringComparison.OrdinalIgnoreCase);
 
 	internal void ShowAchievementWarning() => _service?.ShowAchievementWarning();
 

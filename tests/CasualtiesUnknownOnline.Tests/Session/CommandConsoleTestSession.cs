@@ -159,12 +159,6 @@ internal static class CommandConsoleTestSession
 			var respawnValues = Copy(respawn.CurrentValue);
 			switch (rule)
 			{
-				case HostRuleId.PvpEnabled:
-					host.PvpEnabled = bool.Parse(value);
-					break;
-				case HostRuleId.AutoContinue:
-					host.AutoContinue = bool.Parse(value);
-					break;
 				case HostRuleId.AllowLateJoin:
 					host.AllowLateJoin = bool.Parse(value);
 					break;
@@ -249,8 +243,6 @@ internal static class CommandConsoleTestSession
 
 		private static HostRulesOptions Copy(HostRulesOptions source) => new()
 		{
-			PvpEnabled = source.PvpEnabled,
-			AutoContinue = source.AutoContinue,
 			AllowLateJoin = source.AllowLateJoin,
 			RemoteBackpackAccess = source.RemoteBackpackAccess,
 			AllowMemberCheatVerbs = source.AllowMemberCheatVerbs,

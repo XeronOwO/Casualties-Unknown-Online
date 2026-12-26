@@ -806,8 +806,6 @@
   "common.role_host": "Host",
   "common.role_guest": "Guest",
   "common.role_none": "None",
-  "admin.rule_pvp": "PvP (not yet active)",
-  "admin.rule_auto_continue": "Auto-continue (not yet active)",
   "admin.rule_allow_late_join": "Allow late join",
   "admin.rule_remote_backpack_access": "Remote backpack access",
   "admin.access_allow": "Allow",

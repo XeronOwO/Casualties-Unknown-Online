@@ -25,8 +25,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// </para>
 /// </summary>
 public readonly record struct HostRuleSet(
-	bool PvpEnabled,
-	bool AutoContinue,
 	bool AllowLateJoin,
 	RemoteBackpackAccess RemoteBackpackAccess,
 	bool AllowMemberCheatVerbs,
@@ -51,8 +49,6 @@ public readonly record struct HostRuleSet(
 {
 	/// <summary>Reads one process's own rule surface as a set (the host's own values, and a member's before anything is announced).</summary>
 	public static HostRuleSet From(IHostRules rules) => new(
-		rules.PvpEnabled,
-		rules.AutoContinue,
 		rules.AllowLateJoin,
 		rules.RemoteBackpackAccess,
 		rules.AllowMemberCheatVerbs,
@@ -77,8 +73,6 @@ public readonly record struct HostRuleSet(
 
 	/// <summary>The set the two config sections compose into — the mapping <see cref="IHostRules"/> itself declares (the respawn rules come from <see cref="RespawnOptions"/>, under the names the rule surface uses).</summary>
 	public static HostRuleSet FromOptions(HostRulesOptions hostRules, RespawnOptions respawn) => new(
-		hostRules.PvpEnabled,
-		hostRules.AutoContinue,
 		hostRules.AllowLateJoin,
 		hostRules.RemoteBackpackAccess,
 		hostRules.AllowMemberCheatVerbs,
@@ -108,8 +102,6 @@ public readonly record struct HostRuleSet(
 	/// </summary>
 	public bool Boolean(HostRuleId rule) => rule switch
 	{
-		HostRuleId.PvpEnabled => PvpEnabled,
-		HostRuleId.AutoContinue => AutoContinue,
 		HostRuleId.AllowLateJoin => AllowLateJoin,
 		HostRuleId.AllowMemberCheatVerbs => AllowMemberCheatVerbs,
 		HostRuleId.WidenRunSettings => WidenRunSettings,

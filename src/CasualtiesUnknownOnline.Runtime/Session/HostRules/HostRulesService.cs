@@ -45,10 +45,6 @@ public sealed class HostRulesService(
 	public HostRuleSet Current => _announced.Current
 		?? HostRuleSet.FromOptions(_hostRules.CurrentValue, _respawn.CurrentValue);
 
-	public bool PvpEnabled => Current.PvpEnabled;
-
-	public bool AutoContinue => Current.AutoContinue;
-
 	public bool AllowLateJoin => Current.AllowLateJoin;
 
 	public RemoteBackpackAccess RemoteBackpackAccess => Current.RemoteBackpackAccess;

@@ -98,8 +98,6 @@ stays on the host: those are exactly the rows a member's client reads.
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `PvpEnabled` | `false` | | Reserved host-rule surface for a future PVP damage domain; no gameplay effect yet. |
-| `AutoContinue` | `false` | | Reserved host-rule surface for automatic next-layer continuation; not wired yet. |
 | `AllowLateJoin` | `true` | | True = a brand-new player may join the host's already-running world. |
 | `RemoteBackpackAccess` | `allow` | `allow`, `unconscious_or_dead`, `deny` | Host-only: who may open and operate another player's backpack. `allow` = any visible player (the cooperative rule the mod has always had). `unconscious_or_dead` = a conscious owner's backpack opens VIEW-ONLY — its items are visible, every operation (take, move, drop, use, give) is refused, and the game's own red slot state marks it — while an unconscious or dead owner can be operated on. `deny` = nobody; the view does not open and every intent is refused. Enforced on the host, read by a member's client for the member card's backpack and take buttons, and every refusal names it. |
 | `AllowMemberCheatVerbs` | `false` | `true`, `false` | Host setting for member cheat commands. Members also need a session grant for travel, terrain edits, `/give`, `/summon`, `/heal`, `/gamerule` and writes with `/data`. The host can use these commands independently of both checks. |

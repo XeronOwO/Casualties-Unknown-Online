@@ -82,10 +82,6 @@ internal static class PluginDependencyRegistrar
 		// Minimal host-rules service: the new high-value flags that are
 		// not already in [Respawn]. Read at decision time so a config edit
 		// hot-reloads without a restart.
-		var pvpEnabled = config.Bind("HostRules", "PvpEnabled", false,
-			new ConfigDescription("Reserved host-rule surface for a future PVP damage domain; no gameplay effect yet."));
-		var autoContinue = config.Bind("HostRules", "AutoContinue", false,
-			new ConfigDescription("Reserved host-rule surface for automatic next-layer continuation; not wired yet."));
 		var allowLateJoin = config.Bind("HostRules", "AllowLateJoin", true,
 			new ConfigDescription("True = a brand-new player may join the host's already-running world."));
 		// The closed sets and the numeric range are bound from the census row the console's /gamerule
@@ -148,8 +144,6 @@ internal static class PluginDependencyRegistrar
 				config,
 				() => new HostRulesOptions
 				{
-					PvpEnabled = pvpEnabled.Value,
-					AutoContinue = autoContinue.Value,
 					AllowLateJoin = allowLateJoin.Value,
 					RemoteBackpackAccess = ParseRemoteBackpackAccess(remoteBackpackAccess.Value, remoteBackpackRow),
 					AllowMemberCheatVerbs = allowMemberCheatVerbs.Value,
@@ -168,7 +162,7 @@ internal static class PluginDependencyRegistrar
 					AllowSpectatorFreeCamera = allowSpectatorFreeCamera.Value,
 					SpectatorMirrorEffects = spectatorMirrorEffects.Value,
 				},
-				pvpEnabled.Definition, autoContinue.Definition, allowLateJoin.Definition,
+				allowLateJoin.Definition,
 				remoteBackpackAccess.Definition,
 				allowMemberCheatVerbs.Definition,
 				widenRunSettings.Definition, piggybackWeight.Definition,
@@ -249,8 +243,6 @@ internal static class PluginDependencyRegistrar
 		// writers persist the same entries.
 		services.AddSingleton(new HostRulesConfigEditor(
 			config,
-			pvpEnabled,
-			autoContinue,
 			allowLateJoin,
 			remoteBackpackAccess,
 			allowMemberCheatVerbs,

@@ -17,8 +17,6 @@ namespace CasualtiesUnknownOnline;
 internal sealed class HostRulesConfigEditor : IHostRulesEditor
 {
 	private readonly ConfigFile _config;
-	private readonly ConfigEntry<bool> _pvp;
-	private readonly ConfigEntry<bool> _autoContinue;
 	private readonly ConfigEntry<bool> _allowLateJoin;
 	private readonly ConfigEntry<string> _remoteBackpackAccess;
 	private readonly ConfigEntry<bool> _allowMemberCheatVerbs;
@@ -43,8 +41,6 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 
 	internal HostRulesConfigEditor(
 		ConfigFile config,
-		ConfigEntry<bool> pvp,
-		ConfigEntry<bool> autoContinue,
 		ConfigEntry<bool> allowLateJoin,
 		ConfigEntry<string> remoteBackpackAccess,
 		ConfigEntry<bool> allowMemberCheatVerbs,
@@ -68,8 +64,6 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		ConfigEntry<bool> spectatorMirrorEffects)
 	{
 		_config = config;
-		_pvp = pvp;
-		_autoContinue = autoContinue;
 		_allowLateJoin = allowLateJoin;
 		_remoteBackpackAccess = remoteBackpackAccess;
 		_allowMemberCheatVerbs = allowMemberCheatVerbs;
@@ -116,8 +110,6 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 
 		Action write = rule switch
 		{
-			HostRuleId.PvpEnabled => () => Set(_pvp, bool.Parse(value)),
-			HostRuleId.AutoContinue => () => Set(_autoContinue, bool.Parse(value)),
 			HostRuleId.AllowLateJoin => () => Set(_allowLateJoin, bool.Parse(value)),
 			HostRuleId.RemoteBackpackAccess => () => Set(_remoteBackpackAccess, value),
 			HostRuleId.AllowMemberCheatVerbs => () => Set(_allowMemberCheatVerbs, bool.Parse(value)),

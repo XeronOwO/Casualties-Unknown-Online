@@ -382,8 +382,8 @@ public sealed class LocalizationCatalogueGateTests
 	[Fact]
 	public void TheCensus_ReadsOnlyTheLabelOfARenderedHostRule()
 	{
-		const string table = """new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvp_enabled", "admin.rule_pvp")""";
-		AssertSame(["admin.rule_pvp"], Census(table + "; ctx.T(row.LabelKey);").Keys, "the label is a read, the command name is not");
+		const string table = """new(HostRuleId.AllowLateJoin, Audience.Members, HostRuleKind.Boolean, "allowLateJoin", "admin.rule_allow_late_join")""";
+		AssertSame(["admin.rule_allow_late_join"], Census(table + "; ctx.T(row.LabelKey);").Keys, "the label is a read, the command name is not");
 		AssertSame([], Census(table + "; // ctx.T(row.LabelKey);").Keys, "without the Admin reader the label is orphaned");
 		AssertSame([], Census(table + "; ctx.F(another.LabelKey);").Keys, "an unrelated property cannot stand in for the Admin reader");
 	}

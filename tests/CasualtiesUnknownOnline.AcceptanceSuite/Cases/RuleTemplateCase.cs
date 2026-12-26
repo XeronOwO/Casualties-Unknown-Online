@@ -33,6 +33,8 @@ internal sealed class RuleTemplateCase : AcceptanceCase
 			await Open(guest, "en");
 			var member = await See(guest, "Only the host can edit these rules.");
 			Require(!Has(member, "Rule templates"), "member sees a host action");
+			await Open(guest, "zh");
+			await Open(guest, "en");
 			await Open(host, "en");
 			await See(host, "Rule templates");
 			await Click("admin.templates");
@@ -119,6 +121,11 @@ internal sealed class RuleTemplateCase : AcceptanceCase
 			await run.ActionAsync(url, "open-window", token);
 			await UntilAsync(() => Window(url, "read", token), s => Text(s, "visible") == "True" && Text(s, "language") == language, "window", token);
 			await run.ActionAsync(url, "click", token, ("-Control", "tab.admin"));
+			var page = await UntilAsync(() => Window(url, "read", token),
+				s => Number(s, "displayedRules") > 0 && Number(s, "displayedRules") == Number(s, "expectedRules"),
+				"active rules in Admin", token);
+			Require(!page.GetProperty("retired").GetBoolean(), "inactive option in Admin");
+			context.Note($"{(url == host ? "host" : "guest")} {language} showed {Number(page, "displayedRules")} active rules");
 		}
 
 		async Task Click(string id)

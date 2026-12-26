@@ -21,12 +21,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// </summary>
 public interface IHostRules
 {
-	/// <summary>PVP is enabled. Reserved for the future player-vs-player domain; no gameplay effect yet.</summary>
-	bool PvpEnabled { get; }
-
-	/// <summary>Auto-continue to the next layer is enabled. Reserved host-rule surface; not wired yet.</summary>
-	bool AutoContinue { get; }
-
 	/// <summary>A brand-new player may join the host's already-running world.</summary>
 	bool AllowLateJoin { get; }
 

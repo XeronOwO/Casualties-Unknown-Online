@@ -35,11 +35,21 @@
 	}
 	// Read active page labels, without the pooled controls, tab captions or the full geometry dump.
 	var page = new System.Collections.Generic.List<string>();
+	var retired = false;
+	var ruleLabels = new System.Collections.Generic.HashSet<string>();
+	foreach (var row in CasualtiesUnknownOnline.Runtime.Session.HostRules.HostRuleCensus.Rows) {
+		ruleLabels.Add(locale.T(row.LabelKey));
+	}
+	var expectedRules = ruleLabels.Count;
 	if (panel) {
 		var tabs = panel.transform.Find("Tabs");
 		var content = panel.transform.Find("Scroll/Viewport/Content");
 		foreach (var text in panel.GetComponentsInChildren<TMPro.TextMeshProUGUI>()) {
 			if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)) continue;
+			if (content && text.transform.IsChildOf(content)) {
+				ruleLabels.Remove(text.text);
+				retired |= text.text.Contains("not yet active") || text.text.Contains("暂未生效");
+			}
 			if (text.transform.IsChildOf(tabs)) {
 				names.Add(text.text);
 				if (text.isTextOverflowing) clipped.Add(text.text);
@@ -77,5 +87,5 @@
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, language = locale.Language, frame = Time.frameCount,
 		visible = panel != null, mods = ui.Layouts.Count > 0, tabs = names, complete = string.Join("|", expected) == string.Join("|", names),
-		clipped, overflow, labels, page, clippedPage, inputHints, cheats, clippedCheats, width = Screen.width, height = Screen.height });
+		clipped, overflow, labels, page, clippedPage, inputHints, cheats, clippedCheats, retired, expectedRules, displayedRules = expectedRules - ruleLabels.Count, width = Screen.width, height = Screen.height });
 }))()

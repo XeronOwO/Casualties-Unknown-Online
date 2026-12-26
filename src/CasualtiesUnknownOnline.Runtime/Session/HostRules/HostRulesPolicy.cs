@@ -4,8 +4,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 /// <summary>
 /// Pure host-rule decision surface, L0-testable without live services: the decisions
-/// the HOST takes on its own rules (who may join a running world, whether it continues
-/// to the next layer). The rules themselves are also announced to members
+/// the host takes about entry into a running world. The rules are also announced to members
 /// (<c>HostRuleCensus</c>, <see cref="HostRulesAnnouncer"/>); what this class answers is
 /// the host-side verdict, which no announcement turns into a member-side one.
 /// </summary>
@@ -21,7 +20,4 @@ internal static class HostRulesPolicy
 
 	internal static bool CanAcceptNewMember(bool allowLateJoin, bool hostLocalInWorld) =>
 		allowLateJoin || !hostLocalInWorld;
-
-	/// <summary>The host may automatically continue to the next layer.</summary>
-	internal static bool CanAutoContinue(HostRulesOptions rules) => rules.AutoContinue;
 }

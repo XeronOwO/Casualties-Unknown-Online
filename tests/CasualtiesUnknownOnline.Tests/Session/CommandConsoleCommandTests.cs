@@ -107,6 +107,13 @@ public class CommandConsoleCommandTests
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var console = host.Services.GetRequiredService<ICommandControl>();
+		foreach (var retired in new[] { "pvpEnabled", "autoContinue" })
+		{
+			Assert.True(console.TryExecute("/gamerule " + retired + " true"));
+			Assert.Contains("Unknown game rule '" + retired + "'.", console.Lines[^1].Text);
+			Assert.Empty(((CommandConsoleService)console).Suggest("/gamerule " + retired));
+		}
+
 
 		Assert.True(console.TryExecute("/gamerule nope"));
 
@@ -133,7 +140,7 @@ public class CommandConsoleCommandTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(editor)));
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule pvpEnabled true junk"));
+		Assert.True(console.TryExecute("/gamerule allowLateJoin true junk"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("Usage: /gamerule <rule name> [<value>]"));
 		Assert.Empty(editor.Applied);
@@ -145,9 +152,9 @@ public class CommandConsoleCommandTests
 		var (host, _, _) = HostWithRuleEntries(refusal: "the configuration could not be saved");
 		var console = host.Services.GetRequiredService<ICommandControl>();
 
-		Assert.True(console.TryExecute("/gamerule pvpEnabled true"));
+		Assert.True(console.TryExecute("/gamerule allowLateJoin true"));
 
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule pvpEnabled was not changed: the configuration could not be saved"));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule allowLateJoin was not changed: the configuration could not be saved"));
 	}
 
 	/// <summary>

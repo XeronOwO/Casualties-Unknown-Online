@@ -116,9 +116,9 @@ point under the POINTER (`Camera.main.ScreenToWorldPoint(Input.mousePosition)`),
   carry table is one carrier to one carried body, so there is no N+1st body for a limit to refuse, and the user decided on
   2026-11-18 to drop the switch rather than ship one that cannot act (a stacking model would be a new feature with its own
   ticket if it is ever wanted).
-- The rule set is the code's own declaration: `src/CasualtiesUnknownOnline.Runtime/Configuration/HostRulesOptions.cs` lists
-  `PvpEnabled`, `AutoContinue`, `AllowLateJoin`, `RemoteBackpackAccess`, `WidenRunSettings`, `PiggybackWeightMultiplier`,
-  `AllowMemberCheatVerbs` and `NativeBindingParity`, and each is read through its typed value rather than a string.
+- `HostRuleCensus.Rows` defines the rules available to the admin page, templates and `/gamerule`.
+  `HostRuleSet.FromOptions` combines `HostRulesOptions` and `RespawnOptions`. Each entry has a gameplay
+  or admission check. A feature without one stays out of the list and the announcement.
 - Reading a rule is open to every player; changing one is the host's, and it is one verb shaped like Minecraft's
   `/gamerule`: the user's 2026-10-23 ruling asked for it and "the live syntax was fetched and cross-checked before this
   design was written".

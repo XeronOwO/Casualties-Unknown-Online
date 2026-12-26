@@ -109,7 +109,7 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   appears, because `OnlineUiViewSource.Sync` rebuilds a slot whose control identity changes. Members see the
   announced value and, when different, its default on the right of a read-only row. Until the first announcement
   `Plugin/OnlineUiAdminDrawer.cs` reads `ctx.AnnouncedRules.Current` and shows `admin.waiting` if absent.
-  PvP and auto-continue are marked inactive: `Runtime/Configuration/HostRulesOptions.cs` calls them reserved.
+  Only implemented rules appear in the editor, the announcement, templates and command suggestions.
 - A page shows the facts it owns and offers the controls that apply to them; a control whose action does not apply is not
   offered rather than offered and refused.
 - The window's pointer handling never blocks the game's own input outside its own rect, and its own controls are reachable

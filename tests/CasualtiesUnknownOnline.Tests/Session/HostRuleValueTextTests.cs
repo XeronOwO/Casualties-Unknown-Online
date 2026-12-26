@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// </summary>
 public class HostRuleValueTextTests
 {
-	private static HostRuleCensus.Row Flag => HostRuleCensus.Of(HostRuleId.PvpEnabled);
+	private static HostRuleCensus.Row Flag => HostRuleCensus.Of(HostRuleId.AllowLateJoin);
 
 	private static HostRuleCensus.Row Number => HostRuleCensus.Of(HostRuleId.PiggybackWeightMultiplier);
 
@@ -131,8 +131,6 @@ public class HostRuleValueTextTests
 	public void Describe_PrintsWhatTheParserAcceptsBack()
 	{
 		var rules = new HostRuleSet(
-			PvpEnabled: true,
-			AutoContinue: false,
 			AllowLateJoin: true,
 			RemoteBackpackAccess: RemoteBackpackAccess.UnconsciousOrDeadOnly,
 			AllowMemberCheatVerbs: false,
@@ -255,11 +253,11 @@ public class HostRuleValueTextTests
 	public void ACensusRowWhoseConservativeValueIsNotAChoice_IsRefusedNotSilentlyAccepted()
 	{
 		var bad = new HostRuleCensus.Row(
-			HostRuleId.PvpEnabled,
+			HostRuleId.AllowLateJoin,
 			HostRuleCensus.Audience.Members,
 			HostRuleKind.Boolean,
-			"pvpEnabled",
-			"admin.rule_pvp",
+			"allowLateJoin",
+			"admin.rule_allow_late_join",
 			ConservativeValue: "yes");
 
 		Assert.Throws<InvalidOperationException>(() => HostRuleValueText.ChoicesForClamp(bad));

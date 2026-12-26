@@ -678,8 +678,6 @@ member|HostRuleChangeRequestMsg|2|string|single
 member|HostRuleChangeResultMsg|1|bool|single
 member|HostRuleChangeResultMsg|2|string|single
 member|HostRuleChangeResultMsg|3|ConsoleAnswerPartMsg|repeated
-member|HostRulesMsg|1|bool|single
-member|HostRulesMsg|2|bool|single
 member|HostRulesMsg|3|bool|single
 member|HostRulesMsg|4|int32|single
 member|HostRulesMsg|5|bool|single

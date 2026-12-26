@@ -136,8 +136,6 @@ public class HostRuleAnnouncementTests
 			announced);
 
 		announced.Apply(new HostRuleSet(
-			PvpEnabled: false,
-			AutoContinue: false,
 			AllowLateJoin: false,
 			RemoteBackpackAccess: RemoteBackpackAccess.Deny,
 			AllowMemberCheatVerbs: false,
@@ -173,8 +171,6 @@ public class HostRuleAnnouncementTests
 	private static AnnouncedHostRules New() => new(new FakeSessionControl(), NullLogger<AnnouncedHostRules>.Instance);
 
 	private static HostRuleSet Set(bool allowMemberCheatVerbs) => new(
-		PvpEnabled: false,
-		AutoContinue: false,
 		AllowLateJoin: true,
 		RemoteBackpackAccess: RemoteBackpackAccess.Allow,
 		AllowMemberCheatVerbs: allowMemberCheatVerbs,

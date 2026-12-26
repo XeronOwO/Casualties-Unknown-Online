@@ -15,8 +15,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// </summary>
 public enum HostRuleId
 {
-	PvpEnabled,
-	AutoContinue,
 	AllowLateJoin,
 	RemoteBackpackAccess,
 	AllowMemberCheatVerbs,

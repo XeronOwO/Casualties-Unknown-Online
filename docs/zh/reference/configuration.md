@@ -57,8 +57,6 @@
 
 | 键 | 默认值 | 合法范围 | 作用 |
 |---|---|---|---|
-| `PvpEnabled` | `false` | | 为将来的 PVP 伤害领域预留的主机规则面；目前没有任何玩法效果。 |
-| `AutoContinue` | `false` | | 为自动进入下一层预留的主机规则面；尚未接线。 |
 | `AllowLateJoin` | `true` | | true = 全新玩家可以加入主机已经开了的世界。 |
 | `RemoteBackpackAccess` | `allow` | `allow`、`unconscious_or_dead`、`deny` | 仅主机：谁能打开并操作其他玩家的背包。`allow` = 任何看得见的玩家（模组一直以来的合作规则）。`unconscious_or_dead` = 清醒玩家的背包以**只读**方式打开——物品看得见，但拿、移、丢、用、给这些操作全部被拒，界面用游戏自己的红色槽位标出来——只有昏迷或死亡的玩家才能被操作。`deny` = 谁都不行，背包根本打不开，任何操作都被拒。规则由主机执行，成员客户端读它来决定成员卡上的背包与取物按钮，每条拒绝都会点名这条规则。 |
 | `AllowMemberCheatVerbs` | `false` | `true`、`false` | 房主设置的成员作弊指令总开关。成员传送、编辑地形、使用 `/give`、`/summon`、`/heal`、`/gamerule` 或 `/data` 写入操作时，还须取得本次会话授权。房主自己的指令不受这两项限制。 |

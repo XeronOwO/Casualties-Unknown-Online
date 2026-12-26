@@ -807,8 +807,6 @@
   "common.role_host": "房主",
   "common.role_guest": "客人",
   "common.role_none": "无",
-  "admin.rule_pvp": "PvP（暂未生效）",
-  "admin.rule_auto_continue": "自动续层（暂未生效）",
   "admin.rule_allow_late_join": "允许中途加入",
   "admin.rule_remote_backpack_access": "他人物品访问",
   "admin.access_allow": "允许",

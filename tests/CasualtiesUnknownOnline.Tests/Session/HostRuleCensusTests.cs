@@ -31,6 +31,20 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class HostRuleCensusTests
 {
 	[Theory]
+	[InlineData("pvpEnabled", "PvpEnabled")]
+	[InlineData("autoContinue", "AutoContinue")]
+	public void InactiveRulesAreAbsentFromEveryRuleSurface(string name, string property)
+	{
+		Assert.Null(HostRuleCensus.Find(name));
+		Assert.DoesNotContain(name, HostRuleCensus.Names);
+		Assert.Null(typeof(HostRulesOptions).GetProperty(property));
+		Assert.Null(typeof(IHostRules).GetProperty(property));
+		Assert.Null(typeof(HostRuleSet).GetProperty(property));
+		Assert.Null(typeof(HostRulesMsg).GetProperty(property));
+		Assert.DoesNotContain(property, Enum.GetNames(typeof(HostRuleId)));
+	}
+
+	[Theory]
 	[InlineData(float.NaN)]
 	[InlineData(float.PositiveInfinity)]
 	[InlineData(float.NegativeInfinity)]
@@ -237,8 +251,6 @@ public class HostRuleCensusTests
 
 	/// <summary>A set with every rule away from its default, so a mapping that quietly reads the wrong field cannot pass.</summary>
 	private static HostRuleSet Set() => new(
-		PvpEnabled: true,
-		AutoContinue: true,
 		AllowLateJoin: false,
 		RemoteBackpackAccess: RemoteBackpackAccess.UnconsciousOrDeadOnly,
 		AllowMemberCheatVerbs: true,

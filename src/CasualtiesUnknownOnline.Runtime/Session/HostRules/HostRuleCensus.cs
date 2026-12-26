@@ -85,8 +85,6 @@ public static class HostRuleCensus
 	/// <summary>Command completion order and the order within each Admin group.</summary>
 	public static IReadOnlyList<Row> Rows { get; } =
 	[
-		new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvpEnabled", "admin.rule_pvp"),
-		new(HostRuleId.AutoContinue, Audience.Members, HostRuleKind.Boolean, "autoContinue", "admin.rule_auto_continue"),
 		new(HostRuleId.AllowLateJoin, Audience.Members, HostRuleKind.Boolean, "allowLateJoin", "admin.rule_allow_late_join"),
 		new(HostRuleId.RemoteBackpackAccess, Audience.Members, HostRuleKind.Access, "remoteBackpackAccess", "admin.rule_remote_backpack_access", ConservativeValue: "deny"),
 		new(HostRuleId.AllowMemberCheatVerbs, Audience.Members, HostRuleKind.Boolean, "allowMemberCheatVerbs", "admin.rule_allow_member_cheat_verbs"),

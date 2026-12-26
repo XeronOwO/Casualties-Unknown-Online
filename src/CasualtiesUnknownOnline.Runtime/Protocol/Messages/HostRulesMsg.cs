@@ -28,12 +28,6 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 [ProtoContract]
 public sealed class HostRulesMsg
 {
-	[ProtoMember(1)]
-	public bool PvpEnabled { get; set; }
-
-	[ProtoMember(2)]
-	public bool AutoContinue { get; set; }
-
 	[ProtoMember(3)]
 	public bool AllowLateJoin { get; set; }
 
@@ -113,8 +107,6 @@ public sealed class HostRulesMsg
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
-		PvpEnabled = set.PvpEnabled,
-		AutoContinue = set.AutoContinue,
 		AllowLateJoin = set.AllowLateJoin,
 		RemoteBackpackAccess = (int)set.RemoteBackpackAccess,
 		AllowMemberCheatVerbs = set.AllowMemberCheatVerbs,
@@ -140,8 +132,6 @@ public sealed class HostRulesMsg
 
 	/// <summary>The rule set this message carries (the receiver's mapping).</summary>
 	public HostRuleSet ToSet() => new(
-		PvpEnabled,
-		AutoContinue,
 		AllowLateJoin,
 		(RemoteBackpackAccess)RemoteBackpackAccess,
 		AllowMemberCheatVerbs,

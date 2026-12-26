@@ -67,12 +67,12 @@ public class CommandConsoleMemberGameRuleTests
 		var (host, guest, _, _, _) = CreateSession(switchOpen: true, grant: true, editorRefusal: "storage unavailable", hostLanguage: "zh", guestLanguage: "zh");
 		foreach (var node in new[] { host, guest })
 		{
-			Run(node, "/gamerule pvpEnabled true");
+			Run(node, "/gamerule allowLateJoin true");
 			var line = node.Services.GetRequiredService<ICommandControl>().Lines[^1];
 			Assert.Equal(ConsoleLineKind.Error, line.Kind);
 			Assert.Equal("rules.answer.refused_write", line.Key);
-			Assert.Equal("pvpEnabled", Assert.Single(line.Args!));
-			Assert.Equal("无法保存配置，游戏规则 pvpEnabled 未更改。", line.Text);
+			Assert.Equal("allowLateJoin", Assert.Single(line.Args!));
+			Assert.Equal("无法保存配置，游戏规则 allowLateJoin 未更改。", line.Text);
 		}
 	}
 
@@ -381,7 +381,7 @@ public class CommandConsoleMemberGameRuleTests
 			third.Services.GetRequiredService<PacketSender>().Send(
 				GuestId,
 				NetMsg.HostRuleChangeResult,
-				new HostRuleChangeResultMsg { Applied = true, Answer = "Game rule pvpEnabled is now set to: true." });
+				new HostRuleChangeResultMsg { Applied = true, Answer = "Game rule allowLateJoin is now set to: true." });
 
 			Assert.Equal(linesBefore, console.Lines.Count);
 			Assert.Contains(log.Entries, entry => entry.Message.Contains("not this session's host", StringComparison.Ordinal));

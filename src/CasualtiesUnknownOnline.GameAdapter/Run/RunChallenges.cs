@@ -23,12 +23,15 @@ internal static class RunChallenges
 		new(NoLastStandGuarantee), new(AmputationRules.Key), new(WeakAntivenom), new(CactusKnockdown),
 	];
 	private static LiquidType.OnHealthUse? _inject;
+	private static ILocalizationService? _language;
+	private static (string Original, string Notice, string Text)? _lastDescription;
 
 	internal static bool Enabled(string name) => WorldGeneration.runSettings?.ContainsKey(name) == true
 		&& WorldGeneration.GetRunSettingBool(name);
 
-	internal static void Register()
+	internal static void Register(ILocalizationService language)
 	{
+		_language = language;
 		var antivenom = Liquids.Registry["antivenom"];
 		_inject ??= antivenom.onHealthUse;
 		antivenom.onHealthUse = InjectAntivenom;
@@ -47,6 +50,8 @@ internal static class RunChallenges
 
 	internal static void Unregister()
 	{
+		_language = null;
+		_lastDescription = null;
 		if (_inject is not null && Liquids.Registry["antivenom"].onHealthUse == InjectAntivenom)
 		{
 			Liquids.Registry["antivenom"].onHealthUse = _inject;
@@ -63,6 +68,26 @@ internal static class RunChallenges
 				}
 			}
 		}
+	}
+
+	// The native tooltip is resolved once, but the CUO language can change
+	// with the menu open. A sustained hover calls this every rendered frame.
+	internal static string Description(string key, string original)
+	{
+		if (key != "presetdesolatedsc" || _language is null)
+		{
+			return original;
+		}
+
+		var notice = _language.T("challenge.desolate");
+		if (_lastDescription is { } last && last.Original == original && last.Notice == notice)
+		{
+			return last.Text;
+		}
+
+		var text = original + "\n<color=#FF5050>" + notice + "</color>";
+		_lastDescription = (original, notice, text);
+		return text;
 	}
 
 	private static void InjectAntivenom(float ml, Limb limb)

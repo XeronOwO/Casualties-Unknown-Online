@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Capabilities;
 using CasualtiesUnknownOnline.GameAdapter.Run;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Patching;
 using HarmonyLib;
@@ -22,6 +23,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal sealed class PatchInstallLifecycle
 {
 	private readonly ILogger _log;
+	private readonly ILocalizationService _localization;
 	private readonly AdapterCapabilityReporter _capabilities;
 	private Harmony? _harmony;
 
@@ -33,9 +35,10 @@ internal sealed class PatchInstallLifecycle
 	/// </summary>
 	internal IReadOnlyList<string> RefusedCapabilityIds { get; private set; } = [];
 
-	internal PatchInstallLifecycle(ILogger log)
+	internal PatchInstallLifecycle(ILogger log, ILocalizationService localization)
 	{
 		_log = log;
+		_localization = localization;
 		_capabilities = new AdapterCapabilityReporter(log);
 	}
 
@@ -147,7 +150,7 @@ internal sealed class PatchInstallLifecycle
 					missing.Count, string.Join(", ", missing.Select(failure => failure.Detail)));
 			}
 
-			RunChallenges.Register();
+			RunChallenges.Register(_localization);
 			_log.LogInformation("Game Adapter patches installed and verified ({Count} targets).", PatchInventory.CountTargets());
 			return true;
 		}

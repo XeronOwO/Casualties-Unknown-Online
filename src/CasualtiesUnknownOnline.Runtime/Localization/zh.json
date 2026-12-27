@@ -2,6 +2,7 @@
   "launcher": "CUO 联机",
   "window.title": "未知伤亡：联机",
   "challenge.title": "额外挑战",
+  "challenge.desolate": "额外开启七项旧版挑战，详见自定义设置最后一组。",
   "challenge.cannon": "隐藏音波炮方向提示",
   "challenge.cannon.tip": "音波炮蓄力时，你仍能听到声音，但看不到指向它的箭头。脑损伤造成的幻觉不受影响。",
   "challenge.traps": "隐蔽陷阱",

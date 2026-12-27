@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Desolate tooltip](in-progress/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
+- [World backdrop](in-progress/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [World backdrop](todo/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
 - [Placing complete structures](todo/place-world-structures.md) — **Medium** — Place named buildings with their tiles and contents.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
@@ -51,6 +50,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Desolate tooltip](done/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
 - [Contextual help](done/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 - [Mood recovery during sleep](done/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
 - [World list repair](done/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.

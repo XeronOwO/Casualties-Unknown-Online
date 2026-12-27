@@ -137,7 +137,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		GuestCommandReconciliation guestCommands,
 		ItemKernelAuthority itemKernel)
 	{
-		_patches = new PatchInstallLifecycle(log);
+		_patches = new PatchInstallLifecycle(log, localization);
 		_onlineUiSurface = new OnlineUiSurfaceHost(log);
 		_introCoverLog = reason => log.LogInformation("[Intro] {Reason}", reason);
 		_domains = new GameAdapterDomains(session, adaptiveRates, entities, characterData, world, worldFacts, nativeWorldFacts, items, craft, arbitration,

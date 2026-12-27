@@ -28,6 +28,14 @@ the game's own label and tooltip describe the effect (`RunSettingDisplay.cs:38-6
 the host's resolved choices, not a preset name. The host draws layer effects; each player uses the
 same rules for their own warnings and injuries, including after Continue or a late join.
 
+Hovering over Desolate adds a bright red line after the description supplied by the game.
+The line identifies the seven challenges from earlier versions and points to the last section
+of Custom settings. This position stays meaningful when the CUO language differs from the
+language of the section title. The tooltip uses the first native hit and its stable description
+key, never the text or the name of the language pack. Only the added line follows the live CUO
+language. The cached display string is separate from the game's description and the preset
+values. See the [menu check](../../backlog/done/desolate-preset-tooltip.md).
+
 ## The game's windows
 
 - `PlayerCamera` owns the game's panels: `craftingPanel` (the craft window), `WoundView` (the limb window), the

@@ -39,7 +39,7 @@ internal static class AdapterCapabilityCatalog
 			AdapterCapabilityKind.Required,
 			[
 				typeof(PreRunScriptStartPatch), typeof(PreRunScriptStartRunPatch), typeof(PreRunScriptLoadRunPatch),
-				typeof(PreRunScriptIntroSkipPatch), typeof(PreRunScriptCharacterGateViewPatch),
+				typeof(PreRunScriptIntroSkipPatch), typeof(PreRunScriptCharacterGateViewPatch), typeof(DesolateTooltipPatch),
 				typeof(WorldGenerationSetGameWonPatch), typeof(SceneLoadPatches), typeof(PauseHandlerUpdatePatch),
 				typeof(PauseHandlerTogglePausePatch), typeof(PlayerCameraHandleInputPatch), typeof(PlayerCameraMenuExitPatches),
 				typeof(NativeConsolePatches),

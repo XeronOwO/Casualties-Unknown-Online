@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -23,11 +24,12 @@ public sealed class RunChallengeTests : IDisposable
 {
 	private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
 	private static readonly Type Challenges = Adapter("Run.RunChallenges");
+	private readonly MutableOptionsMonitor<LocalizationOptions> _language = new(new LocalizationOptions { Language = "zh" });
 	private readonly Dictionary<string, object>? _before = NativeWorld.runSettings;
 
 	public RunChallengeTests()
 	{
-		Call(Challenges, "Register");
+		Call(Challenges, "Register", new LocalizationService(_language));
 	}
 
 	public void Dispose()
@@ -39,7 +41,7 @@ public sealed class RunChallengeTests : IDisposable
 	[Fact]
 	public void NativePresetsAreExplicitIdempotentAndReversible()
 	{
-		Call(Challenges, "Register");
+		Call(Challenges, "Register", new LocalizationService(_language));
 		var rows = RunSettings.settingTypes.Where(r => r.name.StartsWith("cuo", StringComparison.Ordinal)).ToArray();
 		Assert.Equal(7, rows.Select(row => row.name).Distinct().Count());
 		Assert.Equal(7, rows.Length);
@@ -71,6 +73,37 @@ public sealed class RunChallengeTests : IDisposable
 		Call(Challenges, "Unregister");
 		Assert.DoesNotContain(RunSettings.settingTypes, rows.Contains);
 		Assert.All(RunSettings.presets, p => Assert.DoesNotContain(rows, row => p.presetValues.ContainsKey(row.name)));
+	}
+
+	[Theory]
+	[InlineData("EN", "Native description")]
+	[InlineData("zh-CN", "原有说明")]
+	[InlineData("Fog Pack.27", "<b>Travel</b>\n<color=#789ABC>Example</color>")]
+	public void HoverUsesTheResolvedDescriptionAndCurrentCuoLanguage(string filename, string original)
+	{
+		var previous = GameRef::Locale.currentLangName;
+		try
+		{
+			GameRef::Locale.currentLangName = filename;
+			foreach (var language in new[] { "zh", "en", "zh" })
+			{
+				_language.Set(new LocalizationOptions { Language = language });
+				var table = language == "zh" ? LocalizationCatalog.Chinese : LocalizationCatalog.English;
+				var expected = original + "\n<color=#FF5050>" + table["challenge.desolate"] + "</color>";
+				for (var i = 0; i < 2; i++)
+				{
+					Assert.Equal(expected, Call(Challenges, "Description", "presetdesolatedsc", original));
+					foreach (var name in new[] { "normal", "relaxed", "paradise", "unchipped", "endless" })
+					{
+						Assert.Equal(original, Call(Challenges, "Description", "preset" + name + "dsc", original));
+					}
+				}
+			}
+		}
+		finally
+		{
+			GameRef::Locale.currentLangName = previous;
+		}
 	}
 
 	[Fact]

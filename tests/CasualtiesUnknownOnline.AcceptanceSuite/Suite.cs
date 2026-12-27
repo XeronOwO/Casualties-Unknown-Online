@@ -1778,6 +1778,7 @@ internal static class CaseRegistry
 		new NoticeVisibilityCase(),
 		new ProstheticCase(),
 		new RunSettingsCase(),
+		new DesolateHoverCase(),
 		new ExtraChallengesCase(),
 		new TopicalDoseCase(),
 		// The world-entry fingerprint and the post-mutation one are both registered above; the notes

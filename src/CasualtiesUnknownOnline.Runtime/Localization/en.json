@@ -2,6 +2,7 @@
   "launcher": "CUO ONLINE",
   "window.title": "CASUALTIES UNKNOWN: ONLINE",
   "challenge.title": "Extra challenges",
+  "challenge.desolate": "This also enables all seven challenges from earlier versions. See the last section of Custom settings.",
   "challenge.cannon": "Hide cannon arrows",
   "challenge.cannon.tip": "You can still hear a sound cannon charging, but no arrow points to it. Hallucinations from brain damage are unchanged.",
   "challenge.traps": "Concealed traps",

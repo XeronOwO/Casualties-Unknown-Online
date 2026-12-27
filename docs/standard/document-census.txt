@@ -1107,8 +1107,8 @@ docs/backlog/done/loading-player-count.md | keep | index | docs/backlog/README.m
 docs/backlog/done/subject-kind-selector.md | keep | index | docs/backlog/README.md
 docs/backlog/done/log-archive-date.md | keep | index | docs/backlog/README.md
 docs/backlog/done/first-enemy-action.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/spent-trap-replay.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/consumed-item-replies.md | keep | index | docs/backlog/README.md
+docs/backlog/done/spent-trap-replay.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/consumed-item-replies.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/departing-peer-traffic.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/continuous-state-cost.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-index-repair.md | keep | index | docs/backlog/README.md

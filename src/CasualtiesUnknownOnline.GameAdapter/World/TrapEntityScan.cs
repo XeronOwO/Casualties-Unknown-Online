@@ -76,7 +76,8 @@ internal static class TrapEntityScan
 			var includeInactive = row.Component == typeof(GeyserScript) || row.Component == typeof(FanTrap)
 				|| row.Component == typeof(LaserDroneScript) || row.Component == typeof(DrillPod) || row.Component == typeof(ScrapEaterScript)
 				|| row.Component == typeof(BatteryRecharger) || row.Component == typeof(SpikeStabberScript) || row.Component == typeof(MineScript)
-				|| row.Component == typeof(CrystalBehaviour) || row.Component == typeof(MedStationScript);
+				|| row.Component == typeof(CrystalBehaviour) || row.Component == typeof(MedStationScript)
+				|| row.Component == typeof(BearTrap) || row.Component == typeof(CaveTickSpawner);
 			foreach (var component in groups[row.Component])
 			{
 				if (component == null || (!includeInactive && !component.gameObject.activeInHierarchy)

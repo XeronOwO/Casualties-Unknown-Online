@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -16,6 +17,31 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// </summary>
 public class EntityEventProfilesTests
 {
+	[Fact]
+	public void SpentPlacementsSurviveRepairWithoutBorrowingADeathOrARelease()
+	{
+		var mount = EntityPosition.FromPlacement(-2.75f, 2.25f);
+		var other = EntityPosition.FromPlacement(-2.625f, 2.25f);
+		var state = WorldEntityState.Empty with
+		{
+			Consumptions = [new(mount, (int)EntityEventKind.CaveTicksSpawned, 0, 10)],
+			TrapStates =
+			[
+				new(mount, (int)EntityEventKind.BearTrapReleased, TrapPhase.Disabled, 0, 20),
+				new(mount, (int)EntityEventKind.BearTrapClamped, TrapPhase.Triggered, 0, 15),
+				new(other, (int)EntityEventKind.BearTrapClamped, TrapPhase.Triggered, 0, 21),
+			],
+			BuildingHealth = [new(mount with { PrefabId = "beartrap" }, 0), new(other with { PrefabId = "box" }, 0)],
+		};
+		Assert.Equal(EntityEventKind.CaveTicksSpawned, TrapStateProfiles.SpentAt(state, EntityEventKind.CaveTicksSpawned, -2.75f, 2.25f));
+		Assert.Null(TrapStateProfiles.SpentAt(state, EntityEventKind.CaveTicksSpawned, -2.625f, 2.25f));
+		Assert.Equal(EntityEventKind.BearTrapReleased, TrapStateProfiles.SpentAt(state, EntityEventKind.BearTrapClamped, -2.75f, 2.25f));
+		Assert.Equal(EntityEventKind.BearTrapClamped, TrapStateProfiles.SpentAt(state, EntityEventKind.BearTrapReleased, -2.625f, 2.25f));
+		Assert.True(TrapStateProfiles.BearTrapDestroyed(state, -2.75f, 2.25f));
+		Assert.False(TrapStateProfiles.BearTrapDestroyed(state, -2.625f, 2.25f));
+		Assert.Null(TrapStateProfiles.SpentAt(WorldEntityState.Empty, EntityEventKind.BearTrapClamped, -2.75f, 2.25f));
+	}
+
 	/// <summary>The explicit classification of every kind — the shared archive
 	/// (EntityEventArchives), the single source for the profile tests AND the
 	/// combinatorial behavior tests (a new kind automatically runs everything).</summary>

@@ -234,6 +234,9 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 	{
 		var now = _time.NowMs;
 		var traps = new List<EntityEventMsg>();
+		var released = state.TrapStates
+			.Where(s => s.Kind == (int)EntityEventKind.BearTrapReleased && IsProjectableTrapState(s))
+			.Select(s => s.Position).ToHashSet();
 		foreach (var consumption in state.Consumptions)
 		{
 			if (!EntityEventProfiles.ValidConsumption(consumption))
@@ -257,7 +260,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 
 		foreach (var trapState in state.TrapStates)
 		{
-			if (!IsProjectableTrapState(trapState))
+			if (!IsProjectableTrapState(trapState)
+				|| (trapState.Kind == (int)EntityEventKind.BearTrapClamped && released.Contains(trapState.Position)))
 			{
 				continue;
 			}

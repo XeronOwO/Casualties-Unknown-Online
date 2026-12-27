@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// A snapshot arriving before the local world is ready defers to the pump. RemoteApply: the
 /// materialization/destroy must never re-report.
 /// </summary>
-internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLayoutApplication> log)
+internal sealed class TrapLayoutApplication(IWorldControl world, ItemKernelAuthority kernel, ILogger<TrapLayoutApplication> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ILogger<TrapLayoutApplication> _log = log;
@@ -107,12 +108,34 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 	private void Materialize(TrapLayoutEntryMsg entry)
 	{
+		var placed = EntityEventProfiles.IsPlacedHazard(entry.Kind);
+		var facts = placed ? kernel.QueryWorldEntities() : null;
+		var spent = TrapStateProfiles.SpentAt(facts, entry.Kind, entry.X, entry.Y);
+		if (spent == EntityEventKind.CaveTicksSpawned
+			|| (placed && entry.Kind != EntityEventKind.CaveTicksSpawned && TrapStateProfiles.BearTrapDestroyed(facts, entry.X, entry.Y)))
+		{
+			return;
+		}
+
 		var isGeyser = entry.Kind == EntityEventKind.GeyserActivated;
 		// Older layout snapshots used the native stock geyser's child name.
 		var prefabName = isGeyser && entry.PrefabName == "imbouttablow" ? "geyser" : entry.PrefabName;
 		var prefab = Resources.Load<GameObject>(prefabName);
+		if (placed && prefab != null && (entry.Kind == EntityEventKind.CaveTicksSpawned
+			? !prefab.TryGetComponent<CaveTickSpawner>(out _)
+			: !prefab.TryGetComponent<BearTrap>(out _)))
+		{
+			_log.LogWarning("[TrapLayout] unexpected prefab for {Kind} at ({X},{Y}).", entry.Kind, entry.X, entry.Y);
+			return;
+		}
 		if (prefab == null) // Unity object — == (a structural member's name is not a loadable prefab)
 		{
+			if (placed)
+			{
+				_log.LogWarning("[TrapLayout] cannot restore {Kind} at ({X},{Y}) from {Prefab}.", entry.Kind, entry.X, entry.Y, prefabName);
+				return;
+			}
+
 			_log.LogInformation("[TrapLayout] {Kind} at ({X:F1},{Y:F1}) has no loadable prefab '{Prefab}' — skipped (structural member, the structure's placement is deterministic).",
 				entry.Kind, entry.X, entry.Y, entry.PrefabName);
 			return;
@@ -144,6 +167,22 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 		// would materialize a second copy of a trap it already owns (the layout
 		// is host-authoritative: a replay must never re-report).
 		go.AddComponent<SpawnReplayMarker>();
+		if (placed && go.TryGetComponent<BearTrap>(out var trap))
+		{
+			if (entry.CreationKey is null && go.TryGetComponent<BuildingEntity>(out var mount) && WorldGeneration.world != null)
+			{
+				var world = WorldGeneration.world;
+				NativeBuildingSeat.Bind(world, mount, GeneratedBuildingMount.BearTrapSeat(world, position));
+			}
+			if (spent == EntityEventKind.BearTrapReleased)
+			{
+				TrapStateActions.ApplyBearTrapReleased(trap, live: false);
+			}
+			else if (spent == EntityEventKind.BearTrapClamped)
+			{
+				TrapStateActions.ApplyBearTrapClamped(trap, live: false);
+			}
+		}
 		if (isGeyser && entry.CreationKey is null && go.TryGetComponent<BuildingEntity>(out var geyserBuilding))
 		{
 			BindGeneratedGeyserSeat(geyserBuilding);

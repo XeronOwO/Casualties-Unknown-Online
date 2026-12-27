@@ -86,8 +86,11 @@ internal static class EntityEventProfiles
 		or EntityEventKind.CrystalHealingUsed or EntityEventKind.CrystalKineticLaunched;
 
 	// Generated crystals can overlap inside one cell. A later checkpoint must still address the original crystal.
+	internal static bool IsPlacedHazard(EntityEventKind kind) =>
+		kind is EntityEventKind.BearTrapClamped or EntityEventKind.BearTrapReleased or EntityEventKind.CaveTicksSpawned;
+
 	internal static EntityPosition TriggerPosition(EntityEventKind kind, float x, float y) =>
-		IsCrystal(kind) || IsFirstContact(kind) ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
+		IsCrystal(kind) || IsFirstContact(kind) || IsPlacedHazard(kind) ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
 
 	/// <summary>True for repeatable trap-state events that must not be snapshotted/projected as durable state.</summary>
 	internal static bool IsTransientTrapState(EntityEventKind kind) => TransientTrapStates.Contains(kind);

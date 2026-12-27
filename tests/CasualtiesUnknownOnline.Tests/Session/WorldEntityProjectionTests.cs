@@ -73,8 +73,16 @@ public class WorldEntityProjectionTests
 		var trap = Assert.Single(traps!);
 		Assert.Equal(EntityEventKind.BearTrapClamped, trap.Kind);
 		Assert.Equal(3, trap.Extra);
-		Assert.Equal(7.5f, trap.Position.X);
-		Assert.Equal(8.5f, trap.Position.Y);
+		Assert.True(trap.ExactPlacement);
+		Assert.Equal(7.2f, trap.Position.X);
+		Assert.Equal(8.8f, trap.Position.Y);
+
+		hostWorld.ReportTrapState(EntityEventKind.BearTrapReleased, 7.2f, 8.8f, 0);
+		hostWorld.ReportTrapState(EntityEventKind.BearTrapClamped, 7.25f, 8.8f, 0);
+		Assert.True(guestAuthority.Restore(hostAuthority.CreateCheckpoint()).Success);
+		Assert.Equal(2, traps.Count);
+		Assert.Contains(traps, row => row.Kind == EntityEventKind.BearTrapReleased && row.Position.X == 7.2f);
+		Assert.Contains(traps, row => row.Kind == EntityEventKind.BearTrapClamped && row.Position.X == 7.25f);
 	}
 
 	[Fact]

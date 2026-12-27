@@ -151,6 +151,11 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 		var entity = FindTrap<T>(position);
 		if (entity == null) // Unity object — ==
 		{
+			if (EntityEventProfiles.IsPlacedHazard(kind))
+			{
+				_log.LogWarning("[TrapEvent] {Kind} at {Pos} has no exact placement on the host.", kind, position);
+				return;
+			}
 			_log.LogInformation("[TrapEvent] {Kind} at {Pos} already gone — effect skipped.", kind, position);
 			return;
 		}
@@ -187,6 +192,19 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 		if (typeof(T) == typeof(CrystalBehaviour))
 		{
 			return CrystalStateActions.Find(position) as T;
+		}
+
+		if (typeof(T) == typeof(BearTrap) || typeof(T) == typeof(CaveTickSpawner))
+		{
+			foreach (var hazard in Object.FindObjectsOfType<T>(true))
+			{
+				var at = hazard.transform.position;
+				if (at.x == position.x && at.y == position.y)
+				{
+					return hazard;
+				}
+			}
+			return null;
 		}
 
 		var includeInactive = typeof(T) == typeof(SpikeStabberScript) || typeof(T) == typeof(MineScript);

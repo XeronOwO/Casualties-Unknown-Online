@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using UnityEngine;
@@ -314,7 +315,9 @@ internal static class TrapStateActions
 	/// <summary>Cave-tick nest: consume the one-shot started — stop the particles
 	/// and kill the nest (the 16 spiders ride the EntitySpawned channel + runtime
 	/// enemy binding).</summary>
-	internal static TrapActionOutcome ApplyCaveTicks(CaveTickSpawner nest)
+	internal static TrapActionOutcome ApplyCaveTicks(CaveTickSpawner nest) => ApplyCaveTicks(nest, live: true);
+
+	internal static TrapActionOutcome ApplyCaveTicks(CaveTickSpawner nest, bool live)
 	{
 		if (Traverse.Create(nest).Field("started").GetValue<bool>())
 		{
@@ -328,14 +331,27 @@ internal static class TrapStateActions
 			particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
 		}
 
-		Object.Destroy(nest.gameObject, 10f);
-		Sound.Play("caveticks", Vector2.zero, true, false, null, 0.7f, 1f, false, false);
+		if (live)
+		{
+			Object.Destroy(nest.gameObject, 10f);
+			Sound.Play("caveticks", Vector2.zero, true, false, null, 0.7f, 1f, false, false);
+		}
+		else
+		{
+			nest.gameObject.SetActive(false);
+			Object.Destroy(nest.gameObject);
+		}
 		return TrapActionOutcome.Applied;
 	}
 
 	/// <summary>Clamping consumes the teeth. Only the triggering player's
 	/// native limb takes damage; release never restores the trigger.</summary>
-	internal static TrapActionOutcome ApplyBearTrapClamped(BearTrap trap)
+	internal static TrapActionOutcome ApplyBearTrapClamped(BearTrap trap) => ApplyBearTrapClamped(trap, live: true);
+
+	// A layout repair can close a new instance before Start captures its open sprite.
+	private static readonly ConditionalWeakTable<BearTrap, Sprite> OpenSprites = new();
+
+	internal static TrapActionOutcome ApplyBearTrapClamped(BearTrap trap, bool live)
 	{
 		if (Traverse.Create(trap).Field("activated").GetValue<bool>())
 		{
@@ -343,24 +359,34 @@ internal static class TrapStateActions
 		}
 
 		Traverse.Create(trap).Field("activated").SetValue(true);
-		Sound.Play("beartrap", trap.transform.position, false, false, null, 1f, 1f, false, false);
-		trap.GetComponent<SpriteRenderer>().sprite = trap.closeSprite;
+		if (live)
+		{
+			Sound.Play("beartrap", trap.transform.position, false, false, null, 1f, 1f, false, false);
+			PlayerCamera.main.shaker.Shake(50f);
+		}
+		var sprite = trap.GetComponent<SpriteRenderer>();
+		if (sprite.sprite != null)
+		{
+			OpenSprites.GetValue(trap, _ => sprite.sprite);
+		}
+		sprite.sprite = trap.closeSprite;
 		if (trap.transform.childCount > 0)
 		{
 			Object.Destroy(trap.transform.GetChild(0).gameObject);
 		}
 
-		PlayerCamera.main.shaker.Shake(50f);
 		return TrapActionOutcome.Applied;
 	}
 
 	/// <summary>Beartrap RELEASED (the caught body stood up on the trigger side):
 	/// restore the visual and unlatch sound without rearming the spent trap.</summary>
-	internal static TrapActionOutcome ApplyBearTrapReleased(BearTrap trap)
+	internal static TrapActionOutcome ApplyBearTrapReleased(BearTrap trap) => ApplyBearTrapReleased(trap, live: true);
+
+	internal static TrapActionOutcome ApplyBearTrapReleased(BearTrap trap, bool live)
 	{
 		var activated = Traverse.Create(trap).Field("activated");
 		var sprite = trap.GetComponent<SpriteRenderer>();
-		var orig = Traverse.Create(trap).Field("origSprite").GetValue<Sprite>();
+		var orig = OpenSprites.TryGetValue(trap, out var open) ? open : Traverse.Create(trap).Field("origSprite").GetValue<Sprite>();
 		if (trap.caughtLimb != null || (activated.GetValue<bool>() && sprite.sprite == orig))
 		{
 			return TrapActionOutcome.AlreadyInState; // locally caught limbs are released by BearTrap.Update
@@ -374,7 +400,7 @@ internal static class TrapStateActions
 		}
 
 		activated.SetValue(true);
-		if (sprite.sprite == trap.closeSprite)
+		if (live && sprite.sprite == trap.closeSprite)
 		{
 			Sound.Play("beartrapunlatch", trap.transform.position, false, true, null, 1f, 1f, false, false);
 		}

@@ -17,6 +17,23 @@ public class TrapLayoutAlignTests
 {
 	private static TrapLayoutEntryMsg Entry(EntityEventKind kind, float x, float y) => new() { Kind = kind, X = x, Y = y };
 
+	[Theory]
+	[InlineData(EntityEventKind.CaveTicksSpawned)]
+	[InlineData(EntityEventKind.BearTrapClamped)]
+	[InlineData(EntityEventKind.BearTrapReleased)]
+	public void OneUseHazardsCannotBorrowAnAdjacentPlacement(EntityEventKind kind)
+	{
+		var target = Entry(kind, -3.875f, 1.25f);
+		var neighbour = Entry(kind, -3.75f, 1.25f);
+		var aligned = TrapLayoutAlign.Align([target, neighbour], [neighbour]);
+
+		Assert.Same(target, Assert.Single(aligned.ToSpawn));
+		Assert.Empty(aligned.ToDestroy);
+		var mount = EntityEventProfiles.TriggerPosition(kind, target.X, target.Y);
+		Assert.True(mount.IsExact());
+		Assert.NotEqual(mount, EntityEventProfiles.TriggerPosition(kind, neighbour.X, neighbour.Y));
+	}
+
 	[Fact]
 	public void IdenticalLayouts_KeepEverything()
 	{

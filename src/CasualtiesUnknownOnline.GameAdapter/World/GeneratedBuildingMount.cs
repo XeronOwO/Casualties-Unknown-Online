@@ -6,6 +6,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// <summary>Stock mounts captured before their rigidbodies can move.</summary>
 internal static class GeneratedBuildingMount
 {
+	// DistributeEntities places a bear trap one unit above the surface and samples half a unit into it.
+	internal static Vector2Int BearTrapSeat(WorldGeneration world, Vector2 position) =>
+		world.WorldToBlockPos(position + Vector2.down * 1.5f);
+
 	private sealed record Anchor(Vector2 Position);
 
 	private static readonly ConditionalWeakTable<BuildingEntity, Anchor> Anchors = [];

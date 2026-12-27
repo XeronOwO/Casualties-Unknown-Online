@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.World;
@@ -11,6 +12,19 @@ namespace CasualtiesUnknownOnline.Tests.World;
 [Trait("Category", "Integration")]
 public class EntityEventRaceMachineTests
 {
+	[Fact]
+	public void DistinctNestsInTheSameCellEachHatchOnce()
+	{
+		using var w = EntityEventSimWorld.Create();
+		w.Trigger(w.G1, EntityEventKind.CaveTicksSpawned, 10.1f, 20.2f, extra: 0);
+		w.Trigger(w.G2, EntityEventKind.CaveTicksSpawned, 10.8f, 20.9f, extra: 0);
+		w.Trigger(w.G2, EntityEventKind.CaveTicksSpawned, 10.1f, 20.2f, extra: 0);
+
+		Assert.Equal(2, w.HostExecutions.Value);
+		Assert.Single(w.G1Events);
+		Assert.Single(w.G2Events);
+	}
+
 	[Theory]
 	[MemberData(nameof(EntityEventBehaviorData.MachineKinds), MemberType = typeof(EntityEventBehaviorData))]
 	public void DoubleTriggerRace_RelaysOnlyAcceptedReports(EntityEventKind kind)
@@ -18,7 +32,8 @@ public class EntityEventRaceMachineTests
 		using var w = EntityEventSimWorld.Create();
 
 		w.Trigger(w.G1, kind, 10.1f, 20.2f, extra: 1);
-		w.Trigger(w.G2, kind, 10.8f, 20.9f, extra: 2);
+		var exact = EntityEventProfiles.IsPlacedHazard(kind);
+		w.Trigger(w.G2, kind, exact ? 10.1f : 10.8f, exact ? 20.2f : 20.9f, extra: 2);
 
 		var oneShot = EntityEventArchives.IsOneShot(kind);
 		Assert.Equal(oneShot ? 1 : 2, w.HostExecutions.Value);

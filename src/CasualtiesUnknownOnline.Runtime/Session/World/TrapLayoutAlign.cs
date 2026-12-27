@@ -43,7 +43,8 @@ internal static class TrapLayoutAlign
 				{
 					continue;
 				}
-				if (EntityEventProfiles.IsCrystal(host.Kind) || host.Kind is EntityEventKind.MedStationHealed or EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted
+				if (EntityEventProfiles.IsCrystal(host.Kind) || EntityEventProfiles.IsPlacedHazard(host.Kind)
+					|| host.Kind is EntityEventKind.MedStationHealed or EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted
 					or EntityEventKind.DrillPodRepaired or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted)
 				{
 					// A nearby survivor cannot replace a missing placement.

@@ -385,7 +385,7 @@ internal sealed class GameAdapterDomains
 		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, chipSite, loggerFactory.CreateLogger<GeneratedItemAuthority>());
 		GenItemApplication = new GeneratedItemApplication(items, itemReconcile, loggerFactory.CreateLogger<GeneratedItemApplication>());
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
-		TrapLayoutApplication = new TrapLayoutApplication(world, loggerFactory.CreateLogger<TrapLayoutApplication>());
+		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
@@ -405,7 +405,7 @@ internal sealed class GameAdapterDomains
 		// domain share it: the live relay (EntityEventSync) and the restored cut's
 		// world-entry write (GameRestoredWorldFactSink) must replay a trap fact the
 		// same way, or a restore would present facts the live path never would.
-		var trapVisualReplay = new TrapVisualReplay(loggerFactory.CreateLogger<TrapVisualReplay>());
+		var trapVisualReplay = new TrapVisualReplay(itemKernel, session, loggerFactory.CreateLogger<TrapVisualReplay>());
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());

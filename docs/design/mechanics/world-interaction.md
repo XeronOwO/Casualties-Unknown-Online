@@ -142,8 +142,14 @@ confirmation or correction resolves it. A layer change or restore clears member 
 - **The world-entity table is four facts, not one.** `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityState.cs`
   is an immutable snapshot of four lists — trap consumptions, building-entity health, opened entities and trap states — and a
   trap's one-shot consumption is the shape `TrapConsumptionFact` (position, an opaque kind, kind-specific `Extra`, and the
-  trigger time). Within one run and layer, the first consumption wins for each kind and cell. A retransmission cannot
-  replace its time or payload. A charger uses its exact mount, not the cell shared with neighbouring sockets.
+  trigger time). Within one run and layer the first consumption wins for each kind and address.
+  A retransmission cannot replace its time or payload. Chargers, cave tick nests and bear traps
+  use exact mounts so two placements in one cell remain independent.
+- **A cleared path stays clear.** An expired nest satisfies a hatching record. Remove any regenerated
+  copy silently. A bear trap stays spent after it opens. Restore only the final pose, with no sound,
+  shake, damage or limb attachment. An empty support block or a destruction record for that exact
+  bear trap explains an absent clamp. A missing supported trap still needs repair. Layout alignment
+  checks the exact point, binds the support and applies the recorded pose on creation.
 - **Scrap is a payment, not a one-shot trigger.** In `reversing/release-1.0.2/Assembly-CSharp/ScrapEaterScript.cs:16,21-39,45-48`,
   `FindByIdThorough` picks one `scrapmetal` from the local body or a carried container (`Body.cs:589-633,670-682`). The
   game adds its entire condition, consumes the piece even on overpayment, and rounds only the displayed percentage.

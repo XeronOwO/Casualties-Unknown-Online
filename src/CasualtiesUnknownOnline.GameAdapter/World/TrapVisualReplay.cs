@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using Microsoft.Extensions.Logging;
@@ -20,9 +22,34 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// local crater). Never calls CreateExplosion itself — the crater rides the
 /// SetBlock relay and a local call would double-blast the local world.
 /// </summary>
-internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
+internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionControl session, ILogger<TrapVisualReplay> log)
 {
 	private readonly ILogger<TrapVisualReplay> _log = log;
+
+	private bool ReplayBearTrap(Vector2 position, EntityEventKind kind, bool live)
+	{
+		var trap = TrapEffectApplier.FindTrap<BearTrap>(position);
+		if (!live && trap == null)
+		{
+			var world = WorldGeneration.world;
+			if (TrapStateProfiles.BearTrapDestroyed(kernel.QueryWorldEntities(), position.x, position.y)
+				|| (world != null && world.GetBlock(GeneratedBuildingMount.BearTrapSeat(world, position)) == 0))
+			{
+				return true;
+			}
+
+			// The guest receives the checkpoint before the host's current layout.
+			// Its layout pass restores the pose on materialization. No write yet.
+			if (session.Role == SessionRole.Guest)
+			{
+				_log.LogDebug("[TrapCheckpoint] waiting for layout to resolve {Kind} at {Pos}.", kind, position);
+				return false;
+			}
+		}
+
+		return ReplayState(position, kind, t => kind == EntityEventKind.BearTrapClamped
+			? TrapStateActions.ApplyBearTrapClamped(t, live) : TrapStateActions.ApplyBearTrapReleased(t, live), () => trap);
+	}
 
 	/// <summary>
 	/// Replay one trap fact onto the local world.
@@ -62,9 +89,8 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.SpikeStabbed:
 				return ReplayState<SpikeStabberScript>(position, kind, liveEvent ? TrapStateActions.ApplySpike : TrapStateActions.RestoreSpentSpike);
 			case EntityEventKind.BearTrapClamped:
-				return ReplayState<BearTrap>(position, kind, TrapStateActions.ApplyBearTrapClamped);
 			case EntityEventKind.BearTrapReleased:
-				return ReplayState<BearTrap>(position, kind, TrapStateActions.ApplyBearTrapReleased);
+				return ReplayBearTrap(position, kind, liveEvent);
 			case EntityEventKind.StalactiteDropped:
 				return ReplayState<StalactiteDropper>(position, kind, TrapStateActions.ApplyStalactite);
 			case EntityEventKind.GeyserActivated:
@@ -84,7 +110,9 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.SoundCannonFired:
 				return ReplayState<SoundCannon>(position, kind, TrapStateActions.ApplySoundCannon);
 			case EntityEventKind.CaveTicksSpawned:
-				return ReplayState<CaveTickSpawner>(position, kind, TrapStateActions.ApplyCaveTicks);
+				var nest = TrapEffectApplier.FindTrap<CaveTickSpawner>(position);
+				return (!liveEvent && nest == null)
+					|| ReplayState(position, kind, n => TrapStateActions.ApplyCaveTicks(n, liveEvent), () => nest);
 			case EntityEventKind.CrystalFragileBroken:
 				// The layout or an earlier checkpoint can already have removed this placement.
 				var crystal = CrystalStateActions.Find(position, "CrystalFragile");
@@ -256,6 +284,10 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		{
 			_log.LogWarning("[TrapEvent] {Kind} at {Pos} has no entity — nearest {Type} at ({X:F1},{Y:F1}), {Dist:F1} away (generation divergence?).",
 				kind, position, typeof(T).Name, nearest.Trap.transform.position.x, nearest.Trap.transform.position.y, nearest.Distance);
+		}
+		else if (EntityEventProfiles.IsPlacedHazard(kind))
+		{
+			_log.LogWarning("[TrapEvent] {Kind} at {Pos} has no entity of type {Type}.", kind, position, typeof(T).Name);
 		}
 		else
 		{

@@ -1,3 +1,4 @@
+using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 
@@ -11,6 +12,32 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 internal static class TrapStateProfiles
 {
+	internal static EntityEventKind? SpentAt(WorldEntityState? state, EntityEventKind kind, float x, float y)
+	{
+		if (state is null || !EntityEventProfiles.IsPlacedHazard(kind))
+		{
+			return null;
+		}
+
+		var mount = EntityPosition.FromPlacement(x, y);
+		if (kind == EntityEventKind.CaveTicksSpawned)
+		{
+			return state.HasConsumption(mount, (int)kind) ? kind : null;
+		}
+
+		if (state.TrapStates.Any(s => s.Position == mount && s.Kind == (int)EntityEventKind.BearTrapReleased))
+		{
+			return EntityEventKind.BearTrapReleased;
+		}
+
+		return state.TrapStates.Any(s => s.Position == mount && s.Kind == (int)EntityEventKind.BearTrapClamped)
+			? EntityEventKind.BearTrapClamped : null;
+	}
+
+	internal static bool BearTrapDestroyed(WorldEntityState? state, float x, float y) =>
+		state?.BuildingHealth.Any(h => h.Health <= 0f && h.Position.PrefabId == "beartrap"
+			&& h.Position.Placement == (x, y)) == true;
+
 	internal static TrapPhase? Map(EntityEventKind kind) => kind switch
 	{
 		// Pre-trigger warning edges.

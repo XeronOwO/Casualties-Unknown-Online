@@ -88,6 +88,7 @@ biological drops around collapsed pods remain part of procedural generation and 
 - PASS — product tests: 8,425/8,425. An earlier full run hit the existing 12-second MusicShare stream timeout, and its focused three-case rerun passed 3/3 before the final complete product run passed.
 - PASS — `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore`.
 - Live run on `0.1.0+57bae7a482d49dd5a6800fa1d252cc551e26f3f1` exposed that the guest could not materialize BioContainer's `background` helper through its synthetic entity ID. A follow-up catalog check showed that this and other helpers carry renderers, and the Lifepod background also has five colliders. The attempted omission was rejected before it could be accepted. The current fix identifies those children by parent resource and direct-child index, then sends them through the existing runtime entity creation path.
+- The first corrected-build run did not invoke the command: its acceptance-only fit search was limited to a narrow upper-layer band and found no empty footprint. The next run searches all valid origins in the current layer.
 - Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the corrected implementation.
 
 ## Run sheet

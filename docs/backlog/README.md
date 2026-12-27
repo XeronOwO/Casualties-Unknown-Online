@@ -21,7 +21,7 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Pinyin crafting search](in-progress/pinyin-crafting-search-freezes-and-crashes.md) — **Critical** — prevent input stalls and game exits.
+- [Shared recipe discovery](in-progress/shared-skill-gated-recipe-discovery.md) — **High** — show recipes revealed by another member's Intelligence progress.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -98,6 +98,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Recipe availability](done/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 - [Oversized Online UI views](done/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Share row layout across panel and window views.
 - [World commands](done/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
+- [Pinyin crafting search](done/pinyin-crafting-search-freezes-and-crashes.md) — **Critical** — prevent stalls while preserving native recipe behavior.
 - [World markers and quick pickup](done/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](done/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Individual mercenary ending and spectator rejoin](done/individual-mercenary-ending.md) - **High** - Per-player endings with one shared story barrier.

@@ -1,6 +1,6 @@
 # Pinyin crafting search stalls and can terminate the game
 
-- Status: In progress
+- Status: Done
 - Priority: Critical
 - Category: Pinyin Search / native crafting UI
 - Source: Owner feedback, 2026-12-27
@@ -43,6 +43,8 @@ Read [the native crafting model](../../design/game/crafting.md) and [the craftin
 - The measured field-change calls were 19.9 ms enabled and 16.2 ms disabled for the Pinyin query, with 28.4 ms and 27.1 ms to clear. For the English literal, the first enabled call was 98.0 ms, a repeated warmed enabled call was 13.4 ms, and the disabled call was 15.1 ms. These timings include the acceptance call that sets the native input field and invokes its synchronous listener. The first 98.0 ms sample is an outlier and is retained as such. No Pinyin-specific exception or slow-refresh diagnostic appeared in either client log; this is consistent with the repeated samples and does not convert the one field-event outlier into a Pinyin refresh timing claim.
 - `craft-frames` read 118 active rows with 0 pending bindings and 0 availability-color mismatches. The inspected ready and unavailable rows had matching frame/name colors, the expected native color mode was active, tooltip names matched current recipe names, and the selected recipe remained correct. Two different one-row searches each reused a pooled row, and the displayed result sprite matched the recipe's current native result sprite in both cases. The native category change kept the two literal-search rows while the field was non-empty; after clearing the field, the selected Materials category showed 25 rows and returning to All restored 118. A screenshot of the open list and result panel was inspected without activating the client window.
 - Physical keydown, caret movement and backspace were not simulated. The test used the native TMP input field's real value-change listener, one field change per in-process invocation. The client stayed responsive and did not exit. No Pinyin slow/exception log was produced, so a deliberately induced exception and a naturally slow native refresh were not run live. The full logs contain unrelated session warnings/errors from Steam initialization in the boxed guest, the delayed guest entry gate, example content, and the crafting fixture's directly staged nested inventory; none were Pinyin diagnostics.
+- **Cross-surface review.** The general row pool belongs to the Game Adapter's native crafting refresh, so it remains active with Pinyin disabled or absent. The no-dictionary fast path is confined to `NameSearchMatcher.ContainsPinyin`, which the crafting comparison uses after its native literal check. Console completion uses `PinyinMatcher.Contains` through its separate resource-completion stage; that path and other search surfaces were not changed. The enabled/disabled live comparison confirms the native field still performs literal filtering when Pinyin is off.
+- A separate queued ticket covers sharing a recipe that becomes visible through another member's Intelligence progress. This ticket verifies the local first-craft refresh and synchronized blueprint refresh, while leaving that distinct session-wide discovery behavior to its own scope.
 
 ## Acceptance
 
@@ -64,5 +66,5 @@ Read [the native crafting model](../../design/game/crafting.md) and [the craftin
 - [x] In one host/guest acceptance world, keep the guest's panel open, use a real host blueprint for a recipe the guest cannot yet see, and verify the new guest row arrives automatically. Reuse the existing recipe-unlock convergence and late-join evidence for repair/backfill behavior.
 - [x] Record post-change field-event timings and reused-row counts against the corrected pre-pool baseline. The first English enabled sample was a single 98.0 ms outlier; warmed and Pinyin-enabled samples were below the slow-refresh log threshold.
 - [x] Independently compare a live reused row's result icon and exercise a native category change while preserving the search field.
-- [ ] Physical keyboard/caret/delete behavior and a naturally triggered slow-refresh/managed-exception log remain unverified; no user-visible failure was observed in those paths.
-- [ ] Complete the cross-surface scope check and move the ticket only after the full requested outcome and residuals are accounted for.
+- [x] Record the remaining limits. Physical keydown, caret movement and backspace were not simulated, and no slow refresh or managed exception occurred naturally. Focused tests verify exception propagation, scope cleanup and an unsuppressed diagnostic for each slow or exceptional refresh; the live native field listener path was exercised without a stall or process exit.
+- [x] Complete the cross-surface scope check. No implementation gap or missing dependency remains for this ticket; the unrun physical-input and naturally occurring diagnostic events are recorded as limits.

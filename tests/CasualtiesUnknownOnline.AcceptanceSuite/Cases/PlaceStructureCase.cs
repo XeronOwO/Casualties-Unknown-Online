@@ -54,17 +54,20 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 				"a listed structure uses a rotated, scaled, or off-grid tilemap that cannot be copied safely: " + site.GetRawText());
 		}
 
-		var nonReplayable = sites.SelectMany(site => site.GetProperty("contents").EnumerateArray()
-			.Where(child => Boolean(child, "active") && Text(child, "kind") == "entity" && !Boolean(child, "replayable"))
+		var unknownReplayPaths = sites.SelectMany(site => site.GetProperty("contents").EnumerateArray()
+			.Where(child => Boolean(child, "active") && Text(child, "replayPath") is not ("item-state" or "native-prefab" or "parent-structure-child" or "native-start-hook"))
 			.Select(child => (Site: Text(site, "id"), Child: child))).ToArray();
-		var unsafeNonReplayable = nonReplayable.Where(entry => Integer(entry.Child, "renderers") > 0 || Integer(entry.Child, "colliders") > 0).ToArray();
-		Require(unsafeNonReplayable.Length == 0,
-			"a native structure has a non-replayable child with visible or physical components: "
-			+ string.Join("; ", unsafeNonReplayable.Select(entry => entry.Site + ":" + entry.Child.GetRawText())));
-		if (nonReplayable.Length > 0)
+		Require(unknownReplayPaths.Length == 0,
+			"a native structure child has no peer replay path: "
+			+ string.Join("; ", unknownReplayPaths.Select(entry => entry.Site + ":" + entry.Child.GetRawText())));
+		var parentReplayedChildren = sites.SelectMany(site => site.GetProperty("contents").EnumerateArray()
+			.Where(child => Boolean(child, "active") && Text(child, "replayPath") == "parent-structure-child")
+			.Select(child => (Site: Text(site, "id"), Child: child))).ToArray();
+		if (parentReplayedChildren.Length > 0)
 		{
-			context.Note("omitted non-addressable helper entities from peer placement: "
-				+ string.Join(", ", nonReplayable.Select(entry => entry.Site + "/" + Text(entry.Child, "id")).Distinct()));
+			context.Note("recreated non-addressable native helper entities from their parent structure resource: "
+				+ string.Join(", ", parentReplayedChildren.Select(entry => entry.Site + "/" + Text(entry.Child, "id")
+					+ "#" + Integer(entry.Child, "childIndex")).Distinct()));
 		}
 
 		var selected = sites

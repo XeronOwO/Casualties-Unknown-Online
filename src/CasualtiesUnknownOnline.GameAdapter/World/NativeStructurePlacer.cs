@@ -104,7 +104,7 @@ internal sealed class NativeStructurePlacer(
 		PreparedEntities prepared;
 		try
 		{
-			prepared = PrepareEntities(live, prefab, originX, originY);
+			prepared = PrepareEntities(live, prefab, definition.ResourcePath, originX, originY);
 		}
 		catch (Exception exception)
 		{
@@ -292,7 +292,7 @@ internal sealed class NativeStructurePlacer(
 		return writes;
 	}
 
-	private PreparedEntities PrepareEntities(WorldGeneration live, GameObject prefab, int originX, int originY)
+	private PreparedEntities PrepareEntities(WorldGeneration live, GameObject prefab, string resourcePath, int originX, int originY)
 	{
 		var staging = new GameObject("CUO native structure placement staging");
 		staging.SetActive(false);
@@ -306,7 +306,7 @@ internal sealed class NativeStructurePlacer(
 				var building = child.GetComponent<BuildingEntity>();
 				var replayableBuilding = building != null && !string.IsNullOrWhiteSpace(building.id)
 					&& _entityPrefabs.TryFind(building.id, out _);
-				if (item == null && !replayableBuilding && child.gameObject.name != "DOSPAWN")
+				if (item == null && building == null && child.gameObject.name != "DOSPAWN")
 				{
 					continue;
 				}
@@ -317,6 +317,12 @@ internal sealed class NativeStructurePlacer(
 					child.localRotation,
 					staging.transform);
 				copy.SetActive(false);
+				if (building != null && !replayableBuilding)
+				{
+					var replay = copy.AddComponent<NativeStructureChildReplay>();
+					replay.Initialize(resourcePath, child.GetSiblingIndex());
+				}
+
 				contents.Add(new StagedEntity(copy, child.gameObject.activeSelf, copy.GetComponent<Tilemap>() != null));
 			}
 

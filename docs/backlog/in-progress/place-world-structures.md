@@ -27,15 +27,14 @@ state, so this option has no equivalent here.
 
 The command copies the selected resource's authored foreground tilemap and its active direct `Item` children,
 replayable `BuildingEntity` children, and `DOSPAWN` children at their authored offsets and rotations. A building
-child is replayable only when the existing native entity catalog can recreate it on another client. Some site
-resources contain helper components with empty IDs or a synthetic ID such as `background`, but no separately
-loadable entity prefab. Sending those through the normal runtime entity channel leaves the host object in place
-and logs a failed guest materialization. Placement leaves those non-addressable helpers out. The live catalog check
-also rejects any such helper that carries a renderer or collider, so visible or physical content cannot be silently
-dropped. Native generation writes these site maps to the foreground grid. The command does not invent a background
-map. It also does not repeat the surrounding random geology or separately rolled ambient loot used by some
-procedural generation routines. Those steps are context for world generation, not serialized parts of the reusable
-prefab.
+child with a native entity prefab uses that prefab on the receiving side. A non-addressable helper, including one
+with an empty ID or the synthetic ID `background`, uses a private replay address made from its parent resource and
+direct-child index. The existing entity creation and persistence channel then recreates that exact authored helper
+on peers and after Continue. This is needed because some helpers carry renderers and colliders even though they have
+no independently loadable entity prefab. Native generation writes these site maps to the foreground grid. The
+command does not invent a background map. It also does not repeat the surrounding random geology or separately
+rolled ambient loot used by some procedural generation routines. Those steps are context for world generation, not
+serialized parts of the reusable prefab.
 
 Placement keeps the native asset's authored orientation and full tile layout. Rotation and mirroring would need
 consistent transformations for directional block IDs, physics, child objects, and their attachment positions. A
@@ -82,14 +81,14 @@ biological drops around collapsed pods remain part of procedural generation and 
 ## Code verification
 
 - PASS — `NativeStructureCommandsTests`: 7/7.
+- PASS — `NativeStructureReplayAddressTests`: 8/8.
 - PASS — `dotnet build CasualtiesUnknownOnline.slnx --no-restore`: zero warnings and errors.
 - PASS — Acceptance recipe language gate: 8/8.
 - PASS — normative gates: 948/948.
-- PASS — the earlier full product-suite run passed 8,416/8,416 after a focused music/console rerun passed 40/40.
-- PARTIAL — three subsequent full product-suite runs each passed 8,416 of 8,417 tests. Each had one existing `MusicShareTests.StreamingKeepsTheOpeningPageBoundariesAndTailInTheCorrectChannel` case cancel at its 12-second timeout. The focused three-case rerun passed 3/3 after each full-suite attempt.
+- PASS — product tests: 8,425/8,425. An earlier full run hit the existing 12-second MusicShare stream timeout, and its focused three-case rerun passed 3/3 before the final complete product run passed.
 - PASS — `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore`.
-- Live run on `0.1.0+57bae7a482d49dd5a6800fa1d252cc551e26f3f1` exposed a materialization mismatch. The host and member had identical BioContainer foreground cells (228/228) and all addressable children, while the host also created its nested `background` helper. The guest log records that `/EntitySpawn` could not create that ID because no prefab or template resolves. The run stopped before duplicate refusal, damage, save/continue, and late-join checks. The current fix filters through the native entity prefab catalog and the focused live case checks that excluded helpers have no renderers or colliders.
-- Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the corrected committed build.
+- Live run on `0.1.0+57bae7a482d49dd5a6800fa1d252cc551e26f3f1` exposed that the guest could not materialize BioContainer's `background` helper through its synthetic entity ID. A follow-up catalog check showed that this and other helpers carry renderers, and the Lifepod background also has five colliders. The attempted omission was rejected before it could be accepted. The current fix identifies those children by parent resource and direct-child index, then sends them through the existing runtime entity creation path.
+- Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the corrected implementation.
 
 ## Run sheet
 

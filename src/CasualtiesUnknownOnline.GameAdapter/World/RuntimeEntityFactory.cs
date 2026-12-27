@@ -31,7 +31,9 @@ internal static class RuntimeEntityFactory
 	private static readonly ConditionalWeakTable<BuildingEntity, string> VariantNames = [];
 
 	internal static string ReplayId(BuildingEntity entity) =>
-		VariantNames.TryGetValue(entity, out var name) ? name : entity.id;
+		entity.TryGetComponent<NativeStructureChildReplay>(out var structureChild)
+			? structureChild.ReplayId
+			: VariantNames.TryGetValue(entity, out var name) ? name : entity.id;
 
 	/// <summary>
 	/// Materialize <paramref name="prefabId"/> at <paramref name="pos"/> and
@@ -43,7 +45,9 @@ internal static class RuntimeEntityFactory
 		GameObject? createdGo;
 		try
 		{
-			createdGo = UtilsCreateCustomPrefabPatch.CreateBuilding(prefabId, pos);
+			createdGo = NativeStructureChildReplay.IsReplayId(prefabId)
+				? NativeStructureChildReplay.Instantiate(prefabId, pos)
+				: UtilsCreateCustomPrefabPatch.CreateBuilding(prefabId, pos);
 		}
 		catch (Exception ex)
 		{

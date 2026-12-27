@@ -7,6 +7,8 @@ internal static class NativeStructureReplayAddressCodec
 {
 	private const string Prefix = "cuo-structure-child/";
 
+	internal static bool IsAddress(string? value) => TryParse(value, out _);
+
 	internal static string Format(string resourcePath, int childIndex) =>
 		Prefix + resourcePath + "#" + childIndex.ToString(CultureInfo.InvariantCulture);
 

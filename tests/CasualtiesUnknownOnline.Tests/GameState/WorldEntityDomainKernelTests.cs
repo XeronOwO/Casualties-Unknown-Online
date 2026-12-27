@@ -23,6 +23,7 @@ public class WorldEntityDomainKernelTests
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(3, 4), 12.5f).IsAccepted);
 		var crate = EntityPosition.FromPlacement(5.25f, 6.5f) with { PrefabId = "medcrate" };
 		Assert.True(RecordOpened(kernel, 3, crate).IsAccepted);
+		Assert.True(RecordStructure(kernel, 4, "casualties_unknown:biocontainer", 12, 34).IsAccepted);
 
 		var state = kernel.QueryWorldEntities();
 		Assert.NotNull(state);
@@ -38,6 +39,7 @@ public class WorldEntityDomainKernelTests
 
 		var opened = Assert.Single(state.OpenedEntities);
 		Assert.Equal(crate, opened.Position);
+		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:biocontainer", 12, 34, Host.Value), Assert.Single(state.PlacedNativeStructures));
 	}
 
 	[Fact]
@@ -48,9 +50,10 @@ public class WorldEntityDomainKernelTests
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(4, 5), 8f).IsAccepted);
 		Assert.True(RecordOpened(kernel, 3, Crate).IsAccepted);
 		Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Armed, 0, 100).IsAccepted);
+		Assert.True(RecordStructure(kernel, 5, "casualties_unknown:lifepod", 5, 6).IsAccepted);
 
 		var decision = kernel.Execute(
-			new ResetWorldEntitiesCommand(new OperationId(5), Host, Epoch, AuthorityKind.HostOnly),
+			new ResetWorldEntitiesCommand(new OperationId(6), Host, Epoch, AuthorityKind.HostOnly),
 			new CommandContext(Epoch, Host));
 
 		Assert.True(decision.IsAccepted);
@@ -60,6 +63,7 @@ public class WorldEntityDomainKernelTests
 		Assert.Empty(state.BuildingHealth);
 		Assert.Empty(state.OpenedEntities);
 		Assert.Empty(state.TrapStates);
+		Assert.Empty(state.PlacedNativeStructures);
 	}
 
 	[Fact]
@@ -276,6 +280,7 @@ public class WorldEntityDomainKernelTests
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(4, 5), 8f).IsAccepted);
 		Assert.True(RecordOpened(kernel, 3, Crate).IsAccepted);
 		Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Warning, 4, 500).IsAccepted);
+		Assert.True(RecordStructure(kernel, 5, "casualties_unknown:biocontainer", 12, 34).IsAccepted);
 
 		var restored = WireCheckpointAssembler.Assemble(WireCheckpointAssembler.Split(kernel.CreateCheckpoint()));
 
@@ -286,6 +291,7 @@ public class WorldEntityDomainKernelTests
 		Assert.Equal(Crate, Assert.Single(state.OpenedEntities).Position);
 		Assert.Single(state.TrapStates);
 		Assert.Equal(TrapPhase.Warning, state.TrapStates[0].Phase);
+		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:biocontainer", 12, 34, Host.Value), Assert.Single(state.PlacedNativeStructures));
 	}
 
 	[Fact]
@@ -300,6 +306,7 @@ public class WorldEntityDomainKernelTests
 			var mount = EntityPosition.FromPlacement(7.125f, 8.5f) with { PrefabId = "medcrate" };
 			Assert.True(RecordOpened(kernel, 3, mount).IsAccepted);
 			Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Cooldown, 5, 600).IsAccepted);
+			Assert.True(RecordStructure(kernel, 5, "casualties_unknown:biocontainer", 12, 34).IsAccepted);
 
 			var loaded = WorldArchiveRoundTrip.ThroughArchive(kernel.CreateCheckpoint());
 
@@ -310,6 +317,7 @@ public class WorldEntityDomainKernelTests
 			Assert.Equal(mount, Assert.Single(state.OpenedEntities).Position);
 			Assert.Single(state.TrapStates);
 			Assert.Equal(TrapPhase.Cooldown, state.TrapStates[0].Phase);
+			Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:biocontainer", 12, 34, Host.Value), Assert.Single(state.PlacedNativeStructures));
 		}
 		finally
 		{
@@ -318,6 +326,36 @@ public class WorldEntityDomainKernelTests
 				File.Delete(path);
 			}
 		}
+	}
+
+	[Fact]
+	public void PlacedStructureChildState_RoundTripsThroughWorldArchive()
+	{
+		var kernel = new GameStateKernel(Epoch);
+		var damagedChild = new EntityPosition(12, 34)
+		{
+			PrefabId = "cuo-structure-child/BioContainer#2",
+			CreatorId = Host.Value,
+			CreationSequence = 3,
+		};
+		var openedChild = damagedChild with
+		{
+			X = 15,
+			PrefabId = "cuo-structure-child/BioContainer#4",
+			CreationSequence = 5,
+		};
+		Assert.True(RecordHealth(kernel, 1, damagedChild, 7.5f).IsAccepted);
+		Assert.True(RecordOpened(kernel, 2, openedChild).IsAccepted);
+		Assert.True(RecordTrapState(kernel, 3, damagedChild, 11, TrapPhase.Cooldown, 0, 1000).IsAccepted);
+		Assert.True(RecordStructure(kernel, 4, "casualties_unknown:biocontainer", 12, 34).IsAccepted);
+
+		var loaded = WorldArchiveRoundTrip.ThroughArchive(kernel.CreateCheckpoint());
+		var state = loaded.WorldEntities;
+		Assert.NotNull(state);
+		Assert.Equal(new BuildingEntityHealthFact(damagedChild, 7.5f), Assert.Single(state!.BuildingHealth));
+		Assert.Equal(openedChild, Assert.Single(state.OpenedEntities).Position);
+		Assert.Equal(damagedChild, Assert.Single(state.TrapStates).Position);
+		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:biocontainer", 12, 34, Host.Value), Assert.Single(state.PlacedNativeStructures));
 	}
 
 	private static Decision RecordTrap(GameStateKernel kernel, ulong op, EntityPosition position, int kind, byte extra, long triggeredAtMs) =>
@@ -338,5 +376,10 @@ public class WorldEntityDomainKernelTests
 	private static Decision RecordTrapState(GameStateKernel kernel, ulong op, EntityPosition position, int kind, TrapPhase phase, byte extra, long ms) =>
 		kernel.Execute(
 			new RecordTrapStateCommand(new OperationId(op), Host, Epoch, AuthorityKind.HostOnly, position, kind, phase, extra, ms),
+			new CommandContext(Epoch, Host));
+
+	private static Decision RecordStructure(GameStateKernel kernel, ulong op, string id, int originX, int originY) =>
+		kernel.Execute(
+			new RecordPlacedNativeStructureCommand(new OperationId(op), Host, Epoch, AuthorityKind.HostOnly, id, originX, originY),
 			new CommandContext(Epoch, Host));
 }

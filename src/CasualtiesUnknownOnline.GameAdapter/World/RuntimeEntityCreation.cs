@@ -16,8 +16,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// record would never be dropped, and the 60 s re-broadcast would resurrect the
 /// dead entity. The token half is what keeps two identical prefabs created in
 /// one cell apart, so a re-report or a death can never be attributed to the
-/// sibling copy. Stamped by <see cref="EntitySpawnSync"/> on the local report
-/// path and on every remotely created copy.
+/// sibling copy. Stamped by <see cref="NativeStructurePlacer"/> for authored
+/// structure children, and by <see cref="EntitySpawnSync"/> on ordinary local
+/// reports and remotely created copies.
 /// </para>
 /// </summary>
 public sealed class RuntimeEntityCreation : MonoBehaviour

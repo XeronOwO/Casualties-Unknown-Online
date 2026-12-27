@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -34,11 +35,13 @@ internal sealed class GameRestoredWorldFactSink(
 	BlockBreakSync blockBreaks,
 	WorldBuildingEntitySync buildingEntities,
 	EntityEventSync entityEvents,
+	INativeStructureContentsRestorer structures,
 	ILogger<GameRestoredWorldFactSink> log) : IRestoredWorldFactSink
 {
 	private readonly BlockBreakSync _blockBreaks = blockBreaks;
 	private readonly WorldBuildingEntitySync _buildingEntities = buildingEntities;
 	private readonly EntityEventSync _entityEvents = entityEvents;
+	private readonly INativeStructureContentsRestorer _structures = structures;
 	private readonly ILogger<GameRestoredWorldFactSink> _log = log;
 
 	/// <inheritdoc />
@@ -184,17 +187,18 @@ internal sealed class GameRestoredWorldFactSink(
 			return new LiveWorldWriteOutcome(0, facts.Count);
 		}
 
-		// The SAME three appliers the guest's checkpoint projection calls, in the
-		// same order: the trap facts (position-keyed replay onto the regenerated
-		// entity), then the opened lockables, then the building health. Each returns
-		// what the live world took, so a fact the regenerated layer does not have
-		// reaches the restore report instead of the log alone.
+		// Rebuild the host's authored structure children first, then apply the trap
+		// facts (position-keyed replay onto the regenerated entity), opened lockables
+		// and building health. Each path reports what the live world took, so a fact
+		// the regenerated layer does not have reaches the restore report instead of
+		// the log alone. Guests receive the rebuilt entities through entity sync.
+		var structures = _structures.RestoreContents(facts.PlacedNativeStructures);
 		var traps = _entityEvents.OnTrapStateProjected(facts.Traps);
 		var opened = _buildingEntities.OnOpenedEntitiesProjected(facts.Opened);
 		var health = _buildingEntities.OnBuildingHealthProjected(facts.Health);
 		return new LiveWorldWriteOutcome(
-			traps.Applied + opened.Applied + health.Applied,
-			traps.Refused + opened.Refused + health.Refused);
+			structures.Applied + traps.Applied + opened.Applied + health.Applied,
+			structures.Refused + traps.Refused + opened.Refused + health.Refused);
 	}
 
 	/// <summary>

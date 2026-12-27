@@ -119,6 +119,7 @@ public static class KernelDomainWireMapper
 			BuildingHealth = [.. (state?.BuildingHealth ?? []).Select(ToWireBuildingEntityHealth)],
 			OpenedEntities = [.. (state?.OpenedEntities ?? []).Select(ToWireOpenedEntity)],
 			TrapStates = [.. (state?.TrapStates ?? []).Select(ToWireTrapStateFact)],
+			PlacedNativeStructures = [.. (state?.PlacedNativeStructures ?? []).Select(ToWirePlacedNativeStructure)],
 		};
 
 	public static WorldEntityState FromWireWorldEntityState(WireWorldEntityState? state) =>
@@ -128,11 +129,14 @@ public static class KernelDomainWireMapper
 				[.. state.Consumptions.Select(FromWireTrapConsumption)],
 				[.. state.BuildingHealth.Select(FromWireBuildingEntityHealth)],
 				[.. state.OpenedEntities.Select(FromWireOpenedEntity)],
-				[.. state.TrapStates.Select(FromWireTrapStateFact)]);
+				[.. state.TrapStates.Select(FromWireTrapStateFact)])
+			{
+				PlacedNativeStructures = [.. state.PlacedNativeStructures.Select(FromWirePlacedNativeStructure)],
+			};
 
-	// The element mappings are public because the save layer writes the same four
-	// fact kinds as typed rows (§3.4) — one mapping shared with the wire path is
-	// what keeps a restored world identical to a late-joiner checkpoint.
+	// The fact mappings are public because the save layer writes the same world-
+	// entity facts as typed rows (§3.4) — one mapping shared with the wire path
+	// keeps a restored world identical to a late-joiner checkpoint.
 
 	public static WireTrapConsumption ToWireTrapConsumption(TrapConsumptionFact fact) =>
 		new()
@@ -143,6 +147,29 @@ public static class KernelDomainWireMapper
 			TriggeredAtMs = fact.TriggeredAtMs,
 			Exchange = ToWireExchange(fact.Exchange),
 		};
+
+	public static WirePlacedNativeStructure ToWirePlacedNativeStructure(PlacedNativeStructureFact fact) =>
+		new()
+		{
+			StructureId = fact.StructureId,
+			OriginX = fact.OriginX,
+			OriginY = fact.OriginY,
+			CreatorSteamId = fact.CreatorSteamId,
+		};
+
+	public static PlacedNativeStructureFact FromWirePlacedNativeStructure(WirePlacedNativeStructure fact) =>
+		new(fact.StructureId, fact.OriginX, fact.OriginY, fact.CreatorSteamId);
+
+	public static WireEvent ToWirePlacedNativeStructureEvent(PlacedNativeStructureEvent structure) =>
+		new()
+		{
+			Kind = WireEventKind.PlacedNativeStructure,
+			PlacedNativeStructure = ToWirePlacedNativeStructure(structure.Structure),
+		};
+
+	public static PlacedNativeStructureEvent FromWirePlacedNativeStructureEvent(WireEvent @event) =>
+		new(FromWirePlacedNativeStructure(@event.PlacedNativeStructure
+			?? throw new InvalidOperationException("PlacedNativeStructure event lacks placement data")));
 
 	public static TrapConsumptionFact FromWireTrapConsumption(WireTrapConsumption fact) =>
 		new(FromWireEntityPosition(fact.Position), fact.Kind, fact.Extra, fact.TriggeredAtMs) { Exchange = FromWireExchange(fact.Exchange) };

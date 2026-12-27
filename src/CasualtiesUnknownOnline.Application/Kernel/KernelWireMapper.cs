@@ -168,6 +168,7 @@ public static class KernelWireMapper
 			{
 				Kind = WireEventKind.WorldEntitiesReset,
 			},
+			PlacedNativeStructureEvent structure => KernelDomainWireMapper.ToWirePlacedNativeStructureEvent(structure),
 			TrapStateChangedEvent trapState => KernelDomainWireMapper.ToWireTrapStateEvent(trapState),
 			PlayerStatusUpdatedEvent updated => new WireEvent
 			{
@@ -368,6 +369,7 @@ public static class KernelWireMapper
 			WireEventKind.OpenedEntity => new OpenedEntityEvent(
 				KernelDomainWireMapper.FromWireEntityPosition(@event.EntityPosition ?? throw new InvalidOperationException("OpenedEntity event lacks position"))),
 			WireEventKind.WorldEntitiesReset => new WorldEntitiesResetEvent(),
+			WireEventKind.PlacedNativeStructure => KernelDomainWireMapper.FromWirePlacedNativeStructureEvent(@event),
 			WireEventKind.TrapStateChanged => KernelDomainWireMapper.FromWireTrapStateEvent(@event),
 			WireEventKind.PlayerStatusUpdated => new PlayerStatusUpdatedEvent(
 				KernelDomainWireMapper.FromWirePlayerState(@event.PlayerState ?? throw new InvalidOperationException("PlayerStatusUpdated event lacks player state")),

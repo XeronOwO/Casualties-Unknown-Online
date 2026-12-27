@@ -52,6 +52,12 @@ row is skipped independently. A new domain adds a file inside the archive; it ne
 existing one. And every payload file is a JSON array of entries — the decoder is handed one entry at a
 time, which is the seam the per-entry salvage below runs on.
 
+`world-entities.json` also stores each placed native structure's content id, grid origin and stable
+child-identity owner. The main-menu saved-world Continue action rebuilds its authored `BuildingEntity` children after restoring the layer, then
+applies the saved health, open and durable trap state to those same children. World items remain in
+`items.json`, so rebuilding a structure does not duplicate them or rerun one-shot spawn helpers.
+Layer-end cuts omit these placements with the other facts tied to the layer being left.
+
 ## When a cut may be taken
 
 A save is only useful if it is **consistent**: it must not interleave with a command batch or a frame

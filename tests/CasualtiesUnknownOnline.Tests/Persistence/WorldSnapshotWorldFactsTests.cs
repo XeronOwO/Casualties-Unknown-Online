@@ -59,15 +59,23 @@ public class WorldSnapshotWorldFactsTests
 		// The encoder owns the rule, not the caller: a cut that gathered the live
 		// tables for a layer-end cut must not silently write them into a snapshot
 		// whose layer will be regenerated. It writes the empty arrays it must.
+		var checkpoint = WorldSnapshotCodecTests.StartedAuthority(RunId).CreateCheckpoint();
+		checkpoint = checkpoint with
+		{
+			WorldEntities = (checkpoint.WorldEntities ?? WorldEntityState.Empty).WithPlacedNativeStructure(
+				new PlacedNativeStructureFact("casualties_unknown:lifepod", 2, 3, HostId)),
+		};
 		var payload = Payload(
 			Kind: WorldCutKind.LayerEnd,
 			blocks: [SaveWorldBlockRow.OfBlockState(3, 4, 0)],
-			transients: [SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234"))]);
+			transients: [SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234"))],
+			checkpoint: checkpoint);
 
 		var files = Encoder().Encode(payload);
 
 		Assert.Empty(Entries(files, SaveArchiveFormat.WorldBlocksFileName));
 		Assert.Empty(Entries(files, SaveArchiveFormat.WorldTransientsFileName));
+		Assert.Empty(Entries(files, SaveArchiveFormat.WorldEntitiesFileName));
 	}
 
 	[Fact]

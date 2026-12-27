@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1170,
+  "count": 1171,
 
   "entries": [
 
@@ -7627,6 +7627,18 @@
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldEntityKernelProjection.cs",
 
       "quote": "private void RebuildFromKernel()"
+
+    },
+
+    {
+
+      "cluster": "world-entities",
+
+      "row": "E7",
+
+      "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelWireMapper.cs",
+
+      "quote": "PlacedNativeStructureEvent structure => KernelDomainWireMapper.ToWirePlacedNativeStructureEvent(structure),"
 
     },
 

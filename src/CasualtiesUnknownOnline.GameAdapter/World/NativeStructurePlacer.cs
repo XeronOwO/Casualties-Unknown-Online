@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.GameAdapter.Content;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -18,13 +19,13 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// first and the existing item/entity start hooks materialize each child once.
 /// </summary>
 internal sealed class NativeStructurePlacer(
+	ISessionControl session,
 	IWorldControl world,
 	ICommandBlockAccess blocks,
-	EntityPrefabCatalog entityPrefabs,
-	ILogger<NativeStructurePlacer> log) : INativeStructurePlacement
+	ILogger<NativeStructurePlacer> log) : INativeStructurePlacement, INativeStructureContentsRestorer
 {
 	private readonly ICommandBlockAccess _blocks = blocks;
-	private readonly EntityPrefabCatalog _entityPrefabs = entityPrefabs;
+	private readonly ISessionControl _session = session;
 
 	private readonly record struct Definition(string Id, string ResourcePath, bool ChildTilemap);
 
@@ -52,6 +53,18 @@ internal sealed class NativeStructurePlacer(
 		Definitions.ToDictionary(definition => definition.Id, StringComparer.OrdinalIgnoreCase);
 
 	public IReadOnlyList<string> StructureIds { get; } = [.. Definitions.Select(definition => definition.Id)];
+
+	public bool TryResolveStructureId(string input, out string canonicalId)
+	{
+		if (TryResolve(input, out var definition))
+		{
+			canonicalId = definition.Id;
+			return true;
+		}
+
+		canonicalId = string.Empty;
+		return false;
+	}
 
 	public bool TryPlace(string structureId, int originX, int originY, out NativeStructurePlacementFailure failure)
 	{
@@ -104,7 +117,9 @@ internal sealed class NativeStructurePlacer(
 		PreparedEntities prepared;
 		try
 		{
-			prepared = PrepareEntities(live, prefab, definition.ResourcePath, originX, originY);
+			prepared = PrepareEntities(live, prefab, definition.ResourcePath, originX, originY,
+				_session.LocalSteamId,
+				includeItems: true, includeSpawnHelpers: true, muteSpawnHelpers: false);
 		}
 		catch (Exception exception)
 		{
@@ -174,6 +189,65 @@ internal sealed class NativeStructurePlacer(
 			"[StructurePlacement] placed native structure {StructureId} at ({X},{Y}) ({Cells} cells, {Contents} contents).",
 			definition.Id, originX, originY, writes.Count, prepared.Count);
 		return true;
+	}
+
+	/// <summary>
+	/// Recreates the authored BuildingEntity children after the main-menu saved-world load regenerates the layer.
+	/// Foreground blocks and world items are restored by their own saved rows, so this write does not
+	/// touch the map or re-run item/spawn helpers.
+	/// </summary>
+	public (int Applied, int Refused) RestoreContents(IReadOnlyList<PlacedNativeStructureFact> structures)
+	{
+		var live = WorldGeneration.world;
+		if (live == null || !live.worldExists || live.generatingWorld || live.worldGrid == null)
+		{
+			log.LogError("[StructurePlacement] cannot restore {Count} native structure content row(s): the live world is unavailable.", structures.Count);
+			return (0, structures.Count);
+		}
+
+		var applied = 0;
+		var refused = 0;
+		foreach (var fact in structures)
+		{
+			if (fact.CreatorSteamId == 0
+				|| !TryResolveStructureId(fact.StructureId, out var canonicalId)
+				|| !ById.TryGetValue(canonicalId, out var definition))
+			{
+				refused++;
+				log.LogWarning("[StructurePlacement] saved native structure {StructureId} at ({X},{Y}) is unavailable in the current content set.",
+					fact.StructureId, fact.OriginX, fact.OriginY);
+				continue;
+			}
+
+			var prefab = Resources.Load<GameObject>(definition.ResourcePath);
+			if (prefab == null)
+			{
+				refused++;
+				log.LogWarning("[StructurePlacement] saved native structure {StructureId} at ({X},{Y}) has no loaded resource.",
+					canonicalId, fact.OriginX, fact.OriginY);
+				continue;
+			}
+
+			try
+			{
+				using var prepared = PrepareEntities(live, prefab, definition.ResourcePath, fact.OriginX, fact.OriginY,
+					fact.CreatorSteamId,
+					includeItems: false, includeSpawnHelpers: true, muteSpawnHelpers: true);
+				prepared.Commit(live.worldGrid.transform);
+				applied++;
+			}
+			catch (Exception exception)
+			{
+				refused++;
+				log.LogError(exception,
+					"[StructurePlacement] could not restore native contents for {StructureId} at ({X},{Y}).",
+					canonicalId, fact.OriginX, fact.OriginY);
+			}
+		}
+
+		log.LogInformation("[StructurePlacement] restored native structure contents ({Applied}/{Total} placements).",
+			applied, structures.Count);
+		return (applied, refused);
 	}
 
 	private bool TryResolve(string input, out Definition definition)
@@ -292,7 +366,16 @@ internal sealed class NativeStructurePlacer(
 		return writes;
 	}
 
-	private PreparedEntities PrepareEntities(WorldGeneration live, GameObject prefab, string resourcePath, int originX, int originY)
+	private PreparedEntities PrepareEntities(
+		WorldGeneration live,
+		GameObject prefab,
+		string resourcePath,
+		int originX,
+		int originY,
+		ulong creatorSteamId,
+		bool includeItems,
+		bool includeSpawnHelpers,
+		bool muteSpawnHelpers)
 	{
 		var staging = new GameObject("CUO native structure placement staging");
 		staging.SetActive(false);
@@ -304,9 +387,8 @@ internal sealed class NativeStructurePlacer(
 			{
 				var item = child.GetComponent<Item>();
 				var building = child.GetComponent<BuildingEntity>();
-				var replayableBuilding = building != null && !string.IsNullOrWhiteSpace(building.id)
-					&& _entityPrefabs.TryFind(building.id, out _);
-				if (item == null && building == null && child.gameObject.name != "DOSPAWN")
+				if (building == null && !(includeItems && item != null)
+					&& !(includeSpawnHelpers && child.gameObject.name == "DOSPAWN"))
 				{
 					continue;
 				}
@@ -317,10 +399,19 @@ internal sealed class NativeStructurePlacer(
 					child.localRotation,
 					staging.transform);
 				copy.SetActive(false);
-				if (building != null && !replayableBuilding)
+				if (muteSpawnHelpers && child.gameObject.name == "DOSPAWN")
 				{
-					var replay = copy.AddComponent<NativeStructureChildReplay>();
+					foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
+					{
+						behaviour.enabled = false;
+					}
+				}
+
+				if (building != null)
+				{
+					var replay = copy.GetComponent<NativeStructureChildReplay>() ?? copy.AddComponent<NativeStructureChildReplay>();
 					replay.Initialize(resourcePath, child.GetSiblingIndex());
+					RuntimeEntityCreation.Stamp(copy.GetComponent<BuildingEntity>()!, replay.StableCreationKey(creatorSteamId, copy.transform.position));
 				}
 
 				contents.Add(new StagedEntity(copy, child.gameObject.activeSelf, copy.GetComponent<Tilemap>() != null));

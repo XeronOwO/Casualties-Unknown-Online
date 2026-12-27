@@ -261,7 +261,12 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		}
 
 		var pos = entity.transform.position;
-		var key = NextCreationKey(prefabId, pos.x, pos.y);
+		var structureChild = entity.GetComponent<NativeStructureChildReplay>();
+		var key = structureChild is null
+			? NextCreationKey(prefabId, pos.x, pos.y)
+			: RuntimeEntityCreation.TryRead(entity, out var replayKey)
+				? replayKey
+				: structureChild.StableCreationKey(_session.LocalSteamId, pos);
 		RuntimeEntityCreation.Stamp(entity, key); // the creation key the death hook reports later (the entity may drift)
 		_created.Track(key, entity);
 		if (entity.GetComponentInChildren<GeyserScript>() != null) // Unity object — ==

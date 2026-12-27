@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -13,6 +15,7 @@ internal sealed class NativeStructureCommands(
 	ISessionControl session,
 	IEntitySyncControl entities,
 	IWorldControl world,
+	ItemKernelAuthority kernelAuthority,
 	INativeStructurePlacement structures,
 	IWorldCommandView? view = null) : IHostConsoleGroup
 {
@@ -27,6 +30,7 @@ internal sealed class NativeStructureCommands(
 	private readonly ISessionControl _session = session;
 	private readonly IEntitySyncControl _entities = entities;
 	private readonly IWorldControl _world = world;
+	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly INativeStructurePlacement _structures = structures;
 	private readonly IWorldCommandView? _view = view;
 
@@ -65,15 +69,34 @@ internal sealed class NativeStructureCommands(
 			return ConsoleAnswer.Refused("Choose a point inside the current layer.", "travel.cursor_unavailable");
 		}
 
-		if (!_structures.TryPlace(args[2], x, y, out var failure))
+		if (!_structures.TryResolveStructureId(args[2], out var structureId))
 		{
-			return Refusal($"Could not place structure '{args[2]}' ({failure}).", failure, args[2]);
+			return Refusal($"Could not place structure '{args[2]}' ({NativeStructurePlacementFailure.UnknownStructure}).",
+				NativeStructurePlacementFailure.UnknownStructure, args[2]);
+		}
+
+		var structureFact = new PlacedNativeStructureFact(structureId, x, y, _session.LocalSteamId);
+		if (!(_kernelAuthority.QueryWorldEntities() ?? WorldEntityState.Empty).CanRecordNativeStructure(structureFact))
+		{
+			return Refusal($"Could not place structure '{structureId}' ({NativeStructurePlacementFailure.StateCapacity}).",
+				NativeStructurePlacementFailure.StateCapacity, structureId);
+		}
+
+		if (!_structures.TryPlace(structureId, x, y, out var failure))
+		{
+			return Refusal($"Could not place structure '{structureId}' ({failure}).", failure, structureId);
+		}
+
+		if (!_kernelAuthority.TryRecordPlacedNativeStructure(_session.LocalSteamId, structureId, x, y, out _, out _))
+		{
+			return Refusal($"Placed structure '{structureId}', but could not record it for Continue.",
+				NativeStructurePlacementFailure.PlacementFailed, structureId);
 		}
 
 		return ConsoleAnswer.Ok(
 			$"Placed structure '{args[2]}' at ({x},{y}).",
 			"place.answer.placed",
-			args[2],
+			structureId,
 			x.ToString(CultureInfo.InvariantCulture),
 			y.ToString(CultureInfo.InvariantCulture));
 	}

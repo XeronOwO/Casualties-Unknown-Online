@@ -42,4 +42,5 @@ public enum WireEventKind
 	RunEndingDecided = 28,
 	LayerModifierDecided = 29,
 	MercenaryRunActivated = 30,
+	PlacedNativeStructure = 31,
 }

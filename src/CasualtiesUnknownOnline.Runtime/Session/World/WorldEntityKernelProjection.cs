@@ -19,14 +19,15 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// application surfaces. When a checkpoint is restored, the SAME facts have to
 /// reach the live world, but the moment they can differs per role:
 ///
-/// - a GUEST publishes the flat fact lists on checkpoint restore. The Game Adapter
-///   holds trap facts while the peer's native layer is loading;
+/// - a GUEST publishes trap, opened-entity and health state on checkpoint restore.
+///   Placed structure children arrive through the host's normal entity synchronization;
 /// - the HOST/SOLO side is mid-continue: the checkpoint was applied at the click,
 ///   before the scene load, so the only world alive is the layer being REPLACED.
 ///   The facts are held (<see cref="IRestoredWorldEntitySource"/>) and written by
 ///   <see cref="RestoredWorldFactReplay"/> at the world-entry seam of the layer
 ///   the restore regenerates. Applying them any earlier would write this cut's
-///   entity state onto the scene it is replacing.
+///   entity state onto the scene it is replacing. Placed structure children are
+///   rebuilt at that seam before their saved state is applied.
 ///
 /// The mapping itself is one code path (<see cref="BuildFacts"/>) so the guest and
 /// the host cannot drift apart. This is the production rebuild path; the legacy
@@ -130,8 +131,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 		var sequence = _pendingRestoreSequence;
 		_pendingRestore = null;
 		_log.LogWarning(
-			"[WorldEntityKernel] the restored world-entity facts are dropped without reaching the live world: {Reason} ({Consumptions} consumption(s), {Opened} opened entit(ies), {Health} health row(s)).",
-			reason, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count);
+			"[WorldEntityKernel] the restored world-entity facts are dropped without reaching the live world: {Reason} ({Consumptions} consumption(s), {Opened} opened entit(ies), {Health} health row(s), {Structures} placed structure(s)).",
+			reason, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count, state.PlacedNativeStructures.Count);
 
 		// A half that will never reach the live world is accounted for, never silently
 		// dropped. This is the ONE place the arm ends (the session ending, a
@@ -173,8 +174,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 		_pendingRestore = state;
 		_pendingRestoreSequence = _kernelAuthority.RestoreSequence;
 		_log.LogInformation(
-			"[WorldEntityKernel] the restored world-entity facts are armed for the world-entry seam (revision {Revision}, kernel restore {Sequence}): {Consumptions} consumption(s), {Opened} opened entit(ies), {Health} health row(s).",
-			revision, _pendingRestoreSequence, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count);
+			"[WorldEntityKernel] the restored world-entity facts are armed for the world-entry seam (revision {Revision}, kernel restore {Sequence}): {Consumptions} consumption(s), {Opened} opened entit(ies), {Health} health row(s), {Structures} placed structure(s).",
+			revision, _pendingRestoreSequence, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count, state.PlacedNativeStructures.Count);
 	}
 
 	/// <summary>Whether the projection of this table produces any row at all (see <see cref="IsProjectableTrapState"/>).</summary>
@@ -182,6 +183,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 		state.Consumptions.Any(EntityEventProfiles.ValidConsumption)
 		|| state.OpenedEntities.Count > 0
 		|| state.BuildingHealth.Count > 0
+		|| state.PlacedNativeStructures.Count > 0
 		|| state.TrapStates.Any(IsProjectableTrapState);
 
 	/// <summary>
@@ -217,8 +219,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 		}
 
 		_log.LogDebug(
-			"[WorldEntityKernel] projected checkpoint {Revision}: consumptions={Consumptions}, opened={Opened}, health={Health}.",
-			revision, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count);
+			"[WorldEntityKernel] projected checkpoint {Revision}: consumptions={Consumptions}, opened={Opened}, health={Health}, placed structures={Structures}.",
+			revision, state.Consumptions.Count, state.OpenedEntities.Count, state.BuildingHealth.Count, state.PlacedNativeStructures.Count);
 	}
 
 	/// <summary>
@@ -296,7 +298,10 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 						Health = h.Health,
 						Target = h.Position.PrefabId is null ? null : KernelDomainWireMapper.ToWireEntityPosition(h.Position),
 					}),
-				]);
+				])
+		{
+			PlacedNativeStructures = state.PlacedNativeStructures,
+		};
 	}
 
 	/// <summary>

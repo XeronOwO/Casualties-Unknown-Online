@@ -7,7 +7,8 @@ namespace CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 
 /// <summary>
 /// WorldEntities domain module: one-shot trap consumptions, building-entity
-/// health, and opened lockable entities. Openables retain their exact building identity.
+/// health, opened lockable entities, trap states, and placed native structures.
+/// Openables retain their exact building identity.
 /// </summary>
 internal sealed class WorldEntityDomainModule : IDomainModule
 {
@@ -18,6 +19,7 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 			or RecordBuildingEntityHealthCommand
 			or RecordOpenedEntityCommand
 			or RecordTrapStateCommand
+			or RecordPlacedNativeStructureCommand
 			or ResetWorldEntitiesCommand;
 
 	public bool CanReduce(GameEvent @event) => @event is WorldEntityEvent;
@@ -29,6 +31,7 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 			RecordBuildingEntityHealthCommand c => DecideRecordHealth(c, state),
 			RecordOpenedEntityCommand c => DecideRecordOpened(c, state),
 			RecordTrapStateCommand c => DecideRecordTrapState(c, state),
+			RecordPlacedNativeStructureCommand c => DecideRecordPlacedNativeStructure(c, state),
 			ResetWorldEntitiesCommand => DomainDecision.Accept(new WorldEntitiesResetEvent()),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown world-entity command {command.GetType().Name}"),
 		};
@@ -144,6 +147,18 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		{ PaidAmount = paid });
 	}
 
+	private static DomainDecision DecideRecordPlacedNativeStructure(RecordPlacedNativeStructureCommand command, KernelReadModel state)
+	{
+		var fact = new PlacedNativeStructureFact(command.StructureId, command.OriginX, command.OriginY, command.Actor.Value);
+		var entities = state.WorldEntities ?? WorldEntityState.Empty;
+		if (!entities.CanRecordNativeStructure(fact))
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "native-structure placement table is full or the structure id is invalid");
+		}
+
+		return DomainDecision.Accept(new PlacedNativeStructureEvent(fact));
+	}
+
 	public void Reduce(GameEvent @event, MutableKernelState state)
 	{
 		var current = state.WorldEntities ?? WorldEntityState.Empty;
@@ -166,6 +181,7 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 				trapState.Extra,
 				trapState.TransitionedAtMs)
 			{ PaidAmount = trapState.PaidAmount }),
+			PlacedNativeStructureEvent structure => current.WithPlacedNativeStructure(structure.Structure),
 			WorldEntitiesResetEvent => WorldEntityState.Empty,
 			_ => throw new InvalidOperationException($"unknown world-entity event {@event.GetType().Name}"),
 		};
@@ -196,6 +212,16 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 			{
 				throw new InvalidOperationException($"building entity at ({health.Position.X},{health.Position.Y}) has invalid health {health.Health}");
 			}
+		}
+
+		if (entities.PlacedNativeStructures.Count > WorldEntityState.MaxPlacedNativeStructures
+			|| entities.PlacedNativeStructures.Any(fact => string.IsNullOrWhiteSpace(fact.StructureId) || fact.CreatorSteamId == 0)
+			|| entities.PlacedNativeStructures
+				.Select(fact => (fact.StructureId, fact.OriginX, fact.OriginY))
+				.Distinct()
+				.Count() != entities.PlacedNativeStructures.Count)
+		{
+			throw new InvalidOperationException("The native-structure placement table has invalid or duplicate rows.");
 		}
 
 		var states = new HashSet<(EntityPosition Position, int Kind)>();

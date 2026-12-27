@@ -26,15 +26,25 @@ suppresses block updates and shape updates. CUO needs its normal native write pa
 state, so this option has no equivalent here.
 
 The command copies the selected resource's authored foreground tilemap and its active direct `Item` children,
-replayable `BuildingEntity` children, and `DOSPAWN` children at their authored offsets and rotations. A building
-child with a native entity prefab uses that prefab on the receiving side. A non-addressable helper, including one
-with an empty ID or the synthetic ID `background`, uses a private replay address made from its parent resource and
-direct-child index. The existing entity creation and persistence channel then recreates that exact authored helper
-on peers and after Continue. This is needed because some helpers carry renderers and colliders even though they have
-no independently loadable entity prefab. Native generation writes these site maps to the foreground grid. The
-command does not invent a background map. It also does not repeat the surrounding random geology or separately
-rolled ambient loot used by some procedural generation routines. Those steps are context for world generation, not
-serialized parts of the reusable prefab.
+`BuildingEntity` children, and `DOSPAWN` children at their authored offsets and rotations. Every placed building
+child uses a private replay address made from its parent resource and direct-child index, plus the placement cell
+and creator identity in its runtime creation key. This keeps even ordinary native-prefab children addressable with
+the same identity after Continue, while also covering helpers with an empty ID or a synthetic ID such as
+`background`. The child is materialized from the authored parent resource on each peer. The placement fact carries
+the creator identity through the archive, so saved health, open state, and durable trap facts still name that child.
+
+In this ticket, saved-world Continue means loading an existing CUO save from the main-menu save list. It reconstructs
+the layer recorded in that save before play resumes.
+
+Each successful placement is recorded as a layer-scoped world-entity fact. Saved-world Continue restores the saved map through
+the world-block path, restores world items through the item archive, then rebuilds only the authored building
+children before applying their saved state. Loading the saved world discards the old runtime registrations and native instances as
+part of regenerating the layer, then registers the newly created instances from the saved placement facts. It does
+not preserve an entity instance across layers. It does not rerun `DOSPAWN` hooks because those one-shot helpers could
+create duplicate loot whose resulting item rows are already in the archive. Native generation writes these site
+maps to the foreground grid. The command does not invent a background map. It also does not repeat the surrounding
+random geology or separately rolled ambient loot used by some procedural generation routines. Those steps are
+context for world generation, not serialized parts of the reusable prefab.
 
 Placement keeps the native asset's authored orientation and full tile layout. Rotation and mirroring would need
 consistent transformations for directional block IDs, physics, child objects, and their attachment positions. A
@@ -85,11 +95,12 @@ biological drops around collapsed pods remain part of procedural generation and 
 - PASS — `dotnet build CasualtiesUnknownOnline.slnx --no-restore`: zero warnings and errors.
 - PASS — Acceptance recipe language gate: 8/8.
 - PASS — normative gates: 948/948.
-- PASS — product tests: 8,425/8,425. An earlier full run hit the existing 12-second MusicShare stream timeout, and its focused three-case rerun passed 3/3 before the final complete product run passed.
 - PASS — `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore`.
+- PASS — product tests: 8,427/8,427 with `DOTNET_PROCESSOR_COUNT=2`. This limits the parallel test workers and the time-sensitive MusicShare streaming cases passed inside their 12-second cancellation window.
 - Live run on `0.1.0+57bae7a482d49dd5a6800fa1d252cc551e26f3f1` exposed that the guest could not materialize BioContainer's `background` helper through its synthetic entity ID. A follow-up catalog check showed that this and other helpers carry renderers, and the Lifepod background also has five colliders. The attempted omission was rejected before it could be accepted. The current fix identifies those children by parent resource and direct-child index, then sends them through the existing runtime entity creation path.
 - The first corrected-build run did not invoke the command: its acceptance-only fit search was limited to a narrow upper-layer band and found no empty footprint. The search was expanded across all valid origins in the current layer.
 - The first full-layer run placed the BioContainer and matched its map and ordinary entity groups on both clients, then confirmed that an occupied repeat was refused. A later run counted the parent-replayed `background` child on both clients (one expected and one observed) and reconfirmed the refusal. Its health step then failed because the fixture looked for `PatchBridge` in the Runtime assembly instead of GameAdapter. That assembly lookup is corrected; health, save/continue and late-join checks remain pending.
+- The corrected health run confirmed identical maps and all eight BuildingEntity groups on host and member, rejected the occupied repeat without change, and synchronized damage. After loading the saved world from the main menu, the map remained intact while every placed entity was absent. Clearing the old runtime registry during layer regeneration was expected. The defect was that the archive carried no placement fact, so the saved-world load had no source from which to recreate the placed building children. The implementation now records placed structures in the kernel world-entity domain and save archive, assigns stable parent-resource child identities before activation, recreates only those authored building children after saved-world load, and restores their saved health/open/trap facts. World items still restore through their own archive rows. No cross-layer entity persistence is intended.
 - Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the corrected implementation.
 
 ## Run sheet
@@ -99,7 +110,7 @@ biological drops around collapsed pods remain part of procedural generation and 
 - [x] Confirm every catalog resource loads, has a usable map, and contains no tile outside the live block palette.
 - [ ] Verify one placed map and each direct native child on host and member, including a building state change.
 - [ ] Verify an occupied repeat is refused without changing map cells or duplicating contents.
-- [ ] Verify the placed map and contents through save/continue and a member joining the restored run.
+- [ ] Verify the placed map and contents after restarting and loading the same saved world from the main menu, then have a member join the restored run.
 - [x] Run focused command tests, the affected build and suites, and format verification.
 - [ ] Deploy the committed build and run the focused live case. Record build identity, per-client evidence, limits, and repeat steps.
 - [ ] Recheck the diff, references, English-only ticket text, and cleanup the task-owned acceptance output before closure.

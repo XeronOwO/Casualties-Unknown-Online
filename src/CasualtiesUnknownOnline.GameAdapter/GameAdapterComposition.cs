@@ -157,6 +157,7 @@ public static class GameAdapterComposition
 		services.Replace(ServiceDescriptor.Singleton<IModTilePlacer>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<IModStructurePlacer>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<INativeStructurePlacement>(p => p.GetRequiredService<NativeStructurePlacer>()));
+		services.Replace(ServiceDescriptor.Singleton<INativeStructureContentsRestorer>(p => p.GetRequiredService<NativeStructurePlacer>()));
 		services.Replace(ServiceDescriptor.Singleton<IModLiquidPlacer>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<IModNativeApiProvider>(p => p.GetRequiredService<GameAdapter>()));
 		// Item content binding: the runtime binder routes ModContentKind.Item

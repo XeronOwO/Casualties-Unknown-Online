@@ -126,7 +126,10 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			return WorldSnapshotDecode.Refused($"the manifest's run epoch '{_manifest.RunEpoch}' is not a run epoch");
 		}
 
-		if (_manifest.Kind == WorldCutKind.LayerEnd && (_worldBlocks.Count > 0 || _worldTransients.Count > 0))
+		var worldEntityRowCount = _worldEntities.Consumptions.Count + _worldEntities.BuildingHealth.Count
+			+ _worldEntities.OpenedEntities.Count + _worldEntities.TrapStates.Count + _worldEntities.PlacedNativeStructures.Count;
+		if (_manifest.Kind == WorldCutKind.LayerEnd
+			&& (_worldBlocks.Count > 0 || _worldTransients.Count > 0 || worldEntityRowCount > 0))
 		{
 			// The manifest names what the snapshot IS. A layer-end cut records no
 			// in-layer fact — the layer it names is regenerated from the run baseline
@@ -135,7 +138,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			// regenerated layer, and dropping them quietly is what §6 forbids. The
 			// whole snapshot is refused instead.
 			return WorldSnapshotDecode.Refused(
-				$"the manifest names a layer-end cut, which records no in-layer fact, but the snapshot carries {_worldBlocks.Count} world-block row(s) and {_worldTransients.Count} transient row(s)");
+				$"the manifest names a layer-end cut, which records no in-layer fact, but the snapshot carries {_worldBlocks.Count} world-block row(s), {_worldTransients.Count} transient row(s), and {worldEntityRowCount} world-entity row(s)");
 		}
 
 		if (epoch != _run.RunId)
@@ -344,6 +347,12 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			return;
 		}
 
+		if (!WorldSnapshotRowValidator.HasPayload(entry, row))
+		{
+			session.Skip(row.Describe(), "a world-entity row is missing required payload fields", _currentPath);
+			return;
+		}
+
 		try
 		{
 			// The switch computes the NEXT table; it is assigned only when the row
@@ -358,6 +367,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 					_worldEntities.WithOpened(row.ReadOpenedEntity()),
 				SaveWorldEntityRow.TrapStateKind when row.TrapState is not null =>
 					_worldEntities.WithTrapState(row.ReadTrapState()),
+				SaveWorldEntityRow.PlacedNativeStructureKind when row.PlacedNativeStructure is not null =>
+					_worldEntities.WithPlacedNativeStructure(row.ReadPlacedNativeStructure()),
 				_ => throw new InvalidOperationException($"the row declares kind '{row.Kind}' but carries no such fact"),
 			};
 		}

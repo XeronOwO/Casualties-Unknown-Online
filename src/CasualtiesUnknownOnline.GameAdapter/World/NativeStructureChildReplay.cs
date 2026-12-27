@@ -1,10 +1,11 @@
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
-/// <summary>Marks a non-addressable child that peers recreate from the same authored structure resource.</summary>
+/// <summary>Marks a structure child so peers and Continue can recreate the exact authored child.</summary>
 internal sealed class NativeStructureChildReplay : MonoBehaviour
 {
 	internal string ResourcePath { get; private set; } = string.Empty;
@@ -17,6 +18,9 @@ internal sealed class NativeStructureChildReplay : MonoBehaviour
 		ResourcePath = resourcePath;
 		ChildIndex = childIndex;
 	}
+
+	internal RuntimeEntityKey StableCreationKey(ulong creatorSteamId, Vector2 worldPosition) =>
+		new(ReplayId, Mathf.FloorToInt(worldPosition.x), Mathf.FloorToInt(worldPosition.y), creatorSteamId, checked((uint)ChildIndex + 1));
 
 	internal static bool IsReplayId(string value) => NativeStructureReplayAddressCodec.TryParse(value, out _);
 

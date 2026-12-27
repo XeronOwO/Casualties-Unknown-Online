@@ -367,7 +367,7 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 			"restored trap");
 
 		return new LiveWorldWriteOutcome(
-			traps.Applied + facts.Opened.Count + facts.Health.Count,
+			traps.Applied + facts.Opened.Count + facts.Health.Count + facts.PlacedNativeStructures.Count,
 			traps.Refused);
 	}
 }

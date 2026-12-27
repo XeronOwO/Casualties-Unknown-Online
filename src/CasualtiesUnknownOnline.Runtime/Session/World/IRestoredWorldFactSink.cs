@@ -77,7 +77,8 @@ internal interface IRestoredWorldFactSink
 	bool ApplyRadiationLine(RadiationLineStateMsg line);
 
 	/// <summary>
-	/// Write the restored world-entity facts: the trap consumptions replayed onto
+	/// Recreate placed native structure contents, then write the restored
+	/// world-entity facts: the trap consumptions replayed onto
 	/// the regenerated entities, the opened lockable entities applied through the
 	/// same path the live relay uses (health = 0 plus a REMOTE death, so a death
 	/// the saved world already rolled is not rolled a second time), and the

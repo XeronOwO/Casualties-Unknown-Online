@@ -2,6 +2,7 @@ using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,6 +95,7 @@ internal static class ConsoleComposition
 			p.GetRequiredService<ISessionControl>(),
 			p.GetRequiredService<IEntitySyncControl>(),
 			p.GetRequiredService<IWorldControl>(),
+			p.GetRequiredService<ItemKernelAuthority>(),
 			p.GetRequiredService<INativeStructurePlacement>(),
 			p.GetService<IWorldCommandView>()));
 		// /deaths reads the character record's own count (the user's decision 2026-11-14): the local capture

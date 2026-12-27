@@ -71,13 +71,17 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 		}
 
 		var selected = sites
-			.Where(site => Integer(site, "nonAir") > 0 && ActiveChildren(site).Any(child => Text(child, "kind") == "entity"))
-			.OrderBy(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item"))
+			.Where(site => Integer(site, "nonAir") > 0
+				&& ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Text(child, "id").Length > 0))
+			.OrderByDescending(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item"))
 			.ThenByDescending(site => ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Boolean(child, "openable")))
+			.ThenBy(site => Integer(site, "nonAir"))
 			.FirstOrDefault();
 		Require(selected.ValueKind == JsonValueKind.Object, "no reusable structure with a live native building entity is available");
 		var structureId = Text(selected, "id");
-		var buildingId = ActiveChildren(selected).First(child => Text(child, "kind") == "entity").GetProperty("id").GetString() ?? "";
+		var buildingId = ActiveChildren(selected)
+			.First(child => Text(child, "kind") == "entity" && Text(child, "id").Length > 0 && Boolean(child, "openable"))
+			.GetProperty("id").GetString() ?? "";
 		Require(buildingId.Length > 0, "the selected native building has no entity id: " + selected.GetRawText());
 		context.Note("selected " + structureId + " with native building " + buildingId);
 

@@ -164,7 +164,10 @@ position. A full world coordinate, `player`, or `random` can be supplied. Comple
 accepts. The host validates the whole foreground tilemap footprint, then writes the map as one peer update before
 activating its direct `Item`, `BuildingEntity`, and `DOSPAWN` children. Their authored local offsets and rotations
 are retained, and the existing item/entity state paths remain responsible for replication. Repeating a placement
-over any occupied authored cell is refused.
+over any occupied authored cell is refused. A successful placement is recorded with its layer so Continue can rebuild
+the authored building children at the same positions and reapply their saved health, open state, and durable trap
+state. World items continue through the item archive. Continue does not rerun one-shot `DOSPAWN` helpers, which could
+otherwise create another copy of contents already recorded in the archive.
 
 The catalog contains `biocontainer`, `brickloot`, `cratepod`, `crystalspawnplatform`, `lifepod`, `lifepodcollapsed`,
 `longcorridor`, `medicalbuilding`, `minipod`, `restspot`, `steelbridge`, `steelthing`, `woodcross`, and

@@ -104,4 +104,7 @@ public sealed class WireEvent
 
 	[ProtoMember(32)]
 	public ulong PreviousPlayerSteamId { get; set; }
+
+	[ProtoMember(33)]
+	public WirePlacedNativeStructure? PlacedNativeStructure { get; set; }
 }

@@ -35,6 +35,18 @@ internal static class WorldSnapshotRowValidator
 		_ => false,
 	};
 
+	internal static bool HasPayload(JsonElement entry, SaveWorldEntityRow row) => row.Kind switch
+	{
+		SaveWorldEntityRow.PlacedNativeStructureKind => entry.TryGetProperty("placedNativeStructure", out var structure)
+			&& structure.ValueKind == JsonValueKind.Object
+			&& structure.TryGetProperty("structureId", out var id) && id.ValueKind == JsonValueKind.String
+			&& structure.TryGetProperty("originX", out var x) && x.ValueKind == JsonValueKind.Number && x.TryGetInt32(out _)
+			&& structure.TryGetProperty("originY", out var y) && y.ValueKind == JsonValueKind.Number && y.TryGetInt32(out _)
+			&& structure.TryGetProperty("creatorSteamId", out var creator) && creator.ValueKind == JsonValueKind.Number
+			&& creator.TryGetUInt64(out var creatorSteamId) && creatorSteamId != 0,
+		_ => true,
+	};
+
 	private static bool IsGeneratedLayout(JsonElement entry, string property, bool hasSpikeState) =>
 		entry.TryGetProperty(property, out var layout) && layout.ValueKind == JsonValueKind.Array
 		&& layout.EnumerateArray().All(position => position.ValueKind == JsonValueKind.Object

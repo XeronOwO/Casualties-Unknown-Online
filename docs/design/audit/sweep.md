@@ -43,7 +43,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState/Domains/Items` | 38 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Players` | 27 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/World` | 18 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 20 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 23 | read |
 | `CasualtiesUnknownOnline.GameState/Kernel` | 6 | read |
 | `CasualtiesUnknownOnline.GameState/Projections` | 2 | read |
 | `CasualtiesUnknownOnline.Acceptance` | 29 | read |
@@ -57,7 +57,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Plugin` | 49 | read |
 | `CasualtiesUnknownOnline.Protocol/Codecs` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Versioning` | 1 | read |
-| `CasualtiesUnknownOnline.Protocol/Wire` | 57 | read |
+| `CasualtiesUnknownOnline.Protocol/Wire` | 58 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting` | 9 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core` | 1 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core/Crafting` | 8 | read |
@@ -66,7 +66,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Configuration` | 21 | read |
 | `CasualtiesUnknownOnline.Runtime/Data` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/Diagnostics` | 4 | read |
-| `CasualtiesUnknownOnline.Runtime/GameAdapter` | 76 | read |
+| `CasualtiesUnknownOnline.Runtime/GameAdapter` | 77 | read |
 | `CasualtiesUnknownOnline.Runtime/Localization` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Logging` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Networking` | 20 | read |

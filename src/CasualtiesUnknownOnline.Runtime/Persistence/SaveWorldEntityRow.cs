@@ -3,19 +3,21 @@ using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
 
 /// <summary>
 /// One row of <c>world-entities.json</c> (§3.4). The kernel's world-entity
-/// fact table holds four kinds of fact (trap consumption, building-entity
-/// health, opened lockable entities, trap state machines), so its save file is
+/// fact table holds five kinds of fact (trap consumption, building-entity
+/// health, opened lockable entities, trap state machines and native structure
+/// placements), so its save file is
 /// a typed row list rather than one opaque blob: §6's salvage is per entry, and
 /// a row that cannot be materialized is skipped by itself.
 /// </summary>
 public sealed class SaveWorldEntityRow
 {
-	/// <summary>The row kind: <c>trap-consumption</c>, <c>building-health</c>, <c>opened-entity</c> or <c>trap-state</c>.</summary>
+	/// <summary>The row kind: a world-entity state fact or a native structure placement.</summary>
 	public string Kind { get; init; } = string.Empty;
 
 	public WireTrapConsumption? TrapConsumption { get; init; }
@@ -25,6 +27,8 @@ public sealed class SaveWorldEntityRow
 	public WireOpenedEntity? OpenedEntity { get; init; }
 
 	public WireTrapState? TrapState { get; init; }
+
+	public WirePlacedNativeStructure? PlacedNativeStructure { get; init; }
 
 	public static SaveWorldEntityRow OfConsumption(TrapConsumptionFact fact) =>
 		new() { Kind = TrapConsumptionKind, TrapConsumption = KernelDomainWireMapper.ToWireTrapConsumption(fact) };
@@ -38,6 +42,9 @@ public sealed class SaveWorldEntityRow
 	public static SaveWorldEntityRow OfTrapState(TrapStateFact fact) =>
 		new() { Kind = TrapStateKind, TrapState = KernelDomainWireMapper.ToWireTrapStateFact(fact) };
 
+	public static SaveWorldEntityRow OfPlacedNativeStructure(PlacedNativeStructureFact fact) =>
+		new() { Kind = PlacedNativeStructureKind, PlacedNativeStructure = KernelDomainWireMapper.ToWirePlacedNativeStructure(fact) };
+
 	internal TrapConsumptionFact ReadConsumption()
 	{
 		var fact = KernelDomainWireMapper.FromWireTrapConsumption(TrapConsumption!);
@@ -48,15 +55,23 @@ public sealed class SaveWorldEntityRow
 	internal TrapStateFact ReadTrapState()
 	{
 		var fact = KernelDomainWireMapper.FromWireTrapStateFact(TrapState!);
-		return fact.Position.CreationSequence == 0 && EntityEventProfiles.ValidState(fact)
+		return (fact.Position.CreationSequence == 0 || IsPlacedStructureAddress(fact.Position)) && EntityEventProfiles.ValidState(fact)
 			? fact : throw new InvalidOperationException("Invalid generated mechanism state.");
 	}
 
 	internal OpenedEntityFact ReadOpenedEntity()
 	{
 		var fact = KernelDomainWireMapper.FromWireOpenedEntity(OpenedEntity!);
-		return fact.Position.Placement is not null && fact.Position.IsBuildingAddress()
+		return fact.Position.IsBuildingAddress()
+			&& (fact.Position.Placement is not null || IsPlacedStructureAddress(fact.Position))
 			? fact : throw new InvalidOperationException("Invalid generated openable identity.");
+	}
+
+	internal PlacedNativeStructureFact ReadPlacedNativeStructure()
+	{
+		var fact = KernelDomainWireMapper.FromWirePlacedNativeStructure(PlacedNativeStructure!);
+		return !string.IsNullOrWhiteSpace(fact.StructureId) && fact.StructureId.Length <= 128 && fact.CreatorSteamId != 0
+			? fact : throw new InvalidOperationException("Invalid native-structure placement.");
 	}
 
 	/// <summary>The row's identity for the damage report: the fact's position, or its kind when it has no position.</summary>
@@ -66,6 +81,7 @@ public sealed class SaveWorldEntityRow
 		BuildingHealthKind => $"building-health at {Position(BuildingHealth?.Position)}",
 		OpenedEntityKind => $"opened-entity at {Position(OpenedEntity?.Position)}",
 		TrapStateKind => $"trap-state at {Position(TrapState?.Position)}",
+		PlacedNativeStructureKind => $"native-structure {PlacedNativeStructure?.StructureId} at ({PlacedNativeStructure?.OriginX},{PlacedNativeStructure?.OriginY})",
 		_ => $"<{Kind}>",
 	};
 
@@ -76,4 +92,8 @@ public sealed class SaveWorldEntityRow
 	public const string BuildingHealthKind = "building-health";
 	public const string OpenedEntityKind = "opened-entity";
 	public const string TrapStateKind = "trap-state";
+	public const string PlacedNativeStructureKind = "placed-native-structure";
+
+	internal static bool IsPlacedStructureAddress(EntityPosition position) =>
+		position.CreationSequence != 0 && NativeStructureReplayAddressCodec.IsAddress(position.PrefabId);
 }

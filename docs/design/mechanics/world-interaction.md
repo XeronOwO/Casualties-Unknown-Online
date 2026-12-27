@@ -139,8 +139,10 @@ confirmation or correction resolves it. A layer change or restore clears member 
   The host reads the supported buildings' drop tables before applying a reported air write. A live replay
   shows the break once. A block snapshot restores the result silently. Partial damage leaves future local
   drops eligible. The `machine-continue` case compares ground identities before and after restoring the layer.
-- **The world-entity table is four facts, not one.** `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityState.cs`
-  is an immutable snapshot of four lists — trap consumptions, building-entity health, opened entities and trap states — and a
+- **The world-entity table keeps five kinds of facts.** `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityState.cs`
+  is an immutable snapshot of four fact lists plus placed native structures for the current layer. Those facts are trap
+  consumptions, building-entity health, opened entities and trap states. A structure fact lets Continue reconstruct authored building children after the old
+  runtime instances are discarded during layer regeneration. It does not preserve an entity across layers. A
   trap's one-shot consumption is the shape `TrapConsumptionFact` (position, an opaque kind, kind-specific `Extra`, and the
   trigger time). Within one run and layer the first consumption wins for each kind and address.
   A retransmission cannot replace its time or payload. Chargers, cave tick nests and bear traps

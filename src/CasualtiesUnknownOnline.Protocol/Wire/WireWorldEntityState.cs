@@ -21,4 +21,7 @@ public sealed class WireWorldEntityState
 
 	[ProtoMember(4)]
 	public List<WireTrapState> TrapStates { get; set; } = [];
+
+	[ProtoMember(5)]
+	public List<WirePlacedNativeStructure> PlacedNativeStructures { get; set; } = [];
 }

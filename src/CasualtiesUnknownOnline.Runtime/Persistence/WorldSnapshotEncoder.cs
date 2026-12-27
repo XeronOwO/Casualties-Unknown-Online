@@ -258,18 +258,18 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 			return
 			[
 				.. state.Consumptions.Select(SaveWorldEntityRow.OfConsumption),
-				.. state.BuildingHealth.Where(fact => fact.Position.CreationSequence == 0).Select(SaveWorldEntityRow.OfBuildingHealth),
-				.. state.OpenedEntities.Where(fact => fact.Position.CreationSequence == 0).Select(SaveWorldEntityRow.OfOpenedEntity),
-				// Runtime entity creation records belong to the active session.
-				.. state.TrapStates.Where(fact => fact.Position.CreationSequence == 0).Select(SaveWorldEntityRow.OfTrapState),
+				.. state.BuildingHealth.Where(fact => fact.Position.CreationSequence == 0 || SaveWorldEntityRow.IsPlacedStructureAddress(fact.Position)).Select(SaveWorldEntityRow.OfBuildingHealth),
+				.. state.OpenedEntities.Where(fact => fact.Position.CreationSequence == 0 || SaveWorldEntityRow.IsPlacedStructureAddress(fact.Position)).Select(SaveWorldEntityRow.OfOpenedEntity),
+				.. state.TrapStates.Where(fact => fact.Position.CreationSequence == 0 || SaveWorldEntityRow.IsPlacedStructureAddress(fact.Position)).Select(SaveWorldEntityRow.OfTrapState),
+				.. state.PlacedNativeStructures.Select(SaveWorldEntityRow.OfPlacedNativeStructure),
 			];
 		}
 
-		var inLayerFactCount = state.Consumptions.Count + state.TrapStates.Count + state.OpenedEntities.Count + state.BuildingHealth.Count;
+		var inLayerFactCount = state.Consumptions.Count + state.TrapStates.Count + state.OpenedEntities.Count + state.BuildingHealth.Count + state.PlacedNativeStructures.Count;
 		if (inLayerFactCount > 0)
 		{
 			_log.LogWarning(
-				"A layer-end cut carries {Count} world-entity fact(s) (consumed traps, trap states, opened entities, building health), and a layer-end cut writes none of them: the layer it names is regenerated from the run baseline, so those facts belong to the layer being replaced. They are not written (§3.4).",
+				"A layer-end cut carries {Count} world-entity fact(s) (consumed traps, trap states, opened entities, building health, native structure placements), and a layer-end cut writes none of them: the layer it names is regenerated from the run baseline, so those facts belong to the layer being replaced. They are not written (§3.4).",
 				inLayerFactCount);
 		}
 

@@ -36,7 +36,7 @@ internal readonly record struct WorldSnapshotCounts(
 	/// <summary>
 	/// The counts of one DECODED snapshot: the kernel tables the archive's rows
 	/// materialized into (<paramref name="checkpoint"/> — items, players, the enemies and
-	/// their tombstones, the fluid regions and the four world-entity fact lists), plus the
+	/// their tombstones, the fluid regions and the five world-entity fact lists), plus the
 	/// rows that live outside the checkpoint and are therefore passed in.
 	/// <paramref name="recipeRows"/> is null when the snapshot carries no native
 	/// run-field row at all — a named gap (§6), never a zero.
@@ -55,7 +55,7 @@ internal readonly record struct WorldSnapshotCounts(
 			checkpoint.Players?.Players.Count ?? 0,
 			(checkpoint.Enemies?.Enemies.Count ?? 0) + (checkpoint.Enemies?.Removed.Count ?? 0),
 			checkpoint.Fluids?.Regions.Count ?? 0,
-			(entities?.Consumptions.Count ?? 0) + (entities?.BuildingHealth.Count ?? 0) + (entities?.OpenedEntities.Count ?? 0) + (entities?.TrapStates.Count ?? 0),
+			(entities?.Consumptions.Count ?? 0) + (entities?.BuildingHealth.Count ?? 0) + (entities?.OpenedEntities.Count ?? 0) + (entities?.TrapStates.Count ?? 0) + (entities?.PlacedNativeStructures.Count ?? 0),
 			characters,
 			worldBlocks,
 			worldTransients,

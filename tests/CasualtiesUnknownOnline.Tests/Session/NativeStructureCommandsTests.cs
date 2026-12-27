@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -41,6 +44,13 @@ public sealed class NativeStructureCommandsTests
 
 		public List<(string Id, int X, int Y)> Calls { get; } = [];
 		public NativeStructurePlacementFailure FailureToReturn { get; set; }
+
+		public bool TryResolveStructureId(string input, out string canonicalId)
+		{
+			var normalized = input.Contains(':') ? input : $"casualties_unknown:{input}";
+			canonicalId = StructureIds.FirstOrDefault(id => id.Equals(normalized, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+			return canonicalId.Length > 0;
+		}
 
 		public bool TryPlace(string structureId, int originX, int originY, out NativeStructurePlacementFailure failure)
 		{
@@ -108,6 +118,10 @@ public sealed class NativeStructureCommandsTests
 		Assert.Equal(47, call.Y);
 		Assert.Equal($"player-{GuestId}: Placed structure 'casualties_unknown:steelbridge' at (46,47).",
 			guest.Services.GetRequiredService<ICommandControl>().Lines[^1].Text);
+		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:steelbridge", 46, 47, HostId),
+			Assert.Single(host.Services.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities()!.PlacedNativeStructures));
+		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:steelbridge", 46, 47, HostId),
+			Assert.Single(guest.Services.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities()!.PlacedNativeStructures));
 		Assert.Single(host.Services.GetRequiredService<ICommandControl>().Lines);
 	}
 
@@ -118,7 +132,7 @@ public sealed class NativeStructureCommandsTests
 		var control = host.Services.GetRequiredService<ICommandControl>();
 
 		Assert.True(control.TryExecute("/place structure steelbridge 2.5,3.5"));
-		Assert.Equal(("steelbridge", 52, 53), structures.Calls[0]);
+		Assert.Equal(("casualties_unknown:steelbridge", 52, 53), structures.Calls[0]);
 
 		Assert.True(control.TryExecute("/place structure cu:steelbridge 2.5,3.5"));
 		Assert.Equal(ConsoleLineKind.Error, control.Lines[^1].Kind);

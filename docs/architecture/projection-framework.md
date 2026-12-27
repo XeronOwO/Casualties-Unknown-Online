@@ -54,7 +54,7 @@ Existing domain callers can migrate one line at a time through
 |---|---|---|
 | Items | Kernel `ItemState` / committed batches | `WorldItemTable`, `RemoteInventorySnapshot`, clone inventory proxies |
 | Fluids | Kernel `FluidRegionState` | `FluidKernelReadProjection.Regions`, RLE grid presentation |
-| World entities | Kernel `WorldEntityState` | trap/opened/building health fact lists |
+| World entities | Kernel `WorldEntityState` | trap, opened, building-health, and current-layer native-structure facts |
 | Players | Kernel `PlayerState` + continuous snapshot | `RemoteCharacterPresentation`, `CharacterDataMsg` restore, render clones |
 | Enemies | Kernel `EnemyState` | enemy presentation/health surfaces |
 | Run/World | Kernel `RunState` | world run state mapping |

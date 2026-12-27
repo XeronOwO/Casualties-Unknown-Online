@@ -95,6 +95,19 @@ public static class KernelDomainCommands
 			return authority.TryExecuteHostCommand(command, actor, "record-opened-entity", out batch, out rejection);
 		}
 
+		public bool TryRecordPlacedNativeStructure(ulong actor, string structureId, int originX, int originY, out CommittedBatch? batch, out Rejection? rejection)
+		{
+			var command = new RecordPlacedNativeStructureCommand(
+				authority.NextOperationId(),
+				new ActorId(actor),
+				authority.CurrentRunEpoch,
+				AuthorityKind.HostOnly,
+				structureId,
+				originX,
+				originY);
+			return authority.TryExecuteHostCommand(command, actor, "record-native-structure", out batch, out rejection);
+		}
+
 		public bool TryResetWorldEntities(ulong actor, out CommittedBatch? batch, out Rejection? rejection)
 		{
 			var command = new ResetWorldEntitiesCommand(

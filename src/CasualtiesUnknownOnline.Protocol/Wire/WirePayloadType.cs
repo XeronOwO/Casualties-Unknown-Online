@@ -63,6 +63,7 @@ public enum WirePayloadType
 	EnemyEffectResultEvent = 125,
 	TrapStateChangedEvent = 126,
 	WorldItemsResetEvent = 127,
+	PlacedNativeStructureEvent = 128,
 
 	// Envelope families
 	CommittedBatch = 100,

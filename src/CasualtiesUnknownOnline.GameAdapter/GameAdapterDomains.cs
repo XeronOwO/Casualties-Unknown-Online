@@ -225,6 +225,7 @@ internal sealed class GameAdapterDomains
 		RemoteVitalsService remoteVitals,
 		ILocalizationService localization,
 		WorldEntityKernelProjection worldEntityKernel,
+		INativeStructureContentsRestorer nativeStructures,
 		WorldEntryFanout worldBackfill,
 		ILogger<GameAdapter> log,
 		IMapper mapper,
@@ -431,6 +432,7 @@ internal sealed class GameAdapterDomains
 			BlockBreakSync,
 			buildingEntities,
 			EntityEventSync,
+		nativeStructures,
 			loggerFactory.CreateLogger<GameRestoredWorldFactSink>());
 		RestoredWorldFactReplay = new RestoredWorldFactReplay(
 			worldFacts, nativeWorldFacts, restoredWorldFactSink, loggerFactory.CreateLogger<RestoredWorldFactReplay>(), restoreAudit, worldEntityKernel, items);

@@ -16,8 +16,9 @@
 	if (!camera || camera.body == null || Recipes.recipes == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "no-live-crafting-state" }); }
 	if (mode != "observe" && !camera.craftingPanel.activeSelf) { camera.OpenCraftScreen(); }
 	if (mode != "observe" && !camera.craftingPanel.activeSelf) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "crafting-panel-did-not-open" }); }
-	if (mode != "observe" && (!string.IsNullOrEmpty(camera.recipeFilter) || camera.recipeItemFilter != null)) { camera.ClearRecipeFilter(); }
 	var cameraType = camera.GetType();
+	var itemFilter = cameraType.GetField("recipeItemFilter", flags)?.GetValue(camera) as Item;
+	if (mode != "observe" && (!string.IsNullOrEmpty(camera.recipeFilter) || itemFilter != null)) { camera.ClearRecipeFilter(); }
 	var rowsField = cameraType.GetField("recipeObjects", flags);
 	if (rowsField == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "native-row-list-unavailable" }); }
 	if (mode == "prepare")

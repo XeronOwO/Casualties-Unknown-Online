@@ -92,7 +92,7 @@ $log = Get-Item -LiteralPath (Join-Path $RunDir 'launch.log')
 $client = (Get-Content -LiteralPath $receipt.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).$Role
 $ids = if ($Role -eq 'host') { @($client.pid) } else { @($client.pids) }
 if (@($ids).Count -ne 1 -or -not $ids) { throw "Expected exactly one $Role PID in the receipt." }
-$target = [int]$ids
+$target = [int]$ids[0]
 $lines = Get-Content -LiteralPath $log.FullName -Encoding UTF8
 if (-not ($lines -match "^\d{2}:\d{2}:\d{2} $Role started$") -or
     -not ($lines -match "^\d{2}:\d{2}:\d{2} $Role PID $target first bottom placement verified$") -or

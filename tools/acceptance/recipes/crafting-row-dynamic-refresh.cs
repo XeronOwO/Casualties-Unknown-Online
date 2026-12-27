@@ -17,11 +17,12 @@
 	if (!camera || camera.body == null || Recipes.recipes == null) { return "{\"ok\":false,\"error\":\"no-live-crafting-state\"}"; }
 	if (!camera.craftingPanel.activeSelf) { camera.OpenCraftScreen(); }
 	if (!camera.craftingPanel.activeSelf) { return "{\"ok\":false,\"error\":\"crafting-panel-did-not-open\"}"; }
-	if (!string.IsNullOrEmpty(camera.recipeFilter) || camera.recipeItemFilter != null) { camera.ClearRecipeFilter(); }
 	var targetIndex = requestedIndex;
 	var target = (Recipe)null;
 	var craftRecipe = (Recipe)null;
 	var cameraType = camera.GetType();
+	var itemFilter = cameraType.GetField("recipeItemFilter", flags)?.GetValue(camera) as Item;
+	if (!string.IsNullOrEmpty(camera.recipeFilter) || itemFilter != null) { camera.ClearRecipeFilter(); }
 	var rowsField = cameraType.GetField("recipeObjects", flags);
 	if (rowsField == null) { return "{\"ok\":false,\"error\":\"native-row-list-unavailable\"}"; }
 	if (mode == "craft-level-up")

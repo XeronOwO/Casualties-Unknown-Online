@@ -66,7 +66,7 @@
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`、`false` | 仅主机：辐射线停在地板上方一段距离、不再继续下探，于是层底仍然可住，一队人可以在那里分补给、歇一歇。`false` = 游戏原本不封顶的下探。 |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | 仅主机：存活玩家中“完成当前层”的比例达到多少，主机屏幕上的层末面板才显示那两个选项。`1.0` = 所有存活玩家。与主机自己身体的状态无关：比例没达标时，主机就算完成了本层也看不到面板；比例达标时，即使主机身体已死面板也会出现。 |
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
-| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energyRecoveryRate` 控制。 |
+| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 房主修改后立即对全员生效。睡眠或昏迷时，精力按此倍率恢复。睡眠期间，低落的心情也按同一倍率额外恢复，最多回到平静。日常心情变化、清醒时的精力消耗、体力、睡眠质量和世界流速不受影响。也可通过 `/gamerule energyRecoveryRate` 调整。 |
 | `AllowVoluntaryWake` | `false` | `true`、`false` | 房主可允许玩家在睡眠面板上提前结束普通小睡。有人睡觉时，面板保留睡眠人数，可以反复展开或收起名单。房主禁用提前醒来或角色因药物等效果强制入睡时，面板会说明原因。也可通过 `/gamerule allowVoluntaryWake` 调整。 |
 | `AllowSleepWhileRiding` | `false` | `true`、`false` | 开启后，玩家可以在队友背上主动小睡。关闭时药物等效果仍能使人入睡。能否提前醒来由另一项规则决定。也可通过 `/gamerule allowSleepWhileRiding` 调整。 |
 | `AllowSpectating` | `true` | `true`、`false` | 允许玩家在睡眠、昏迷、死亡或达成个人结局后观战队友。关闭时普通观战立即结束。作弊命令 `/gamemode spectator` 的优先级更高。 |

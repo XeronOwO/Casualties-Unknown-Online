@@ -1,6 +1,6 @@
 # Help for settings and standalone actions
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Playtest: 2026-12-26 / Additional interface feedback
 

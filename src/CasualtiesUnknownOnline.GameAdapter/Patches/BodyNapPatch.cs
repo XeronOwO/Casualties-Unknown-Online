@@ -3,13 +3,14 @@ using System.Linq;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
 /// Captures which nap coroutine the local body started. <c>Body.TakeANap</c>
 /// chooses <c>NapCoroutine</c> or <c>AltNapCoroutine</c> from
-/// sickness/happiness/temperature (Body.cs:2484-2498), but neither exposes the
+/// sickness/happiness/temperature (Body.cs:2773-2787), but neither exposes the
 /// chosen variant as a field; these two iterator prefixes run when the
 /// coroutine is started (the same call-identity trick as
 /// <see cref="BodyWorkoutPatch"/> on Body.DoWorkout) and store the wire
@@ -64,11 +65,25 @@ internal static class BodyNapPatch
 			var recovery = code.Single(op => op.Calls(quality));
 			recovery.opcode = OpCodes.Call;
 			recovery.operand = AccessTools.Method(typeof(EnergyRecoveryPatch), nameof(Recovery));
+
+			// Only the sleeping branch moves happiness toward neutral here.
+			// The independent once-per-second normalization lives in HandlePeriodicChecks.
+			var move = AccessTools.Method(typeof(Mathf), nameof(Mathf.MoveTowards));
+			var mood = AccessTools.Field(typeof(Body), nameof(Body.happiness));
+			var step = Enumerable.Range(0, code.Count - 1)
+				.Single(i => code[i].Calls(move) && code[i + 1].StoresField(mood));
+			code[step].operand = AccessTools.Method(typeof(EnergyRecoveryPatch), nameof(MoodRecovery));
+			code.Insert(step, new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(code[step]));
 			return code;
 		}
 
 		private static float Recovery(Body body, Body.SleepQuality quality) =>
-			body.SleepQualityToRegen(quality) * (PatchBridge.Sleep?.EnergyRecoveryRate(body) ?? 1f);
+			body.SleepQualityToRegen(quality) * Rate(body);
+
+		private static float MoodRecovery(float current, float target, float step, Body body) =>
+			Mathf.MoveTowards(current, target, current < target ? step * Rate(body) : step);
+
+		private static float Rate(Body body) => PatchBridge.Sleep?.EnergyRecoveryRate(body) ?? 1f;
 	}
 
 	private static void Mark(Body body, byte napVariant)

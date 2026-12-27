@@ -55,6 +55,25 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 			}
 
+			// Keep one player awake through each measurement. If both sleep,
+			// fast-forward can end both naps before the HUD interactions below.
+			foreach (var side in new[] { "host", "member" })
+			{
+				Task<JsonElement?> Nap(string mode) => side == "host"
+					? context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", mode))
+					: context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", mode));
+				await Nap("prepare-nap").ConfigureAwait(false);
+				Require(Boolean(await Nap("nap").ConfigureAwait(false), "nativeNapStarted"), side + " could not start a nap");
+				await WaitForSleepAsync(context, cancellationToken, side == "host").ConfigureAwait(false);
+				foreach (var rate in new[] { "0.5", "2.5", "1" })
+				{
+					await SetRuleAsync(context, "energyRecoveryRate", rate, cancellationToken).ConfigureAwait(false);
+					await WaitForRulesAsync(context, rate, false, cancellationToken).ConfigureAwait(false);
+					await VerifyMoodAsync(context, side, rate, "ordinary", cancellationToken).ConfigureAwait(false);
+				}
+			}
+			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
+
 			var hostNap = await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "voluntary")).ConfigureAwait(false);
 			Require(StringValue(hostNap, "readiness") == "HostDisabled", "the host's voluntary nap was not gated while waking was disabled: " + Raw(hostNap));
 			var hostPlayers = await ShowPlayersAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
@@ -194,7 +213,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			context.Read("native WoundView medication nap request", nativeNap);
 			Require(Boolean(nativeNap, "nativeNapStarted") && Boolean(nativeNap, "canTakeNap"),
 				"the sleeping-pill component did not open the native WoundView nap path: " + Raw(nativeNap));
-			var medicationSleep = await WaitForMemberSleepAsync(context, cancellationToken).ConfigureAwait(false);
+			var medicationSleep = await WaitForSleepAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("native medication nap state", medicationSleep);
 			Require(Boolean(medicationSleep, "voluntaryNap")
 				&& StringValue(medicationSleep, "readiness") == "ForcedSleep"
@@ -214,6 +233,9 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			context.Read("native medication wake refusal", deniedMedicationWake);
 			Require(StringValue(deniedMedicationWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMedicationWake, "sleeping"),
 				"the voluntary action ended sleep after real sleeping-pill consumption: " + Raw(deniedMedicationWake));
+			await SetRuleAsync(context, "energyRecoveryRate", "2.5", cancellationToken).ConfigureAwait(false);
+			await WaitForRulesAsync(context, "2.5", true, cancellationToken).ConfigureAwait(false);
+			await VerifyMoodAsync(context, "member", "2.5", "pills", cancellationToken).ConfigureAwait(false);
 			await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
 			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
 
@@ -231,6 +253,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			context.Read("native mushtail item use", usedMushtail);
 			Require(Boolean(usedMushtail, "ok") && Boolean(usedMushtail, "usable"),
 				"the native mushtail item did not reach Body.UseItem: " + Raw(usedMushtail));
+			Require(Number(usedMushtail, "immediateMood") == 12, "the mushroom's immediate mood bonus changed: " + Raw(usedMushtail));
 			var mushtailSleep = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "read")).ConfigureAwait(false);
 			context.Read("native mushtail sleep state", mushtailSleep);
@@ -251,6 +274,12 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			context.Read("native mushtail wake refusal", deniedMushtailWake);
 			Require(StringValue(deniedMushtailWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMushtailWake, "sleeping"),
 				"the voluntary action ended sleep after real mushtail use: " + Raw(deniedMushtailWake));
+			await VerifyMoodAsync(context, "member", "2.5", "mushtail", cancellationToken).ConfigureAwait(false);
+			var repeat = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "medication-nap")).ConfigureAwait(false);
+			Require(Boolean(repeat, "nativeNapStarted"), "the residual effect did not allow another nap: " + Raw(repeat));
+			var next = await WaitForSleepAsync(context, cancellationToken).ConfigureAwait(false);
+			Require(StringValue(next, "readiness") == "ForcedSleep", "the second nap lost its medication: " + Raw(next));
+			await VerifyMoodAsync(context, "member", "2.5", "second mushtail nap", cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -289,13 +318,14 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		}
 	}
 
-	private static async Task<JsonElement?> WaitForMemberSleepAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task<JsonElement?> WaitForSleepAsync(CaseContext context, CancellationToken cancellationToken, bool host = false)
 	{
 		JsonElement? state = null;
 		for (var attempt = 0; attempt < 50; attempt++)
 		{
-			state = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
-				("mode", "read")).ConfigureAwait(false);
+			state = host
+				? await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "read")).ConfigureAwait(false)
+				: await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "read")).ConfigureAwait(false);
 			if (Boolean(state, "sleeping"))
 			{
 				return state;
@@ -304,7 +334,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
 		}
 
-		throw new AssertionException("the native medication nap did not reach the sleeping state: " + Raw(state));
+		throw new AssertionException("the native nap did not reach the sleeping state: " + Raw(state));
 	}
 
 	internal static async Task RestoreHealthyBodiesAsync(CaseContext context)
@@ -488,6 +518,17 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 		}
 
 		throw new AssertionException("host and member did not converge on the recovery and wake rules: host=" + Raw(lastHost) + "; member=" + Raw(lastMember));
+	}
+
+	private static async Task VerifyMoodAsync(CaseContext context, string side, string rate, string source, CancellationToken token)
+	{
+		var end = source == "ordinary" && rate != "1" ? "no" : "yes";
+		var step = side == "host"
+			? await context.RecipeAsync("sleep-mood-step", token, ("rate", rate), ("end", end)).ConfigureAwait(false)
+			: await context.MemberRecipeAsync("sleep-mood-step", token, ("rate", rate), ("end", end)).ConfigureAwait(false);
+		context.Read($"{side} {source} recovery x{rate}", step);
+		Require(Boolean(step, "ok") && (source == "ordinary" || Number(step, "medication") > 0),
+			$"{side} native mood or energy changed unexpectedly during {source} at {rate}: " + Raw(step));
 	}
 
 	private static async Task VerifyRecoveryAsync(CaseContext context, string rate, CancellationToken cancellationToken)

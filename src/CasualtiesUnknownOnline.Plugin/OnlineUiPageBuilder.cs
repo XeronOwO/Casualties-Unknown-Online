@@ -295,7 +295,8 @@ internal sealed class OnlineUiPageBuilder
 		Action<float> changed,
 		float fieldWidth = 0f,
 		Func<float, string>? format = null,
-		OnlineUiElementModel? action = null)
+		OnlineUiElementModel? action = null,
+		string? hoverText = null)
 	{
 		var read = format ?? OnlineUiNumberField.Format;
 		var key = Key(id);
@@ -309,10 +310,10 @@ internal sealed class OnlineUiPageBuilder
 			}
 		};
 
-		_rows.Add(OnlineUiElementModel.Paired(
-			label,
-			OnlineUiElementModel.Slider(key, label: "", value, minimum, maximum, read(value)),
-			OnlineUiElementModel.NumberField(fieldKey, read(value), value, minimum, maximum, fieldWidth)).WithSettingAction(action));
+		_rows.Add(OnlineUiRowModel.Of(
+			OnlineUiElementModel.Label(label) with { HoverText = hoverText },
+			OnlineUiElementModel.Slider(key, label: "", value, minimum, maximum, read(value)) with { NewLine = true, HoverText = hoverText },
+			OnlineUiElementModel.NumberField(fieldKey, read(value), value, minimum, maximum, fieldWidth) with { HoverText = hoverText }).WithSettingAction(action));
 	}
 
 	/// <summary>

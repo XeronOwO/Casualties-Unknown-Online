@@ -2,7 +2,7 @@
 // args: type=s aim-x=n aim-y=n
 // serves: host-eating-sound-not-heard-on-guest, host-metal-scrap-block-place-sound-not-synced-to-guest,
 //         unhooked-item-and-body-sound-families
-// returns: ok, type, slot, usable, condition, aimed, heldAfter, error, detail
+// returns: ok, type, slot, usable, condition, immediateMood, aimed, heldAfter, error, detail
 //
 // Uses one carried item through the game's own Body.UseItem path — the drag/radial invocation the
 // character-sound capture wraps, next to Body.UseItemInHand. `type` is the item id a body slot holds.
@@ -29,11 +29,13 @@
 	if (held == null) { return "{\"ok\":false,\"error\":\"not-held\",\"detail\":\"no body slot holds " + type + "\"}"; }
 	var usable = held.Stats != null && held.Stats.usable;
 	var condition = held.condition;
+	var mood = body.happiness;
 	body.UseItem(held);
 	return "{\"ok\":true,\"type\":\"" + type + "\""
 		+ ",\"slot\":" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"usable\":" + (usable ? "true" : "false")
 		+ ",\"condition\":" + condition.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
+		+ ",\"immediateMood\":" + (body.happiness - mood).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"aimed\":" + (aimed ? "true" : "false")
 		+ ",\"heldAfter\":" + (body.HoldingItem(held) ? "true" : "false") + "}";
 }))()

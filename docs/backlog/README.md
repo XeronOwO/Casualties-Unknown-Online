@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Mood recovery during sleep](in-progress/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
+- [Contextual help](in-progress/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Contextual help](todo/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 - [Desolate tooltip](todo/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
 - [World backdrop](todo/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
 - [Placing complete structures](todo/place-world-structures.md) — **Medium** — Place named buildings with their tiles and contents.
@@ -53,6 +52,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Mood recovery during sleep](done/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
 - [World list repair](done/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
 - [Continuous item updates](done/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
 - [Delivery during departure](done/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.

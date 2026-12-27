@@ -53,7 +53,7 @@ public enum HostRuleId
 	/// <summary>Who may manually change the shared world speed; automatic sleep acceleration is separate.</summary>
 	ManualWorldSpeedPermission,
 
-	/// <summary>Multiplier for native energy regeneration during sleep or unconsciousness.</summary>
+	/// <summary>Scales energy regeneration during sleep or unconsciousness and low mood recovery from sleep.</summary>
 	EnergyRecoveryRate,
 
 	/// <summary>Allow a player to end their own voluntary nap early.</summary>

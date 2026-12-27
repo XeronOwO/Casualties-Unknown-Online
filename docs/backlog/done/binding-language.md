@@ -10,7 +10,7 @@
 
 ## Expected outcome
 
-Replace the technical name with a label that explains what changes for players. Use the [hover help](../todo/contextual-help.md) to explain the consequences in more detail. The label must make sense on its own.
+Replace the technical name with a label that explains what changes for players. Use the [hover help](../in-progress/contextual-help.md) to explain the consequences in more detail. The label must make sense on its own.
 
 ## Player journey
 

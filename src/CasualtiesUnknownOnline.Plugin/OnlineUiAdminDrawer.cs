@@ -152,6 +152,7 @@ internal static class OnlineUiAdminDrawer
 	private static string? RuleHelp(OnlineUiContext ctx, HostRuleId id) => id switch
 	{
 		HostRuleId.NativeBindingParity => ctx.T("admin.parity_help"),
+		HostRuleId.EnergyRecoveryRate => ctx.T("admin.recovery_help"),
 		HostRuleId.AllowSpectating => ctx.T("admin.watch_help"),
 		HostRuleId.AllowSpectatorFreeCamera => ctx.T("admin.camera_help"),
 		HostRuleId.SpectatorMirrorEffects => ctx.T("admin.effects_help"),
@@ -183,7 +184,7 @@ internal static class OnlineUiAdminDrawer
 			case HostRuleKind.Number:
 				var range = row.Range ?? throw new InvalidOperationException($"No value range for {row.Name}");
 				page.NumberRule(key, label, current.Number(row.Id), range.Minimum, range.Maximum,
-					value => Write(HostRuleValueText.FormatNumber(value)), format: value => OnlineUiHostRules.NumberText(row, value), action: reset);
+					value => Write(HostRuleValueText.FormatNumber(value)), format: value => OnlineUiHostRules.NumberText(row, value), action: reset, hoverText: RuleHelp(ctx, row.Id));
 				break;
 			case HostRuleKind.Parity:
 			case HostRuleKind.Access:

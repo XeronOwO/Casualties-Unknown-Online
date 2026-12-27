@@ -191,7 +191,7 @@ For example, the host needs to understand both conditions for a member to run ch
 when looking at either the session switch or the grant button. Keep hints inside the visible
 area, out of the pointer’s way, and dismiss them when the target leaves view or loses hover.
 Check that reading a hint never changes a setting or takes focus. See the
-[contextual help review](../../backlog/todo/contextual-help.md) for the pending interface audit.
+[contextual help review](../../backlog/in-progress/contextual-help.md) for the pending interface audit.
 
 ## Records
 

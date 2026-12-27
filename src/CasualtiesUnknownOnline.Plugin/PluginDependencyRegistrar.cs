@@ -127,7 +127,7 @@ internal static class PluginDependencyRegistrar
 			new ConfigDescription("Host-only: who may manually change the shared world speed. disabled (default) = nobody; host_only = host only; anyone = host and members. Automatic sleep acceleration and restoration are not governed by this setting.",
 				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(manualWorldSpeedRow)])));
 		var energyRecoveryRate = config.Bind("HostRules", "EnergyRecoveryRate", 1f,
-			new ConfigDescription("Multiply native energy recovery while asleep or unconscious. No effect on energy drain or world speed.",
+			new ConfigDescription("Scale energy recovery during sleep or unconsciousness. During sleep the same multiplier applies to the extra recovery from low mood up to neutral.",
 				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
 		var allowVoluntaryWake = config.Bind("HostRules", "AllowVoluntaryWake", false,
 			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));

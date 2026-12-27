@@ -64,7 +64,12 @@ internal sealed class SharedRecipeVisibilitySync(
 			_observedCount = recipes.Count;
 			_observedIntelligence = null;
 			_sharedRecipeIndexes.UnionWith(RecipeUnlockTable.CaptureSharedKnownIndexes());
+			var reappliedUnlocks = RecipeUnlockTable.ReapplyUnlocked(recipes);
 			ApplySharedVisibility(recipes);
+			if (reappliedUnlocks > 0)
+			{
+				RecipeUnlockApply.RefreshCraftingList();
+			}
 		}
 
 		if (!_run.IsInWorld || _run.IsEnteringWorld || WorldGeneration.world == null || WorldGeneration.world.generatingWorld)
@@ -142,6 +147,7 @@ internal sealed class SharedRecipeVisibilitySync(
 		if (changedRun)
 		{
 			RecipeUnlockTable.ClearSharedKnown();
+			RecipeUnlockTable.ClearUnlocked();
 		}
 
 		_runEpoch = current;

@@ -84,6 +84,7 @@ public sealed class MercRunRestoreTests
 	{
 		var original = NativeRecipes.recipes;
 		RecipeUnlockTable.ClearSharedKnown();
+		RecipeUnlockTable.ClearUnlocked();
 		try
 		{
 			var recipe = new Recipe { INT = 17, specialKnown = true };
@@ -104,6 +105,33 @@ public sealed class MercRunRestoreTests
 		finally
 		{
 			RecipeUnlockTable.ClearSharedKnown();
+			RecipeUnlockTable.ClearUnlocked();
+			NativeRecipes.recipes = original;
+		}
+	}
+
+	[Fact]
+	public void BlueprintUnlock_ReappliesAfterNativeRecipeTableReplacement()
+	{
+		var original = NativeRecipes.recipes;
+		RecipeUnlockTable.ClearSharedKnown();
+		RecipeUnlockTable.ClearUnlocked();
+		try
+		{
+			NativeRecipes.recipes = [new Recipe { INT = 0, hasMadeBefore = true }];
+			var captured = Assert.Single(RecipeUnlockTable.Capture()!);
+			RecipeUnlockTable.Apply([captured], NullLogger.Instance);
+
+			var replacement = new Recipe { INT = 18, hasMadeBefore = false };
+			NativeRecipes.recipes = [replacement];
+
+			Assert.Equal(1, RecipeUnlockTable.ReapplyUnlocked(NativeRecipes.recipes));
+			Assert.Equal(0, replacement.INT);
+		}
+		finally
+		{
+			RecipeUnlockTable.ClearSharedKnown();
+			RecipeUnlockTable.ClearUnlocked();
 			NativeRecipes.recipes = original;
 		}
 	}

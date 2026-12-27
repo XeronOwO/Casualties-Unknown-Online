@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -46,6 +47,7 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 	/// </summary>
 	private void OnRecipeUnlockReceived(int recipeIndex)
 	{
+		RecipeUnlockTable.MarkUnlocked(recipeIndex);
 		if (Recipes.recipes == null || recipeIndex < 0 || recipeIndex >= Recipes.recipes.Count)
 		{
 			_log.LogWarning("[Crafting] recipe unlock index {Index} out of range — ignored.", recipeIndex);
@@ -74,6 +76,7 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 	/// </summary>
 	private void OnRecipeUnlockSetReceived(IReadOnlyList<int> recipeIndexes)
 	{
+		RecipeUnlockTable.MarkUnlocked(recipeIndexes);
 		if (Recipes.recipes == null)
 		{
 			_log.LogWarning("[Crafting] {Count} unlocked recipe(s) arrived before the recipe table exists — the set is ignored.", recipeIndexes.Count);

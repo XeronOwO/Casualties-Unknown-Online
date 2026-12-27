@@ -69,6 +69,9 @@
 	var detail = "";
 	var rowSkill = "";
 	var rowOutput = "";
+	var rowSprite = "";
+	var expectedSprite = "";
+	var iconMatches = false;
 	var examples = new System.Collections.Generic.List<object>();
 	var colors = new System.Collections.Generic.Dictionary<string,int>();
 	var mismatch = 0;
@@ -114,7 +117,12 @@
 				rowReady = ready;
 				rowTint = frame;
 				rowSkill = ColorUtility.ToHtmlStringRGB(row.transform.GetChild(1).GetComponent<UnityEngine.UI.Graphic>().color);
-				rowOutput = ColorUtility.ToHtmlStringRGB(row.transform.GetChild(2).GetComponent<UnityEngine.UI.Graphic>().color);
+				var outputImage = row.transform.GetChild(2).GetComponent<UnityEngine.UI.Image>();
+				rowOutput = outputImage ? ColorUtility.ToHtmlStringRGB(outputImage.color) : "";
+				rowSprite = outputImage && outputImage.sprite ? outputImage.sprite.name : "";
+				var expectedOutput = recipe.resultSprite.Item1;
+				expectedSprite = expectedOutput ? expectedOutput.name : "";
+				iconMatches = outputImage && outputImage.sprite == expectedOutput;
 				detail = camera.craftingPanel.transform.GetChild(8).GetComponent<TMPro.TextMeshProUGUI>().text;
 			}
 			if (examples.Count < 4 || recipe.index == index)
@@ -125,5 +133,6 @@
 		applied=PlayerCamera.clearerRecipes, open=camera.craftingPanel.activeSelf,
 		requestedIndex=index, selectedName, resultId, inputCount, firstInputs, wasMadeBefore, madeAfter, resultDelta,
 		rows=list == null ? 0 : list.Count, colors, available, pending, mismatch, examples,
-		current=camera.selectedRecipe, rowId, rowReady, rowTint, rowEnabled, disabledHeld, rowSkill, rowOutput, detail });
+		current=camera.selectedRecipe, rowId, rowReady, rowTint, rowEnabled, disabledHeld, rowSkill, rowOutput,
+		rowSprite, expectedSprite, iconMatches, detail });
 }))()

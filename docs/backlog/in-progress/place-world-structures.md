@@ -25,11 +25,17 @@ attached game objects, and its reusable resources have no template integrity or 
 suppresses block updates and shape updates. CUO needs its normal native write path to update collision and gameplay
 state, so this option has no equivalent here.
 
-The command copies the selected resource's authored foreground tilemap and its active direct `Item`,
-`BuildingEntity`, and `DOSPAWN` children at their authored offsets and rotations. Native generation writes these
-site maps to the foreground grid. The command does not invent a background map. It also does not repeat the
-surrounding random geology or separately rolled ambient loot used by some procedural generation routines. Those
-steps are context for world generation, not serialized parts of the reusable prefab.
+The command copies the selected resource's authored foreground tilemap and its active direct `Item` children,
+replayable `BuildingEntity` children, and `DOSPAWN` children at their authored offsets and rotations. A building
+child is replayable only when the existing native entity catalog can recreate it on another client. Some site
+resources contain helper components with empty IDs or a synthetic ID such as `background`, but no separately
+loadable entity prefab. Sending those through the normal runtime entity channel leaves the host object in place
+and logs a failed guest materialization. Placement leaves those non-addressable helpers out. The live catalog check
+also rejects any such helper that carries a renderer or collider, so visible or physical content cannot be silently
+dropped. Native generation writes these site maps to the foreground grid. The command does not invent a background
+map. It also does not repeat the surrounding random geology or separately rolled ambient loot used by some
+procedural generation routines. Those steps are context for world generation, not serialized parts of the reusable
+prefab.
 
 Placement keeps the native asset's authored orientation and full tile layout. Rotation and mirroring would need
 consistent transformations for directional block IDs, physics, child objects, and their attachment positions. A
@@ -80,15 +86,16 @@ biological drops around collapsed pods remain part of procedural generation and 
 - PASS — Acceptance recipe language gate: 8/8.
 - PASS — normative gates: 948/948.
 - PASS — the earlier full product-suite run passed 8,416/8,416 after a focused music/console rerun passed 40/40.
-- PARTIAL — two subsequent full product-suite runs each passed 8,416 of 8,417 tests. Each had one existing `MusicShareTests.StreamingKeepsTheOpeningPageBoundariesAndTailInTheCorrectChannel` case cancel at its 12-second timeout, on different parameter combinations. The focused three-case rerun passed 3/3.
+- PARTIAL — three subsequent full product-suite runs each passed 8,416 of 8,417 tests. Each had one existing `MusicShareTests.StreamingKeepsTheOpeningPageBoundariesAndTailInTheCorrectChannel` case cancel at its 12-second timeout. The focused three-case rerun passed 3/3 after each full-suite attempt.
 - PASS — `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore`.
-- Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the committed build.
+- Live run on `0.1.0+57bae7a482d49dd5a6800fa1d252cc551e26f3f1` exposed a materialization mismatch. The host and member had identical BioContainer foreground cells (228/228) and all addressable children, while the host also created its nested `background` helper. The guest log records that `/EntitySpawn` could not create that ID because no prefab or template resolves. The run stopped before duplicate refusal, damage, save/continue, and late-join checks. The current fix filters through the native entity prefab catalog and the focused live case checks that excluded helpers have no renderers or colliders.
+- Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the corrected committed build.
 
 ## Run sheet
 
 - [x] Inspect the native generator paths and record the reusable catalog and special-case exclusions.
 - [x] Choose the single `structure` command group because CUO has fixed native prefabs rather than saved templates.
-- [ ] Confirm every catalog resource loads, has a usable map, and contains no tile outside the live block palette.
+- [x] Confirm every catalog resource loads, has a usable map, and contains no tile outside the live block palette.
 - [ ] Verify one placed map and each direct native child on host and member, including a building state change.
 - [ ] Verify an occupied repeat is refused without changing map cells or duplicating contents.
 - [ ] Verify the placed map and contents through save/continue and a member joining the restored run.

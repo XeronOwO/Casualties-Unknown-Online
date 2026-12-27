@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -19,9 +20,11 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class NativeStructurePlacer(
 	IWorldControl world,
 	ICommandBlockAccess blocks,
+	EntityPrefabCatalog entityPrefabs,
 	ILogger<NativeStructurePlacer> log) : INativeStructurePlacement
 {
 	private readonly ICommandBlockAccess _blocks = blocks;
+	private readonly EntityPrefabCatalog _entityPrefabs = entityPrefabs;
 
 	private readonly record struct Definition(string Id, string ResourcePath, bool ChildTilemap);
 
@@ -289,7 +292,7 @@ internal sealed class NativeStructurePlacer(
 		return writes;
 	}
 
-	private static PreparedEntities PrepareEntities(WorldGeneration live, GameObject prefab, int originX, int originY)
+	private PreparedEntities PrepareEntities(WorldGeneration live, GameObject prefab, int originX, int originY)
 	{
 		var staging = new GameObject("CUO native structure placement staging");
 		staging.SetActive(false);
@@ -299,7 +302,11 @@ internal sealed class NativeStructurePlacer(
 		{
 			foreach (Transform child in prefab.transform)
 			{
-				if (!child.GetComponent<Item>() && !child.GetComponent<BuildingEntity>() && child.gameObject.name != "DOSPAWN")
+				var item = child.GetComponent<Item>();
+				var building = child.GetComponent<BuildingEntity>();
+				var replayableBuilding = building != null && !string.IsNullOrWhiteSpace(building.id)
+					&& _entityPrefabs.TryFind(building.id, out _);
+				if (item == null && !replayableBuilding && child.gameObject.name != "DOSPAWN")
 				{
 					continue;
 				}

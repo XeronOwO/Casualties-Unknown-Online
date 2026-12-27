@@ -54,6 +54,19 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 				"a listed structure uses a rotated, scaled, or off-grid tilemap that cannot be copied safely: " + site.GetRawText());
 		}
 
+		var nonReplayable = sites.SelectMany(site => site.GetProperty("contents").EnumerateArray()
+			.Where(child => Boolean(child, "active") && Text(child, "kind") == "entity" && !Boolean(child, "replayable"))
+			.Select(child => (Site: Text(site, "id"), Child: child))).ToArray();
+		var unsafeNonReplayable = nonReplayable.Where(entry => Integer(entry.Child, "renderers") > 0 || Integer(entry.Child, "colliders") > 0).ToArray();
+		Require(unsafeNonReplayable.Length == 0,
+			"a native structure has a non-replayable child with visible or physical components: "
+			+ string.Join("; ", unsafeNonReplayable.Select(entry => entry.Site + ":" + entry.Child.GetRawText())));
+		if (nonReplayable.Length > 0)
+		{
+			context.Note("omitted non-addressable helper entities from peer placement: "
+				+ string.Join(", ", nonReplayable.Select(entry => entry.Site + "/" + Text(entry.Child, "id")).Distinct()));
+		}
+
 		var selected = sites
 			.Where(site => Integer(site, "nonAir") > 0 && ActiveChildren(site).Any(child => Text(child, "kind") == "entity"))
 			.OrderBy(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item"))
@@ -199,7 +212,8 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 	}
 
 	private static IEnumerable<JsonElement> ActiveChildren(JsonElement site) => site.GetProperty("contents").EnumerateArray()
-		.Where(child => Boolean(child, "active"));
+		.Where(child => Boolean(child, "active")
+			&& (Text(child, "kind") != "entity" || Boolean(child, "replayable")));
 
 	private static string ContentSignature(JsonElement probe) => string.Join(";", probe.GetProperty("contents").EnumerateArray()
 		.Select(item => Text(item, "kind") + "|" + Text(item, "id") + "|" + Integer(item, "expected") + "|" + Integer(item, "actual"))

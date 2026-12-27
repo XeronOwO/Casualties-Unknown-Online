@@ -28,7 +28,10 @@ internal static class NameSearchMatcher
 			return false;
 		}
 
-		return name.Contains(query, StringComparison.OrdinalIgnoreCase)
+		// The crafting refresh patches this overload. Calling it from the patch
+		// would enter the same Harmony prefix again, so use its equivalent search
+		// primitive that remains outside that patch.
+		return name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
 			|| PinyinMatcher.Contains(name, query);
 	}
 }

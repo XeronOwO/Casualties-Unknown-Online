@@ -143,6 +143,54 @@ public class PinyinSearchContractTests
 		Assert.DoesNotContain(assembly.MainModule.Types.Select(type => type.Name), name => name == "PinyinContains");
 	}
 
+	[Fact]
+	public void NameMatcher_DoesNotCallTheContainsOverloadPatchedByTheCraftingRefresh()
+	{
+		using var assembly = AssemblyDefinition.ReadAssembly(OutputPath(CoreAssemblyFile));
+		var matcher = assembly.MainModule.Types.Single(type => type.Name == "NameSearchMatcher");
+		var matches = matcher.Methods.Single(method => method.Name == "Matches");
+		var stringCalls = matches.Body.Instructions
+			.Select(instruction => instruction.Operand)
+			.OfType<MethodReference>()
+			.Where(method => method.DeclaringType.FullName == "System.String")
+			.Select(method => method.Name)
+			.ToList();
+
+		Assert.DoesNotContain("Contains", stringCalls);
+		Assert.Contains("IndexOf", stringCalls);
+	}
+
+	[Fact]
+	public void CraftingRefreshFinalizer_ReceivesAndReturnsManagedExceptions()
+	{
+		using var assembly = AssemblyDefinition.ReadAssembly(OutputPath(PluginAssemblyFile));
+		var patches = assembly.MainModule.Types.Single(type => type.Name == "PinyinSearchPatches");
+		var refresh = patches.NestedTypes.Single(type => type.Name == "RefreshRecipeListPatch");
+		var finalizer = refresh.Methods.Single(method => method.Name == "Finalizer");
+
+		Assert.Equal("System.Exception", finalizer.ReturnType.FullName);
+		Assert.Contains(finalizer.Parameters, parameter => parameter.ParameterType.FullName == "System.Exception");
+	}
+
+	[Fact]
+	public void CraftingRefreshFinalizer_ClearsItsScopeAndReturnsTheOriginalException()
+	{
+		var plugin = Assembly.LoadFrom(OutputPath(PluginAssemblyFile));
+		var scope = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
+		var query = scope.GetField("_query", BindingFlags.Static | BindingFlags.NonPublic)!;
+		query.SetValue(null, "test-query");
+
+		var patches = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!;
+		var refresh = patches.GetNestedType("RefreshRecipeListPatch", BindingFlags.NonPublic)!;
+		var finalizer = refresh.GetMethod("Finalizer", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var originalException = new InvalidOperationException("diagnostic test");
+
+		var result = finalizer.Invoke(null, [originalException, 0L]);
+
+		Assert.Same(originalException, result);
+		Assert.Null(query.GetValue(null));
+	}
+
 	private static string OutputPath(string fileName) =>
 		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
 

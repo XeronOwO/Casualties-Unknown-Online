@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using CasualtiesUnknownOnline.PinyinSearch.Core;
 using CasualtiesUnknownOnline.PinyinSearch.Core.Search;
 using HarmonyLib;
@@ -24,6 +25,8 @@ namespace CasualtiesUnknownOnline.PinyinSearch.Patches;
 /// </summary>
 internal static class PinyinSearchPatches
 {
+	private const double SlowRefreshThresholdMilliseconds = 50;
+
 	/// <summary>
 	/// Opens and closes the query scope around exactly one native refresh, so
 	/// the comparison hook below is inert everywhere else.
@@ -31,12 +34,48 @@ internal static class PinyinSearchPatches
 	[HarmonyPatch(typeof(PlayerCamera), "RefreshRecipeList")]
 	internal static class RefreshRecipeListPatch
 	{
-		private static void Prefix(PlayerCamera __instance) => RecipeSearchScope.Begin(__instance);
-
-		private static void Postfix() => RecipeSearchScope.End();
+		private static void Prefix(PlayerCamera __instance, out long __state)
+		{
+			__state = 0;
+			var startedAt = PinyinSearchGate.Enabled && !string.IsNullOrEmpty(__instance.recipeFilter)
+				? Stopwatch.GetTimestamp()
+				: 0;
+			RecipeSearchScope.Begin(__instance);
+			if (RecipeSearchScope.IsFiltering)
+			{
+				__state = startedAt;
+			}
+		}
 
 		/// <summary>Runs even when the native body throws, so a failed refresh cannot leave the borrowed scope open into the next frame.</summary>
-		private static void Finalizer() => RecipeSearchScope.End();
+		private static Exception? Finalizer(Exception? __exception, long __state)
+		{
+			var queryLength = RecipeSearchScope.Query?.Length ?? 0;
+			var comparisonCount = RecipeSearchScope.ComparisonCount;
+			RecipeSearchScope.End();
+
+			if (__exception is not null)
+			{
+				var stack = string.IsNullOrEmpty(__exception.StackTrace)
+					? string.Empty
+					: Environment.NewLine + __exception.StackTrace;
+				PinyinSearchGate.Log?.LogError(
+					$"[Pinyin] crafting refresh threw {__exception.GetType().FullName}.{stack}");
+			}
+
+			if (__state != 0)
+			{
+				var elapsedMilliseconds = (Stopwatch.GetTimestamp() - __state) * 1000.0 / Stopwatch.Frequency;
+				if (elapsedMilliseconds >= SlowRefreshThresholdMilliseconds)
+				{
+					PinyinSearchGate.Log?.LogWarning(
+						$"[Pinyin] crafting refresh took {elapsedMilliseconds:F1} ms "
+						+ $"(query length: {queryLength}; string comparisons: {comparisonCount}).");
+				}
+			}
+
+			return __exception;
+		}
 	}
 
 	/// <summary>
@@ -54,25 +93,15 @@ internal static class PinyinSearchPatches
 				return true;
 			}
 
-			// One line per distinct query names the exact string this build feeds the filter (an id, a
-			// localized name, or something else), so a pinyin query that finds nothing can be diagnosed
-			// from the log without another build.
-			if (!string.Equals(_probedValue, value, StringComparison.Ordinal))
-			{
-				_probedValue = value;
-				PinyinSearchGate.Log?.LogInfo($"[Pinyin] probe filter='{value}' instance='{__instance}'.");
-			}
+			RecipeSearchScope.RecordComparison();
 
 			if (NameSearchMatcher.Matches(__instance, value))
 			{
-				PinyinSearchGate.Log?.LogInfo($"[Pinyin] extended match: '{value}' matched '{__instance}'.");
 				__result = true;
 				return false;
 			}
 
 			return true;
 		}
-
-		private static string _probedValue = string.Empty;
 	}
 }

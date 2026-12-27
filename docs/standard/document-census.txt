@@ -1116,4 +1116,11 @@ docs/backlog/done/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
 docs/backlog/done/contextual-help.md | keep | index | docs/backlog/README.md
 docs/backlog/done/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-backdrop-colour.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/pinyin-crafting-search-freezes-and-crashes.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/online-player-and-interaction-surfaces.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/sonic-cannon-direction-cue-leaks-authenticity.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/per-player-seasonal-starting-gift.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/mod-configuration-api-and-bepinex-storage.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/mod-settings-catalog-and-rules-surfaces.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/mod-api-capabilities-from-local-assembly-analysis.md | keep | index | docs/backlog/README.md
 docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md

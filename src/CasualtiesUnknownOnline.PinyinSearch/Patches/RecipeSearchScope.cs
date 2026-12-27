@@ -27,9 +27,13 @@ internal static class RecipeSearchScope
 
 	private static bool _reportedMissingItemFilter;
 	private static string? _query;
+	private static int _comparisonCount;
 
 	/// <summary>The query borrowed for this refresh, or null when the native behavior must stand.</summary>
 	internal static string? Query => _query;
+
+	/// <summary>Number of native string comparisons visited during this refresh.</summary>
+	internal static int ComparisonCount => _comparisonCount;
 
 	/// <summary>Whether a refresh is currently filtering through this scope.</summary>
 	internal static bool IsFiltering => _query is not null;
@@ -37,6 +41,7 @@ internal static class RecipeSearchScope
 	internal static void Begin(PlayerCamera camera)
 	{
 		_query = null;
+		_comparisonCount = 0;
 
 		// The item-filter probe reads a private field and reports a missing one
 		// once, so it runs only when a search could actually be extended — a
@@ -44,17 +49,21 @@ internal static class RecipeSearchScope
 		var enabled = PinyinSearchGate.Enabled;
 		var filter = camera.recipeFilter;
 		var itemFilterActive = enabled && !string.IsNullOrEmpty(filter) && HasItemFilter(camera);
-		_query = RecipeSearchDecision.QueryFor(enabled, filter, itemFilterActive);
-		if (_query is null)
+		var query = RecipeSearchDecision.QueryFor(enabled, filter, itemFilterActive);
+		if (query is null)
 		{
 			return;
 		}
 
+		// Keep the scope closed while reporting. Logger internals run while this
+		// method is on the refresh stack and must not be seen as recipe matches.
 		PinyinSearchGate.ReportTableOnce();
-		PinyinSearchGate.Log?.LogInfo($"[Pinyin] recipe list filtered by '{filter}'.");
+		_query = query;
 	}
 
 	internal static void End() => _query = null;
+
+	internal static void RecordComparison() => _comparisonCount++;
 
 	private static bool HasItemFilter(PlayerCamera camera)
 	{

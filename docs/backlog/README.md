@@ -21,9 +21,16 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Pinyin crafting search](in-progress/pinyin-crafting-search-freezes-and-crashes.md) — **Critical** — prevent input stalls and game exits.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
+- [Online UI ownership](todo/online-player-and-interaction-surfaces.md) — **High** — give rosters, member controls and teammate actions clear ownership.
+- [Sonic cannon direction cues](todo/sonic-cannon-direction-cue-leaks-authenticity.md) — **High** — remove guidance as a real-versus-hallucinated cue.
+- [Seasonal starting gifts](todo/per-player-seasonal-starting-gift.md) — **High** — provide one usable native gift per player.
+- [Mod configuration API](todo/mod-configuration-api-and-bepinex-storage.md) — **High** — unify `.cfg` persistence and extensible local/rule registration.
+- [Mod settings and Rules](todo/mod-settings-catalog-and-rules-surfaces.md) — **High** — add the native Mod catalog and distinct host-rules surface.
+- [Reusable Mod API capabilities](todo/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — turn grounded extension needs into public contracts.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

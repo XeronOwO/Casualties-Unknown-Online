@@ -128,6 +128,7 @@ internal sealed class WorldDomainModule : IDomainModule
 			// A layer advance carries the surface decision forward. It cannot
 			// create or rewrite the personal route roster on its own.
 			Ending = state.Run.Ending,
+			SkySample = state.Run.SkySample,
 			MercenaryEndingPlayers = state.Run.MercenaryEndingPlayers,
 			IsMercRun = state.Run.MercenaryActive || command.Run.IsMercRun,
 			MercenaryActivator = null,

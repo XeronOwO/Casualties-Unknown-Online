@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState;
@@ -48,9 +49,13 @@ internal sealed class WorldRunProjection(
 		var runId = current?.RunId ?? kernelAuthority.CurrentRunEpoch.Value;
 		var layerIndex = current is null ? 0 : current.LayerIndex + 1;
 
+		// Read the entry state without advancing the game's random stream.
+		BinaryPrimitives.TryReadUInt32LittleEndian(parameters.RandomState, out var sample);
+
 		var run = WorldRunStateMapper.ToRunState(runId, parameters, layerIndex) with
 		{
 			Ending = current?.Ending ?? RunEnding.None,
+			SkySample = current?.SkySample ?? sample,
 			MercenaryEndingPlayers = current?.MercenaryEndingPlayers ?? [],
 		};
 

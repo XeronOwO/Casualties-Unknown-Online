@@ -70,7 +70,7 @@ public sealed class WorldRunFieldTests
 		var native = new FakeNativeWorldFacts();
 		using var fixture = WorldSaveFixture.Create("merc-run", nativeWorldFacts: native);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
-		var initial = Run(layerIndex: 0) with { BiomeDepth = 0 };
+		var initial = Run(layerIndex: 0) with { BiomeDepth = 0, SkySample = 0x98765432u };
 		Assert.True(fixture.Kernel.TryStartRun(HostId, initial, out _, out _));
 		var draw = new DecideLayerModifierCommand(fixture.Kernel.NextOperationId(), new ActorId(HostId), fixture.Kernel.CurrentRunEpoch,
 			0, new LayerModifierDraw(0, [4, 3, 2, 1]));
@@ -89,6 +89,7 @@ public sealed class WorldRunFieldTests
 		using var restarted = WorldSaveFixture.Create("merc-run-resume", repository: fixture.Repository, nativeWorldFacts: restored);
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 		var resumed = Assert.IsType<RunState>(restarted.Kernel.QueryRun());
+		Assert.Equal(initial.SkySample, resumed.SkySample);
 		Assert.False(resumed.IsMercRun);
 		Assert.Equal(activeAtCut, resumed.MercenaryActive);
 		Assert.Equal(0, resumed.Modifier!.Index);

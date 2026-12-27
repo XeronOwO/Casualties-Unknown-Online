@@ -109,6 +109,11 @@ the host named and normal traffic resumes from there
 | Presentation state | animation phase, local particles, non-critical sounds | local derivation | no |
 | Checkpoint | full run/player/item/world-entities/enemy/fluid state | reliable chunks | separate save |
 
+The sky visible through openings illustrates the distinction. The host commits one
+`WireRunState.SkySample` (field 18) for the run. Each client renders the same sky colour
+and rain setting with its own lighting and display preferences. A late join or Continue
+recovers the original sample even after the terrain changes.
+
 A stream may only update existing convergent fields. It may not create or destroy an aggregate, change
 ownership or a container relation, or advance a key gameplay state machine — a value that can be dropped
 must never decide who owns something. A terminal state that later logic depends on becomes a domain

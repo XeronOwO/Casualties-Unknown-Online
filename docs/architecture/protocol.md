@@ -238,6 +238,10 @@ The save path is a projection of the authoritative checkpoint:
   modifier pool use that value on entry, Continue and reconnect.
   `MercenaryEndingPlayers` (17) records the stable identities assigned to the
   personal Merc sequence at the surface exit.
+- `WireRunState.SkySample` (18) carries the first four bytes of the original host generation
+  state as a little-endian unsigned integer. Its low and high halves select the wall-hole
+  gradient and rain respectively. A layer advance retains both. Checkpoints and saves carry
+  the same value. Lighting and display preferences remain local.
 - `LayerModifierDecided` commits the host's draw in `WireRunState.ModifierIndex` (14) and
   `ModifierInitializationState` (15). A miss has index -1 and the random state immediately after
   the roll. An absent index means no decision. Guests resume at the native draw once per generation.

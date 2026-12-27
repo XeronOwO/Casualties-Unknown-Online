@@ -16,6 +16,21 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - Depth in metres and units: `PlayerLayerDepthMeters()`, `PlayerTotalDepthMeters()` add `totalTraveled`
   (`:182-220`) — the same travelled distance is what the radiation line reads.
 
+## Scenery through open cells
+
+On build `27388784`, `WorldGeneration.Start` draws a gradient colour and a rain flag for the
+wall-hole material before synchronized generation (`WorldGeneration.cs:241-244`). Keep those
+native draws. Before generating terrain, `WorldParamsService` sets the colour field and
+material from the [run's sample](../../architecture/protocol.md). Each half of the sample
+maps to the unit interval. The low half selects the native gradient and the high half
+selects rain below 0.3. This consumes no random numbers. The kernel retains the original
+sample through descent, late entry and Continue.
+
+The native layer sprite underneath editable background tiles still follows the local
+darker-background setting (`:1870-1905`). Lighting and colour adjustments are local.
+The ascent deliberately sets a personal sky from the scarf check and clears rain
+(`:5154-5166`). See the [paired check](../../backlog/done/world-backdrop-colour.md).
+
 ## Placement and layer modifiers in 1.0.2
 
 - Build `27388784` can tick `CustomItemBehaviour.Update` and `SpikeStabberScript.OnTriggerEnter2D`

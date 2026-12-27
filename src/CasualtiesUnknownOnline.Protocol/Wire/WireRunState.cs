@@ -76,4 +76,8 @@ public sealed class WireRunState
 	/// <summary>Stable player identities assigned to the personal Merc story at the surface exit.</summary>
 	[ProtoMember(17)]
 	public List<ulong> MercenaryEndingPlayers { get; set; } = [];
+
+	/// <summary>The run's wall-hole sky and rain sample, independent of later terrain draws.</summary>
+	[ProtoMember(18)]
+	public uint SkySample { get; set; }
 }

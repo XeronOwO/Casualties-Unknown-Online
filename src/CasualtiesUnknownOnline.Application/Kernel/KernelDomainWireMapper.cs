@@ -38,6 +38,7 @@ public static class KernelDomainWireMapper
 			ModifierInitializationState = run.Modifier?.InitializationState,
 			MercenaryActivator = run.MercenaryActivator,
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
+			SkySample = run.SkySample,
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -68,6 +69,7 @@ public static class KernelDomainWireMapper
 			run.MercenaryActivator)
 		{
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
+			SkySample = run.SkySample,
 		};
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>

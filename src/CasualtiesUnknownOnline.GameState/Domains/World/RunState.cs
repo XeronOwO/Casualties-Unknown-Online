@@ -38,6 +38,9 @@ public sealed record RunState(
 	/// <summary>Stable identities assigned to the personal Merc story at the surface exit.</summary>
 	public IReadOnlyList<ulong> MercenaryEndingPlayers { get; init; } = [];
 
+	/// <summary>One sample from the initial generation state, retained across layer changes.</summary>
+	public uint SkySample { get; init; }
+
 	public bool IsTutorial => BiomeOverride == 1;
 
 	/// <summary>The scanner can start the route after chip placement. Only a descent promotes it to generation input.</summary>

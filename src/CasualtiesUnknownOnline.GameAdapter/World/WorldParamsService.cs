@@ -2,6 +2,8 @@ using System;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
+using HarmonyLib;
+using UnityEngine;
 using Microsoft.Extensions.Logging;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
@@ -32,6 +34,8 @@ internal sealed class WorldParamsService(
 	ILogger<WorldParamsService> log)
 {
 	private readonly IWorldControl _world = world;
+	private static readonly AccessTools.FieldRef<WorldGeneration, Color> SkyColor =
+		AccessTools.FieldRefAccess<WorldGeneration, Color>("skyColor");
 	private readonly INativeWorldFacts _nativeWorldFacts = nativeWorldFacts;
 	private readonly RunClockFactsSync _runClockFacts = runClockFacts;
 	private readonly ILogger<WorldParamsService> _log = log;
@@ -391,9 +395,26 @@ internal sealed class WorldParamsService(
 
 		// This is the first point with both a live world and this layer's baseline on every role.
 		ApplyMercRunState(WorldGeneration.world, parameters.IsMercRun);
+		if (_world.Decisions.Run is { } run)
+		{
+			ApplySky(WorldGeneration.world, run.SkySample);
+		}
+
 		Random.state = RandomStateSerializer.Deserialize(parameters.RandomState);
 		_log.LogInformation("Generation stream reset to captured baseline ({StateBytes} bytes: {StateHex}).",
 			parameters.RandomState.Length, BitConverter.ToString(parameters.RandomState).Replace("-", ""));
+	}
+
+	// Start draws before generation is synchronized. Keep its draws and replace only the
+	// material inputs. FinishWorldGeneration still owns the personal ascent sky.
+	private static void ApplySky(WorldGeneration world, uint sample)
+	{
+		var position = (sample & 0xffff) / (float)ushort.MaxValue;
+		var rain = (sample >> 16) / (float)ushort.MaxValue;
+		var color = world.skyColors.Evaluate(position);
+		SkyColor(world) = color;
+		world.skyMaterial.SetColor("_TopColor", color);
+		world.skyMaterial.SetFloat("_RainIntensity", rain < 0.3f ? 1f : 0f);
 	}
 
 	internal static void ApplyMercRunState(WorldGeneration world, bool merc)

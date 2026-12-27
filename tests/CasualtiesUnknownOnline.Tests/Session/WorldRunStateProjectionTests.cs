@@ -17,6 +17,33 @@ public class WorldRunStateProjectionTests
 	private const ulong HostId = 1001;
 	private const ulong LobbyId = 9001;
 
+	[Fact]
+	public void SkySurvivesNewLayerRandomnessAndALateCheckpoint()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, 2001];
+		var world = host.Services.GetRequiredService<IWorldControl>();
+		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
+		byte[] entry = [18, 52, 86, 254, 1, 2, 3, 4];
+		world.PublishWorldParams(new WorldStartParams { RandomState = entry });
+		var first = Assert.IsType<RunState>(authority.QueryRun());
+		Assert.Equal(0xfe563412u, first.SkySample);
+		Assert.Equal(new byte[] { 18, 52, 86, 254, 1, 2, 3, 4 }, first.RandomState);
+
+		byte[] layer = [77, 12, 38, 0, 0, 0, 0, 0];
+		world.PublishWorldParams(new WorldStartParams { RandomState = layer, BiomeDepth = 1 });
+		var next = Assert.IsType<RunState>(authority.QueryRun());
+		Assert.Equal(first.SkySample, next.SkySample);
+		Assert.Equal(layer, next.RandomState);
+
+		guest.Steam.FireLobbyEntered(LobbyId);
+		var late = Assert.IsType<RunState>(guest.Services.GetRequiredService<ItemKernelAuthority>().QueryRun());
+		Assert.Equal(first.SkySample, late.SkySample);
+		Assert.Equal(layer, late.RandomState);
+	}
+
+
 	[Theory]
 	[InlineData("invite")]
 	[InlineData("targeted")]

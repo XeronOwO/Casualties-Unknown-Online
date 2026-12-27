@@ -21,10 +21,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class NativeStructurePlacer(
 	ISessionControl session,
 	IWorldControl world,
-	ICommandBlockAccess blocks,
+	IWorldBlockWritePort blockWriter,
 	ILogger<NativeStructurePlacer> log) : INativeStructurePlacement, INativeStructureContentsRestorer
 {
-	private readonly ICommandBlockAccess _blocks = blocks;
+	private readonly IWorldBlockWritePort _blockWriter = blockWriter;
 	private readonly ISessionControl _session = session;
 
 	private readonly record struct Definition(string Id, string ResourcePath, bool ChildTilemap);
@@ -148,7 +148,7 @@ internal sealed class NativeStructurePlacer(
 					foreach (var write in writes)
 					{
 						applied.Add(write);
-						_blocks.Write(write);
+						_blockWriter.Write(write);
 						if (live.GetBlock(new Vector2Int(write.X, write.Y)) != write.Block)
 						{
 							throw new InvalidOperationException("A native structure block write did not land.");
@@ -450,7 +450,7 @@ internal sealed class NativeStructurePlacer(
 				var old = previous[index];
 				try
 				{
-					_blocks.Write(old);
+					_blockWriter.Write(old);
 				}
 				catch (Exception exception)
 				{

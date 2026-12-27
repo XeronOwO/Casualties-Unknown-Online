@@ -25,6 +25,7 @@ internal static class LaunchSettings
 		_height = ReadDimension(args, "-screen-height");
 		// Unity can initialize audio before the game's first Settings.ApplyAll.
 		AudioListener.volume = 0;
+		ApplyWindowedResolution();
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.SaveSettings)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
 		harmony.Patch(AccessTools.Method(typeof(ConsoleScript), "WriteConsoleSettings"),
@@ -34,8 +35,9 @@ internal static class LaunchSettings
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.DefaultSettings)),
 			postfix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideDefaults)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.ApplyAll)),
-			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)));
-		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, game settings, native console settings and achievement writes disabled.");
+			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)),
+			postfix: new HarmonyMethod(typeof(LaunchSettings), nameof(ApplyWindowedResolution)));
+		log($"[Acceptance] windowed launch profile installed at {_width}x{_height}, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, game settings, native console settings and achievement writes disabled.");
 
 		// Keep the Online UI and the real Steam callbacks in the test, without listing a test room publicly.
 		harmony.Patch(AccessTools.Method(typeof(SteamMatchmaking), nameof(SteamMatchmaking.CreateLobby)),
@@ -87,6 +89,14 @@ internal static class LaunchSettings
 					setting.SetValue(_height);
 					break;
 			}
+		}
+	}
+
+	private static void ApplyWindowedResolution()
+	{
+		if (_width > 0 && _height > 0)
+		{
+			Screen.SetResolution(_width, _height, false);
 		}
 	}
 }

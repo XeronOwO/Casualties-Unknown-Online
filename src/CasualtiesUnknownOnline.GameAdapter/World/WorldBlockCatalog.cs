@@ -8,7 +8,10 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
-internal sealed class WorldBlockCatalog(GameAdapterTileContentProvider tiles, ModContentResourceLocationSource mods)
+internal sealed class WorldBlockCatalog(
+	GameAdapterTileContentProvider tiles,
+	ModContentResourceLocationSource mods,
+	IWorldBlockWritePort writer)
 	: ICommandBlockAccess
 {
 	// The locale keys in WorldGeneration.GetBlockInfo are stable across languages.
@@ -24,6 +27,7 @@ internal sealed class WorldBlockCatalog(GameAdapterTileContentProvider tiles, Mo
 
 	private WorldGeneration? _world;
 	private string? _language;
+	private readonly IWorldBlockWritePort _writer = writer;
 	private readonly List<ResourceLocationEntry> _entries = [];
 	private readonly Dictionary<ContentId, ushort> _indices = [];
 	private int _paletteSize;
@@ -93,20 +97,5 @@ internal sealed class WorldBlockCatalog(GameAdapterTileContentProvider tiles, Mo
 		return background ? WorldBackgroundTiles.Read(world, pos) : world.GetBlock(pos);
 	}
 
-	public void Write(DamagedBlock cell)
-	{
-		var world = WorldGeneration.world;
-		var pos = new Vector2Int(cell.X, cell.Y);
-		if (cell.Background)
-		{
-			WorldBackgroundTiles.Write(world, pos, cell.Block);
-			return;
-		}
-
-		using (CallContext.Enter(CallContext.Origin.BlockEdit))
-		{
-			BlockDamageCleaner.ClearForAirWrite(world, pos);
-			world.SetBlock(pos, cell.Block);
-		}
-	}
+	public void Write(DamagedBlock cell) => _writer.Write(cell);
 }

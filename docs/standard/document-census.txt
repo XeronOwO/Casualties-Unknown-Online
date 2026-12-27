@@ -1116,4 +1116,4 @@ docs/backlog/done/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
 docs/backlog/done/contextual-help.md | keep | index | docs/backlog/README.md
 docs/backlog/done/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-backdrop-colour.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/place-world-structures.md | keep | index | docs/backlog/README.md
+docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md

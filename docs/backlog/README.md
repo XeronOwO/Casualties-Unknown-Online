@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Place reusable native structures](in-progress/place-world-structures.md) — **Medium** — Place named native sites with their authored tile maps and contents.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -77,6 +76,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Chip command targets](done/unchipped-target.md) — **Medium** — Use an explicit Boolean and default to the sender.
 - [Physics for spawned categories](done/spawn-category-gravity.md) — **Medium** — Let category items settle under native gravity.
 - [Spawning world entities](done/spawn-world-entities.md) — **Medium** — Offer entity and item creation through both commands.
+- [Reusable native structures](done/place-world-structures.md) — **Medium** — Place authored sites with their maps and contents.
 - [Mercenary route supplies](done/mercenary-route-supplies.md) — **High** — Match supply sets to independently eligible players.
 - [Resting on a teammate](done/sleep-while-riding.md) — **High** — Make riding sleep opt-in and recover the rider’s pose.
 - [Held cardboard boxes](done/held-carton-pose.md) — **High** — Align cartons with the carrier’s hands.

@@ -141,6 +141,7 @@ public static class GameAdapterComposition
 		services.AddSingleton<ILocalTravel, LocalTravel>();
 		services.AddSingleton<INativeGameplay, NativeGameplay>();
 		services.AddSingleton<IWorldCommandView, WorldCommandView>();
+		services.AddSingleton<IWorldBlockWritePort, NativeWorldBlockWriter>();
 		services.AddSingleton<NativeStructurePlacer>();
 		services.AddSingleton<ICommandBlockAccess, WorldBlockCatalog>();
 		services.AddSingleton<INativeWorldFacts>(p => p.GetRequiredService<NativeWorldFacts>());

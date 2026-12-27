@@ -124,6 +124,33 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 		var guestHealth = await WaitForHealthAsync(member, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);
 		context.Read("member building damage", guestHealth);
 
+		var itemSite = sites
+			.Where(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item" && Text(child, "replayPath") == "item-state"))
+			.OrderBy(site => Integer(site, "tileCells"))
+			.FirstOrDefault();
+		Require(itemSite.ValueKind == JsonValueKind.Object, "the native catalog has no active structure item to verify");
+		var itemStructureId = Text(itemSite, "id");
+		var itemId = ActiveChildren(itemSite).First(child => Text(child, "kind") == "item").GetProperty("id").GetString() ?? "";
+		Require(itemId.Length > 0, "the selected structure item has no native item id: " + itemSite.GetRawText());
+		var itemFit = await RecipeAsync(host, "fit", itemStructureId, itemId, 0, 0, cancellationToken).ConfigureAwait(false);
+		context.Read("clear item-bearing structure placement", itemFit);
+		Require(Boolean(itemFit, "ok"), "no clear in-layer location was found for " + itemStructureId + ": " + Raw(itemFit));
+		var itemOriginX = Integer(itemFit, "originX");
+		var itemOriginY = Integer(itemFit, "originY");
+		var itemPoint = string.Format(CultureInfo.InvariantCulture, "{0:R},{1:R}", Number(itemFit, "worldX"), Number(itemFit, "worldY"));
+		var itemPlacedCommand = await Command("/place structure " + itemStructureId + " " + itemPoint, cancellationToken).ConfigureAwait(false);
+		Require(Text(itemPlacedCommand, "key") == "place.answer.placed", "the host did not place an item-bearing native structure: " + Raw(itemPlacedCommand));
+		var hostItemPlaced = await WaitForCompleteAsync(host, itemStructureId, itemId, itemOriginX, itemOriginY, "host item-bearing placement", cancellationToken).ConfigureAwait(false);
+		var memberItemPlaced = await WaitForCompleteAsync(member, itemStructureId, itemId, itemOriginX, itemOriginY, "member item-bearing placement", cancellationToken).ConfigureAwait(false);
+		Require(Text(hostItemPlaced, "mapHash") == Text(memberItemPlaced, "mapHash")
+			&& ContentSignature(hostItemPlaced) == ContentSignature(memberItemPlaced),
+			"the item-bearing native structure differs between host and member");
+		Require(Integer(hostItemPlaced, "placedStructures") == 2,
+			"the host kernel does not retain both current-layer placement facts before save: " + Raw(hostItemPlaced));
+		Require(hostItemPlaced.GetProperty("contents").EnumerateArray()
+			.Any(child => Text(child, "kind") == "item" && Text(child, "id") == itemId && Integer(child, "actual") == 1),
+			"the native structure item did not materialize on the host: " + Raw(hostItemPlaced));
+
 		var continued = await ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Note("restored " + continued);
 		var hostState = await session.ActionAsync(host, "state", cancellationToken).ConfigureAwait(false);
@@ -145,12 +172,18 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 
 		var hostRestored = await WaitForCompleteAsync(host, structureId, buildingId, originX, originY, "host continue", cancellationToken).ConfigureAwait(false);
 		var memberRestored = await WaitForCompleteAsync(member, structureId, buildingId, originX, originY, "member late join", cancellationToken).ConfigureAwait(false);
+		var hostItemRestored = await WaitForCompleteAsync(host, itemStructureId, itemId, itemOriginX, itemOriginY, "host item-bearing continue", cancellationToken).ConfigureAwait(false);
+		var memberItemRestored = await WaitForCompleteAsync(member, itemStructureId, itemId, itemOriginX, itemOriginY, "member item-bearing late join", cancellationToken).ConfigureAwait(false);
 		Require(Text(hostPlaced, "mapHash") == Text(hostRestored, "mapHash")
-			&& Text(memberPlaced, "mapHash") == Text(memberRestored, "mapHash"),
+			&& Text(memberPlaced, "mapHash") == Text(memberRestored, "mapHash")
+			&& Text(hostItemPlaced, "mapHash") == Text(hostItemRestored, "mapHash")
+			&& Text(memberItemPlaced, "mapHash") == Text(memberItemRestored, "mapHash"),
 			"the authored structure map did not survive save/continue or late join");
-		Require(Integer(hostRestored, "placedStructures") == 1, "Continue did not restore the current-layer placement fact: " + Raw(hostRestored));
+		Require(Integer(hostRestored, "placedStructures") == 2, "Continue did not restore both current-layer placement facts: " + Raw(hostRestored));
 		Require(ContentSignature(hostPlaced) == ContentSignature(hostRestored)
-			&& ContentSignature(memberPlaced) == ContentSignature(memberRestored),
+			&& ContentSignature(memberPlaced) == ContentSignature(memberRestored)
+			&& ContentSignature(hostItemPlaced) == ContentSignature(hostItemRestored)
+			&& ContentSignature(memberItemPlaced) == ContentSignature(memberItemRestored),
 			"native structure contents were lost or duplicated during save/continue or late join");
 		var restoredHostHealth = await WaitForHealthAsync(host, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);
 		var restoredMemberHealth = await WaitForHealthAsync(member, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);

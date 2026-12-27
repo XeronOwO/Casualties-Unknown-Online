@@ -70,20 +70,19 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 					+ "#" + Integer(entry.Child, "childIndex")).Distinct()));
 		}
 
-		var selected = sites
-			.Where(site => Integer(site, "nonAir") > 0
-				&& ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Text(child, "id").Length > 0))
-			.OrderByDescending(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item"))
-			.ThenByDescending(site => ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Boolean(child, "openable")))
-			.ThenBy(site => Integer(site, "nonAir"))
-			.FirstOrDefault();
-		Require(selected.ValueKind == JsonValueKind.Object, "no reusable structure with a live native building entity is available");
+		var selected = sites.SingleOrDefault(site => Text(site, "id") == "casualties_unknown:biocontainer"
+			&& Integer(site, "nonAir") > 0
+			&& ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Text(child, "id").Length > 0 && Boolean(child, "openable"))
+			&& ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Text(child, "replayPath") == "parent-structure-child"));
+		Require(selected.ValueKind == JsonValueKind.Object,
+			"the reviewed representative with openable buildings and a parent-replayed helper is unavailable");
 		var structureId = Text(selected, "id");
 		var buildingId = ActiveChildren(selected)
 			.First(child => Text(child, "kind") == "entity" && Text(child, "id").Length > 0 && Boolean(child, "openable"))
 			.GetProperty("id").GetString() ?? "";
 		Require(buildingId.Length > 0, "the selected native building has no entity id: " + selected.GetRawText());
-		context.Note("selected " + structureId + " with native building " + buildingId);
+		context.Note("selected " + structureId + " with openable building " + buildingId
+			+ " and a parent-replayed helper");
 
 		var fit = await RecipeAsync(host, "fit", structureId, buildingId, 0, 0, cancellationToken).ConfigureAwait(false);
 		context.Read("clear placement", fit);
@@ -101,6 +100,7 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 		var memberPlaced = await WaitForCompleteAsync(member, structureId, buildingId, originX, originY, "member placement", cancellationToken).ConfigureAwait(false);
 		Require(Text(hostPlaced, "mapHash") == Text(memberPlaced, "mapHash"), "the placed foreground map differs between host and member");
 		Require(ContentSignature(hostPlaced) == ContentSignature(memberPlaced), "the placed native contents differ between host and member");
+		Require(Integer(hostPlaced, "placedStructures") == 1, "the host kernel does not retain exactly one current-layer placement fact before save: " + Raw(hostPlaced));
 
 		var duplicate = await Command(line, cancellationToken).ConfigureAwait(false);
 		Require(Text(duplicate, "key") == "place.answer.refused.occupied", "placing the same structure twice did not refuse the occupied footprint: " + Raw(duplicate));
@@ -148,6 +148,7 @@ internal sealed class PlaceStructureCase : AcceptanceCase
 		Require(Text(hostPlaced, "mapHash") == Text(hostRestored, "mapHash")
 			&& Text(memberPlaced, "mapHash") == Text(memberRestored, "mapHash"),
 			"the authored structure map did not survive save/continue or late join");
+		Require(Integer(hostRestored, "placedStructures") == 1, "Continue did not restore the current-layer placement fact: " + Raw(hostRestored));
 		Require(ContentSignature(hostPlaced) == ContentSignature(hostRestored)
 			&& ContentSignature(memberPlaced) == ContentSignature(memberRestored),
 			"native structure contents were lost or duplicated during save/continue or late join");

@@ -1,6 +1,6 @@
 # Desolate difficulty tooltip
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Playtest: 2026-12-26 / Historical feedback
 

@@ -1753,6 +1753,7 @@ internal static class CaseRegistry
 		new SpectatorRulesCase(),
 		new SpectatorOptionsCase(),
 		new ModJoinRuleCase(),
+		new ContextualHelpCase(),
 		new TraderCase(),
 		new TraderBackpackCase(),
 		new RemoteTradeCase(),

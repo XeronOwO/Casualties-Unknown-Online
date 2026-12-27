@@ -22,7 +22,7 @@ internal static class OnlineUiAdminDrawer
 			}
 
 			page.Section(ctx.T("admin.host_rules"),
-				page.ButtonElement("admin.templates", ctx.T("admin.templates"), () => OnlineUiRuleTemplates.Open(ctx), 182f));
+				page.ButtonElement("admin.templates", ctx.T("admin.templates"), () => OnlineUiRuleTemplates.Open(ctx), 182f, hoverText: ctx.T("admin.templates_help")));
 		}
 
 		BuildRules(ctx, page, isHost);
@@ -84,7 +84,7 @@ internal static class OnlineUiAdminDrawer
 			var actions = OnlineUiMemberListDrawer.AdminActions(ctx, row);
 			if (actions.Count > 0)
 			{
-				page.Row(actions.Select(action => page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width)).ToArray());
+				page.Row(actions.Select(action => page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width, hoverText: action.HoverText)).ToArray());
 			}
 		}
 	}
@@ -151,6 +151,20 @@ internal static class OnlineUiAdminDrawer
 
 	private static string? RuleHelp(OnlineUiContext ctx, HostRuleId id) => id switch
 	{
+		HostRuleId.AllowMemberCheatVerbs => ctx.T("admin.cheat.switch_help"),
+		HostRuleId.AllowLateJoin => ctx.T("admin.join_help"),
+		HostRuleId.WidenRunSettings => ctx.T("admin.widen_help"),
+		HostRuleId.PiggybackWeightMultiplier => ctx.T("admin.weight_help"),
+		HostRuleId.RemoteBackpackAccess => ctx.T("admin.pack_help"),
+		HostRuleId.SaveInventory => ctx.T("admin.keep_help"),
+		HostRuleId.ReviveFromTrader => ctx.T("admin.trader_help"),
+		HostRuleId.ReviveOnNextLevel => ctx.T("admin.next_help"),
+		HostRuleId.Permadeath => ctx.T("admin.death_help"),
+		HostRuleId.LayerCompleteLivingShare => ctx.T("admin.share_help"),
+		HostRuleId.AllowAlwaysCarry => ctx.T("admin.carry_help"),
+		HostRuleId.ManualWorldSpeedPermission => ctx.T("admin.speed_help"),
+		HostRuleId.AllowVoluntaryWake => ctx.T("admin.wake_help"),
+		HostRuleId.AllowSleepWhileRiding => ctx.T("admin.ride_help"),
 		HostRuleId.NativeBindingParity => ctx.T("admin.parity_help"),
 		HostRuleId.EnergyRecoveryRate => ctx.T("admin.recovery_help"),
 		HostRuleId.AllowSpectating => ctx.T("admin.watch_help"),

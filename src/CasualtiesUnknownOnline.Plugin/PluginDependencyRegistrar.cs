@@ -122,7 +122,7 @@ internal static class PluginDependencyRegistrar
 		var allowPush = config.Bind("HostRules", "AllowPush", true,
 			new ConfigDescription("Host-only: the cross-player push/shove is open. Off refuses the gesture on the pusher's own client with a named reason and refuses it again on the host; the target never moves. On by default, which is the co-op behaviour the mod has always had."));
 		var allowAlwaysCarry = config.Bind("HostRules", "AllowAlwaysCarry", false,
-			new ConfigDescription("Host-only: carrying ignores the game's own state preconditions — an unconscious or dead carrier may carry, and a conscious-alive body may be carried in the classic carry (piggyback keeps its own rider rule). Off by default, so the game's own rules apply."));
+			new ConfigDescription("Allow a rescue carry of a conscious teammate. The carrier must always be alive and conscious. Riding on a teammate’s back has separate rules."));
 		var manualWorldSpeedPermission = config.Bind("HostRules", "ManualWorldSpeedPermission", "disabled",
 			new ConfigDescription("Host-only: who may manually change the shared world speed. disabled (default) = nobody; host_only = host only; anyone = host and members. Automatic sleep acceleration and restoration are not governed by this setting.",
 				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(manualWorldSpeedRow)])));

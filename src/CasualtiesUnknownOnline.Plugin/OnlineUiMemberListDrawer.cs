@@ -201,7 +201,8 @@ internal static class OnlineUiMemberListDrawer
 				$"member.kick.{row.SteamId:X}",
 				ctx.T("member.kick"),
 				AdminButtonWidth,
-				() => ctx.KickMember?.Invoke(row.SteamId)));
+				() => ctx.KickMember?.Invoke(row.SteamId),
+				ctx.T("admin.kick_help")));
 		}
 
 		if (row.CanBan)
@@ -210,18 +211,21 @@ internal static class OnlineUiMemberListDrawer
 				$"member.ban.{row.SteamId:X}",
 				ctx.T("member.ban"),
 				AdminButtonWidth,
-				() => ctx.BanMember?.Invoke(row.SteamId)));
+				() => ctx.BanMember?.Invoke(row.SteamId),
+				ctx.T("admin.ban_help")));
 		}
 
 		if (row.CanKick && row.Handshaken && ctx.HostCheat.CanManage(row.SteamId))
 		{
+			var restore = ctx.IpDirectActive ? ctx.T("admin.cheat.direct_help") : ctx.T("admin.cheat.steam_help");
 			if (row.IsCheatGranted)
 			{
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.deop.{row.SteamId:X}",
 					ctx.T("admin.cheat.revoke"),
 					140f,
-					() => InvokeCheatPermissionAction(ctx, ctx.RevokeCheat, row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.RevokeCheat, row.SteamId),
+					ctx.T("admin.cheat.revoke_help") + " " + restore));
 			}
 			else
 			{
@@ -229,7 +233,8 @@ internal static class OnlineUiMemberListDrawer
 					$"member.cheat.op.{row.SteamId:X}",
 					ctx.T("admin.cheat.grant"),
 					140f,
-					() => InvokeCheatPermissionAction(ctx, ctx.GrantCheat, row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.GrantCheat, row.SteamId),
+					ctx.T("admin.cheat.grant_help") + " " + restore));
 			}
 
 			if (row.IsCheatWhitelisted)
@@ -238,7 +243,8 @@ internal static class OnlineUiMemberListDrawer
 					$"member.cheat.unwhitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.unwhitelist"),
 					160f,
-					() => InvokeCheatPermissionAction(ctx, ctx.RemoveCheatWhitelist, row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.RemoveCheatWhitelist, row.SteamId),
+					ctx.T("admin.cheat.unwhitelist_help") + " " + restore));
 			}
 			else
 			{
@@ -246,7 +252,8 @@ internal static class OnlineUiMemberListDrawer
 					$"member.cheat.whitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.whitelist"),
 					160f,
-					() => InvokeCheatPermissionAction(ctx, ctx.AddCheatWhitelist, row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.AddCheatWhitelist, row.SteamId),
+					ctx.T("admin.cheat.whitelist_help") + " " + restore));
 			}
 		}
 
@@ -312,12 +319,12 @@ internal static class OnlineUiMemberListDrawer
 
 		if (row.CanPiggyback)
 		{
-			actions.Add(new OnlineUiMemberAction($"member.piggyback.{steamId:X}", ctx.T("member.piggyback"), 90f, () => ctx.PiggybackRemote?.Invoke(steamId)));
+			actions.Add(new OnlineUiMemberAction($"member.piggyback.{steamId:X}", ctx.T("member.piggyback"), 125f, () => ctx.PiggybackRemote?.Invoke(steamId), ctx.T("member.piggyback_help")));
 		}
 
 		if (row.CanCarryOnBack)
 		{
-			actions.Add(new OnlineUiMemberAction($"member.carry_on_back.{steamId:X}", ctx.T("member.carry_on_back"), 110f, () => ctx.CarryOnBackRemote?.Invoke(steamId)));
+			actions.Add(new OnlineUiMemberAction($"member.carry_on_back.{steamId:X}", ctx.T("member.carry_on_back"), 120f, () => ctx.CarryOnBackRemote?.Invoke(steamId), ctx.T("member.carry_back_help")));
 		}
 
 		if (row.CanDrop)
@@ -346,7 +353,7 @@ internal static class OnlineUiMemberListDrawer
 
 		if (row.CanRecruit)
 		{
-			actions.Add(new OnlineUiMemberAction($"member.recruit.{steamId:X}", ctx.T("member.recruit"), 70f, () => ctx.RecruitPlayer?.Invoke(steamId)));
+			actions.Add(new OnlineUiMemberAction($"member.recruit.{steamId:X}", ctx.T("member.recruit"), 152f, () => ctx.RecruitPlayer?.Invoke(steamId), ctx.T("member.recruit_help")));
 		}
 
 		if (row.CanViewMedical)
@@ -404,7 +411,7 @@ internal static class OnlineUiMemberListDrawer
 				var elements = new List<OnlineUiElementModel>(interactions.Count);
 				foreach (var action in interactions)
 				{
-					elements.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width));
+					elements.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width, hoverText: action.HoverText));
 				}
 
 				page.Row([.. elements]);

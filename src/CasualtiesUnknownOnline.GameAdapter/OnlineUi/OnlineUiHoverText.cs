@@ -12,6 +12,8 @@ internal sealed class OnlineUiHoverText : MonoBehaviour, IPointerEnterHandler, I
 	private string? _description;
 	private RectTransform? _box;
 	private Camera? _camera;
+	private RectTransform? _content;
+	private Vector2 _scrollPosition;
 	private bool _originalRaycast;
 
 	internal void Bind(TextMeshProUGUI? source, string? description)
@@ -48,13 +50,18 @@ internal sealed class OnlineUiHoverText : MonoBehaviour, IPointerEnterHandler, I
 		}
 
 		_camera = data.enterEventCamera;
+		_content = GetComponentInParent<ScrollRect>()?.content;
+		if (_content != null)
+		{
+			_scrollPosition = _content.anchoredPosition;
+		}
 		var frame = new GameObject("CUO Hover Text", typeof(RectTransform), typeof(Image)) { layer = gameObject.layer };
 		_box = (RectTransform)frame.transform;
 		_box.SetParent(parent, false);
 		_box.pivot = new Vector2(0f, 1f);
 		var background = frame.GetComponent<Image>();
 		background.raycastTarget = false;
-		background.color = new Color(0.055f, 0.065f, 0.08f, 0.98f);
+		background.color = new Color(0.055f, 0.065f, 0.08f, 1f);
 		var label = new GameObject("Explanation", typeof(RectTransform), typeof(TextMeshProUGUI)) { layer = gameObject.layer };
 		var text = label.GetComponent<TextMeshProUGUI>();
 		var rect = text.rectTransform;
@@ -77,10 +84,20 @@ internal sealed class OnlineUiHoverText : MonoBehaviour, IPointerEnterHandler, I
 
 	private void LateUpdate()
 	{
-		if (_box != null)
+		if (_box == null)
 		{
-			Position(Input.mousePosition);
+			return;
 		}
+
+		// A short scroll can leave the pointer inside the same button. The
+		// previous explanation must go away even without a pointer-exit event.
+		if ((_content != null && _content.anchoredPosition != _scrollPosition)
+			|| Input.GetMouseButton(0) || Input.GetMouseButton(1))
+		{
+			Hide();
+			return;
+		}
+		Position(Input.mousePosition);
 	}
 
 	private void Position(Vector2 pointer)
@@ -117,6 +134,7 @@ internal sealed class OnlineUiHoverText : MonoBehaviour, IPointerEnterHandler, I
 			_box.gameObject.SetActive(false);
 			Destroy(_box.gameObject);
 			_box = null;
+			_content = null;
 		}
 	}
 }

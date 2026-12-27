@@ -1113,7 +1113,7 @@ docs/backlog/done/departing-peer-traffic.md | keep | index | docs/backlog/README
 docs/backlog/done/continuous-state-cost.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-index-repair.md | keep | index | docs/backlog/README.md
 docs/backlog/done/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/contextual-help.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
+docs/backlog/done/contextual-help.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-backdrop-colour.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/place-world-structures.md | keep | index | docs/backlog/README.md

@@ -147,11 +147,11 @@ internal sealed class OnlineUiPageBuilder
 		Row(OnlineUiElementModel.Label(text, OnlineUiTextStyle.Default, OnlineUiTheme.ToRgba(color)));
 
 	/// <summary>A push button; <paramref name="clicked"/> runs when its id comes back as an intent.</summary>
-	internal void Button(string id, string text, Action clicked, float width = 0f, bool selected = false)
+	internal void Button(string id, string text, Action clicked, float width = 0f, bool selected = false, string? hoverText = null)
 	{
 		var key = Key(id);
 		_actions[key] = _ => clicked();
-		_rows.Add(new OnlineUiRowModel([OnlineUiElementModel.Button(key, text, width, selected)]));
+		_rows.Add(new OnlineUiRowModel([OnlineUiElementModel.Button(key, text, width, selected) with { HoverText = hoverText }]));
 	}
 
 	/// <summary>A push button appended to <paramref name="elements"/>, for a row built by the caller.
@@ -162,11 +162,12 @@ internal sealed class OnlineUiPageBuilder
 		string text,
 		Action clicked,
 		float width = 0f,
-		bool selected = false)
+		bool selected = false,
+		string? hoverText = null)
 	{
 		var key = Key(id);
 		_actions[key] = _ => clicked();
-		return OnlineUiElementModel.Button(key, text, width, selected);
+		return OnlineUiElementModel.Button(key, text, width, selected) with { HoverText = hoverText };
 	}
 
 	/// <summary>A label appended to <paramref name="elements"/>, for a row built by the caller.</summary>
@@ -310,9 +311,9 @@ internal sealed class OnlineUiPageBuilder
 			}
 		};
 
-		_rows.Add(OnlineUiRowModel.Of(
-			OnlineUiElementModel.Label(label) with { HoverText = hoverText },
-			OnlineUiElementModel.Slider(key, label: "", value, minimum, maximum, read(value)) with { NewLine = true, HoverText = hoverText },
+		_rows.Add(OnlineUiElementModel.Paired(
+			label,
+			OnlineUiElementModel.Slider(key, label: "", value, minimum, maximum, read(value)) with { HoverText = hoverText },
 			OnlineUiElementModel.NumberField(fieldKey, read(value), value, minimum, maximum, fieldWidth) with { HoverText = hoverText }).WithSettingAction(action));
 	}
 

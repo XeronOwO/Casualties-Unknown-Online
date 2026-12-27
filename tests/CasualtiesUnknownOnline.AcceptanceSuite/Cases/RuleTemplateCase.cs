@@ -96,7 +96,7 @@ internal sealed class RuleTemplateCase : AcceptanceCase
 			await Click("tab.preferences");
 			var prefs = await See(host, "多人游戏偏好");
 			Require(!Has(prefs, "配置模板") && !Has(prefs, "规则模板"), "templates in personal settings");
-			context.Note($"input hint overflows {inputHints}");
+			Require(inputHints == 0, $"clipped input hints in rule templates: {inputHints}");
 			Require(overflow.Count == 0, "clipped text in rule templates " + string.Join(" | ", overflow));
 			context.Note("Member read only. Saved and reopened across languages, previewed three changes, applied, replaced and deleted.");
 		}

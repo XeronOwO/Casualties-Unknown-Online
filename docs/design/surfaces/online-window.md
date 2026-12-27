@@ -191,7 +191,10 @@ For example, the host needs to understand both conditions for a member to run ch
 when looking at either the session switch or the grant button. Keep hints inside the visible
 area, out of the pointer’s way, and dismiss them when the target leaves view or loses hover.
 Check that reading a hint never changes a setting or takes focus. See the
-[contextual help review](../../backlog/in-progress/contextual-help.md) for the pending interface audit.
+[contextual help review](../../backlog/done/contextual-help.md) for coverage. Use the same explanation
+on the name, value and editor of a rule. Give each independent action its own consequence.
+Keep the background opaque over dividers. Clicking, leaving, scrolling or switching pages
+dismisses the explanation without moving keyboard focus.
 
 ## Records
 

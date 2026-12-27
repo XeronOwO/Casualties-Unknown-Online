@@ -194,6 +194,12 @@ internal sealed class OnlineUiControlView
 		// dropdown's value inside its frame and a field's caret inside its box), and a label that is not a
 		// control stops swallowing clicks meant for the control beside it.
 		OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);
+		// CUO supplies labels beside its fields. The cloned native settings
+		// prompt can be unrelated, in the wrong language and too wide.
+		if (input != null && input.placeholder is TMP_Text prompt)
+		{
+			prompt.text = string.Empty;
+		}
 		if (dropdown != null)
 		{
 			var interaction = control!.GetComponent<OnlineUiDropdownToggle>()

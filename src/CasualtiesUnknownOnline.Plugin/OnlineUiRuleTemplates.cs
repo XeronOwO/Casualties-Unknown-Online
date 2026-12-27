@@ -54,8 +54,8 @@ internal sealed class OnlineUiRuleTemplates(ConfigurationProfileStore store)
 			{
 				var name = _names[index];
 				page.Row(page.LabelElement(name),
-					page.ButtonElement($"admin.template_review.{index}", ctx.T("admin.template_review"), () => Review(ctx, name), 106f),
-					page.ButtonElement($"admin.template_update.{index}", ctx.T("admin.template_update"), () => Select(ctx, name, View.Replace), 104f),
+					page.ButtonElement($"admin.template_review.{index}", ctx.T("admin.template_review"), () => Review(ctx, name), 106f, hoverText: ctx.T("admin.review_help")),
+					page.ButtonElement($"admin.template_update.{index}", ctx.T("admin.template_update"), () => Select(ctx, name, View.Replace), 104f, hoverText: ctx.T("admin.replace_help")),
 					page.ButtonElement($"admin.template_delete.{index}", ctx.T("admin.template_delete"), () => Select(ctx, name, View.Delete), 94f));
 			}
 

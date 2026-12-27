@@ -156,7 +156,7 @@ internal sealed class OnlineUiPlayerContextMenu
 			{
 				action.Action();
 				Close();
-			}, RowWidth);
+			}, RowWidth, hoverText: action.HoverText);
 		}
 
 		return OnlineUiPanelModel.AtPoint(
@@ -279,12 +279,12 @@ internal sealed class OnlineUiPlayerContextMenu
 
 		if (row.CanPiggyback)
 		{
-			actions.Add(new MenuAction(ctx.T("member.piggyback"), () => ctx.PiggybackRemote?.Invoke(row.SteamId)));
+			actions.Add(new MenuAction(ctx.T("member.piggyback"), () => ctx.PiggybackRemote?.Invoke(row.SteamId), ctx.T("member.piggyback_help")));
 		}
 
 		if (row.CanCarryOnBack)
 		{
-			actions.Add(new MenuAction(ctx.T("member.carry_on_back"), () => ctx.CarryOnBackRemote?.Invoke(row.SteamId)));
+			actions.Add(new MenuAction(ctx.T("member.carry_on_back"), () => ctx.CarryOnBackRemote?.Invoke(row.SteamId), ctx.T("member.carry_back_help")));
 		}
 
 		if (row.CanDrop)
@@ -321,7 +321,7 @@ internal sealed class OnlineUiPlayerContextMenu
 
 		if (row.CanRecruit)
 		{
-			actions.Add(new MenuAction(ctx.T("member.recruit"), () => ctx.RecruitPlayer?.Invoke(row.SteamId)));
+			actions.Add(new MenuAction(ctx.T("member.recruit"), () => ctx.RecruitPlayer?.Invoke(row.SteamId), ctx.T("member.recruit_help")));
 		}
 
 		foreach (var item in row.TakeableItems)
@@ -337,14 +337,17 @@ internal sealed class OnlineUiPlayerContextMenu
 
 	private sealed class MenuAction
 	{
-		internal MenuAction(string label, Action action)
+		internal MenuAction(string label, Action action, string? hoverText = null)
 		{
 			Label = label;
 			Action = action;
+			HoverText = hoverText;
 		}
 
 		internal string Label { get; }
 
 		internal Action Action { get; }
+
+		internal string? HoverText { get; }
 	}
 }

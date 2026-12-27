@@ -297,7 +297,7 @@ public readonly record struct OnlineUiElementModel(
 	public static OnlineUiRowModel Paired(string name, OnlineUiElementModel control, params OnlineUiElementModel[] beside) =>
 		new(
 			[
-				Label(name),
+				Label(name) with { HoverText = control.HoverText },
 				control with { NewLine = true },
 				.. beside,
 			]);

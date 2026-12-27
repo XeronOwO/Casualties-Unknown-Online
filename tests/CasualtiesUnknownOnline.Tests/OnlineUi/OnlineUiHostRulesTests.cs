@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -13,6 +14,27 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 
 public sealed class OnlineUiHostRulesTests
 {
+	[Theory]
+	[InlineData("en", "grant", "join", "session")]
+	[InlineData("zh", "授权", "加入", "本局")]
+	public void GrantControlsExplainAccessAndTimingInTheReadersLanguage(string locale, string grant, string join, string session)
+	{
+		var monitor = new MutableOptionsMonitor<LocalizationOptions>(new LocalizationOptions { Language = locale });
+		var language = new LocalizationService(monitor);
+		var gate = language.T("admin.cheat.switch_help");
+		var now = language.T("admin.cheat.grant_help");
+		var revoke = language.T("admin.cheat.revoke_help");
+		var later = language.T("admin.cheat.whitelist_help");
+		var forget = language.T("admin.cheat.unwhitelist_help");
+		Assert.Contains(grant, gate, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(grant, now, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(session, now, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(join, later, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(session, revoke, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(session, forget, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain("admin.cheat.", gate + now + later + revoke + forget);
+	}
+
 	[Fact]
 	public void LabelsFollowTheReaderAndPreserveNumbersAndUnrecognisedTokens()
 	{

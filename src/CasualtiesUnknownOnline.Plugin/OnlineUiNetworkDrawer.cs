@@ -40,7 +40,7 @@ internal static class OnlineUiNetworkDrawer
 		page.Muted(ctx.F("network.entity_sync", ctx.T(ctx.Entities.EntitySyncActive ? "common.active" : "common.off")));
 		page.Muted(ctx.F("network.local_player", ctx.T(session.LocalInWorld ? "common.in_world" : "common.menu")));
 		page.Muted(session.LastRttMs >= 0f ? ctx.F("network.last_rtt", $"{session.LastRttMs:F1} ms") : ctx.T("common.no_ping"));
-		page.Button("network.ping", ctx.T("network.ping"), session.RequestPing, width: 90f);
+		page.Button("network.ping", ctx.T("network.ping"), session.RequestPing, width: 128f);
 
 		page.Section(ctx.T("network.peer_rtt"));
 		foreach (var member in session.Members)

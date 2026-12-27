@@ -13,4 +13,4 @@ namespace CasualtiesUnknownOnline;
 /// while the Admin page consumes moderation and permission actions from <see cref="OnlineUiMemberListDrawer.AdminActions"/>.
 /// </para>
 /// </summary>
-internal readonly record struct OnlineUiMemberAction(string Id, string Label, float Width, Action Invoke);
+internal readonly record struct OnlineUiMemberAction(string Id, string Label, float Width, Action Invoke, string? HoverText = null);

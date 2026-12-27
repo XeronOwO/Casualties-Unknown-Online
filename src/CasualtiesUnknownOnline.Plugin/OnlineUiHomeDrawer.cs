@@ -97,10 +97,12 @@ internal static class OnlineUiHomeDrawer
 
 		if (connected)
 		{
-			var leaveLabel = session.Role == SessionRole.Host ? ctx.T("lobby.close_room") : ctx.T("lobby.leave_lobby");
+			var closingRoom = session.Role == SessionRole.Host;
+			var leaveLabel = closingRoom ? ctx.T("lobby.close_room")
+				: ctx.IpDirectActive ? ctx.T("ip.leave") : ctx.T("lobby.leave_lobby");
 			page.Button(
 				"home.leave",
-				ctx.IpDirectActive ? ctx.T("ip.leave") : leaveLabel,
+				leaveLabel,
 				() =>
 				{
 					if (ctx.IpDirectActive)
@@ -112,7 +114,7 @@ internal static class OnlineUiHomeDrawer
 						ctx.LeaveLobby?.Invoke();
 					}
 				},
-				width: LeaveButtonWidth);
+				width: LeaveButtonWidth, hoverText: closingRoom ? ctx.T("home.close_help") : null);
 
 			page.Status(ctx.T("home.already_in_session"), OnlineUiTheme.Positive);
 			page.Button("home.open_players", ctx.T("home.open_players_page"), () => ctx.State.Page = OnlineUiPage.Players);

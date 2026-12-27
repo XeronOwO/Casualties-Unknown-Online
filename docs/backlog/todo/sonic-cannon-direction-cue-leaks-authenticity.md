@@ -15,6 +15,10 @@ Trace every relevant source and presentation of sonic cannon direction guidance,
 
 Review the whole relevant signal path. A text-only correction is incomplete if markers, sounds, timing, or another visible effect still acts as an authenticity indicator. Conversely, do not remove unrelated injury effects or audio behavior.
 
+## Design
+
+The current design reference is [docs/design/game/traps-and-events.md](../../design/game/traps-and-events.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
 ## Acceptance
 
 1. Enumerate the real and hallucinated cue states and the information each can expose while the direction-guidance setting is on and off.

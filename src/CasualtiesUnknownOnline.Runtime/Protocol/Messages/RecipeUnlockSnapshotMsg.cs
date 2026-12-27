@@ -4,7 +4,7 @@ using ProtoBuf;
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 /// <summary>
-/// The unlocked recipe set of the SENDER — every index whose recipe currently
+/// The recipe state snapshot of the SENDER — every index whose recipe currently
 /// draws no INT requirement (<c>Recipe.INT == 0</c>, the state the game's own
 /// blueprint use writes at <c>Item.cs:4284</c>). It is the absolute form of
 /// <see cref="RecipeUnlockMsg"/> and exists because that message is one-shot:
@@ -19,13 +19,22 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// nothing — and relays the indices it did not hold through the ordinary
 /// unlock path, which is what keeps the host the authority over the set.
 ///
-/// The set is UNLOCK-ONLY: an empty list (or a missing index) means "nothing
-/// more is unlocked here", never "lock this back". Index 0 is a valid index
-/// (blueprints roll <c>RecipeRange(0, Count)</c>).
+/// <see cref="SharedRecipeIndexes"/> carries visibility discovered from a
+/// member's own Intelligence threshold separately from blueprint unlocks. Those
+/// entries set <c>Recipe.specialKnown</c> and leave <c>Recipe.INT</c> unchanged.
+/// <see cref="RunEpoch"/> prevents a delayed snapshot from a previous run from
+/// being applied to a new one. Index 0 is valid (blueprints roll
+/// <c>RecipeRange(0, Count)</c>).
 /// </summary>
 [ProtoContract]
 public sealed class RecipeUnlockSnapshotMsg
 {
 	[ProtoMember(1)]
 	public List<int> RecipeIndexes { get; set; } = [];
+
+	[ProtoMember(2)]
+	public ulong RunEpoch { get; set; }
+
+	[ProtoMember(3)]
+	public List<int> SharedRecipeIndexes { get; set; } = [];
 }

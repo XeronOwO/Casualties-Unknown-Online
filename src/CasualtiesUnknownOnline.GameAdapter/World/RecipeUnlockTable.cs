@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,22 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class RecipeUnlockTable
 {
+	private static readonly HashSet<int> SharedKnownIndexes = [];
+
+	internal static void MarkSharedKnown(IEnumerable<int> indexes)
+	{
+		foreach (var index in indexes)
+		{
+			if (index >= 0)
+			{
+				SharedKnownIndexes.Add(index);
+			}
+		}
+	}
+
+	internal static void ClearSharedKnown() => SharedKnownIndexes.Clear();
+
+	internal static IReadOnlyList<int> CaptureSharedKnownIndexes() => [.. SharedKnownIndexes.OrderBy(index => index)];
 	/// <summary>
 	/// Every entry of the live recipe table, or null when the table is not built
 	/// yet (a caller must treat null as "could not read", never as "nothing is
@@ -51,6 +68,8 @@ internal static class RecipeUnlockTable
 				Index = i,
 				MadeBefore = recipe.hasMadeBefore,
 				IntValue = recipe.INT,
+				SpecialKnown = recipe.specialKnown,
+				SharedKnown = SharedKnownIndexes.Contains(i),
 			});
 		}
 
@@ -91,6 +110,12 @@ internal static class RecipeUnlockTable
 		return indices;
 	}
 
+	internal static IReadOnlyList<int>? CaptureSharedKnownRecipeIndexes()
+	{
+		var rows = Capture();
+		return rows is null ? null : [.. rows.Where(row => row.SharedKnown).Select(row => row.Index)];
+	}
+
 	/// <summary>
 	/// Writes the restored set absolutely: every restored row's value is written
 	/// onto the live recipe at that index. Rows whose index left the table are
@@ -107,6 +132,7 @@ internal static class RecipeUnlockTable
 	/// </summary>
 	internal static RecipeUnlockApplyResult Apply(IReadOnlyList<SaveRecipeUnlockRow> rows, ILogger log)
 	{
+		SharedKnownIndexes.Clear();
 		var recipes = Recipes.recipes;
 		if (recipes is null)
 		{
@@ -128,6 +154,11 @@ internal static class RecipeUnlockTable
 				var recipe = recipes[row.Index];
 				recipe.hasMadeBefore = row.MadeBefore;
 				recipe.INT = row.IntValue;
+				recipe.specialKnown = row.SpecialKnown;
+				if (row.SharedKnown)
+				{
+					SharedKnownIndexes.Add(row.Index);
+				}
 				applied++;
 			},
 			row => $"index {row.Index}",

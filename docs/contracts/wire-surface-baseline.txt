@@ -1000,6 +1000,8 @@ member|RadiationLineStateMsg|4|float|single
 member|RadiationLineStateMsg|5|float|single
 member|RecipeUnlockMsg|1|int32|single
 member|RecipeUnlockSnapshotMsg|1|int32|repeated
+member|RecipeUnlockSnapshotMsg|2|uint64|single
+member|RecipeUnlockSnapshotMsg|3|int32|repeated
 member|RemoteInventoryIntentMsg|1|RemoteInventoryIntentKind|single
 member|RemoteInventoryIntentMsg|2|uint64|single
 member|RemoteInventoryIntentMsg|3|uint64|single

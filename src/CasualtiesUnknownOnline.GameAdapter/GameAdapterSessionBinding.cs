@@ -52,6 +52,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Reentry.BindToSession();
 		domains.SpeechSync.BindToSession();
 		domains.RecipeUnlockApply.BindToSession();
+		domains.SharedRecipeVisibility.Bind();
 		domains.EnemySync.BindToSession();
 		domains.EnemyProximity.BindToSession();
 		domains.CharacterSoundSync.BindToSession();
@@ -121,6 +122,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Reentry.Unbind();
 		domains.SpeechSync.Unbind();
 		domains.RecipeUnlockApply.Unbind();
+		domains.SharedRecipeVisibility.Unbind();
 		domains.EnemySync.Unbind();
 		domains.EnemyProximity.Unbind();
 		domains.CharacterSoundSync.Unbind();

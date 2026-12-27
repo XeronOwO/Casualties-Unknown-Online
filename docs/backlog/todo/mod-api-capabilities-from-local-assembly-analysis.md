@@ -17,6 +17,10 @@ Use dnSpyEx to inspect locally available compiled Mod assemblies and identify re
 4. Do not copy decompiled implementation code, reproduce Mod-specific assets or content, or build a CUO version of an analyzed Mod.
 5. Keep source paths, package identities and package-specific implementation details out of tracked tickets, examples, commits, evidence and published documentation. Track only the generic capability and contract decisions needed by CUO authors.
 
+## Design
+
+The current design reference is [docs/design/cross-cutting/surface-composition.md](../../design/cross-cutting/surface-composition.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
 ## Acceptance
 
 1. The local assemblies are examined with dnSpyEx, and a complete set of relevant candidate capabilities is traced far enough to assess reusability, authority, persistence and lifecycle.

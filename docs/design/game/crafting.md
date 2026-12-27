@@ -12,6 +12,11 @@ a percentage (`Recipe.cs:36`, `:41`); a recipe the player has never made carries
 - The INT gate is a comparison, not a list: a recipe is visible when the player's Intelligence exceeds the recipe's
   requirement by up to three points (`PlayerCamera.main.body.skills.INT - this.INT >= -3`, `Recipe.cs:102`), unless the
   recipe is flagged known.
+- In a multiplayer run, recipes newly visible through any member's Intelligence are shared automatically. CUO records the
+  run knowledge separately as `SharedKnown` in the save/snapshot layer and projects it through the recipe's native
+  `specialKnown` flag, leaving `Recipe.INT` unchanged so each local crafter keeps the native warning and result calculation
+  for their own Intelligence. Other native uses of `specialKnown`, such as the mercenary scarf, remain local to their own
+  rules and are not treated as shared Intelligence discoveries.
 - Craftability is a lookup, not a state: the panel asks every visible recipe for `GetItemsForRecipe()` and treats a
   non-null answer as "craftable now" (`PlayerCamera.cs:284-287`). The method walks the inventory for the ingredients and
   returns null when any is missing (`Recipe.cs:107-136`); a "thorough" variant also looks inside containers

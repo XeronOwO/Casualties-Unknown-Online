@@ -20,7 +20,8 @@ public sealed class RecipeUnlockSnapshotHandler(ILogger<RecipeUnlockSnapshotHand
 
 	protected override void Handle(ulong sender, RecipeUnlockSnapshotMsg msg, ICraftHandlerContext ctx)
 	{
-		ctx.Craft.FireRecipeUnlockSnapshotReceived(sender, msg.RecipeIndexes);
-		_log.LogInformation("Recipe-unlock set of {Count} recipe(s) arrived from {Sender}.", msg.RecipeIndexes.Count, sender);
+		ctx.Craft.FireRecipeUnlockSnapshotReceived(sender, msg.RunEpoch, msg.RecipeIndexes, msg.SharedRecipeIndexes);
+		_log.LogInformation("Recipe snapshot of {Unlocks} unlock(s) and {Shared} shared recipe(s) arrived from {Sender} for run {RunEpoch}.",
+			msg.RecipeIndexes.Count, msg.SharedRecipeIndexes.Count, sender, msg.RunEpoch);
 	}
 }

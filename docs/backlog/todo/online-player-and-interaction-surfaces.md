@@ -17,6 +17,10 @@ Independently establish what each surface enables during ordinary play. Decide w
 
 Give member actions, bans, and read-only player information clear and non-duplicated ownership. Preserve host-only authorization, access to every necessary operation, and useful teammate interactions even when the target is off screen. Do not assume that all actions belong on the Players page or move controls merely to reuse an existing surface.
 
+## Design
+
+The current design reference is [docs/design/surfaces/member-menu.md](../../design/surfaces/member-menu.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
 ## Acceptance
 
 1. Inventory each related entry point and map the distinct tasks, user roles, and relevant session states before changing the UI.

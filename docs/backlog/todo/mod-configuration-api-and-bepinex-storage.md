@@ -11,6 +11,9 @@ Give Mod authors a consistent way to persist local configuration in BepInEx `.cf
 
 ## Design
 
+The current design reference is [docs/design/game/ui-and-settings.md](../../design/game/ui-and-settings.md).
+
+
 - Use BepInEx configuration storage for CUO and its Mods. Inventory current setting stores and remove duplicate CUO-owned persistence paths as they are brought under the common contract.
 - Treat local values as player configuration and multiplayer values as host-owned rules. Rules persist through the host's BepInEx configuration and their active session values are announced to members. A client's similarly named local value must not override a host rule.
 - Keep registration and presentation modular. Do not require Mods to adopt one complete predefined settings screen or one fixed set of interactions.

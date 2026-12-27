@@ -106,6 +106,14 @@ public interface INativeWorldFacts
 	IReadOnlyList<int>? CaptureUnlockedRecipeIndexes();
 
 	/// <summary>
+	/// The live table's CUO-owned shared Intelligence discoveries. They are
+	/// projected through <c>Recipe.specialKnown</c> on each client, but remain
+	/// separate from native special-known facts such as the mercenary scarf and
+	/// from blueprint unlocks. Null means the table cannot be read.
+	/// </summary>
+	IReadOnlyList<int>? CaptureSharedRecipeVisibilityIndexes();
+
+	/// <summary>
 	/// Capture the live rarity multipliers, run clock, recipe unlocks and layer timer together.
 	///
 	/// Separate from <see cref="Capture"/> because it is safe at every seam — it

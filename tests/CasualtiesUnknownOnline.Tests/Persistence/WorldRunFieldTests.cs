@@ -345,7 +345,7 @@ public sealed class WorldRunFieldTests
 	public void Continue_HandsTheRestoredRunFieldsToTheNativeApplier(bool merc)
 	{
 		var cutNative = new FakeNativeWorldFacts();
-		cutNative.SeedRunFields(6f, 7f, 88.5f, Recipe(2, madeBefore: true, intValue: 0));
+		cutNative.SeedRunFields(6f, 7f, 88.5f, Recipe(2, madeBefore: true, intValue: 0, specialKnown: true));
 
 		using var fixture = WorldSaveFixture.Create("run-fields-continue", nativeWorldFacts: cutNative);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
@@ -369,6 +369,8 @@ public sealed class WorldRunFieldTests
 		var restored = Assert.Single(restoreNative.RunFields.Recipes);
 		Assert.Equal(2, restored.Index);
 		Assert.True(restored.MadeBefore);
+		Assert.True(restored.SpecialKnown);
+		Assert.True(restored.SharedKnown);
 
 		// And the multipliers came back through the run baseline, which is what a
 		// peer that generates the layer from this snapshot would be handed.
@@ -426,8 +428,8 @@ public sealed class WorldRunFieldTests
 
 	// ---- helpers ----
 
-	private static SaveRecipeUnlockRow Recipe(int index, bool madeBefore, int intValue) =>
-		new() { Index = index, MadeBefore = madeBefore, IntValue = intValue };
+	private static SaveRecipeUnlockRow Recipe(int index, bool madeBefore, int intValue, bool specialKnown = false) =>
+		new() { Index = index, MadeBefore = madeBefore, IntValue = intValue, SpecialKnown = specialKnown, SharedKnown = specialKnown };
 
 	private static RunState Run(int layerIndex, float loot = RunRarityMultipliers.Neutral, float trap = RunRarityMultipliers.Neutral) =>
 		new(7UL, [1, 2, 3, 4], 0, 2, 10, false, [new RunSetting("speed", RunSettingKind.Float, FloatValue: 1.5f)], layerIndex, loot, trap);

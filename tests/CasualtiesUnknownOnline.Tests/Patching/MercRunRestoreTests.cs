@@ -3,9 +3,12 @@ extern alias GameRef;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.GameAdapter.World;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using NativeWorld = GameRef::WorldGeneration;
 using Recipe = GameRef::Recipe;
+using NativeRecipes = GameRef::Recipes;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
 
@@ -74,6 +77,35 @@ public sealed class MercRunRestoreTests
 		Assert.False(Apply(world, [], true));
 		Assert.True(world.isMercRun);
 		Assert.False(world.canStartMercRun);
+	}
+
+	[Fact]
+	public void RecipeRowCaptureAndRestore_PreserveSpecialKnownWithoutChangingIntelligenceRequirement()
+	{
+		var original = NativeRecipes.recipes;
+		RecipeUnlockTable.ClearSharedKnown();
+		try
+		{
+			var recipe = new Recipe { INT = 17, specialKnown = true };
+			NativeRecipes.recipes = [recipe];
+			var captured = Assert.Single(RecipeUnlockTable.Capture()!);
+			Assert.True(captured.SpecialKnown);
+			Assert.False(captured.SharedKnown);
+			Assert.Equal(17, captured.IntValue);
+
+			recipe.specialKnown = false;
+			recipe.INT = 4;
+			var applied = RecipeUnlockTable.Apply([captured], NullLogger.Instance);
+
+			Assert.Equal(1, applied.Applied);
+			Assert.True(recipe.specialKnown);
+			Assert.Equal(17, recipe.INT);
+		}
+		finally
+		{
+			RecipeUnlockTable.ClearSharedKnown();
+			NativeRecipes.recipes = original;
+		}
 	}
 
 	private static bool Apply(NativeWorld world, List<Recipe> recipes, bool active) =>

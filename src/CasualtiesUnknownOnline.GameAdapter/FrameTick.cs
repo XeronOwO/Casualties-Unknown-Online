@@ -118,6 +118,7 @@ internal sealed class FrameTick(
 		{
 			domains.WorldEventSync.Update();
 			domains.MercenaryRun.Update();
+			domains.SharedRecipeVisibility.Update(); // detect native INT visibility transitions and reapply the run's known recipes after table rebuilds
 		}
 		domains.GeyserStateSync.Update(domains.Run.IsEnteringWorld); // apply after trap layout or broadcast on host generation completion
 		domains.RadiationLineSync.Update(); // host: publish the authoritative radiation-line state (active + timeGone)

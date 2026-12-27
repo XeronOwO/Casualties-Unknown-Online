@@ -1,8 +1,8 @@
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
 
 /// <summary>
-/// One recipe's unlock state as the game stores it
-/// (<c>Recipes.recipes[i].hasMadeBefore</c> / <c>.INT</c>). The index is written
+/// One recipe's native state as the game stores it
+/// (<c>Recipes.recipes[i].hasMadeBefore</c> / <c>.INT</c> / <c>.specialKnown</c>). The index is written
 /// explicitly, not implied by position: the game's own save reads the list
 /// positionally, but a mod-updated build can inject recipes
 /// (<c>GameAdapterRecipeContentProvider</c> appends to <c>Recipes.recipes</c>),
@@ -24,4 +24,10 @@ public sealed class SaveRecipeUnlockRow
 	/// normal icon instead of the locked sprite).
 	/// </summary>
 	public int IntValue { get; init; }
+
+	/// <summary><c>Recipe.specialKnown</c> — makes the recipe visible without changing its Intelligence requirement.</summary>
+	public bool SpecialKnown { get; init; }
+
+	/// <summary>Whether CUO shared this visibility fact with the current run. This is separate from native special-known uses such as the mercenary scarf.</summary>
+	public bool SharedKnown { get; init; }
 }

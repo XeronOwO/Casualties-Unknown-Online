@@ -12,6 +12,9 @@ From the game's settings, players can find the Mods page, identify a registered 
 
 ## Design
 
+The current design reference is [docs/design/game/ui-and-settings.md](../../design/game/ui-and-settings.md).
+
+
 - Add a Mods tab to the game's settings page. Show every CUO-discoverable Mod with a pixel-art icon, Mod ID, name and description.
 - Expose an icon reference and optional URL through the CUO Mod metadata/manifest. Show an external-link action only when a URL is declared, and open it with the system default browser.
 - Add a configuration-detail action only when the Mod registered local settings. Open that Mod's configuration and provide an in-page return action.

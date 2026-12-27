@@ -35,6 +35,13 @@ materials from the crafting body's items and hands the product over.
   synchronized blueprint unlock applies to every peer and refreshes that peer's open list; the next
   panel open rebuilds the list when it was closed at the time of the unlock.
 
+- When a member's Intelligence makes additional recipes visible, CUO shares those recipe identities with the run
+  automatically. Every member's list updates, including an open panel. The shared state uses a separate `SharedKnown`
+  fact in the save and network layers, then projects through `specialKnown`; it does not lower `Recipe.INT`, grant another
+  member's first-craft reward, or replace the local crafter's warning and result calculation. The set is keyed to the run,
+  reapplied after the native recipe table is rebuilt, and stored with the saved recipe rows. Native `specialKnown` facts
+  owned by other systems remain outside this shared set.
+
 - An ingredient that destroys a solid object skips any candidate holding liquid, a battery or other
   items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
   items. The list, selected recipe and pin use the same matches. A filled vessel still supplies
@@ -48,7 +55,7 @@ materials from the crafting body's items and hands the product over.
   `[CharSync] divergence` appears in any of the three 6 s windows" — a material the report consumed is gone from every
   client's view of that body, not only the crafter's.
 - A viewer retires a carried material on the host's `CarriedRetire` stamp. For a floor material,
-  `CraftSyncService` commits the removal or condition change once through the host's item service.
+  `CraftSyncService` commits the removal or condition change once through the host's item service. `RecipeKnowledgeSyncService` carries the separate run-wide recipe facts.
   `KernelBatchItemProjection` updates each guest's scene from that commit. An early or repeated
   craft relay cannot remove the floor item or replay wear, even when the recipe produces nothing.
 - **A heater conversion is the game's own predicate and its own arithmetic.**

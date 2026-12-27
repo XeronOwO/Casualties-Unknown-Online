@@ -15,6 +15,10 @@ Extend the native seasonal gift behavior to multiplayer so each eligible player 
 
 Keep distribution authoritative and idempotent across the relevant join, spawn, restore, and retry paths. Do not grant duplicate sets when a delivery is repeated, and do not leave any eligible player without a gift.
 
+## Design
+
+The current design reference is [docs/design/game/items.md](../../design/game/items.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
 ## Acceptance
 
 1. With multiple players present at the seasonal start area, each can open one gift and receives exactly one festive hat and one toy selected by the native random pool.

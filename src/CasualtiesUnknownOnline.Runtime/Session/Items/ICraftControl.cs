@@ -24,6 +24,13 @@ public interface ICraftControl
 	void SendRecipeUnlock(int recipeIndex);
 
 	/// <summary>
+	/// Share recipes this member can see through its current Intelligence. The
+	/// host records the recipe indexes for this run and sends the accumulated set
+	/// to every member. This visibility fact does not change a recipe's INT value.
+	/// </summary>
+	void ReportSharedRecipeVisibility(IReadOnlyList<int> recipeIndexes);
+
+	/// <summary>
 	/// Guest only: report this guest's WHOLE unlocked recipe set to the host —
 	/// the swallowed-report fallback for <see cref="SendRecipeUnlock"/>. The set
 	/// is absolute and monotonic (the blueprint is spent; nothing writes an
@@ -61,7 +68,7 @@ public interface ICraftControl
 	/// (the receiver performed no unlock, and one alert per recipe would spam a
 	/// late joiner) and read it as the answer that ends this side's re-report.
 	/// </summary>
-	void FireRecipeUnlockSnapshotReceived(ulong sender, IReadOnlyList<int> recipeIndexes);
+	void FireRecipeUnlockSnapshotReceived(ulong sender, ulong runEpoch, IReadOnlyList<int> recipeIndexes, IReadOnlyList<int> sharedRecipeIndexes);
 
 	// ===== Application event (the adapter applies these) =====
 
@@ -70,4 +77,7 @@ public interface ICraftControl
 
 	/// <summary>An absolute unlock set arrived (guest side only): the adapter writes INT = 0 for every index WITHOUT the per-recipe alert — a backfill is not a learn the receiver performed.</summary>
 	event Action<IReadOnlyList<int>>? RecipeUnlockSetReceived;
+
+	/// <summary>Shared Intelligence-based recipe visibility arrived for a run; the adapter sets specialKnown without changing INT.</summary>
+	event Action<ulong, IReadOnlyList<int>>? SharedRecipeVisibilityReceived;
 }

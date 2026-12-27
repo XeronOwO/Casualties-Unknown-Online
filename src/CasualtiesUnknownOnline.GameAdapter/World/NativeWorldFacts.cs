@@ -234,6 +234,10 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	}
 
 	/// <inheritdoc />
+	public IReadOnlyList<int>? CaptureSharedRecipeVisibilityIndexes() =>
+		WorldGeneration.world == null ? null : RecipeUnlockTable.CaptureSharedKnownRecipeIndexes(); // Unity object — ==
+
+	/// <inheritdoc />
 	public void ApplyKeypadCodes(IReadOnlyList<KeypadEntryMsg> codes) => _pendingKeypads = [.. codes];
 
 	/// <inheritdoc />

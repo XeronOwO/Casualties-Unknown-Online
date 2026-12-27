@@ -2320,7 +2320,7 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "_sender.Send(_session.HostSteamId, NetMsg.RecipeUnlock, new RecipeUnlockMsg { RecipeIndex = recipeIndex });"
 
@@ -2332,7 +2332,7 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "RecipeUnlockReceived?.Invoke(recipeIndex); // every side applies its own static"
 
@@ -11477,7 +11477,7 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "public void SendRecipeUnlockSnapshot(ulong targetSteamId)"
 
@@ -11489,21 +11489,9 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "public void PumpRecipeUnlockFallback(long nowMs) =>"
-
-    },
-
-    {
-
-      "cluster": "inline",
-
-      "row": "I6",
-
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
-
-      "quote": "_recipeFallback.Pump(nowMs, _uncarriedRecipes.Count, ResendOwnRecipeUnlockSet);"
+      "quote": "public void PumpRecipeUnlockFallback(long nowMs)"
 
     },
 
@@ -11513,7 +11501,19 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
+
+      "quote": "_recipeFallback.Pump(nowMs, PendingRecipeReportCount, ResendOwnRecipeUnlockSet);"
+
+    },
+
+    {
+
+      "cluster": "inline",
+
+      "row": "I6",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "TryApplyReportedUnlock(sender, index)"
 
@@ -11609,7 +11609,7 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "private const int MaxRecipeSetReports = 3;"
 
@@ -11621,7 +11621,7 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
       "quote": "private void ResendOwnRecipeUnlockSet()"
 

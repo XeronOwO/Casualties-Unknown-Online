@@ -336,7 +336,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7}]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7,\"specialKnown\":true,\"sharedKnown\":true}]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
@@ -345,6 +345,8 @@ public class WorldSnapshotCodecTests
 		Assert.Equal(3, recipe.Index);
 		Assert.True(recipe.MadeBefore);
 		Assert.Equal(7, recipe.IntValue);
+		Assert.True(recipe.SpecialKnown);
+		Assert.True(recipe.SharedKnown);
 	}
 
 	[Fact]
@@ -405,7 +407,7 @@ public class WorldSnapshotCodecTests
 		// apply while the broken one is skipped.
 		using var document = JsonDocument.Parse(items);
 		var validRow = document.RootElement.EnumerateArray().Single().GetRawText();
-		var broken = "[" + validRow + ",\n  {\"identity\":{\"instanceId\":900,\"definitionId\":\"broken\"},\"revision\":1,\"location\":{\"kind\":99},\"data\":{}}\n]";
+		var broken = "[" + validRow + ",\r\n  {\"identity\":{\"instanceId\":900,\"definitionId\":\"broken\"},\"revision\":1,\"location\":{\"kind\":99},\"data\":{}}\r\n]";
 		var patched = files.Where(file => file.Path != SaveArchiveFormat.ItemsFileName)
 			.Append(new SavePayloadFile(SaveArchiveFormat.ItemsFileName, Encoding.UTF8.GetBytes(broken))).ToList();
 

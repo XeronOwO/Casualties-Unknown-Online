@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -101,6 +102,13 @@ public class RecipeUnlockBackfillTests
 					table.SeedUnlockedRecipe(index);
 				}
 			};
+			craft.SharedRecipeVisibilityReceived += (_, set) =>
+			{
+				foreach (var index in set)
+				{
+					table.SeedSharedRecipe(index);
+				}
+			};
 		}
 	}
 
@@ -111,6 +119,8 @@ public class RecipeUnlockBackfillTests
 	/// </summary>
 	private static void GuestUnlocks(TestNode guest, int recipeIndex) =>
 		guest.Services.GetRequiredService<ICraftControl>().SendRecipeUnlock(recipeIndex);
+
+	private static ulong RunEpoch(TestNode node) => node.Services.GetRequiredService<ItemKernelAuthority>().CurrentRunEpoch.Value;
 
 	/// <summary>A live count of one message id the HOST received — the sim world records the guests' frames only.</summary>
 	private static Func<int> HostReceives(ItemSimWorld w, NetMsg msg)
@@ -322,14 +332,14 @@ public class RecipeUnlockBackfillTests
 
 		// A guest reports its whole set: 2 is one this host already holds, 5 is new.
 		var hostCraft = w.Host.Services.GetRequiredService<ICraftControl>();
-		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, [2, 5]);
+		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [2, 5], []);
 		w.Driver.Tick(33);
 
 		Assert.Equal<int>([5], hostLearned);
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlock));
 
 		// The same set again costs one comparison and nothing else.
-		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, [2, 5]);
+		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [2, 5], []);
 		w.Driver.Tick(33);
 
 		Assert.Equal<int>([5], hostLearned);
@@ -345,7 +355,7 @@ public class RecipeUnlockBackfillTests
 		var hostLearned = new List<int>();
 		w.Host.Services.GetRequiredService<ICraftControl>().RecipeUnlockReceived += index => hostLearned.Add(index);
 
-		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(w.G1.SteamId, [5]);
+		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [5], []);
 		w.Driver.Tick(33);
 
 		// No table to compare against means no judgment: nothing is applied and
@@ -417,5 +427,80 @@ public class RecipeUnlockBackfillTests
 
 		Assert.Equal<int>([11], hostLearned);
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlock));
+	}
+
+	[Fact]
+	public void IntelligenceVisibleRecipe_ReachesHostAndEveryGuest_WithoutChangingNativeRequirement()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+
+		w.G1.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([8]);
+		w.Driver.Tick(33);
+
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			var row = tables.Table(node.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 8);
+			Assert.True(row.SpecialKnown);
+			Assert.Equal(5, row.IntValue);
+		}
+
+		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot)); // host's set acknowledges the guest report
+		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlockSnapshot));
+		Assert.Empty(tables.Table(w.Host.SteamId).UnlockedRecipes);
+	}
+
+	[Fact]
+	public void HostIntelligenceDiscovery_IsSharedWithAllCurrentGuests()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+
+		w.Host.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([12]);
+		w.Driver.Tick(33);
+
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			var row = tables.Table(node.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 12);
+			Assert.True(row.SpecialKnown);
+			Assert.Equal(5, row.IntValue);
+		}
+
+		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot));
+		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlockSnapshot));
+	}
+
+	[Fact]
+	public void GuestSharedVisibility_RecoversAfterTheFirstSnapshotIsLost()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
+
+		w.G1.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([15]);
+		w.Driver.Tick(33);
+		w.Driver.Network.ClearFaults(w.G1.SteamId, w.Host.SteamId);
+		Assert.False(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
+
+		w.Driver.Tick(61_000);
+
+		Assert.True(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
+		Assert.True(tables.Table(w.G2.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
+		Assert.True(tables.Table(w.G1.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
+	}
+
+	[Fact]
+	public void SnapshotFromAnotherRun_IsRefused()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+		var currentEpoch = RunEpoch(w.Host);
+		Assert.True(currentEpoch > 0);
+
+		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(
+			w.G1.SteamId, currentEpoch - 1, [3], [4]);
+
+		Assert.Empty(tables.Table(w.Host.SteamId).UnlockedRecipes);
+		Assert.False(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 4).SpecialKnown);
 	}
 }

@@ -33,6 +33,41 @@ internal static class PinyinMatcher
 			return false;
 		}
 
+		return ContainsCore(name, filter);
+	}
+
+	/// <summary>
+	/// Pinyin-only matching for callers that have already checked the native
+	/// literal rule. A name with no dictionary readings cannot match by pinyin,
+	/// so skip the recursive matcher and its per-character state sets.
+	/// </summary>
+	internal static bool ContainsPinyin(string name, string filter)
+	{
+		if (string.IsNullOrEmpty(filter))
+		{
+			return true;
+		}
+
+		if (string.IsNullOrEmpty(name))
+		{
+			return false;
+		}
+
+		var hasPinyinReading = false;
+		for (var index = 0; index < name.Length; index++)
+		{
+			if (PinyinDictionary.Syllables(name[index]).Length > 0)
+			{
+				hasPinyinReading = true;
+				break;
+			}
+		}
+
+		return hasPinyinReading && ContainsCore(name, filter);
+	}
+
+	private static bool ContainsCore(string name, string filter)
+	{
 		for (var start = 0; start < name.Length; start++)
 		{
 			if (MatchFrom(name, start, filter, 0))

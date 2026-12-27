@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.PinyinSearch.Core.Search;
 using Xunit;
 
@@ -31,4 +32,27 @@ public class NameSearchMatcherTests
 
 	[Fact]
 	public void Matches_EmptyName_HasNoMatch() => Assert.False(NameSearchMatcher.Matches(string.Empty, "xws"));
+
+	[Fact]
+	public void Matches_NonChineseNameWithoutLiteralMatch_DoesNotAllocatePinyinSearchState()
+	{
+		const string name = "Wooden Sword";
+		const string query = "xws";
+		for (var i = 0; i < 16; i++)
+		{
+			Assert.False(NameSearchMatcher.Matches(name, query));
+		}
+
+		var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+		for (var i = 0; i < 128; i++)
+		{
+			if (NameSearchMatcher.Matches(name, query))
+			{
+				throw new InvalidOperationException("A non-literal pinyin query matched an ASCII-only name.");
+			}
+		}
+		var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+
+		Assert.Equal(0, allocatedBytes);
+	}
 }

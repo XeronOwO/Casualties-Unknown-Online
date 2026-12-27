@@ -32,6 +32,6 @@ internal static class NameSearchMatcher
 		// would enter the same Harmony prefix again, so use its equivalent search
 		// primitive that remains outside that patch.
 		return name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
-			|| PinyinMatcher.Contains(name, query);
+			|| PinyinMatcher.ContainsPinyin(name, query);
 	}
 }

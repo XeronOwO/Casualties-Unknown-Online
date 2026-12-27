@@ -23,6 +23,18 @@ materials from the crafting body's items and hands the product over.
   recipe also updates when it gains or loses only some ingredients. The name and
   frame use green/red or white/gray. The intelligence indicator retains its own failure risk.
 
+- On a native result refresh, CUO keeps prior result-row objects inactive under the list and reuses
+  them at the native row-creation site. The game still chooses recipe visibility and order, then
+  fills each row's position, text, image, color, tooltip and click binding. Reuse clears the prior
+  runtime click listeners before the native binding is added. If the expected native factory and
+  tooltip calls are absent, CUO leaves the native destroy-and-create path intact. Inactive retained
+  rows are not part of the player's visible list.
+
+- A first successful craft can grant Intelligence experience. The native `TryCraft` entry refreshes
+  the list after `Recipe.TryMake`, so a level-up can reveal recipes in the panel already open. A
+  synchronized blueprint unlock applies to every peer and refreshes that peer's open list; the next
+  panel open rebuilds the list when it was closed at the time of the unlock.
+
 - An ingredient that destroys a solid object skips any candidate holding liquid, a battery or other
   items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
   items. The list, selected recipe and pin use the same matches. A filled vessel still supplies

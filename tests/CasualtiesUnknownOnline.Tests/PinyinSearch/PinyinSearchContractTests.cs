@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.PinyinSearch.Core;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -189,6 +191,73 @@ public class PinyinSearchContractTests
 
 		Assert.Same(originalException, result);
 		Assert.Null(query.GetValue(null));
+	}
+
+	[Fact]
+	public void CraftingRefreshFinalizer_LogsEveryManagedExceptionAndSlowRefreshWithoutQueryText()
+	{
+		using var assembly = AssemblyDefinition.ReadAssembly(OutputPath(PluginAssemblyFile));
+		var plugin = Assembly.LoadFrom(OutputPath(PluginAssemblyFile));
+		var scope = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
+		var query = scope.GetField("_query", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var comparisonCount = scope.GetField("_comparisonCount", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var gate = Assembly.LoadFrom(OutputPath(CoreAssemblyFile))
+			.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchGate", throwOnError: true)!;
+		var logProperty = gate.GetProperty("Log", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var finalizer = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!
+			.GetNestedType("RefreshRecipeListPatch", BindingFlags.NonPublic)!
+			.GetMethod("Finalizer", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var logger = new ManualLogSource("pinyin-finalizer-test");
+		var messages = new List<(LogLevel Level, string Text)>();
+		EventHandler<LogEventArgs> onLog = (_, args) => messages.Add((args.Level, args.Data.ToString() ?? string.Empty));
+		logger.LogEvent += onLog;
+		var priorLog = logProperty.GetValue(null);
+		logProperty.SetMethod!.Invoke(null, [logger]);
+
+		try
+		{
+			query.SetValue(null, "xws");
+			comparisonCount.SetValue(null, 89);
+			Exception originalException;
+			try
+			{
+				throw new InvalidOperationException("diagnostic test");
+			}
+			catch (Exception exception)
+			{
+				originalException = exception;
+			}
+
+			var state = Stopwatch.GetTimestamp() - (Stopwatch.Frequency * 2);
+			var returned = finalizer.Invoke(null, [originalException, state]);
+
+			query.SetValue(null, "xws");
+			comparisonCount.SetValue(null, 89);
+			finalizer.Invoke(null, [null, state]);
+			query.SetValue(null, "xws");
+			comparisonCount.SetValue(null, 89);
+			finalizer.Invoke(null, [null, state]);
+
+			Assert.Same(originalException, returned);
+			var exceptionMessage = Assert.Single(messages.Where(message => message.Level == LogLevel.Error)).Text;
+			Assert.Contains(nameof(InvalidOperationException), exceptionMessage, StringComparison.Ordinal);
+			Assert.Contains(nameof(CraftingRefreshFinalizer_LogsEveryManagedExceptionAndSlowRefreshWithoutQueryText), exceptionMessage, StringComparison.Ordinal);
+			var slowMessages = messages.Where(message => message.Level == LogLevel.Warning).ToList();
+			Assert.Equal(3, slowMessages.Count);
+			Assert.All(slowMessages, message =>
+			{
+				Assert.Contains("query length: 3", message.Text, StringComparison.Ordinal);
+				Assert.Contains("string comparisons: 89", message.Text, StringComparison.Ordinal);
+				Assert.DoesNotContain("xws", message.Text, StringComparison.Ordinal);
+			});
+			Assert.Null(query.GetValue(null));
+		}
+		finally
+		{
+			logProperty.SetMethod!.Invoke(null, [priorLog]);
+			logger.LogEvent -= onLog;
+			logger.Dispose();
+		}
 	}
 
 	private static string OutputPath(string fileName) =>

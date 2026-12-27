@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
@@ -36,19 +37,66 @@ internal static class CraftingPatches
 	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList))]
 	internal static class RecipeFramePatch
 	{
+		private static readonly FieldInfo? RecipeObjectsField = AccessTools.Field(typeof(PlayerCamera), "recipeObjects");
+
+		internal static bool RowPoolingReady { get; private set; }
+
+		private static void Prefix(PlayerCamera __instance)
+		{
+			if (!RowPoolingReady || __instance.recipeListContent == null || RecipeObjectsField?.FieldType != typeof(List<GameObject>))
+			{
+				return;
+			}
+
+			var content = __instance.recipeListContent.gameObject;
+			var pool = content.GetComponent<RecipeRowPool>() ?? content.AddComponent<RecipeRowPool>();
+			pool.ReturnRows(RecipeObjectsField.GetValue(__instance) as List<GameObject>);
+			RecipeObjectsField.SetValue(__instance, new List<GameObject>());
+		}
+
 		// Capture the actual recipe at the listener's index read, before the row enters
 		// recipeObjects. No second sort or lookup by localized (and non-unique) names.
+		// The native factory and tooltip sites are replaced only when each unique
+		// expected call exists. Otherwise the native destroy/create lifecycle remains.
 		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
 		{
 			var code = new List<CodeInstruction>(instructions);
 			var index = AccessTools.Field(typeof(Recipe), nameof(Recipe.index));
 			var add = AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add));
+			var create = AccessTools.Method(typeof(Utils), nameof(Utils.Create), [typeof(string), typeof(Transform)]);
+			var addTooltip = AccessTools.Method(typeof(GameObject), nameof(GameObject.AddComponent), Type.EmptyTypes)?.MakeGenericMethod(typeof(UITooltip));
+			var createSites = new List<int>();
+			var tooltipSites = new List<int>();
+			for (var instructionIndex = 0; instructionIndex < code.Count; instructionIndex++)
+			{
+				if (create != null && code[instructionIndex].Calls(create))
+				{
+					createSites.Add(instructionIndex);
+				}
+				if (addTooltip != null && code[instructionIndex].Calls(addTooltip))
+				{
+					tooltipSites.Add(instructionIndex);
+				}
+			}
 			var read = code.FindIndex(op => op.LoadsField(index));
 			var append = code.FindIndex(op => op.Calls(add));
 			if (read < 0 || append <= read || read != code.FindLastIndex(op => op.LoadsField(index))
 				|| append != code.FindLastIndex(op => op.Calls(add)))
 			{
+				RowPoolingReady = false;
 				return code;
+			}
+
+			var poolSitesMatch = createSites.Count == 1 && tooltipSites.Count == 1
+				&& createSites[0] < tooltipSites[0] && tooltipSites[0] < append;
+			RowPoolingReady = poolSitesMatch;
+
+			if (poolSitesMatch)
+			{
+				code[createSites[0]].opcode = OpCodes.Call;
+				code[createSites[0]].operand = AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.CreateOrReuse));
+				code[tooltipSites[0]].opcode = OpCodes.Call;
+				code[tooltipSites[0]].operand = AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.GetOrAddTooltip));
 			}
 
 			var recipe = generator.DeclareLocal(typeof(Recipe));

@@ -2,11 +2,13 @@ extern alias GameRef;
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using HarmonyLib;
 using GameObject = GameRef::UnityEngine.GameObject;
+using UITooltip = GameRef::UITooltip;
 using Xunit;
 using PlayerCamera = GameRef::PlayerCamera;
 using Recipe = GameRef::Recipe;
@@ -27,7 +29,11 @@ public sealed class RecipeAvailabilityFrameTests
 
 		var index = code.FindIndex(op => op.LoadsField(AccessTools.Field(typeof(Recipe), nameof(Recipe.index))));
 		var add = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add))));
+		var create = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.CreateOrReuse))));
+		var tooltip = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.GetOrAddTooltip))));
 		Assert.True(index >= 2 && add > index + 3);
+		Assert.True(create >= 0 && tooltip > create && add > tooltip);
+		Assert.True(CraftingPatches.RecipeFramePatch.RowPoolingReady);
 		Assert.Equal(OpCodes.Dup, code[index - 2].opcode);
 		Assert.Equal(OpCodes.Stloc, code[index - 1].opcode);
 		Assert.Equal(OpCodes.Dup, code[add - 3].opcode);
@@ -36,6 +42,30 @@ public sealed class RecipeAvailabilityFrameTests
 		Assert.True(code[add - 1].Calls(AccessTools.Method(typeof(RecipeAvailabilityFrame), nameof(RecipeAvailabilityFrame.Bind))));
 		Assert.Equal(original.Count + 5, code.Count);
 	}
+
+	[Fact]
+	public void MissingNativeTooltipSiteKeepsNativeRowLifecycle()
+	{
+		var method = AccessTools.Method(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList));
+		var generator = new DynamicMethod(method.Name, method.ReturnType, [typeof(PlayerCamera)]).GetILGenerator();
+		var original = PatchProcessor.GetOriginalInstructions(method, generator)
+			.Where(instruction => !IsTooltipFactory(instruction)).ToList();
+
+		var code = CraftingPatches.RecipeFramePatch.Transpiler(original, generator).ToList();
+
+		Assert.False(CraftingPatches.RecipeFramePatch.RowPoolingReady);
+		Assert.Contains(code, IsNativeRecipeFactory);
+		Assert.DoesNotContain(code, instruction => instruction.Calls(AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.CreateOrReuse))));
+		Assert.Contains(code, instruction => instruction.Calls(AccessTools.Method(typeof(RecipeAvailabilityFrame), nameof(RecipeAvailabilityFrame.Bind))));
+	}
+
+	private static bool IsTooltipFactory(CodeInstruction instruction) => instruction.operand is MethodInfo method
+		&& method.Name == "AddComponent" && method.IsGenericMethod
+		&& method.GetGenericArguments()[0].FullName == typeof(UITooltip).FullName;
+
+	private static bool IsNativeRecipeFactory(CodeInstruction instruction) => instruction.operand is MethodInfo method
+		&& method.Name == "Create" && method.DeclaringType?.Name == "Utils"
+		&& method.GetParameters().Length == 2;
 
 	[Fact]
 	public void AmbiguousOrReorderedSitesLeaveNativeListUntouched()

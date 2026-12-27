@@ -1,5 +1,5 @@
 // recipe: rebuild-recipe-table
-// args: mode=s
+// args: none
 // serves: shared-skill-gated-recipe-discovery — force the native recipe table to be rebuilt so the CUO shared-knowledge reapply path can be observed
 // returns: ok, mode, beforeCount, afterCount, error
 ((System.Func<string>)(() => {

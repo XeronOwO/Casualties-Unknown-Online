@@ -32,8 +32,9 @@ materials from the crafting body's items and hands the product over.
 
 - A first successful craft can grant Intelligence experience. The native `TryCraft` entry refreshes
   the list after `Recipe.TryMake`, so a level-up can reveal recipes in the panel already open. A
-  synchronized blueprint unlock applies to every peer and refreshes that peer's open list; the next
-  panel open rebuilds the list when it was closed at the time of the unlock.
+  synchronized blueprint unlock applies to every peer and refreshes that peer's open list. Its run
+  fact is re-applied after a native recipe-table rebuild, and the next panel open rebuilds the list
+  when it was closed at the time of the unlock.
 
 - When a member's Intelligence makes additional recipes visible, CUO shares those recipe identities with the run
   automatically. Every member's list updates, including an open panel. The shared state uses a separate `SharedKnown`

@@ -1,5 +1,5 @@
 // recipe: shared-recipe-visibility
-// args: mode=s index=n
+// args: index=n
 // requires: shared-recipe-visibility
 // serves: shared-skill-gated-recipe-discovery — inspect a recipient's open list after another member's Intelligence discovery
 // returns: ok, mode, index, localIntelligence, recipeIntelligence, nativeVisible, specialKnown, rowBound, matchingRows, panelOpen, error

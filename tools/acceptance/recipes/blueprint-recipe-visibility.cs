@@ -1,5 +1,5 @@
 // recipe: blueprint-recipe-visibility
-// args: mode=s index=n
+// args: index=n
 // requires: blueprint-recipe-visibility
 // serves: shared-skill-gated-recipe-discovery — verify a blueprint-unlocked row on an already-open recipient panel
 // returns: ok, mode, index, localIntelligence, recipeIntelligence, rowBound, matchingRows, panelOpen, error

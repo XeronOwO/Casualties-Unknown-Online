@@ -57,7 +57,7 @@ Read [the native crafting model](../../design/game/crafting.md) and [the craftin
 
 ## Run sheet
 
-- [ ] Run focused Pinyin Search and row-patching tests after the native pooling implementation.
+- [x] Run focused Pinyin Search and row-patching tests after the native pooling implementation. The final focused run passed 96/96 tests.
 - [x] Build and deploy the Pinyin edition to the isolated development profile and verify its build identity on host and guest.
 - [x] Exercise separate native field-change events, compare enabled and disabled search, verify a positive Chinese Pinyin match, row reuse, click behavior, tooltip/name bindings and availability colors. The panel remained open throughout; locale was restored afterward.
 - [x] Stage the native syringe recipe materials, perform a first craft at the Intelligence boundary, and verify the newly visible recipe, crafted item and reused row in the open panel.

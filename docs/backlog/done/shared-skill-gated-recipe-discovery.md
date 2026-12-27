@@ -1,6 +1,6 @@
 # Share recipes revealed by a member's Intelligence
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Multiplayer crafting / recipe visibility
 - Source: Owner feedback, 2026-12-28
@@ -76,4 +76,4 @@ by `fix(crafting): restore blueprint unlocks after recipe table rebuild`.
 - [x] Extend saved recipe rows and network snapshots so discovered recipes survive table rebuilds, Continue, entry, repair, reconnect and late join.
 - [x] Add focused tests for the native threshold, host/guest reports, peer fan-out, idempotence, loss recovery, stale-run rejection, wire fields and saved recipe state.
 - [x] Verify the live boundary in both host-to-guest and guest-to-host directions, including a low-Intelligence recipient with an open panel. The three-member late-join path is covered by the preceding committed runtime run.
-- [x] Re-run blueprint-unlock checks, validate the live table rebuild and open-panel refresh, document the cross-surface review, and add the table-rebuild regression test. The remaining release gates are the full solution test, format check, evidence closeout and backlog scope check.
+- [x] Re-run blueprint-unlock checks, validate the live table rebuild and open-panel refresh, document the cross-surface review, and add the table-rebuild regression test. Full solution tests (948 normative, 8452 functional), build, format and scope checks passed.

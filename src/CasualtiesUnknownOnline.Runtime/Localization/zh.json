@@ -554,6 +554,8 @@
   "console.cmd.spectate.desc": "失去意识、死亡或处于观战模式时跟随队友。",
   "console.cmd.save.desc": "请求保存当前世界，等待进行中的操作完成。",
   "console.cmd.summon.desc": "在指定位置生成实体或掉落物（作弊指令）。",
+  "console.cmd.place.desc": "在当前层放置完整的可复用原生结构（作弊指令）。",
+  "console.cmd.place.usage": "/place structure <结构 ID> [x,y]",
   "console.cmd.op.usage": "/op <玩家名或 ID>",
   "console.cmd.deop.usage": "/deop <玩家名或 ID>",
   "console.cmd.help.usage": "/help [命令名]",
@@ -1046,5 +1048,17 @@
   "handshake.refused.mod_version": "模组 {0} 的版本不同（主机：{1}，本客户端：{2}）。两边必须用同一个版本。",
   "handshake.refused.mod_binding": "无法加入。模组 {0} 声明的游戏功能不同（房主为 {1}，本机为 {2}）。请与房主核对是否使用了同一份模组安装包。",
   "handshake.binding_missing": "未声明",
-  "handshake.refused.unknown": "主机拒绝了这台客户端的加入（{0}）。"
+  "handshake.refused.unknown": "主机拒绝了这台客户端的加入（{0}）。",
+  "place.answer.placed": "已在（{1}，{2}）放置结构“{0}”。",
+  "place.answer.refused.unknown_structure": "找不到名为“{0}”的原生结构。",
+  "place.answer.refused.world_unavailable": "当前层尚未就绪，无法放置结构。",
+  "place.answer.refused.missing_native_map": "结构“{0}”没有可用的原生方块图层。",
+  "place.answer.refused.unsupported_transform": "结构“{0}”的方块图层变换无法与世界网格对齐。",
+  "place.answer.refused.empty_structure": "结构“{0}”没有可放置的方块。",
+  "place.answer.refused.outside_layer": "结构“{0}”会超出当前层的边界。",
+  "place.answer.refused.unsupported_tile": "结构“{0}”包含当前层无法使用的方块。",
+  "place.answer.refused.occupied": "结构“{0}”会覆盖已有地形，本次没有修改世界。",
+  "place.answer.refused.state_capacity": "世界改动记录已满，无法保存或同步此结构。",
+  "place.answer.refused.placement_failed": "放置失败，原有世界状态已恢复。",
+  "place.answer.refused.rollback_failed": "放置失败，且原有世界状态未能完全恢复。请检查主机日志后再继续。"
 }

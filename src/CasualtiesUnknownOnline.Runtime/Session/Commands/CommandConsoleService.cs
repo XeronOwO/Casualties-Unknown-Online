@@ -103,7 +103,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		IWorldCommandView? worldView = null,
 		ICommandBlockAccess? blockAccess = null,
 		IWorldSummon? anchors = null,
-		INativeGameplay? gameplay = null)
+		INativeGameplay? gameplay = null,
+		INativeStructurePlacement? nativeStructures = null)
 	{
 		_chat = chat;
 		_history = history;
@@ -144,7 +145,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_worldInput = new WorldCommandCompletion(worldView, blockAccess, anchors, gameplay);
 		_completion = new CommandConsoleCompletion(
 			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
-			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization, _worldInput);
+			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization, _worldInput, nativeStructures);
 		AddKeyedLine("console.ready", "CUO command console ready. Type /help for available commands, or just type to chat.", ConsoleLineKind.Info);
 	}
 

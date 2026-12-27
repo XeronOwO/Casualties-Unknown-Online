@@ -157,6 +157,21 @@ A conflicting native or CUO shortcut takes precedence. The host authorizes
 grant. `keep` protects occupied cells. `outline` preserves the interior of a fill and `hollow` clears it.
 `masked` skips air in a clone. The default is `replace` on both planes. See [the edit rules](world-interaction.md#command-edits).
 
+## Reusable native structures
+
+`/place structure <id> [position]` copies one named authored site. The issuing player's cursor is the default
+position. A full world coordinate, `player`, or `random` can be supplied. Completion reads the same catalog the host
+accepts. The host validates the whole foreground tilemap footprint, then writes the map as one peer update before
+activating its direct `Item`, `BuildingEntity`, and `DOSPAWN` children. Their authored local offsets and rotations
+are retained, and the existing item/entity state paths remain responsible for replication. Repeating a placement
+over any occupied authored cell is refused.
+
+The catalog contains `biocontainer`, `brickloot`, `cratepod`, `crystalspawnplatform`, `lifepod`, `lifepodcollapsed`,
+`longcorridor`, `medicalbuilding`, `minipod`, `restspot`, `steelbridge`, `steelthing`, `woodcross`, and
+`woodhorizontal` in the `casualties_unknown` namespace. This operation uses the native resource's authored map and
+direct children. It does not rerun surrounding random terrain or separately generated ambient loot, place a
+background layer, or accept item-state SNBT as scene data.
+
 ## Rules and states
 
 - The surface is bottom-anchored, translucent, and leaves the world visible behind its history.

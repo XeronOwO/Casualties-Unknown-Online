@@ -143,30 +143,28 @@ records the Runtime owners of reconnect handovers, pending archive claims and co
 
 The Game Adapter boundary is the same rule on the game-facing side: the Runtime declares the contract,
 `CasualtiesUnknownOnline.GameAdapter` is its only implementation, and
-`Runtime/GameAdapter/IGameAdapter.cs` is the COMPOSITION of eighteen capability ports with no member of
+`Runtime/GameAdapter/IGameAdapter.cs` is the COMPOSITION of nineteen capability ports with no member of
 its own — `IGameIntegrationLifecycle` (the synchronous service-update scope and quit broadcast), `IAdapterCapabilityQuery` (the startup
 capability report), `IWorldPresenceQuery`, `IHostRoomClose`, `IStartGateState`, `IDragUseCueState` (the drag-use cue),
 `ITraderRecruitRequest`, `INativeInputBlocker`, `IRemoteInventoryPresentation`,
 `IRemoteMedicalPresentation`, `ISpectatorControl`, `IPlayerAnchorQuery`, `IJoinFlowPresentation` (the
 direct-join intent), `ICarryPresentationPump` (the late-frame carry pin), `IOnlineUiNativeFactsQuery` (the
 Online UI's native-facts probe), `IOnlineUiSurface` (the live surface and native lower-left HUD height), `ILocalBodyReset` (the
-console's body heal) and `ILocalBodyKill` (the console's body kill) — so a consumer
-resolves the port whose capability it uses, a version adapter implements per capability, and a test double
-implements only the
-capability it stands in for. Every port resolves to the one adapter singleton, registered in the
+console's body heal), `ILocalBodyKill` (the console's body kill) and `ILocalVoluntaryWake` (a local
+player's voluntary wake) — so consumers resolve their capability, adapters implement each port, and test doubles
+implement only the capability under test. Every port resolves to the one adapter singleton, registered in the
 adapter's OWN composition (`GameAdapterComposition.Register`, in the adapter project because the
 Runtime must not reference it and the plugin must not know adapter types; the plugin's config pass
 calls it once), and `AdapterCapabilityPortShapeTests`
 fails when a member is declared back on the aggregate, when a port's member census changes, or when a
-port is left unregistered. A seam consumed INSIDE the adapter's own constructor graph cannot be a port
-here: `GameAdapter` depends on `IPlayerInteractionControl`, so a seam that service (or anything resolved
-under it) consumes would be built from the adapter that is still being built — the console give's
-`IItemGrantSource`, the give ladder's container fit (`IItemContainerFit`) and the visibility oracle are
-standalone adapter services for that reason, and the local-body capture with them; the console summon's scene seam
-(`IWorldSummon`) because the console builds it at startup and it must not force the aggregate: it takes only the
-item control and the give creation port — container singletons that do not reach the aggregate — plus the game's
-own statics. The give seam allocates through the container's ONE `ItemIdAllocator` —
-two would be two counters. The patch lifecycle itself (probe/install/uninstall) is driven by
+port is left unregistered. A seam consumed inside the adapter constructor cannot join the aggregate:
+`GameAdapter` depends on `IPlayerInteractionControl`, so a service in that graph would be built from a
+half-constructed adapter. `IItemGrantSource`, the give ladder's `IItemContainerFit` and visibility oracle,
+local-body capture, `IWorldSummon` and `INativeStructurePlacement` remain standalone services. The console
+builds both scene seams at startup without forcing the aggregate. `IWorldSummon` uses item control, the give
+creation port and native statics; `/place` uses `IWorldControl`, `ICommandBlockAccess` and native resources.
+The give seam uses the container's ONE `ItemIdAllocator` — separate allocators would split the counter.
+The patch lifecycle itself (probe/install/uninstall) is driven by
 `ICuoService` on the same instance and is not a consumer port, and the members no call site reached
 (`CaptureWorldParams`, `ApplyWorldParams`, `CloseRemoteBackpack`, `CloseRemoteMedical`) were removed
 rather than ported — the call-site census and each removal's reason are in

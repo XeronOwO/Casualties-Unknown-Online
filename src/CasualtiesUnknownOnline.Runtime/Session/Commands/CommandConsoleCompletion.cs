@@ -48,7 +48,8 @@ internal sealed class CommandConsoleCompletion(
 	IHostRules hostRules,
 	ILogger log,
 	ILocalizationService? language,
-	WorldCommandCompletion worldInput)
+	WorldCommandCompletion worldInput,
+	INativeStructurePlacement? nativeStructures = null)
 {
 	private static readonly CommandSuggestion[] JsonSuggestions =
 	[
@@ -65,6 +66,7 @@ internal sealed class CommandConsoleCompletion(
 	private readonly ItemStateCompletion _itemState = new(kernelItems, itemStateLanguage, targets, modContent, selectors);
 	private readonly ArgumentWordCompletion _argumentWords = new(modContent);
 	private readonly HostRuleCompletion _hostRules = new(hostRules);
+	private readonly INativeStructurePlacement? _nativeStructures = nativeStructures;
 	private readonly ILogger _log = log;
 
 	internal IReadOnlyList<CommandSuggestion> Suggest(string input)
@@ -128,6 +130,14 @@ internal sealed class CommandConsoleCompletion(
 			}
 
 			return worldInput.Travel(argumentIndex, current.Text, selectors);
+		}
+
+		if (command.Name == "place" && argumentIndex == 2 && tokens.Count > 1
+			&& string.Equals(tokens[1].Unquoted, "structure", StringComparison.OrdinalIgnoreCase))
+		{
+			var structurePrefix = current.CompletionValue;
+			return [.. (_nativeStructures?.StructureIds ?? []).Where(id =>
+				id.StartsWith(structurePrefix, StringComparison.OrdinalIgnoreCase)).Select(id => new CommandSuggestion(id))];
 		}
 
 		if (command.Syntax.Count > 0)

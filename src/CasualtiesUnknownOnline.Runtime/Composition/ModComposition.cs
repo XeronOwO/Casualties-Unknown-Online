@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -68,6 +69,7 @@ internal static class ModComposition
 		services.AddSingleton<IModItemSpawner>(new DisabledModItemSpawner());
 		services.AddSingleton<IModTilePlacer>(new DisabledModTilePlacer());
 		services.AddSingleton<IModStructurePlacer>(new DisabledModStructurePlacer());
+		services.AddSingleton<INativeStructurePlacement>(new UnavailableNativeStructurePlacement());
 		services.AddSingleton<IModLiquidPlacer>(new DisabledModLiquidPlacer());
 		services.AddSingleton<IModNativeApiProvider>(new DisabledModNativeApiProvider());
 		// Runtime building hook table: shared by ModService (per-mod adapter) and

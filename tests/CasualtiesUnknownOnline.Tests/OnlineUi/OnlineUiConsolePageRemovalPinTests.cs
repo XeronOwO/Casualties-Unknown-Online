@@ -392,6 +392,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.nukeplayerprefs.usage",
 		"console.cmd.op.desc",
 		"console.cmd.op.usage",
+		"console.cmd.place.desc",
+		"console.cmd.place.usage",
 		"console.cmd.players.desc",
 		"console.cmd.players.usage",
 		"console.cmd.plushies.desc",
@@ -587,7 +589,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	{
 		var flattened = Flatten(referencedSource);
 		var activity = Regex.Match(flattened, @"\bstring ActivityKey\(GameEvent entry\)\s*\{(?<body>.*?)\};", RegexOptions.Singleline);
-		var commands = Regex.Matches(flattened, """\[ConsoleCommand\("(\w+)",""").Cast<Match>().Select(m => m.Groups[1].Value);
+		var commands = Regex.Matches(flattened, """\[ConsoleCommand\(\s*"(\w+)"\s*,""").Cast<Match>().Select(m => m.Groups[1].Value);
 		var metadata = Regex.Matches(flattened, """\bT\(\$"console\.cmd\.\{name\}\.(desc|usage)"\)""").Cast<Match>()
 			.SelectMany(m => commands.Select(name => $"console.cmd.{name}.{m.Groups[1].Value}"));
 		return

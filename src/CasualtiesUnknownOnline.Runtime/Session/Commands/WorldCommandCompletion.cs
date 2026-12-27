@@ -18,7 +18,7 @@ internal sealed class WorldCommandCompletion(
 		var index = NativeGameplayPolicy.PositionIndex(command);
 		if (index != 0)
 		{
-			if (tokens.Count == index && command is "spawn" or "spawncategory")
+			if (tokens.Count == index && command is ("spawn" or "spawncategory" or "place"))
 			{
 				tokens = [.. tokens, "cursor"];
 			}

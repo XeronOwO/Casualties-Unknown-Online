@@ -21,7 +21,7 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Placing complete structures](in-progress/place-world-structures.md) — **Medium** — Place named buildings with their tiles and contents.
+- [Place reusable native structures](in-progress/place-world-structures.md) — **Medium** — Place named native sites with their authored tile maps and contents.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo

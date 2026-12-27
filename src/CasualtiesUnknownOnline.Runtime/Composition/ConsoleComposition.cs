@@ -90,6 +90,12 @@ internal static class ConsoleComposition
 		services.AddSingleton<IConsoleCommandGroup, NativeGameplayCommands>();
 		services.AddSingleton<IConsoleCommandGroup, LocalConsoleCommands>();
 		services.AddSingleton<IConsoleCommandGroup, BlockEditCommands>();
+		services.AddSingleton<IConsoleCommandGroup>(p => new NativeStructureCommands(
+			p.GetRequiredService<ISessionControl>(),
+			p.GetRequiredService<IEntitySyncControl>(),
+			p.GetRequiredService<IWorldControl>(),
+			p.GetRequiredService<INativeStructurePlacement>(),
+			p.GetService<IWorldCommandView>()));
 		// /deaths reads the character record's own count (the user's decision 2026-11-14): the local capture
 		// for one's own body, the host's stored snapshot for a member.
 		services.AddSingleton<IConsoleCommandGroup, PlayerStatsCommands>();

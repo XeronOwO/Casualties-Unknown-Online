@@ -52,7 +52,7 @@ namespace can disambiguate different owners. An identical canonical ID in
 both catalogs still needs the group. The selected kind must survive dispatch,
 template lookup and replay. Keep both groups searchable even when their
 names coincide. A complete multi-tile site is covered by the separate
-[structure placement ticket](../todo/place-world-structures.md).
+[structure placement ticket](../in-progress/place-world-structures.md).
 
 ## Loose items and entity identity
 

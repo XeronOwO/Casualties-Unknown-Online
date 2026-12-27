@@ -1,56 +1,97 @@
-# Placing complete structures by command
+# Place reusable native structures by command
 
 - Status: In progress
 - Priority: Medium
 - Playtest: 2026-12-26 / Follow-up
 
-## Design
+## Player outcome
 
-[Console](../../design/mechanics/console.md) in `docs/design/mechanics/console.md`
-and [world generation and layers](../../design/game/worldgen-and-layers.md)
-in `docs/design/game/worldgen-and-layers.md`.
+An operator can type `/place structure <id>` while pointing at the place where the site should begin. Tab offers the
+available structure names. The issuing player's pointer is the default position. A numeric position, `player`, or
+`random` can be supplied when that is more convenient. The host places one complete authored site, and every member
+sees its map and native contents. Repeating the command at the same footprint is refused without changing the site.
 
-## Expected outcome
+## Design decision
 
-An authorized operator can find a building by name and place the complete
-structure at a chosen point. Everyone sees the same layout and can use its
-contents. Single props and hazards remain easy to create with `spawn` or
-`summon entity`. A whole building can also contain terrain, background tiles,
-fixtures, items and actors.
+Minecraft Java's `/place` command is a useful model for separating natural features, structures, jigsaw assemblies,
+and saved templates. The official 22w18a snapshot introduced feature, structure, and jigsaw placement. The 22w19a
+snapshot added saved template placement. CUO has reusable Unity resources used by the game's own world generator,
+but it has no saved structure-template store, jigsaw pool, or general feature placement API. CUO therefore exposes
+the concrete resource operation as `/place structure <id> [position]` instead of presenting unavailable categories.
+The current item-state SNBT parser cannot describe a Unity scene prefab, its child components, offsets, and
+rotations, so inline SNBT is not part of this command. Java template placement also offers rotation, mirroring,
+integrity, and a seed for randomized degradation. CUO has no authored transform map for directional blocks and
+attached game objects, and its reusable resources have no template integrity or seed model. Java's `strict` option
+suppresses block updates and shape updates. CUO needs its normal native write path to update collision and gameplay
+state, so this option has no equivalent here.
 
-## Current coverage
+The command copies the selected resource's authored foreground tilemap and its active direct `Item`,
+`BuildingEntity`, and `DOSPAWN` children at their authored offsets and rotations. Native generation writes these
+site maps to the foreground grid. The command does not invent a background map. It also does not repeat the
+surrounding random geology or separately rolled ambient loot used by some procedural generation routines. Those
+steps are context for world generation, not serialized parts of the reusable prefab.
 
-The native console spawns an Item or BuildingEntity. CUO also supports
-editing and copying blocks. Neither operation creates an entire named site.
-Native `WorldGeneration.WorldGenerateStructures` places tilemaps and their
-contents separately. Examples include a steel bridge and a medical building.
-Review the actual catalog, generation rules and mod structure definitions
-before choosing command syntax or deciding which sites are safe to place.
+Placement keeps the native asset's authored orientation and full tile layout. Rotation and mirroring would need
+consistent transformations for directional block IDs, physics, child objects, and their attachment positions. A
+tilemap may have an integer-cell local translation relative to its prefab root, which placement preserves. Rotated,
+scaled, or non-grid-aligned tilemap transforms are refused before world mutation because the native block grid
+cannot represent them safely.
+Integrity, seeds, and placement animation have no matching authored-template behavior here. Placement is
+deterministic on the host. Every authored tile cell, including explicit air cells, must fit inside the current layer
+and be empty before anything is written. Validation refusals leave the world unchanged. A write failure attempts to
+restore changed cells and reports if rollback or its peer update is incomplete.
 
-## Command direction
+## Reusable native catalog
 
-Use `/place` for a complete building. Compare `/place structure <id>`
-for a generated site with `/place template <id>` for a specific layout.
-Offer the distinction only where it corresponds to a real choice in CUO.
-Keep simple placement short and supply positions, catalog completion,
-clear defaults and localized errors. Evaluate rotations, mirrors, integrity,
-repeatable seeds and neighbor updates against CUO's 2D world. Transform
-supports, attachment points, orientations and contained objects together.
-Partial placement must not leave floating props or duplicate rewards.
+The first catalog follows fixed sites used by native world generation. Its IDs are:
 
-Evaluate structured state for templates, including the existing SNBT parser,
-schema completion, validation and the difference between template data and
-command overrides. Document what each option can express and why any
-unsupported options are omitted. Resolve randomness on the host. Check the
-same decisions across peers and through the save cycle.
+- `casualties_unknown:biocontainer`
+- `casualties_unknown:brickloot`
+- `casualties_unknown:cratepod`
+- `casualties_unknown:crystalspawnplatform`
+- `casualties_unknown:lifepod`
+- `casualties_unknown:lifepodcollapsed`
+- `casualties_unknown:longcorridor`
+- `casualties_unknown:medicalbuilding`
+- `casualties_unknown:minipod`
+- `casualties_unknown:restspot`
+- `casualties_unknown:steelbridge`
+- `casualties_unknown:steelthing`
+- `casualties_unknown:woodcross`
+- `casualties_unknown:woodhorizontal`
 
-References for comparison are Mojang's Java Edition snapshots 22w18a
-(`place`), 23w31a (stored structure data) and 25w02a (strict placement).
-The Java template command takes named positional options. Its saved data
-format alone does not imply a general inline NBT argument.
+The starting pod is a run-start bundle with separate starting supplies. Chip sites and the blue-heart container
+participate in progression and unique rewards. The end laboratory and tutorial structure are special scenes. They
+are not exposed as reusable sites. `DustBig` is post-break debris rather than a placed site. Random ammunition and
+biological drops around collapsed pods remain part of procedural generation and are not cloned with the pod prefab.
+
+## References
+
+- [Mojang Java snapshot 22w18a](https://feedback.minecraft.net/hc/en-us/articles/6095998423565-MInecraft-Java-Edition-Snapshot-22w18a)
+- [Mojang Java snapshot 22w19a](https://feedback.minecraft.net/hc/en-us/articles/6189944134541-Minecraft-Java-Edition-Snapshot-22w19a)
+- [Mojang Java snapshot 25w02a](https://feedback.minecraft.net/hc/en-us/articles/33310041339789-Minecraft-Java-Edition-Snapshot-25w02a)
+- [Console command and coordinate rules](../../design/mechanics/console.md)
+- [World generation and layer placement](../../design/game/worldgen-and-layers.md)
+
+## Code verification
+
+- PASS — `NativeStructureCommandsTests`: 7/7.
+- PASS — `dotnet build CasualtiesUnknownOnline.slnx --no-restore`: zero warnings and errors.
+- PASS — Acceptance recipe language gate: 8/8.
+- PASS — normative gates: 948/948.
+- PASS — the earlier full product-suite run passed 8,416/8,416 after a focused music/console rerun passed 40/40.
+- PARTIAL — two subsequent full product-suite runs each passed 8,416 of 8,417 tests. Each had one existing `MusicShareTests.StreamingKeepsTheOpeningPageBoundariesAndTailInTheCorrectChannel` case cancel at its 12-second timeout, on different parameter combinations. The focused three-case rerun passed 3/3.
+- PASS — `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore`.
+- Live native-resource, peer, duplicate-placement, damage, save/continue and late-join checks remain pending on the committed build.
 
 ## Run sheet
 
-- [ ] Inventory structures, including multi-part sites. Distinguish decorative content from unique objectives and progression effects. Document any exclusions and their reasons.
-- [ ] Add discoverable names, positions, localized help and actionable refusals. Check host and member permissions, bounds and occupied destinations before placement. Leave the world intact on refusal.
-- [ ] Verify complete placement, interaction, damage, late join and save restoration on both clients. Check that contents and rewards appear once and that normal generation stays intact.
+- [x] Inspect the native generator paths and record the reusable catalog and special-case exclusions.
+- [x] Choose the single `structure` command group because CUO has fixed native prefabs rather than saved templates.
+- [ ] Confirm every catalog resource loads, has a usable map, and contains no tile outside the live block palette.
+- [ ] Verify one placed map and each direct native child on host and member, including a building state change.
+- [ ] Verify an occupied repeat is refused without changing map cells or duplicating contents.
+- [ ] Verify the placed map and contents through save/continue and a member joining the restored run.
+- [x] Run focused command tests, the affected build and suites, and format verification.
+- [ ] Deploy the committed build and run the focused live case. Record build identity, per-client evidence, limits, and repeat steps.
+- [ ] Recheck the diff, references, English-only ticket text, and cleanup the task-owned acceptance output before closure.

@@ -1,0 +1,256 @@
+using System.Globalization;
+using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.SaveContinueCycle;
+
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+internal sealed class PlaceStructureCase : AcceptanceCase
+{
+	private static readonly string[] ExpectedStructures =
+	[
+		"casualties_unknown:biocontainer",
+		"casualties_unknown:brickloot",
+		"casualties_unknown:cratepod",
+		"casualties_unknown:crystalspawnplatform",
+		"casualties_unknown:lifepod",
+		"casualties_unknown:lifepodcollapsed",
+		"casualties_unknown:longcorridor",
+		"casualties_unknown:medicalbuilding",
+		"casualties_unknown:minipod",
+		"casualties_unknown:restspot",
+		"casualties_unknown:steelbridge",
+		"casualties_unknown:steelthing",
+		"casualties_unknown:woodcross",
+		"casualties_unknown:woodhorizontal",
+	];
+
+	public override string Name => "place-structure";
+
+	public override CaseCost Cost => CaseCost.NewWorld;
+
+	public override bool LeavesTheRunChanged => true;
+
+	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var session = context.Session;
+		var host = session.HostUrl;
+		var member = session.MemberUrl;
+		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
+		context.Note(await session.BringTheMemberBesideTheHostAsync(Name, cancellationToken).ConfigureAwait(false));
+		await Task.WhenAll(session.CloseWindowAsync(host, cancellationToken), session.CloseWindowAsync(member, cancellationToken)).ConfigureAwait(false);
+
+		var catalog = await RecipeAsync(host, "catalog", "", "", 0, 0, cancellationToken).ConfigureAwait(false);
+		context.Read("native structure catalog", catalog);
+		Require(Boolean(catalog, "ok"), "the native structure catalog could not be read: " + Raw(catalog));
+		var sites = catalog!.Value.GetProperty("sites").EnumerateArray().ToArray();
+		Require(sites.Select(site => Text(site, "id")).SequenceEqual(ExpectedStructures),
+			"the command catalog does not match the reviewed reusable native site list: " + Raw(catalog));
+		foreach (var site in sites)
+		{
+			Require(Boolean(site, "loaded") && Boolean(site, "map")
+				&& Integer(site, "tileCells") > 0 && Integer(site, "nonAir") > 0 && Integer(site, "invalid") == 0,
+				"a listed structure has no complete usable native map: " + site.GetRawText());
+			Require(GridAlignedMap(site),
+				"a listed structure uses a rotated, scaled, or off-grid tilemap that cannot be copied safely: " + site.GetRawText());
+		}
+
+		var selected = sites
+			.Where(site => Integer(site, "nonAir") > 0 && ActiveChildren(site).Any(child => Text(child, "kind") == "entity"))
+			.OrderBy(site => ActiveChildren(site).Any(child => Text(child, "kind") == "item"))
+			.ThenByDescending(site => ActiveChildren(site).Any(child => Text(child, "kind") == "entity" && Boolean(child, "openable")))
+			.FirstOrDefault();
+		Require(selected.ValueKind == JsonValueKind.Object, "no reusable structure with a live native building entity is available");
+		var structureId = Text(selected, "id");
+		var buildingId = ActiveChildren(selected).First(child => Text(child, "kind") == "entity").GetProperty("id").GetString() ?? "";
+		Require(buildingId.Length > 0, "the selected native building has no entity id: " + selected.GetRawText());
+		context.Note("selected " + structureId + " with native building " + buildingId);
+
+		var fit = await RecipeAsync(host, "fit", structureId, buildingId, 0, 0, cancellationToken).ConfigureAwait(false);
+		context.Read("clear placement", fit);
+		Require(Boolean(fit, "ok"), "no clear in-layer location was found for " + structureId + ": " + Raw(fit));
+		var originX = Integer(fit, "originX");
+		var originY = Integer(fit, "originY");
+		var worldX = Number(fit, "worldX");
+		var worldY = Number(fit, "worldY");
+		var point = string.Format(CultureInfo.InvariantCulture, "{0:R},{1:R}", worldX, worldY);
+		var line = "/place structure " + structureId + " " + point;
+		var placed = await Command(line, cancellationToken).ConfigureAwait(false);
+		Require(Text(placed, "key") == "place.answer.placed", "the host did not place the requested native structure: " + Raw(placed));
+
+		var hostPlaced = await WaitForCompleteAsync(host, structureId, buildingId, originX, originY, "host placement", cancellationToken).ConfigureAwait(false);
+		var memberPlaced = await WaitForCompleteAsync(member, structureId, buildingId, originX, originY, "member placement", cancellationToken).ConfigureAwait(false);
+		Require(Text(hostPlaced, "mapHash") == Text(memberPlaced, "mapHash"), "the placed foreground map differs between host and member");
+		Require(ContentSignature(hostPlaced) == ContentSignature(memberPlaced), "the placed native contents differ between host and member");
+
+		var duplicate = await Command(line, cancellationToken).ConfigureAwait(false);
+		Require(Text(duplicate, "key") == "place.answer.refused.occupied", "placing the same structure twice did not refuse the occupied footprint: " + Raw(duplicate));
+		var hostAfterRefusal = await WaitForCompleteAsync(host, structureId, buildingId, originX, originY, "host refusal", cancellationToken).ConfigureAwait(false);
+		var memberAfterRefusal = await WaitForCompleteAsync(member, structureId, buildingId, originX, originY, "member refusal", cancellationToken).ConfigureAwait(false);
+		Require(Text(hostPlaced, "mapHash") == Text(hostAfterRefusal, "mapHash")
+			&& ContentSignature(hostPlaced) == ContentSignature(hostAfterRefusal)
+			&& Text(memberPlaced, "mapHash") == Text(memberAfterRefusal, "mapHash")
+			&& ContentSignature(memberPlaced) == ContentSignature(memberAfterRefusal),
+			"the refused duplicate changed the placed map or native contents");
+
+		var healthBefore = await RecipeAsync(host, "health", structureId, buildingId, originX, originY, cancellationToken).ConfigureAwait(false);
+		context.Read("building health before damage", healthBefore);
+		Require(Boolean(healthBefore, "ok") && Number(healthBefore, "health") > 1,
+			"the placed native building is missing or cannot be damaged: " + Raw(healthBefore));
+		var damage = await RecipeAsync(host, "damage", structureId, buildingId, originX, originY, cancellationToken).ConfigureAwait(false);
+		context.Read("host building damage", damage);
+		Require(Boolean(damage, "ok") && Number(damage, "health") < Number(healthBefore, "health"),
+			"the placed native building did not take host-side damage: " + Raw(damage));
+		var damagedHealth = Number(damage, "health");
+		var guestHealth = await WaitForHealthAsync(member, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);
+		context.Read("member building damage", guestHealth);
+
+		var continued = await ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Note("restored " + continued);
+		var hostState = await session.ActionAsync(host, "state", cancellationToken).ConfigureAwait(false);
+		var runId = UInt64(hostState, "runId");
+		Require(runId != 0 && Boolean(hostState, "inWorld"), "the host did not return to the saved world: " + Raw(hostState));
+		var join = await session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
+		context.Note(join);
+		var joined = await session.WaitUntilAsync(member,
+			state => Text(state, "role") == "Guest" && Boolean(state, "inWorld") && UInt64(state, "runId") == runId,
+			TimeSpan.FromSeconds(45), cancellationToken).ConfigureAwait(false);
+		Require(Text(joined, "role") == "Guest" && Boolean(joined, "inWorld") && UInt64(joined, "runId") == runId,
+			"the member did not late-join the restored run: " + Raw(joined));
+		if (Text(joined, "steamId") is { Length: > 0 } joinedId)
+		{
+			context.UseMember(joinedId);
+		}
+
+		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
+
+		var hostRestored = await WaitForCompleteAsync(host, structureId, buildingId, originX, originY, "host continue", cancellationToken).ConfigureAwait(false);
+		var memberRestored = await WaitForCompleteAsync(member, structureId, buildingId, originX, originY, "member late join", cancellationToken).ConfigureAwait(false);
+		Require(Text(hostPlaced, "mapHash") == Text(hostRestored, "mapHash")
+			&& Text(memberPlaced, "mapHash") == Text(memberRestored, "mapHash"),
+			"the authored structure map did not survive save/continue or late join");
+		Require(ContentSignature(hostPlaced) == ContentSignature(hostRestored)
+			&& ContentSignature(memberPlaced) == ContentSignature(memberRestored),
+			"native structure contents were lost or duplicated during save/continue or late join");
+		var restoredHostHealth = await WaitForHealthAsync(host, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);
+		var restoredMemberHealth = await WaitForHealthAsync(member, structureId, buildingId, originX, originY, damagedHealth, cancellationToken).ConfigureAwait(false);
+		context.Read("host building after continue", restoredHostHealth);
+		context.Read("member building after late join", restoredMemberHealth);
+
+		async Task<JsonElement?> RecipeAsync(string endpoint, string mode, string id, string target, int x, int y,
+			CancellationToken token)
+		{
+			var arguments = new (string Key, string Value)[]
+			{
+				("mode", mode), ("id", id), ("target", target),
+				("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)),
+			};
+			return endpoint == host
+				? await context.RecipeAsync("place-structure", token, arguments).ConfigureAwait(false)
+				: await context.MemberRecipeAsync("place-structure", token, arguments).ConfigureAwait(false);
+		}
+
+		async Task<JsonElement> WaitForCompleteAsync(string endpoint, string id, string target, int x, int y, string phase,
+			CancellationToken token)
+		{
+			var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+			JsonElement? last = null;
+			while (DateTime.UtcNow < deadline)
+			{
+				last = await RecipeAsync(endpoint, "probe", id, target, x, y, token).ConfigureAwait(false);
+				if (Complete(last))
+				{
+					context.Read(phase, last);
+					return last!.Value;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(250), token).ConfigureAwait(false);
+			}
+
+			throw new InvalidOperationException(phase + " did not converge to the complete structure: " + Raw(last));
+		}
+
+		async Task<JsonElement> WaitForHealthAsync(string endpoint, string id, string target, int x, int y, double expected,
+			CancellationToken token)
+		{
+			var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(12);
+			JsonElement? last = null;
+			while (DateTime.UtcNow < deadline)
+			{
+				last = await RecipeAsync(endpoint, "health", id, target, x, y, token).ConfigureAwait(false);
+				if (Boolean(last, "ok") && Math.Abs(Number(last, "health") - expected) < 0.001)
+				{
+					return last!.Value;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(250), token).ConfigureAwait(false);
+			}
+
+			throw new InvalidOperationException("the native building health did not converge on " + endpoint + ": " + Raw(last));
+		}
+
+		async Task<JsonElement> Command(string commandLine, CancellationToken token)
+		{
+			var answer = await context.RecipeAsync("console-run", token, ("line", commandLine)).ConfigureAwait(false);
+			context.Read("command " + commandLine.Split(' ')[1], answer);
+			Require(Boolean(answer, "accepted") && Text(answer, "error").Length == 0,
+				"the console could not execute " + commandLine + ": " + Raw(answer));
+			return answer!.Value;
+		}
+	}
+
+	private static IEnumerable<JsonElement> ActiveChildren(JsonElement site) => site.GetProperty("contents").EnumerateArray()
+		.Where(child => Boolean(child, "active"));
+
+	private static string ContentSignature(JsonElement probe) => string.Join(";", probe.GetProperty("contents").EnumerateArray()
+		.Select(item => Text(item, "kind") + "|" + Text(item, "id") + "|" + Integer(item, "expected") + "|" + Integer(item, "actual"))
+		.OrderBy(value => value, StringComparer.Ordinal));
+
+	private static bool Complete(JsonElement? probe) => Boolean(probe, "ok")
+		&& Integer(probe, "cells") > 0 && Integer(probe, "matches") == Integer(probe, "cells")
+		&& probe!.Value.GetProperty("contents").EnumerateArray().All(item => Integer(item, "expected") == Integer(item, "actual"));
+
+	private static bool GridAlignedMap(JsonElement site)
+	{
+		var mapOnRoot = Boolean(site, "mapOnRoot");
+		var mapX = Number(site, "mapLocalX");
+		var mapY = Number(site, "mapLocalY");
+		return Near(Number(site, "rootRotationX"), 0) && Near(Number(site, "rootRotationY"), 0)
+			&& Near(Number(site, "rootRotationZ"), 0) && Near(Number(site, "rootScaleX"), 1)
+			&& Near(Number(site, "rootScaleY"), 1) && Near(Number(site, "rootScaleZ"), 1)
+			&& Near(Number(site, "mapRotationX"), 0) && Near(Number(site, "mapRotationY"), 0)
+			&& Near(Number(site, "mapRotationZ"), 0) && Near(Number(site, "mapScaleX"), 1)
+			&& Near(Number(site, "mapScaleY"), 1) && Near(Number(site, "mapScaleZ"), 1)
+			&& Near(Number(site, "mapLocalZ"), 0)
+			&& (mapOnRoot || (Near(mapX, Math.Round(mapX)) && Near(mapY, Math.Round(mapY))));
+	}
+
+	private static bool Near(double value, double expected) => double.IsFinite(value) && Math.Abs(value - expected) < 0.001;
+
+	private static bool Boolean(JsonElement? value, string property) => value is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var field) && field.ValueKind == JsonValueKind.True;
+
+	private static int Integer(JsonElement? value, string property) => value is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var field) && field.TryGetInt32(out var number) ? number : 0;
+
+	private static double Number(JsonElement? value, string property) => value is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var field) && field.TryGetDouble(out var number) ? number : double.NaN;
+
+	private static ulong UInt64(JsonElement? value, string property) => value is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var field) && ulong.TryParse(field.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+			? number
+			: 0UL;
+
+	private static string Text(JsonElement? value, string property) => value is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var field) ? field.ToString() : string.Empty;
+
+	private static string Raw(JsonElement? value) => value?.GetRawText() ?? "(null)";
+
+	private static void Require(bool condition, string message)
+	{
+		if (!condition)
+		{
+			throw new InvalidOperationException(message);
+		}
+	}
+
+}

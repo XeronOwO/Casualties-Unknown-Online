@@ -554,6 +554,8 @@
   "console.cmd.spectate.desc": "Watch a teammate while incapacitated or in spectator mode.",
   "console.cmd.save.desc": "Save the world now: a CUO world-archive cut at the next pump boundary.",
   "console.cmd.summon.desc": "Create one world entity, animal or loose item entity at a position (a cheat verb).",
+  "console.cmd.place.desc": "Place a complete reusable native structure in the current layer (a cheat verb).",
+  "console.cmd.place.usage": "/place structure <id> [x,y]",
   "console.cmd.op.usage": "/op <playerId|displayName>",
   "console.cmd.deop.usage": "/deop <playerId|displayName>",
   "console.cmd.help.usage": "/help [command]",
@@ -1046,5 +1048,17 @@
   "handshake.refused.mod_version": "Mod {0} differs in version (host: {1}, this client: {2}). Both sides must run the same version of it.",
   "handshake.refused.mod_binding": "Cannot join. Mod {0} lists different game functions (host {1}, yours {2}). Check that you and the host installed the same copy of the mod.",
   "handshake.binding_missing": "unspecified",
-  "handshake.refused.unknown": "The host refused this client ({0})."
+  "handshake.refused.unknown": "The host refused this client ({0}).",
+  "place.answer.placed": "Placed structure '{0}' at ({1},{2}).",
+  "place.answer.refused.unknown_structure": "No native structure named '{0}' is available.",
+  "place.answer.refused.world_unavailable": "A structure cannot be placed while this layer is not ready.",
+  "place.answer.refused.missing_native_map": "Structure '{0}' has no usable native tile map.",
+  "place.answer.refused.unsupported_transform": "Structure '{0}' uses a tile map transform that cannot be aligned to the world grid.",
+  "place.answer.refused.empty_structure": "Structure '{0}' has no placeable cells.",
+  "place.answer.refused.outside_layer": "Structure '{0}' would extend beyond this layer.",
+  "place.answer.refused.unsupported_tile": "Structure '{0}' uses a block unavailable in this layer.",
+  "place.answer.refused.occupied": "Structure '{0}' would replace existing terrain. Nothing was changed.",
+  "place.answer.refused.state_capacity": "The world cannot save or synchronize this structure because its block-change table is full.",
+  "place.answer.refused.placement_failed": "Placement failed. The previous world state was restored.",
+  "place.answer.refused.rollback_failed": "Placement failed and the previous world state could not be fully restored. Check the host log before continuing."
 }

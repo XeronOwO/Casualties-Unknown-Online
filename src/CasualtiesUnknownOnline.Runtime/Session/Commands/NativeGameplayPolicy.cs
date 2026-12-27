@@ -13,6 +13,7 @@ internal static class NativeGameplayPolicy
 	internal static int PositionIndex(string command) => command switch
 	{
 		"spawn" or "spawncategory" => 2,
+		"place" => 3,
 		"explode" or "floodfill" => 1,
 		_ => 0,
 	};

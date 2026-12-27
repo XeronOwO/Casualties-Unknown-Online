@@ -71,7 +71,7 @@ public static class GameAdapterComposition
 		// AdapterCapabilityPortShapeTests, so a new port cannot be left unwired.
 		// `IGameAdapter` itself is deliberately NOT registered: the composition is
 		// the seam's identity and its compile-time proof (the class declaration
-		// implements all seventeen ports), and nothing in the tree resolves the whole
+		// implements all nineteen ports), and nothing in the tree resolves the whole
 		// adapter — a dead registration inside the surface this change narrows is
 		// exactly the drift the shape gate exists to catch.
 		services.AddSingleton<IGameIntegrationLifecycle>(p => p.GetRequiredService<GameAdapter>());
@@ -141,6 +141,7 @@ public static class GameAdapterComposition
 		services.AddSingleton<ILocalTravel, LocalTravel>();
 		services.AddSingleton<INativeGameplay, NativeGameplay>();
 		services.AddSingleton<IWorldCommandView, WorldCommandView>();
+		services.AddSingleton<NativeStructurePlacer>();
 		services.AddSingleton<ICommandBlockAccess, WorldBlockCatalog>();
 		services.AddSingleton<INativeWorldFacts>(p => p.GetRequiredService<NativeWorldFacts>());
 		// The host's member-facing trap-layout table is re-derived from the LIVE
@@ -155,6 +156,7 @@ public static class GameAdapterComposition
 		services.Replace(ServiceDescriptor.Singleton<IModItemSpawner>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<IModTilePlacer>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<IModStructurePlacer>(p => p.GetRequiredService<GameAdapter>()));
+		services.Replace(ServiceDescriptor.Singleton<INativeStructurePlacement>(p => p.GetRequiredService<NativeStructurePlacer>()));
 		services.Replace(ServiceDescriptor.Singleton<IModLiquidPlacer>(p => p.GetRequiredService<GameAdapter>()));
 		services.Replace(ServiceDescriptor.Singleton<IModNativeApiProvider>(p => p.GetRequiredService<GameAdapter>()));
 		// Item content binding: the runtime binder routes ModContentKind.Item

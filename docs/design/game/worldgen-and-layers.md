@@ -90,6 +90,18 @@ The ascent deliberately sets a personal sky from the scarf check and clears rain
   Both adopted and newly created containers take their children from contained rows. Carried starting
   supplies belong to each body. A restored layer uses its archived ground table.
 
+## Console structure placement
+
+`/place structure <id> [position]` reuses the fixed native resource maps consumed by world generation. The host
+copies every authored foreground map cell at the requested cell and activates the resource's direct native item,
+building, and scripted children only after the map update is ready. The host is the sole creator. Members receive the
+foreground batch and then the ordinary item/entity reports from the activated children.
+
+The command does not rerun the generator's preceding `GenerateBlockCircle` terrain shaping, biome selection, random
+placement, or separately rolled loot. Its scope is the resource composition itself. Explicit air cells count as part
+of the footprint and prevent placement over existing terrain. There is no background tilemap write in the native
+site-placement path described here.
+
 ## Descent (the bottom edge)
 
 - The trigger: a non-tutorial, non-regenerating world, no save panel open, alive, `biomeDepth != 9`,

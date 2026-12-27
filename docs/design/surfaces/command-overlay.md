@@ -106,7 +106,7 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   into a bounded output buffer", and forwards "non-command lines … to the existing text-chat domain so the same input surface
   doubles as the reworked chat UI". Host-relayed commands are described below.
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
-- Completion covers three vocabularies: the command tree, the resource ids (a player types an id by its name and the namespaced id is offered — `done/command-id-name-completion.md`) and a selector's bracket filters, which are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
+- Completion covers the command tree, registered resource IDs, selector filters, and command-owned catalogs such as reusable native structure IDs. Resource IDs are matched by name while the offered token stays canonical (`done/command-id-name-completion.md`). Selector filters are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
 - A selector row shows the token beside a localized explanation. `CommandSelectorSuggestions` reads the
   same player rows as execution. Choosing `name=` offers the local player and remote bodies. Use `id=` for a player ID.
   A duplicate name inserts an ID instead; a unique numeric name stays a quoted name. Tab on a quoted name or sort value offers

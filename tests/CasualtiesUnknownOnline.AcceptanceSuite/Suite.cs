@@ -1731,6 +1731,7 @@ internal static class CaseRegistry
 		new DirectGestureCase(),
 		new DirectCadenceCase(),
 		new WorldCommandsCase(),
+		new PlaceStructureCase(),
 		new SpawnEntitiesCase(),
 		new ChipCommandCase(),
 		new ChipCommandCase(subjects: true),

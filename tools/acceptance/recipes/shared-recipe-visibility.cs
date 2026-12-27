@@ -10,18 +10,18 @@
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var mode = {{s:mode}};
 	var requestedIndex = (int)({{n:index}});
-	var camera = PlayerCamera.main;
+	var camera = global::PlayerCamera.main;
 	if (mode != "observe") { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, error = "invalid-mode" }); }
-	if (!camera || camera.body == null || Recipes.recipes == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, error = "no-live-crafting-state" }); }
-	if (requestedIndex < 0 || requestedIndex >= Recipes.recipes.Count || Recipes.recipes[requestedIndex] == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, index = requestedIndex, error = "bad-recipe-index" }); }
+	if (!camera || camera.body == null || global::Recipes.recipes == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, error = "no-live-crafting-state" }); }
+	if (requestedIndex < 0 || requestedIndex >= global::Recipes.recipes.Count || global::Recipes.recipes[requestedIndex] == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, index = requestedIndex, error = "bad-recipe-index" }); }
 	if (!camera.craftingPanel.activeSelf) { camera.OpenCraftScreen(); }
 	if (!camera.craftingPanel.activeSelf) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, index = requestedIndex, error = "crafting-panel-did-not-open" }); }
 	var cameraType = camera.GetType();
-	var itemFilter = cameraType.GetField("recipeItemFilter", flags)?.GetValue(camera) as Item;
+	var itemFilter = cameraType.GetField("recipeItemFilter", flags)?.GetValue(camera) as global::Item;
 	if (!string.IsNullOrEmpty(camera.recipeFilter) || itemFilter != null) { camera.ClearRecipeFilter(); }
 	var rowsField = cameraType.GetField("recipeObjects", flags);
 	if (rowsField == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, mode, index = requestedIndex, error = "native-row-list-unavailable" }); }
-	var recipe = Recipes.recipes[requestedIndex];
+	var recipe = global::Recipes.recipes[requestedIndex];
 	var rowBound = false;
 	var matchingRows = 0;
 	var frameType = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Items.RecipeAvailabilityFrame, CasualtiesUnknownOnline.GameAdapter", false);

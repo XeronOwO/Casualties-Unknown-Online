@@ -21,11 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Continuous item updates](in-progress/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
+- [World list repair](in-progress/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [World list repair](todo/world-index-repair.md) — **Medium** — Keep stale index recovery readable and bounded.
 - [Mood recovery during sleep](todo/sleep-mood-recovery.md) — **Medium** — Scale low mood recovery with energy during sleep.
 - [Contextual help](todo/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.
 - [Desolate tooltip](todo/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
@@ -55,6 +54,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Continuous item updates](done/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
 - [Delivery during departure](done/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.
 - [Final use of consumables](done/consumed-item-replies.md) — **Medium** — Reconcile late replies with item destruction.
 - [Spent hazards in checkpoints](done/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.

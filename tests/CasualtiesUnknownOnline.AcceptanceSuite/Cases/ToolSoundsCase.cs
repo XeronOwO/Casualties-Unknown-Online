@@ -22,10 +22,12 @@ internal sealed class ToolSoundsCase : AcceptanceCase
 
 		await Equip(host, guest);
 		await Motor(host, "release");
+		await Cooldown(host, guest);
 		await Motor(host, "swap");
 		await Probe(host, "swap");
 		await Motor(host, "drop");
 		await Equip(guest, host);
+		await Cooldown(guest, host);
 		await Motor(guest, "empty");
 		await Probe(guest, "drop");
 
@@ -49,6 +51,23 @@ internal sealed class ToolSoundsCase : AcceptanceCase
 			await Probe(user, "stop");
 		}
 
+		async Task Cooldown(string user, string listener)
+		{
+			Task<JsonElement> Cost(string peer, string mode) => fixture.ReadAsync(peer, "continuous-cost", token, ("mode", mode));
+			await Cost(listener, "listen");
+			try
+			{
+				var result = await Cost(user, "cooldown");
+				context.Read(user == host ? "host cooldown" : "guest cooldown", result);
+				Require(Number(result, "charge") == Number(result, "final"), "cooldown spent charge");
+				Require(Number(result, "frames") == 0 && Number(result, "bytes") == 0, "cooldown sent a redundant state");
+			}
+			finally
+			{
+				context.Read("observer", await Cost(listener, "stop"));
+			}
+		}
+
 		async Task Equip(string user, string listener)
 		{
 			var command = await fixture.ReadAsync(host, "console-run", token, ("line", $"/summon item {kind} player"));
@@ -63,7 +82,7 @@ internal sealed class ToolSoundsCase : AcceptanceCase
 			await Task.WhenAll(roles.Select(url => Probe(url, "watch")));
 			var idle = await Both(s => Number(s, "frames") >= 12, "idle");
 			Require(idle.All(s => Number(s, "voices") == 0), "idle source " + string.Join(" ", idle));
-			await Probe(user, "press");
+			await Probe(user, end == "empty" ? "hitch" : "press");
 			var driving = await Both(s => Number(s, "now") > 0.95f, "motor running");
 			Require(Number(driving[user == host ? 0 : 1], "hits") >= 2, "not sustained");
 			await Probe(user, end);
@@ -74,6 +93,19 @@ internal sealed class ToolSoundsCase : AcceptanceCase
 			{
 				Require(Number(side, "voices") == 1 && Number(side, "starts") == 1
 					&& Number(side, "fall") >= 3 && Number(side, "last") < 0.3f, end + " cut or doubled sound " + side);
+			}
+
+			if (end == "empty")
+			{
+				var tool = result[user == host ? 0 : 1];
+				Require(Number(tool, "hitch") > 0.26f, "the long frame did not cross the drill cooldown");
+				Require(Number(tool, "depletion") == 2 && Number(tool, "charge") == 0, "the last hit did not drain the drill");
+				foreach (var peer in roles)
+				{
+					var row = await UntilAsync(() => fixture.ReadAsync(peer, "final-use", token, ("mode", "read"),
+						("item", kind), ("id", Text(tool, "id"))), state => Number(state, "judged") == 0, "empty drill state", token);
+					context.Read(peer == host ? "host empty battery" : "guest empty battery", row);
+				}
 			}
 
 			await Task.WhenAll(roles.Select(url => Probe(url, "stop")));

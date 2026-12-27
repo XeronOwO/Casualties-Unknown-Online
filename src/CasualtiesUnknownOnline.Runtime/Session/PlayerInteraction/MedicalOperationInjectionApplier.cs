@@ -60,7 +60,7 @@ internal sealed class MedicalOperationInjectionApplier(
 		}
 
 		var newUserData = PlayerCharacterAccess.CloneCharacter(userData);
-		var newItem = PlayerCharacterAccess.CloneItem(userData.Items[itemIndex]);
+		var newItem = newUserData.Items[itemIndex];
 
 		if (!LiquidDrainPlan.TryCreate(newItem.Liquids, effective, out var plan) || plan.Count == 0)
 		{
@@ -69,7 +69,6 @@ internal sealed class MedicalOperationInjectionApplier(
 		}
 
 		CarriedItemUseTree.ApplyDrain(newItem, plan);
-		newUserData.Items[itemIndex] = newItem;
 
 		_access.SaveCharacterData(session.Operator, newUserData);
 		SyncOperatorItemAfterUpdate(session.Operator, newItem);
@@ -91,8 +90,8 @@ internal sealed class MedicalOperationInjectionApplier(
 			CommittedMl = session.CommittedMl,
 			Sequence = session.Sequence,
 			ItemAfter = PlayerCharacterAccess.CloneItem(newItem),
-			TargetHealth = targetData.Health,
-			TargetLimbs = targetData.Limbs,
+			// The patient applies this increment and reports the result. The
+			// previous body snapshot has no authority over the new effect.
 			AppliedDose = ClonePlan(plan),
 		};
 		return true;

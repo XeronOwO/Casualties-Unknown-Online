@@ -115,7 +115,13 @@ internal sealed class CharacterDataSync(
 	internal bool IsReplacingBody => RestorePending || Reports.HoldingOldBody;
 
 	/// <summary>Carried-fact event (the owner's fact-table entry updates and the clone re-renders immediately) — the fact table lives in CloneFactTable.</summary>
-	internal void ApplyCarriedSync(ulong owner, CharacterItemMsg item, bool slotKnown) => _factTable.ApplyCarriedSync(owner, item, slotKnown);
+	internal void ApplyCarriedSync(ulong owner, CharacterItemMsg item, bool slotKnown)
+	{
+		if (owner != _session.LocalSteamId)
+		{
+			_factTable.ApplyCarriedSync(owner, item, slotKnown);
+		}
+	}
 
 	/// <summary>The owner's starting supplies with self-assigned ids arrived — merged into its fact table (clone render + snapshot divergence baseline).</summary>
 	internal void ApplyCarriedInventory(ulong owner, IReadOnlyList<CharacterItemMsg> items) => _factTable.ApplyCarriedInventory(owner, items);

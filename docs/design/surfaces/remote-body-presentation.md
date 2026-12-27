@@ -44,7 +44,9 @@ values ride the character data (the 1 Hz stream), and one-shot sounds ride their
 - **A heavy drill follows the operator's attack starts, including misses.** Only a real use drives the motor.
   Player state carries the current drive bit, independent of the arm animation and inventory updates.
   On the listener, the source follows the body across inventory redraws and winds down with the game's
-  pitch and volume curves. The host and listeners clear stale drive after half a second without an
+  pitch and volume curves. A frame that crosses the end of a stroke gives held input that frame
+  to renew it. A stall advances the fade by at most 100 ms per frame on either side, including a drop.
+  The host and listeners clear stale drive after half a second without an
   update. The laser drill, plasma cutter and ordinary swings play individual attack clips.
 - **One-shot character sounds are relayed with their clip identity.** A consumption plays the game's own clips — the
   accepted reading names them: "the guest and a third client each replayed the exact `Consume` clips (`eatCrunch`,

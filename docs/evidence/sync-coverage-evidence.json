@@ -2370,7 +2370,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/UseItemPatches.cs",
 
-      "quote": "PatchBridge.Impl?.OnItemUsed(__state);"
+      "quote": "PatchBridge.Impl?.OnItemUsed(Tool);"
 
     },
 
@@ -2394,7 +2394,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemUseSync.cs",
 
-      "quote": "_items.SendItemUse(idComp.Id, ItemStateCodec.CaptureDigest(item));"
+      "quote": "_items.SendItemUse(idComp.Id, digest);"
 
     },
 

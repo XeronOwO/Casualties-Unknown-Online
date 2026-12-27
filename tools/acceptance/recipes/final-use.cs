@@ -29,5 +29,5 @@
 	}
 	var row = items.FindJudgedItem(id);
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, copies = copies.Length, native = item == null ? -1f : item.condition,
-		location = row.HasValue ? row.Value.Location.Kind.ToString() : "missing", gained });
+		judged = row.HasValue ? row.Value.Data.Condition : -1f, location = row.HasValue ? row.Value.Location.Kind.ToString() : "missing", gained });
 }))()

@@ -189,13 +189,13 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 			Require(end > start && line.Contains($"item {item} (id ", StringComparison.Ordinal), "unexpected medical operation: " + line);
 			var operation = ulong.Parse(line[start..end], CultureInfo.InvariantCulture);
 			var injected = await context.RecipeAsync("medical-inject", cancellationToken,
-				("op", Text(operation)), ("ml", "10"), ("count", "2"));
+				("op", Text(operation)), ("ml", item == "syringe" ? "10" : "0.5"), ("count", item == "syringe" ? "2" : "40"));
 			context.Read(item + " dose", injected);
 			Require(Boolean(injected, "ok") && Number(injected, "total") == 20, "could not drive the dose: " + Raw(injected));
 			var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, mark,
 				$"[MedicalOps] operation {operation} ended with ", TimeSpan.FromSeconds(10), cancellationToken);
 			Require(committed?.Replace(',', '.').Contains("ended with 20.00 ml committed", StringComparison.Ordinal) == true,
-				"the host did not commit both increments: " + committed);
+				"the host did not commit all increments: " + committed);
 			context.Note(item + " host commit " + committed);
 			return;
 		}

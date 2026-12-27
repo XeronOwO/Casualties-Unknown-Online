@@ -10,6 +10,12 @@ enough to reconstruct what happened.
 
 ## Rules
 
+Measure repeated actions at the point where native input becomes network work. In `tool-sounds`, the cooldown
+probe counts writes, encoded bytes, synchronous game-thread time and remote snapshot notifications. Automatic tools
+run their native action on every input. Only an identical bound result can skip publication. Compare charge and
+component values exactly because one hit can cost less than the normal reconciliation tolerance. In `medical-injection`,
+measure the whole dose and its terminal report. Keep the first increment and terminal result visible in normal logs.
+
 - Every key path and logical branch is observable: the branch, the state, the identities involved, the input and the
   result. A healthy hot path's per-event detail belongs at Debug or Trace. A failure's severity is not lowered just
   because it repeats; an invariant rejection that floods the log is evidence of a recurring defect, not a reason to

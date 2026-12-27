@@ -16,6 +16,53 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// </summary>
 internal static class ItemStateEquality
 {
+	// The repeated-use hook observes the same object immediately before and
+	// after the native action. Even a fraction of one charge must get through.
+	// Containers need their own child reports and always take the ordinary path.
+	internal static bool UnchangedAutomaticUse(CharacterItemMsg before, CharacterItemMsg after)
+	{
+		if (before.InstanceId == 0 || before.InstanceId != after.InstanceId || before.ItemId != after.ItemId
+			|| before.Contents.Count != 0 || after.Contents.Count != 0 || before.SlotIndex != after.SlotIndex
+			|| before.Condition != after.Condition || before.Favourited != after.Favourited
+			|| before.Label != after.Label || before.ColorSwatch != after.ColorSwatch
+			|| before.Liquids.Count != after.Liquids.Count || before.Components.Count != after.Components.Count)
+		{
+			return false;
+		}
+
+		for (var i = 0; i < before.Liquids.Count; i++)
+		{
+			var left = before.Liquids[i];
+			var right = after.Liquids[i];
+			if (left.LiquidId != right.LiquidId || left.Amount != right.Amount)
+			{
+				return false;
+			}
+		}
+
+		for (var i = 0; i < before.Components.Count; i++)
+		{
+			var left = before.Components[i];
+			var right = after.Components[i];
+			if (left.TypeName != right.TypeName || left.Fields.Count != right.Fields.Count)
+			{
+				return false;
+			}
+
+			for (var j = 0; j < left.Fields.Count; j++)
+			{
+				var a = left.Fields[j];
+				var b = right.Fields[j];
+				if (a.Name != b.Name || a.Kind != b.Kind || (a.Kind == 1 ? a.FloatValue != b.FloatValue : !FieldEquals(a, b)))
+				{
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
 	/// <summary>Top-level state: condition (tolerance), favourited, liquid
 	/// stacks and [Saveable] component states. Contents are compared
 	/// separately by the evidence path (id sets) and are not part of this

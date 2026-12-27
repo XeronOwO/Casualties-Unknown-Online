@@ -69,6 +69,13 @@ internal sealed class ItemUseSync(
 		}
 	}
 
+	// The last stroke can overdraw a battery. Item.HandleDecay clamps it on
+	// the following update, after the use hook has already captured it.
+	private static float ReportedCondition(Item item) =>
+		item.Stats.autoAttack && item.condition < 0f && float.IsFinite(item.condition) && !item.Stats.destroyAtZeroCondition
+			? 0f
+			: item.condition;
+
 	private void Report(Item item, bool claimsNativeUse)
 	{
 		// A standing copy belongs to the giver. The use hook runs before the meal can read any replacement.
@@ -107,6 +114,11 @@ internal sealed class ItemUseSync(
 		if (_session.Role == SessionRole.Host && _session.SessionActive)
 		{
 			var capture = ItemStateCodec.CaptureItem(item, ItemStateCodec.SlotOf(item));
+			if (claimsNativeUse)
+			{
+				capture.Condition = ReportedCondition(item);
+			}
+
 			if (ItemWorldSync.IsWorldItem(item))
 			{
 				// A WORLD item used in place (a ground canister): the local copy
@@ -129,7 +141,9 @@ internal sealed class ItemUseSync(
 
 		if (claimsNativeUse)
 		{
-			_items.SendItemUse(idComp.Id, ItemStateCodec.CaptureDigest(item));
+			var digest = ItemStateCodec.CaptureDigest(item);
+			digest.Condition = ReportedCondition(item);
+			_items.SendItemUse(idComp.Id, digest);
 			_log.LogInformation("[ItemUsed] {Type} (id {ItemId}) reported (use digest).", item.id, idComp.Id);
 		}
 		else

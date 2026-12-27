@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using UnityEngine;
 
@@ -36,8 +37,8 @@ internal sealed class DrillMotor : MonoBehaviour
 			return false;
 		}
 
-		if (body.alive && body.conscious && !body.sleeping && Time.time < motor._until
-			&& body.attackCooldown > -0.1f && body.GetItem(body.handSlot) == motor._tool)
+		if (body.alive && body.conscious && !body.sleeping && body.GetItem(body.handSlot) == motor._tool
+			&& InStroke(Time.time, motor._until, body.attackCooldown, Time.deltaTime))
 		{
 			return true;
 		}
@@ -46,19 +47,22 @@ internal sealed class DrillMotor : MonoBehaviour
 		return false;
 	}
 
-	/// <summary>Only the operator's active tool runs the native motor. All other held sources coast to a stop.</summary>
+	// During a long frame the item can update before the next held attack.
+	// Keep an active stroke through the frame that crossed its deadline.
+	internal static bool InStroke(float now, float until, float cooldown, float delta) =>
+		(now < until && cooldown > -0.1f)
+		|| (delta > 0.1f && now - delta < until && cooldown + delta > -0.1f);
+
+	/// <summary>Only the operator's active tool runs the native motor. Other sources coast to a stop.</summary>
 	internal static bool AllowNative(Item item)
 	{
 		var parent = item.transform.parent;
-		if (parent == null || !parent.TryGetComponent<InventorySlot>(out var slot) || slot.body == null) // Unity objects — ==
-		{
-			return true;
-		}
-
-		if (PlayerCamera.main != null && slot.body == PlayerCamera.main.body && Running(slot.body)
+		if (parent != null && parent.TryGetComponent<InventorySlot>(out var slot) && slot.body != null
+			&& PlayerCamera.main != null && slot.body == PlayerCamera.main.body && Running(slot.body)
 			&& slot.body.GetItem(slot.body.handSlot) == item)
 		{
-			return true;
+			// On an overrun keep the current gain until input has had its turn.
+			return slot.body.attackCooldown > -0.1f;
 		}
 
 		if (item.TryGetComponent<AudioSource>(out var source) && source.isPlaying)
@@ -121,10 +125,14 @@ internal sealed class DrillMotor : MonoBehaviour
 		source.volume = Mathf.MoveTowards(source.volume, 1f, Time.deltaTime * 3f);
 	}
 
+	// A stalled frame cannot play the portion of the fade it skipped.
+	internal static float FadeStep(float delta) => Math.Min(delta, 0.1f) * 1.3f;
+
 	private static void Coast(AudioSource source)
 	{
-		source.pitch = Mathf.MoveTowards(source.pitch, 0.2f, Time.deltaTime * 1.3f);
-		source.volume = Mathf.MoveTowards(source.volume, 0f, Time.deltaTime * 1.3f);
+		var step = FadeStep(Time.deltaTime);
+		source.pitch = Mathf.MoveTowards(source.pitch, 0.2f, step);
+		source.volume = Mathf.MoveTowards(source.volume, 0f, step);
 		if (source.volume <= 0f)
 		{
 			source.Stop();

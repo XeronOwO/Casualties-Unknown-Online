@@ -154,8 +154,10 @@ operation is performed by both clients together, with the patient's side produci
 
 ## What travels
 
-The patient, the item's identity and the selected limb; for a measured dose, the dose. The outcome of the treatment is
-reported by the patient's side and lands in the item's own state.
+Each accepted injection increment carries the actual mixture and remaining item state. Only the patient applies
+the effect. The first increment and the terminal result prompt full reports, including on cancellation. Between
+them the regular body stream carries the patient's progress. The terminal message can carry the last known body
+for diagnostics. Replaying that older state would undo the patient's last effect.
 
 For shrapnel, the operator sends the grab before a slip even if both happen in one native update
 (`ShrapnelMinigame.cs:88-133`, build `27388784`). The host checks who holds the piece and derives

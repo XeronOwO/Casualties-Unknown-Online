@@ -329,10 +329,12 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		if (_applier.TryApplyDelta(session, msg.DeltaMl, out var state))
 		{
 			session.LastUpdateMs = _time.NowMs;
-			var committed = session.CommittedMl - before;
-			_log.LogInformation(
-				"[MedicalOps] operation {OperationId} committed {Delta:F2} ml (total {Total:F2}, sequence {Sequence}).",
-				session.OperationId, committed, session.CommittedMl, session.Sequence);
+			if (session.Sequence == 1)
+			{
+				_log.LogInformation("[MedicalOps] operation {OperationId} delivered its first increment ({Delta:F2} ml).",
+					session.OperationId, session.CommittedMl - before);
+			}
+
 			_publisher.PublishState(state!);
 		}
 	}

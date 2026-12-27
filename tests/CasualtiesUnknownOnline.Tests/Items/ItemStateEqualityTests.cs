@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -24,6 +25,47 @@ public class ItemStateEqualityTests
 			Liquids = liquids ?? [],
 			Components = components ?? [],
 		};
+
+	[Fact]
+	public void ARepeatedUseRequiresExactChargeLiquidComponentSlotAndIdentity()
+	{
+		static CharacterItemMsg Tool() => new()
+		{
+			InstanceId = 7,
+			ItemId = "tool",
+			SlotIndex = 1,
+			Condition = 1f,
+			Liquids = [new LiquidStackMsg { LiquidId = "water", Amount = 1f }],
+			Components = [new ComponentStateMsg
+			{
+				TypeName = "Battery",
+				Fields = [new ComponentFieldMsg { Name = "power", Kind = 1, FloatValue = 1f }],
+			}],
+		};
+
+		var before = Tool();
+		Assert.True(ItemStateEquality.UnchangedAutomaticUse(before, Tool()));
+		Check(item => item.Condition -= 0.00001f);
+		Check(item => item.Liquids[0].Amount -= 0.00001f);
+		Check(item => item.Components[0].Fields[0].FloatValue -= 0.00001f);
+		Check(item => item.Components[0].Fields[0].Kind = 2);
+		Check(item => item.Components[0].Fields[0].Name = "other");
+		Check(item => item.SlotIndex = 0);
+		Check(item => item.InstanceId = 8);
+		Check(item => item.ItemId = "other");
+		Check(item => item.Label = "changed");
+		Check(item => item.ColorSwatch = 1);
+		Check(item => item.Contents.Add(Tool()));
+		before.InstanceId = 0;
+		Assert.False(ItemStateEquality.UnchangedAutomaticUse(before, before));
+
+		void Check(Action<CharacterItemMsg> change)
+		{
+			var after = Tool();
+			change(after);
+			Assert.False(ItemStateEquality.UnchangedAutomaticUse(before, after));
+		}
+	}
 
 	[Fact]
 	public void EqualTopLevel_Matches()

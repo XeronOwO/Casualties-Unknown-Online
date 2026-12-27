@@ -75,6 +75,54 @@ public sealed class MedicalOperationSessionServiceTests
 		return (host, guest, received);
 	}
 
+	[Theory]
+	[InlineData(30, true)]
+	[InlineData(60, false)]
+	[InlineData(120, true)]
+	public void HostProgressRetainsEveryDoseAndTheRemainderAtDifferentStepCounts(int steps, bool cancel)
+	{
+		var (host, guest, _) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true, MedicineBag(77, "morphine", "morphine", amount: 100f)));
+		var body = SnapshotWithLimbs(GuestId, conscious: true);
+		characters.SaveCharacterData(GuestId, body);
+		PlayerInteractionTestSession.SeedOwnBody(guest, body);
+
+		var sender = host.Services.GetRequiredService<IPlayerInteractionControl>().MedicalOperations;
+		var receiver = guest.Services.GetRequiredService<IPlayerInteractionControl>().MedicalOperations;
+		MedicalOperationStartAckMsg? ack = null;
+		sender.StartAckReceived += message => ack = message;
+		var states = new List<MedicalOperationStateMsg>();
+		var ends = new List<MedicalOperationEndCommittedMsg>();
+		receiver.StateReceived += states.Add;
+		receiver.EndCommittedReceived += ends.Add;
+		sender.SendStartRequest(GuestId, 77, targetLimbIndex: -1);
+		Assert.True(ack!.Accepted);
+		var amount = cancel ? 15f : 30f;
+		for (var i = 0; i < steps; i++)
+		{
+			sender.SendUpdate(ack.OperationId, amount / steps);
+		}
+
+		if (cancel)
+		{
+			sender.SendCancelRequest(ack.OperationId);
+		}
+		else
+		{
+			sender.SendEndRequest(ack.OperationId, amount);
+		}
+
+		var end = Assert.Single(ends);
+		Assert.Equal(cancel ? MedicalOperationTerminalReason.Cancelled : MedicalOperationTerminalReason.Completed, end.TerminalReason);
+		Assert.Equal(steps, states.Count);
+		Assert.Equal(amount, states.Sum(state => Assert.Single(state.AppliedDose).Amount));
+		Assert.Equal(amount, end.CommittedMl);
+		Assert.Equal(100f - amount, Assert.Single(end.ItemAfter!.Liquids).Amount);
+		Assert.Empty(end.AppliedDose);
+		Assert.All(states, state => Assert.Null(state.TargetHealth));
+	}
+
 	[Fact]
 	public void Host_InjectsGuest_CommitsTheDrainAndCarriesTheDoseToTheTarget()
 	{
@@ -100,6 +148,8 @@ public sealed class MedicalOperationSessionServiceTests
 		Assert.True(hostAck!.Accepted);
 		hostOps.SendUpdate(hostAck.OperationId, 50f);
 		var progress = Assert.Single(guestStates);
+		Assert.Null(progress.TargetHealth);
+		Assert.Empty(progress.TargetLimbs);
 		Assert.True(Math.Abs(progress.CommittedMl - 50f) < 0.001f);
 
 		// The host owns the drain and hands the EFFECT to the patient's own

@@ -1,3 +1,6 @@
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -20,54 +23,63 @@ internal static class UseItemPatches
 	[HarmonyPatch(typeof(Body), "UseItemInHand")]
 	internal static class UseItemInHandPatch
 	{
-		// Mirror the guard clauses of UseItemInHand (Body.cs:2449-2456): the
-		// else branch is an attack, not a use. __state carries the item so the
-		// postfix never re-reads the hand (a consumable may be gone by then).
-		private static bool Prefix(Body __instance, out Item? __state)
+		private static bool Prefix(Body __instance, out UseState __state)
 		{
 			var hand = __instance.handSlot;
 			var item = __instance.HoldingItem(hand) ? __instance.GetItem(hand) : null;
-			__state = item != null && __instance.conscious && item.Stats.usable && item.Stats.usableWithLMB
-				&& !RemoteDragProxyQuery.IsProxy(item)
-				? item
-				: null; // Unity object — == (a destroyed item is not managed-null)
-			if (__state != null && HandleScanner(__instance, __state))
-			{
-				__state = null;
-				return false;
-			}
-			return true;
+			return Begin(__instance, item, inHand: true, out __state);
 		}
 
-		private static void Postfix(Item? __state)
-		{
-			if (__state != null) // Unity object — ==
-			{
-				PatchBridge.Impl?.OnItemUsed(__state);
-			}
-		}
+		private static void Postfix(UseState __state) => __state.Report();
 	}
 
 	[HarmonyPatch(typeof(Body), "UseItem")]
 	internal static class UseItemPatch
 	{
-		private static bool Prefix(Body __instance, Item item, out bool __state)
+		private static bool Prefix(Body __instance, Item item, out UseState __state) =>
+			Begin(__instance, item, inHand: false, out __state);
+
+		private static void Postfix(UseState __state) => __state.Report();
+	}
+
+	private static bool Begin(Body body, Item? item, bool inHand, out UseState state)
+	{
+		state = default;
+		if (item == null || !item.Stats.usable || (inHand && (!body.conscious || !item.Stats.usableWithLMB))
+			|| RemoteDragProxyQuery.IsProxy(item))
 		{
-			__state = item.Stats.usable && !RemoteDragProxyQuery.IsProxy(item);
-			if (__state && HandleScanner(__instance, item))
-			{
-				__state = false;
-				return false;
-			}
 			return true;
 		}
 
-		private static void Postfix(Item item, bool __state)
+		if (HandleScanner(body, item))
 		{
-			if (__state && item != null) // Unity object — ==
+			return false;
+		}
+
+		// The held-button loop invokes the delegate even during cooldown.
+		// Always run it. Only an unchanged, bound automatic tool can skip a report.
+		var before = item.Stats.autoAttack && PatchBridge.Impl?.IsSessionActive == true && item.GetComponent<BlueprintScript>() == null
+			? ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item))
+			: null;
+		state = new UseState(item, before);
+		return true;
+	}
+
+	private readonly record struct UseState(Item? Tool, CharacterItemMsg? Before)
+	{
+		internal void Report()
+		{
+			if (Tool == null) // Unity object, the native action may have destroyed it.
 			{
-				PatchBridge.Impl?.OnItemUsed(item);
+				return;
 			}
+
+			if (Before != null && ItemStateEquality.UnchangedAutomaticUse(Before, ItemStateCodec.CaptureDigest(Tool, ItemStateCodec.SlotOf(Tool))))
+			{
+				return;
+			}
+
+			PatchBridge.Impl?.OnItemUsed(Tool);
 		}
 	}
 

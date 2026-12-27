@@ -44,7 +44,8 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.AppliedDose,
 			null,
 			terminal: false,
-			patientNative: msg.Kind == MedicalOperationKind.Bandage);
+			patientNative: msg.Kind == MedicalOperationKind.Bandage,
+			firstInjection: msg.Kind == MedicalOperationKind.Injection && msg.Sequence == 1);
 
 		if (msg.Kind == MedicalOperationKind.Bandage && msg.TargetSteamId == domains.Session.LocalSteamId
 			&& PlayerCamera.main != null && PlayerCamera.main.body != null) // Unity objects — ==
@@ -106,7 +107,8 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		IReadOnlyList<LiquidStackMsg> appliedDose,
 		CharacterItemMsg? awardedItem,
 		bool terminal,
-		bool patientNative = false)
+		bool patientNative = false,
+		bool firstInjection = false)
 	{
 		// A message that names no kind is an omission, never an injection. The two branches below ARE
 		// the difference between "this client runs the effect" and "this client replays the authority's
@@ -140,6 +142,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		}
 
 		var changed = false;
+		var reportProgress = kind != MedicalOperationKind.Injection || firstInjection || terminal;
 		var targetLocal = targetSteamId == domains.Session.LocalSteamId;
 		var operatorLocal = operatorSteamId == domains.Session.LocalSteamId;
 
@@ -179,7 +182,11 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 					ItemStateCodec.RestoreComponentStates(item, after.Components);
 					RemoteMedicalOperationHandler.MarkAuthoritativeItemApplied(itemInstanceId);
 					RemoteOtherMedicalItemRestore.MarkApplied(itemInstanceId);
-					domains.Log.LogInformation("[MedicalOps] local item {ItemId} updated to condition {Condition:F2}.", itemInstanceId, after.Condition);
+					if (reportProgress)
+					{
+						domains.Log.LogInformation("[MedicalOps] local item {ItemId} updated to condition {Condition:F2}.", itemInstanceId, after.Condition);
+					}
+
 					changed = true;
 				}
 			}
@@ -193,21 +200,18 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 
 			if (targetLocal && kind == MedicalOperationKind.Injection)
 			{
-				// The EFFECT belongs to this side (Part A of
-				// mod-cross-player-native-semantics): the host decided the
-				// operation, owns the item and committed the drain, and this
-				// client runs the game's own injection path on its own body with
-				// the dose it just received. The host's copy of a guest body is
-				// report-driven anyway, so its echoed snapshot is deliberately NOT
-				// written over a native effect it has not seen yet — the immediate
-				// re-report below carries the result back to every peer.
+				// The host drains the item. Only the patient runs the native
+				// effect, including effects with a fixed cost per increment.
 				if (appliedDose.Count > 0)
 				{
 					var handled = NativeInjectionApply.Apply(body, limbIndex, appliedDose, domains.Log);
 					changed |= handled > 0;
-					domains.Log.LogInformation(
-						"[MedicalOps] operation {OperationId} applied a native injection dose ({Liquids} liquid(s), {Handled} in the registry, terminal={Terminal}).",
-						operationId, appliedDose.Count, handled, terminal);
+					if (reportProgress)
+					{
+						domains.Log.LogInformation(
+							"[MedicalOps] operation {OperationId} applied a native injection dose ({Liquids} liquid(s), {Handled} in the registry, terminal={Terminal}).",
+							operationId, appliedDose.Count, handled, terminal);
+					}
 				}
 			}
 			else if (targetLocal && !patientNative && kind != MedicalOperationKind.ProstheticRepair && health is { } targetHealth)
@@ -218,32 +222,20 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			}
 		}
 
-		// Any side with the remote medical view open sees the live progression
-		// immediately, even if this client is neither the operator nor target.
-		// The fact table is also advanced so the coordinator's next frame does
-		// not overwrite live progress with a stale 1 Hz snapshot.
-		//
-		// The injection family is the exception, and for the same reason the
-		// family's own body write above is skipped: the host no longer applies the
-		// effect, so THIS message's TargetHealth/TargetLimbs are the target's last
-		// report — a snapshot from BEFORE the dose it carries. Neither sink has a
-		// staleness guard (CloneFactTable.ApplyMedicalState and
-		// RemoteMedicalCoordinator.ApplyMedicalState both write straight through),
-		// so feeding them this echo would REPLACE the display's live values with
-		// pre-injection ones on every delta. The display therefore advances from
-		// the target's own reports, exactly like every other state of a remote
-		// body; the other families keep the host-computed snapshot they still own.
+		// The patient's own reports drive injection feedback. A terminal
+		// snapshot can predate the last dose and must never rewind it.
 		if (kind is not (MedicalOperationKind.Injection or MedicalOperationKind.ProstheticRepair))
 		{
 			domains.CharacterDataSync.ApplyMedicalState(targetSteamId, health, limbs);
 			domains.RemoteMedical.ApplyMedicalState(targetSteamId, health, limbs);
 		}
 
-		// Transfers already publish each stock change. Do not echo two whole
-		// inventories per wrap or capture an item pending destruction.
-		if (kind == MedicalOperationKind.Bandage)
+		// The first dose gives immediate feedback. Each dose still runs
+		// between regular body reports. Both participants publish the final
+		// result on completion or interruption. Dressing stock travels separately.
+		if (kind is MedicalOperationKind.Injection or MedicalOperationKind.Bandage)
 		{
-			if (terminal && (targetLocal || operatorLocal))
+			if ((firstInjection && changed) || (terminal && (targetLocal || operatorLocal)))
 			{
 				domains.CharacterDataSync.ReportInventoryChanged(body);
 			}

@@ -86,9 +86,8 @@ unpacked payload, so a failed migration leaves the old snapshot in place.
 `{ schemaVersion, worlds: [{ worldId, displayName, lastSavedUtc, kind, layerIndex, playerCount }], lastOpenedWorldId }`
 
 - Written after every successful save and after a rename.
-- It is a **cache for the picker**, never the source of truth: a world folder that exists on disk
-  but is missing from `index.json` is still listed (rebuilt from `world.json`). A world listed in
-  `index.json` but missing from disk is dropped from the list with a warning.
+- The picker lists worlds from the folders and their `world.json` files. A read-only listing ignores the cache.
+  A writable listing reports missing folders in one warning and refreshes stale `index.json` rows from the same scan.
 
 ### 3.2 `manifest.json`
 

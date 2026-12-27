@@ -77,7 +77,7 @@ applied to them plays the game's own animation and sound on their body.
 
 [Cross-player use during sleep](../../backlog/done/use-on-sleeping-target-refused.md) records decision 270.
 [Sleep controls](../../backlog/done/sleep-hud-access.md) covers the roster and voluntary wake action.
-[Mood recovery](../../backlog/todo/sleep-mood-recovery.md) tracks the requested change to the recovery rate.
+[Mood recovery](../../backlog/in-progress/sleep-mood-recovery.md) tracks the requested change to the recovery rate.
 
 ## Gaps
 

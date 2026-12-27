@@ -1,10 +1,14 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.Logging;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace CasualtiesUnknownOnline.Tests.Persistence;
 
@@ -13,9 +17,90 @@ namespace CasualtiesUnknownOnline.Tests.Persistence;
 /// a stale entry is dropped when its folder is gone, a missing index is rebuilt
 /// from disk — and a rename moves the display name only, never the folder key.
 /// </summary>
-public class WorldRepositoryIndexTests
+public class WorldRepositoryIndexTests(ITestOutputHelper output)
 {
 	private static readonly JsonSerializerOptions ReadOptions = CreateReadOptions();
+
+	[Fact]
+	public void HundredsOfAbsentWorldsProduceOneRepairAndAQuietSecondRead()
+	{
+		var fixture = SaveTestRepository.Create("large-index");
+		var written = fixture.Repository.WriteSnapshot(fixture.WorldId,
+			fixture.Request(WorldCutKind.LayerEnd, fixture.Now, SaveTestData.RunPayload("intact")));
+		Assert.True(written.Success, written.Detail);
+		var log = new RecordingLogger<WorldRepository>();
+		var catalog = new WorldCatalog(fixture.Workspace.Root, log, () => fixture.Now);
+		var original = Directory.GetFiles(fixture.WorldDirectory, "*", SearchOption.AllDirectories)
+			.ToDictionary(file => file, File.ReadAllBytes);
+		Assert.Contains(original.Keys, path => path.EndsWith(".cuoz", StringComparison.OrdinalIgnoreCase));
+		for (var i = 0; i < 128; i++)
+		{
+			Directory.CreateDirectory(catalog.PathOf($"w-20260911-{i:x4}"));
+		}
+
+		var path = Path.Combine(fixture.Workspace.Root, SaveArchiveFormat.IndexFileName);
+		var index = new WorldIndex
+		{
+			LastOpenedWorldId = fixture.WorldId,
+			Worlds = [.. catalog.ListWorlds(repairIndex: false)],
+		};
+		var count = index.Worlds.Count;
+		var example = index.Worlds[0];
+		for (var i = 0; i < 897; i++)
+		{
+			index.Worlds.Add(example with { WorldId = $"w-20260912-{i:x4}" });
+		}
+
+		SaveArchiveJson.WriteFile(path, index);
+		var before = File.ReadAllBytes(path);
+		Assert.Equal(count, catalog.ListWorlds(repairIndex: false).Count);
+		Assert.Equal(before, File.ReadAllBytes(path));
+		Assert.Empty(log.Entries);
+
+		var timer = Stopwatch.StartNew();
+		var listed = catalog.ListWorlds(repairIndex: true);
+		timer.Stop();
+		var warnings = log.Entries.Where(entry => entry.Level == LogLevel.Warning).ToArray();
+		output.WriteLine($"Index cost {timer.Elapsed.TotalMilliseconds:F2} ms, warnings {warnings.Length}, live {listed.Count}");
+		Assert.Equal(count, listed.Count);
+		Assert.Equal(listed, ReadIndex(path).Worlds);
+		Assert.Equal(fixture.WorldId, ReadIndex(path).LastOpenedWorldId);
+		Assert.Equal(original.Keys.Order(), Directory.GetFiles(fixture.WorldDirectory, "*", SearchOption.AllDirectories).Order());
+		foreach (var entry in original)
+		{
+			Assert.Equal(entry.Value, File.ReadAllBytes(entry.Key));
+		}
+
+		Assert.Contains("897", Assert.Single(warnings).Message);
+		log.Entries.Clear();
+		Assert.Equal(listed, catalog.ListWorlds(repairIndex: true));
+		Assert.Empty(log.Entries);
+	}
+
+	[Fact]
+	public void EqualSizedDuplicateRowsAndOldMetadataAreRepaired()
+	{
+		var fixture = SaveTestRepository.Create("duplicate-index");
+		Assert.True(fixture.Repository.CreateWorld("Second").Success);
+		var path = Path.Combine(fixture.Workspace.Root, SaveArchiveFormat.IndexFileName);
+		var rows = ReadIndex(path).Worlds;
+		SaveArchiveJson.WriteFile(path, new WorldIndex { Worlds = [rows[0], rows[0]] });
+		Assert.Equal(fixture.Repository.ListWorlds(), ReadIndex(path).Worlds);
+		SaveArchiveJson.WriteFile(path, new WorldIndex { Worlds = [rows[0] with { DisplayName = "Old" }, rows[1]] });
+		Assert.Equal(fixture.Repository.ListWorlds(), ReadIndex(path).Worlds);
+	}
+
+	[Theory]
+	[InlineData("{\"worlds\":null}")]
+	[InlineData("{\"worlds\":[null]}")]
+	public void MalformedRowsDoNotPreventListing(string contents)
+	{
+		var fixture = SaveTestRepository.Create("malformed-index");
+		var path = Path.Combine(fixture.Workspace.Root, SaveArchiveFormat.IndexFileName);
+		File.WriteAllText(path, contents);
+		Assert.Equal(fixture.WorldId, Assert.Single(fixture.Repository.ListWorlds()).WorldId);
+		Assert.Equal(fixture.WorldId, Assert.Single(ReadIndex(path).Worlds).WorldId);
+	}
 
 	[Fact]
 	public void MissingIndex_StillListsWorldsFromDiskAndRebuildsTheCache()

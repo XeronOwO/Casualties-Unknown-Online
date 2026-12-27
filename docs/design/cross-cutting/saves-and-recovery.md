@@ -7,6 +7,14 @@ What a save holds, how it is taken, and what a restore may and may not do.
 Cuts a save mid-run, continues it later with the same party, and expects the world, the items and every player's body to
 come back where they were when the cut was taken.
 
+## World list repair
+
+The selected root's folders determine the list. A writable listing compares the ordered rows with
+`index.json` and repairs missing, duplicate, outdated or invalid rows from that single scan. A missing
+cache is expected on first use. One warning counts cached entries with absent folders and directs
+the operator to check the save root. A valid last-opened pointer survives a refresh. A read-only
+listing creates no directory and never rewrites the cache. Neither path edits worlds or backups.
+
 ## What a save holds
 
 - The kernel checkpoint: every domain's authoritative state at the cut.

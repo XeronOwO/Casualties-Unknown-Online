@@ -59,28 +59,31 @@ internal sealed class WorldCatalog(string root, ILogger log, Func<DateTime> utcN
 			return [];
 		}
 
-		var fromDisk = ScanWorldFolders();
+		var entries = ScanWorldFolders().Select(ToEntry).ToList();
 		var index = ReadIndex();
-
-		if (index is null)
+		if (index is not null)
 		{
-			_log.LogWarning("World index {Path} is missing or unreadable; the list was rebuilt from the world folders.", IndexPath);
-			RefreshIndex();
-		}
-		else
-		{
-			foreach (var entry in index.Worlds.Where(entry => !Contains(fromDisk, entry.WorldId)))
+			if (index.Worlds.SequenceEqual(entries))
 			{
-				_log.LogWarning("World index lists {WorldId}, but its folder is gone; the entry is dropped.", entry.WorldId);
+				return entries;
 			}
 
-			if (fromDisk.Count != index.Worlds.Count || index.Worlds.Any(entry => !Contains(fromDisk, entry.WorldId)))
+			var present = new HashSet<string>(entries.Select(entry => entry.WorldId), StringComparer.Ordinal);
+			var missing = index.Worlds.Count(entry => !present.Contains(entry.WorldId));
+			if (missing > 0)
 			{
-				RefreshIndex();
+				_log.LogWarning(
+					"World list ignored {Missing} cached entries without matching folders. Found {Live} worlds. Check the selected save root if a world is missing. Only the index will be refreshed.",
+					missing, entries.Count);
 			}
 		}
 
-		return [.. fromDisk.Select(ToEntry)];
+		TryWriteIndex(new WorldIndex
+		{
+			Worlds = entries,
+			LastOpenedWorldId = index?.LastOpenedWorldId ?? string.Empty,
+		});
+		return entries;
 	}
 
 	/// <summary>Creates a world folder with a fresh immutable id and its first <c>world.json</c>; a collision is reported, never overwritten.</summary>
@@ -353,9 +356,6 @@ internal sealed class WorldCatalog(string root, ILogger log, Func<DateTime> utcN
 		return $"{bytes[0]:x2}{bytes[1]:x2}";
 	}
 
-	private static bool Contains(IReadOnlyList<WorldMetadata> worlds, string worldId) =>
-		worlds.Any(metadata => string.Equals(metadata.WorldId, worldId, StringComparison.Ordinal));
-
 	private static WorldIndex.WorldEntry ToEntry(WorldMetadata metadata) => new(
 		metadata.WorldId,
 		metadata.DisplayName,
@@ -407,6 +407,12 @@ internal sealed class WorldCatalog(string root, ILogger log, Func<DateTime> utcN
 			{
 				_log.LogWarning("World index {Path} has schema {Schema}; this build writes {Current} — it is rebuilt from disk.",
 					IndexPath, index?.SchemaVersion, WorldIndex.CurrentSchemaVersion);
+				return null;
+			}
+
+			if (index.Worlds is null || index.Worlds.Any(entry => entry is null || string.IsNullOrEmpty(entry.WorldId)))
+			{
+				_log.LogWarning("World index contains invalid rows. The world list will use the save folders.");
 				return null;
 			}
 

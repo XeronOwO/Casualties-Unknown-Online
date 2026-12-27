@@ -1,6 +1,6 @@
 # Mood recovery during sleep
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Playtest: 2026-12-26 / Additional sleep rule
 

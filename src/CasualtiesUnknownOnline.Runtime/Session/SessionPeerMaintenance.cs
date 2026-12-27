@@ -303,7 +303,13 @@ internal sealed class SessionPeerMaintenance(
 
 	internal void ResetHandshakeRetry() => _nextHandshakeRetryMs = 0;
 
-	internal void ResetWarmup() => _warmupBackoff.Reset();
+	internal void ResetLobbyChecks()
+	{
+		_warmupBackoff.Reset();
+		_memberMissingChecks.Clear();
+		_hostMissingChecks = 0;
+		_nextMemberCheckMs = 0;
+	}
 
 
 	private HandshakeMsg CreateHandshakeMsg()

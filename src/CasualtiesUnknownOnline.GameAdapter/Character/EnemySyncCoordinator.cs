@@ -73,7 +73,6 @@ internal sealed class EnemySyncCoordinator
 
 	internal void BindToSession()
 	{
-		_session.SessionEnded += _combat.Reset;
 		_enemies.EnemySnapshotReceived += OnEnemySnapshotReceived;
 		_enemies.EnemyStateReceived += OnEnemyStateReceived;
 		_enemies.EnemyRemovedReceived += OnEnemyRemoved;
@@ -83,9 +82,10 @@ internal sealed class EnemySyncCoordinator
 		_enemies.EnemyLungeReceived += _combat.OnEnemyLungeReceived;
 	}
 
+	internal void ResetSessionState() => _combat.Reset();
+
 	internal void Unbind()
 	{
-		_session.SessionEnded -= _combat.Reset;
 		_combat.Reset();
 		_enemies.EnemySnapshotReceived -= OnEnemySnapshotReceived;
 		_enemies.EnemyStateReceived -= OnEnemyStateReceived;

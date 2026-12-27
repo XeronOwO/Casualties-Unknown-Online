@@ -1901,7 +1901,8 @@ internal static class CaseRegistry
 			// Peers sharing a display name keep separate characters through their signing keys.
 			new TwoMemberContinueCase(),
 			new TwoMemberPrivateChatCase(),
-		new TwoMemberSpectatorCase(),
+			new TwoMemberSpectatorCase(),
+			new TwoMemberDepartureCase(),
 			// The real drag: a bandage picked up by the game's own drag gesture and released onto the wound
 			// view's limb rect starts the game's bandage minigame — the hand path, not the direct use call.
 			new RealDragCase(),

@@ -38,7 +38,7 @@ public sealed class PacketSender(INetworkTransport transport, NetworkTrafficMoni
 	/// </summary>
 	public bool TrySend(ulong steamId, NetMsg msg, object? payload = null, bool reliable = true)
 	{
-		if (steamId == 0)
+		if (!CanDeliver(steamId))
 		{
 			return false;
 		}
@@ -61,14 +61,20 @@ public sealed class PacketSender(INetworkTransport transport, NetworkTrafficMoni
 	public (int Accepted, int Failed) SendToAll(IEnumerable<ulong> steamIds, NetMsg msg, object? payload, bool reliable = true, ulong? excludeSteamId = null)
 	{
 		EnsureRegistered(msg);
-		var frame = NetPacket.Encode(msg, payload);
-		var payloadType = ClassifyPayloadType(payload);
+		byte[]? frame = null;
+		WirePayloadType? payloadType = null;
 		var attempted = 0;
 		var failed = 0;
 		foreach (var steamId in steamIds)
 		{
-			if (steamId != 0 && steamId != excludeSteamId)
+			if (steamId != excludeSteamId && CanDeliver(steamId))
 			{
+				if (frame is null)
+				{
+					frame = NetPacket.Encode(msg, payload);
+					payloadType = ClassifyPayloadType(payload);
+				}
+
 				var success = _transport.SendTo(steamId, frame, reliable);
 				_traffic.RecordSend(steamId, msg, frame.Length, success, payloadType);
 				attempted++;
@@ -81,6 +87,11 @@ public sealed class PacketSender(INetworkTransport transport, NetworkTrafficMoni
 
 		return (attempted - failed, failed);
 	}
+
+	// A roster entry survives a closed direct link during the removal grace.
+	// A Steam lobby sample says nothing about a link. The router permits Steam sends.
+	internal bool CanDeliver(ulong peer) =>
+		peer != 0 && (_transport is not IPeerDisconnectSource links || links.IsConnected(peer));
 
 	private static WirePayloadType? ClassifyPayloadType(object? payload) =>
 		payload switch

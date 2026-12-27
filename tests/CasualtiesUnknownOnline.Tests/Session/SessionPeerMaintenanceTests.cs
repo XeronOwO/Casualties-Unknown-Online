@@ -184,6 +184,22 @@ public sealed class SessionPeerMaintenanceTests
 		Assert.Empty(removed);
 	}
 
+	[Fact]
+	public void ANewLobbyDoesNotInheritMissingReadingsForTheSameMember()
+	{
+		var (maintenance, clock, steam, removed) = CreateHost();
+		steam.LobbyMembers = [HostId];
+		for (var check = 0; check < 2; check++)
+		{
+			maintenance.CheckPeerPresence();
+			clock.Advance(2000);
+		}
+
+		maintenance.ResetLobbyChecks();
+		maintenance.CheckPeerPresence();
+		Assert.Empty(removed);
+	}
+
 	private static (SessionPeerMaintenance Maintenance, FakeClock Clock, FakeSteamService Steam, List<ulong> Removed) CreateHost()
 	{
 		var clock = new FakeClock();

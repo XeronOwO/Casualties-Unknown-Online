@@ -1109,8 +1109,8 @@ docs/backlog/done/log-archive-date.md | keep | index | docs/backlog/README.md
 docs/backlog/done/first-enemy-action.md | keep | index | docs/backlog/README.md
 docs/backlog/done/spent-trap-replay.md | keep | index | docs/backlog/README.md
 docs/backlog/done/consumed-item-replies.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/departing-peer-traffic.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/continuous-state-cost.md | keep | index | docs/backlog/README.md
+docs/backlog/done/departing-peer-traffic.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/continuous-state-cost.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-index-repair.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sleep-mood-recovery.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/contextual-help.md | keep | index | docs/backlog/README.md

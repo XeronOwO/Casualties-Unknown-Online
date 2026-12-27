@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Runtime.Networking;
 /// is accepted. Guests route by a fingerprint prefix; the host binds that prefix
 /// to the full fingerprint for the session. All TCP frames are reliable.
 /// </summary>
-public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetworkTransport, ICuoService, IDisposable
+public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetworkTransport, IPeerDisconnectSource, ICuoService, IDisposable
 {
 	public const ulong HostPeerId = 1;
 

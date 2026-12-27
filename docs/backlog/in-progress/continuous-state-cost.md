@@ -1,6 +1,6 @@
 # Continuous item updates
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Playtest: 2026-12-26 / Log review
 

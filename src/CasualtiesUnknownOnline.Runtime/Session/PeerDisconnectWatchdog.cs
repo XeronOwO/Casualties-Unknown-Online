@@ -57,6 +57,7 @@ internal sealed class PeerDisconnectWatchdog : ICuoService, ISessionReset
 		_log = log;
 		_router.PeerDisconnected += OnPeerDisconnected;
 		_session.SessionEnded += ResetSessionState;
+		_session.MemberRemoved += ForgetPeer;
 	}
 
 	void ICuoService.Initialize()
@@ -114,12 +115,16 @@ internal sealed class PeerDisconnectWatchdog : ICuoService, ISessionReset
 	{
 		_router.PeerDisconnected -= OnPeerDisconnected;
 		_session.SessionEnded -= ResetSessionState;
+		_session.MemberRemoved -= ForgetPeer;
 	}
 
 	/// <summary>A finished session carries no link facts: the edge answers only the session it arrived in.</summary>
 	public void ResetSessionState()
 	{
+		_pendingDrops.Clear();
 	}
+
+	private void ForgetPeer(ulong peer) => _pendingDrops.Remove(peer);
 
 	/// <summary>What a lost link means for the session, decided without touching it.</summary>
 	internal static PeerLossAction Decide(SessionRole role, ulong localPeer, ulong hostPeer, ulong peer, bool knownMember)

@@ -10,6 +10,11 @@ rejoined party to find the same world, the same items and the same progress.
 
 ## Rules and states
 
+- The direct transport knows when a socket has closed. While the roster waits for confirmation, the sender skips
+  that link before encoding a frame or counting an attempt. Other members still receive each update. A new link
+  is immediately eligible for handshake and entry repair. A lobby omission alone never suppresses delivery on
+  a live link. Steam keeps its own refusal and recovery policy. Changing rooms clears pending drops and absence counts.
+
 - **Closing a live room saves before disconnecting.** For both Steam and direct IP, `RunMenuReturnRequest` holds
   the host's disconnect while `SaveCutSeam` takes the menu-return save. A deferred save keeps the room alive.
   After the native menu request and run-end notification, disconnect once. A separate teardown cancels the

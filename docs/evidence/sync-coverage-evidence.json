@@ -114,7 +114,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/EnemyCombatReplay.cs",
 
-      "quote": "_log.LogWarning(\"[Enemy] attack {Kind} #{Seq} arrived for unknown enemy {Enemy} — the snapshot binding may not have arrived yet; the attack is dropped.\","
+      "quote": "_ledger.Drain(time.NowMs, IsBound, Judge);"
 
     },
 

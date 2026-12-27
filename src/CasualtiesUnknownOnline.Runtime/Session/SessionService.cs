@@ -531,7 +531,7 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 		if (leaveLobby)
 		{
 			_currentLobbyId = 0;
-			_peerMaintenance.ResetWarmup(); // the failure history belongs to the old lobby — the next lobby starts clean
+			_peerMaintenance.ResetLobbyChecks();
 		}
 
 		if (hadSession)
@@ -584,5 +584,6 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 		Members.Where(member => member.Handshaken && member.SteamId != LocalSteamId).Select(member => member.SteamId);
 
 	IEnumerable<ulong> IKernelSessionFacts.InWorldPeerIds =>
-		Members.Where(member => member.Handshaken && member.InWorld && member.SteamId != LocalSteamId).Select(member => member.SteamId);
+		Members.Where(member => member.Handshaken && member.InWorld && member.SteamId != LocalSteamId && _sender.CanDeliver(member.SteamId))
+			.Select(member => member.SteamId);
 }

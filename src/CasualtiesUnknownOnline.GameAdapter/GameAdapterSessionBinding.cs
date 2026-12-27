@@ -178,6 +178,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.TrapLayoutApplication.Reset();
 		domains.GeyserStateSync.Reset();
 		domains.EntityEventSync.ResetSessionState();
+		domains.EnemySync.ResetSessionState();
 		domains.EntitySpawnSync.ResetPendingRemoteSpawns();
 		domains.LabGuardDoors.Reset();
 		domains.TrapDrops.Reset();

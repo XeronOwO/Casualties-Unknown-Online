@@ -57,6 +57,13 @@ public sealed class GuestCommandReconciliation : ICuoService, IDisposable, IKern
 	/// <summary>The reports still awaiting the host's verdict, across every item (the window's live size).</summary>
 	internal int PendingCount => _byOperation.Count;
 
+	// A prior use can commit after the guest has already reported removal.
+	// Do not mask a correction for a different definition or a refused destroy.
+	internal bool DestroyOvertookCorrection(ulong itemId, string definitionId) =>
+		_pending.TryGetValue(itemId, out var queue)
+		&& queue.Exists(static report => !report.Superseded && report.Kind == WireCommandKind.ItemDestroy)
+		&& _authority.FindItem(itemId) is { } row && row.Identity.DefinitionId == definitionId;
+
 	/// <summary>The unconfirmed pickup that placed this item in the guest's hand.</summary>
 	internal ulong? PendingPickupOperation(ulong itemId) =>
 		_pending.TryGetValue(itemId, out var queue)

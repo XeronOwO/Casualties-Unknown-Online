@@ -9,8 +9,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// The item-fact report side (the domain owner): an item was USED
 /// (Body.UseItemInHand — the LMB click on a usable item; Body.UseItem — the
 /// radial-menu drag and the recipe consumption), or its persistent state changed
-/// without a use (the gun chain's transitions). One fact = one report carrying the
-/// post-fact digest. A USE report claims the gesture and travels under its own wire
+/// without a use (the gun chain's transitions). Native destruction reports the
+/// final use of an item that breaks at zero. Other uses carry the post-use
+/// digest. A USE report claims the gesture and travels under its own wire
 /// kind, so the host judges it by the item's own data; a STATE report claims no use
 /// and travels as the plain state report. The host validates the state against the
 /// item's transfer-table entry, adopts a matching evidence (the guest is the fact
@@ -43,6 +44,9 @@ internal sealed class ItemUseSync(
 	private readonly ILogger<ItemUseSync> _log = log;
 
 	internal void OnItemUsed(Item item) => Report(item, claimsNativeUse: true);
+
+	internal static bool EndsWithNativeRemoval(float condition, bool usable, bool destroyAtZero) =>
+		usable && destroyAtZero && float.IsFinite(condition) && condition <= 0f;
 
 	/// <summary>
 	/// The STATE half of the same route: an item's persistent state changed without one
@@ -90,6 +94,14 @@ internal sealed class ItemUseSync(
 			}
 
 			idComp = item.GetComponent<ItemInstanceId>();
+		}
+
+		// The game destroys the exhausted instance on its next update. Publishing
+		// the intermediate zero makes every observer run that destruction too.
+		if (claimsNativeUse && EndsWithNativeRemoval(item.condition, item.Stats.usable, item.Stats.destroyAtZeroCondition))
+		{
+			idComp!.ExhaustedByUse = true;
+			return;
 		}
 
 		if (_session.Role == SessionRole.Host && _session.SessionActive)

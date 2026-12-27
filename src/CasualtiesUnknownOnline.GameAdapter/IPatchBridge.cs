@@ -393,7 +393,7 @@ internal interface IPatchBridge
 
 	void OnContainerUnloadedAll(Container container);
 
-	/// <summary>An item was USED (Body.UseItemInHand / Body.UseItem — the use action ran) — report the post-use digest so the host validates and corrects.</summary>
+	/// <summary>Report the result of Body.UseItemInHand or Body.UseItem. Native destruction reports spent items separately.</summary>
 	void OnItemUsed(Item item);
 
 	/// <summary>A GunScript persistent-state transition ran (fire/rack/safety/

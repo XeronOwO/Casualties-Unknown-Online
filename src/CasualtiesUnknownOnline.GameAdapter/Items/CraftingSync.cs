@@ -396,7 +396,7 @@ internal sealed class CraftingSync(
 			"LiquidTransfer");
 	}
 
-	// ===== Blueprint use (the unlock fact — the destruction rides the existing use digest) =====
+	// ===== Blueprint use (the native destruction hook reports removal separately) =====
 
 	internal void OnItemUsed(Item item)
 	{

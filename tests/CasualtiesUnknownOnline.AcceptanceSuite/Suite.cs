@@ -1789,6 +1789,7 @@ internal static class CaseRegistry
 		// reading of 2026-11-12 judged a member the host's world never adopted); the row's judge is
 		// the member's own limb after the host's `/heal @a`.
 		// own limb stays partial in an aged session; the reading is on the suite ticket.
+		new FinalUseCase(),
 		new EatSoundCase(), // a host's own eat plays on the member's machine
 		new FlareCase(restore: true),
 		// The save/continue row takes its cut after a real trap blast (the blast is staged inside the

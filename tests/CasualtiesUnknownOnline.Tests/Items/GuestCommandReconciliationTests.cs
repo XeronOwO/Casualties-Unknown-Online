@@ -42,6 +42,55 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 [Trait("Category", "Integration")]
 public class GuestCommandReconciliationTests
 {
+	[Fact]
+	public void FinalUseOvertakesOnlyItsOwnEarlierDigestUntilTheDestroySettles()
+	{
+		using var w = ItemSimWorld.Create();
+		SpawnWorldItem(w, 42);
+		var window = Window(w.G1);
+		var events = 0;
+		w.Driver.Network.SetFaults(w.Host.SteamId, w.G1.SteamId, new LinkFaults { DelayMs = 100 });
+		var late = 0;
+		w.G1.Services.GetRequiredService<IItemControl>().ItemCorrectionReceived += item =>
+		{
+			if (window.DestroyOvertookCorrection(item.InstanceId, item.ItemId))
+			{
+				late++;
+			}
+		};
+		w.G2.Services.GetRequiredService<IItemControl>().ItemDestroyed += id =>
+		{
+			if (id == 42)
+			{
+				events++;
+			}
+		};
+
+		w.Use(w.G1, 42, Item(0.5f));
+		Assert.False(window.DestroyOvertookCorrection(42, "test_item"));
+		w.Destroy(w.G1, 42);
+		Assert.True(window.DestroyOvertookCorrection(42, "test_item"));
+		Assert.False(window.DestroyOvertookCorrection(42, "another"));
+		Assert.False(window.DestroyOvertookCorrection(43, "test_item"));
+		w.Driver.Tick(200);
+		Assert.Equal(1, late);
+		Assert.Equal(1, events);
+		Assert.False(w.HostTable(42));
+		Assert.False(window.DestroyOvertookCorrection(42, "test_item"));
+	}
+
+	[Fact]
+	public void ARefusedDestroyDoesNotHideFurtherCorrections()
+	{
+		using var w = ItemSimWorld.Create();
+		SpawnWorldItem(w, 42);
+		var window = Window(w.G1);
+		window.Track(Report(WireCommandKind.ItemDestroy, 42), 77, Frame(), WirePayloadType.ItemDestroyCommand, RunEpochOf(w.G1));
+		Assert.True(window.DestroyOvertookCorrection(42, "test_item"));
+		Assert.True(window.ClearRejected(WireCommandKind.ItemDestroy, 42, 77));
+		Assert.False(window.DestroyOvertookCorrection(42, "test_item"));
+	}
+
 	private static CharacterItemMsg Item(float condition = 1f) => new()
 	{
 		ItemId = "test_item",

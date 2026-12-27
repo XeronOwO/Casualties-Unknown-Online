@@ -21,6 +21,7 @@ internal sealed class ItemApplication
 {
 	private readonly IItemControl _items;
 	private readonly IWorldControl _world;
+	private readonly GuestCommandReconciliation _guestCommands;
 	private readonly ILogger<ItemApplication> _log;
 	private readonly ItemCookReplayApplier _cookReplay;
 	private readonly RemoteItemSceneOps _scene;
@@ -31,12 +32,14 @@ internal sealed class ItemApplication
 		IItemControl items,
 		IWorldControl world,
 		ISessionControl session,
+		GuestCommandReconciliation guestCommands,
 		StandingItemMaterializer standing,
 		Func<bool> worldItemsPending,
 		ILogger<ItemApplication> log)
 	{
 		_items = items;
 		_world = world;
+		_guestCommands = guestCommands;
 		_log = log;
 		_standing = standing;
 		_worldItemsPending = worldItemsPending;
@@ -182,6 +185,12 @@ internal sealed class ItemApplication
 	/// </summary>
 	private void OnItemCorrection(CharacterItemMsg item)
 	{
+		if (_guestCommands.DestroyOvertookCorrection(item.InstanceId, item.ItemId))
+		{
+			_log.LogDebug("[ItemCorrection] use reply preceded the pending removal of {InstanceId}.", item.InstanceId);
+			return;
+		}
+
 		// A rejoining guest receives committed socket charge before the scene exists. The joint
 		// reads the latest kernel value on attachment, so there is no scene object to update yet.
 		if (!HarmonyTraverse.HasLiveWorld && _items.FindJudgedItem(item.InstanceId)?.Location.Socket is not null)
@@ -201,6 +210,12 @@ internal sealed class ItemApplication
 				}
 
 				_log.LogWarning("[ItemCorrection] {Type} (Instance {InstanceId}) not found locally — ignored.", item.ItemId, item.InstanceId);
+				return;
+			}
+
+			if (target.id == item.ItemId && target.GetComponent<ItemInstanceId>()?.ExhaustedByUse == true
+				&& ItemWorldSync.HasPendingConditionDestroy(target))
+			{
 				return;
 			}
 

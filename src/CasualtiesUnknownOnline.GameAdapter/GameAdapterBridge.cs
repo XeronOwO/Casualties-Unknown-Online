@@ -419,7 +419,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public void OnItemUsed(Item item)
 	{
 		domains.ItemUseSync.OnItemUsed(item);
-		domains.CraftingSync.OnItemUsed(item); // a blueprint use unlocks its recipe (the unlock fact — the destruction rides the use digest)
+		domains.CraftingSync.OnItemUsed(item); // a blueprint use unlocks its recipe (the unlock fact — the destruction follows the native item lifetime)
 	}
 
 	public void OnGunStateChanged(GunScript gun) => domains.GunStateSync.TryReport(gun);

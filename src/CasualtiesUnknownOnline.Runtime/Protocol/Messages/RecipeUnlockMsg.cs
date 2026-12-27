@@ -13,8 +13,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// omits zero values, and the omission decodes back to 0 transparently.
 ///
 /// Direction: guest → host report; host → guest broadcast relay (source
-/// excluded). The blueprint item's own destruction rides the existing use
-/// use report (kernel command) — this frame is the unlock fact only.
+/// excluded). This frame carries only the unlock. The native destruction
+/// hook reports removal of the spent blueprint.
 /// </summary>
 [ProtoContract]
 public sealed class RecipeUnlockMsg

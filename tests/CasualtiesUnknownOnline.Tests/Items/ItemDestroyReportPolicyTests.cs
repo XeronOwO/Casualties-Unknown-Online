@@ -7,6 +7,17 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 
 public sealed class ItemDestroyReportPolicyTests
 {
+	[Theory]
+	[InlineData(0f, true, true, true)]
+	[InlineData(-0.1f, true, true, true)]
+	[InlineData(0.01f, true, true, false)]
+	[InlineData(0f, false, true, false)]
+	[InlineData(0f, true, false, false)]
+	[InlineData(float.NaN, true, true, false)]
+	[InlineData(float.NegativeInfinity, true, true, false)]
+	public void OnlyAnExhaustedNativeUseEndsWithOneRemoval(float condition, bool usable, bool destroyAtZero, bool spent) =>
+		Assert.Equal(spent, ItemUseSync.EndsWithNativeRemoval(condition, usable, destroyAtZero));
+
 	[Fact]
 	public void ATerminalRowIsAlreadySettled()
 	{

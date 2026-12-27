@@ -357,7 +357,7 @@ internal sealed class GameAdapterDomains
 		// the carried fact table's second consumer beside the clone renderer. Built before the item
 		// application and the reconcile, which route their drop / destroy / landing edges into it.
 		StandingMaterializer = new StandingItemMaterializer(session, items, FactTable, loggerFactory.CreateLogger<StandingItemMaterializer>());
-		ItemApplication = new ItemApplication(items, world, session, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
+		ItemApplication = new ItemApplication(items, world, session, guestCommands, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
 		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
 		var chipSite = new MercenaryChipSite();
 		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());

@@ -6,8 +6,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// Item-use hooks: the two entry points that execute a use action
 /// (ItemStats.useAction) — UseItemInHand (the LMB click on the hand item,
 /// Body.cs:2449) and UseItem (the radial-menu drag and recipe consumption,
-/// Body.cs:2475). Both report the post-use digest so the host can validate and
-/// correct the item's state; the report fires only when the use action ACTUALLY
+/// Body.cs:2475). Both report the remaining state or leave the final removal
+/// to native destruction. The report fires only when the use action actually
 /// ran (the prefix mirrors the caller's guard — UseItemInHand falls through to
 /// an attack when the hand is not usable). A display proxy is never a local use:
 /// the remote-view radial release makes the call against the owner's proxy and the

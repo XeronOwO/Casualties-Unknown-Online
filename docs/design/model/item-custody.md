@@ -70,6 +70,12 @@ the item in place. A new run clears the window. Descent also retires outstanding
 The host projects carried sets from the accepted roots after registering their children. A child follows
 its current outermost container. An old holder's stamp cannot authorize a move after a handover.
 
+A normal use publishes the remaining portion. When native use exhausts a usable item that breaks at zero, the actor
+reports its destruction once through the regular removal path. Publishing zero first would also trigger native destruction on
+observers. During the gap before native removal and while the matching removal awaits a verdict, a correction for an earlier
+bite of the same instance and definition cannot refill the portion. Refusal ends that protection. Items that stay at zero,
+state-only changes and feeding another player keep their own reporting paths.
+
 ## A player's own marks on an item
 
 A favourite mark is made by a player over an item they hold, and it is not a remote operation: decision 258 states that the

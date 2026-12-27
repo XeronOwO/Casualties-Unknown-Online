@@ -31,6 +31,7 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 
 	internal int? RemoteSpawnFrame { get; set; }
 	internal Vector2? PickupOrigin { get; set; }
+	internal bool ExhaustedByUse { get; set; }
 
 	/// <summary>
 	/// Zero the instance ids of an item object and everything it carries, so the DEFERRED
@@ -71,6 +72,7 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 
 			Unregister();
 			PickupOrigin = null;
+			ExhaustedByUse = false;
 			_id = value;
 			Register();
 		}

@@ -1,6 +1,6 @@
 # Mod settings and host rules need clear native settings surfaces
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Mod API / settings UI / pixel-art assets
 - Source: Owner feedback, 2026-12-27
@@ -15,7 +15,7 @@ From the game's settings, players can find the Mods page, identify a registered 
 - [x] Trace the native settings entry points, catalog, metadata and current rule controls.
 - [x] Register icons and links, implement search, local details, return and safe link handling.
 - [x] Separate host rules from the roster and local controls. Align both languages and the API examples.
-- [ ] Verify the game menus, input, layout, host and member behavior, then review the original scope.
+- [x] Verify the game menus, input, layout, host and member behavior, then review the original scope.
 
 ## Interaction checks
 
@@ -89,3 +89,48 @@ For destinations outside `github.com` and `nexusmods.com`, the UI may warn befor
 4. The Rules surface exposes all host-owned multiplayer settings and no unrelated member or ban workflow.
 5. If the optional warning is implemented, verify allow, deny, copy, trust, repeated trusted navigation, and domain/port boundary cases. Every dialog action closes the dialog.
 6. Inspect the real settings screens at representative scale and verify search, navigation, metadata legibility and icon readability. A control-presence test alone is insufficient.
+
+## Verification
+
+**Pass** on `744aaa19662c421329559f19ee8844849d99cb28`, Pinyin edition
+with Acceptance. The deployment verifier matched 62 files. Both Direct IP
+clients verified 376 patch targets. The Release solution built without
+warnings, all 8,488 functional tests and 949 normative checks passed,
+and the solution format check passed.
+
+- In the main menu at 1280 × 770, the native settings panel kept its five
+  stock tabs and gained a sixth. All six entries (CUO plus five mods) had
+  distinct 24 × 24 icons, IDs, descriptions and website actions. Only CUO
+  and Pinyin Search offered local editors. The last row was readable at
+  the bottom. Returning from an editor preserved the scrolled position
+  (132.38 canvas units). Original and localized name searches both found
+  Pinyin Search. Switching to the first tab restored native controls,
+  including reset. Closing and reopening created one catalog.
+- In `settings-page` (16.6 s), the host opened the in-game settings,
+  checked both languages, an empty search, clearing, name and ID filtering,
+  a long title and plain-text description, and the fallback icon. A mod
+  without settings had no editor. Opening the Pinyin editor, turning it
+  on, resetting the native options and reopening the editor left both the
+  checkbox and the standalone configuration on. Restoring the initial
+  off value left the member's on value intact.
+- The prompt displayed the full address, warning, scope of trust and four
+  actions. The actual buttons dismissed the prompt, including same-frame
+  reuse. Cancel issued no request. Copy issued a single copy. Open once
+  and trust-and-open each issued one navigation. The next URL on the
+  trusted host and port and an allowed HTTPS destination went directly
+  to the browser sink. Tests cover lookalikes, alternate ports and
+  unsupported schemes. The last browser and clipboard calls were recorded
+  in-process. No external application was started or clipboard overwritten.
+- In `mod-join-rule` (21.8 s), the host changed the rule across all three
+  choices in English and Chinese. The member saw the matching value with
+  no picker in each case. Players still owns the roster and bans. The
+  session setup took 35.3 s. Neither client logged warnings or errors
+  during the two cases. All 25 protected files matched their original
+  names, contents and modification times after exit.
+- To repeat, deploy the Pinyin edition with Acceptance, verify the install,
+  then run the owned `settings-page,mod-join-rule` suite. For the main
+  menu use a separate owned host and the `native-mod-settings` recipe
+  with `open`, `mods`, `bottom`, `edit-cuo.pinyinsearch`, `back`, `stock` and
+  `close`. Inspect both ends of the list. The check targets Direct IP and
+  the tested viewport. It does not establish Steam behavior or every
+  resolution.

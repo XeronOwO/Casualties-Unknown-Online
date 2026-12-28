@@ -29,6 +29,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Mod settings and Rules](todo/mod-settings-catalog-and-rules-surfaces.md) — **High** — add the native Mod catalog and distinct host-rules surface.
 - [Reusable Mod API capabilities](todo/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — turn grounded extension needs into public contracts.
 - [Native challenges](todo/native-challenges.md) — **High** — verify each challenge and display remote pursuers.
+- [Pixel-art location pings](todo/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

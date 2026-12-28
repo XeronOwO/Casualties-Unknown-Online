@@ -24,6 +24,37 @@ public sealed class CasualtiesCraftTests
 	}
 
 	[Fact]
+	public void BothPeersRegisterTheVesselActionsWithoutTreatingFuelAsADrink()
+	{
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, Install);
+		using (host)
+		using (guest)
+		{
+			foreach (var node in new[] { host, guest })
+			{
+				var actions = node.Services.GetRequiredService<ModItemEffectStore>();
+				var items = node.Services.GetRequiredService<ModService>().Entries.Select(row => row.Definition)
+					.OfType<ModItemDefinition>().ToDictionary(row => row.Id);
+				Check("transparentsyringe", ModVesselActions.Inject, false, true);
+				Check("quantitativeinjector", ModVesselActions.DrawBlood | ModVesselActions.Inject, true, true);
+				Check("transparentspraybottle", ModVesselActions.ApplyToLimb, false, true);
+				Check("smallmedicinebottle", ModVesselActions.Drink, true, false);
+				Check("makeshiftwaterjug", ModVesselActions.Drink, true, false);
+				Check("fueldispenser", ModVesselActions.None, true, false);
+				Check("liquidmaterialpack", ModVesselActions.None, false, false);
+				Check("cleantowel", ModVesselActions.None, true, false);
+
+				void Check(string id, ModVesselActions kind, bool inventory, bool limb)
+				{
+					Assert.Equal(kind, items[id].VesselActions);
+					Assert.Equal(inventory, actions.FindUse(id) != null);
+					Assert.Equal(limb, actions.FindLimbUse(id) != null);
+				}
+			}
+		}
+	}
+
+	[Fact]
 	public void InstalledPeersDiscoverEveryRowAndOnlyShareHostChoices()
 	{
 		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, Install);

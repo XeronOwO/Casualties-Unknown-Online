@@ -27,6 +27,23 @@ world using the content requires compatible active copies. Switching off
 the mod must leave the current world untouched until shutdown. A missed
 dependency or a mismatched join must explain the problem before play.
 
+Wearing a charged reboot device should wake its wearer after a sustained
+blackout. Recovery, death, removal or a change of wearer cancels a pending
+shock. A second blackout shortly after a shock needs a shorter delay. A
+charging belt powers loose cells and installed batteries until it runs out
+of fuel. Each viewer can hide or show the contents without affecting any
+other player. Using the dispenser fills the jetpack, then the belt, then
+the fuel-powered tool in hand. Other liquids stay in the bottle. A charged
+coil offsets carried weight and a powered gravity bag cancels its contents'
+weight. Check loss of power, handoffs, drops and restores on both peers.
+Observing a copy of the equipment must never spend fuel or repeat effects.
+
+When treating someone, a syringe should start its usual injection activity,
+a metered injector should give one dose or draw blood from inventory, and
+a spray should stay on the skin. Drinking should retain each bottle's dose.
+Filling equipment with fuel should never offer to feed another player.
+Use the same declaration to identify these actions on the operator and host.
+
 ## Source inventory
 
 The 1.4.0 source has 39 item declarations, three liquids, three placed
@@ -132,7 +149,7 @@ file. Five additional rules store all recipe choices by category. Each stores th
 shorter list of allowed or disabled names in that category under this mod only.
 This avoids a positional dependency on table order. The guest display describes
 the result in the player's language. Only inventory rendering reorders worn items.
-The belt display is part of the template built on startup. The arrow mechanics
+The belt display now also follows preference changes during play. The arrow mechanics
 and the event that grants surgery access still need their own bindings.
 
 Two simulated peers loaded the same 183 declarations. Disabling scrap recovery
@@ -228,6 +245,35 @@ a workspace load warning. Reproduce with the root commands and the
 `WorldBlood`, `CasualtiesCraft`, `CraftingQualityLabel` and native API tests.
 Live patient switching, air and underwater color, stain placement, and
 the effect of leaving the scene still need in-game checks.
+
+## Equipment and vessel checks
+
+The charging belt spends up to 500 charge units per tank on installed
+batteries and loose cells. Each viewer controls belt visibility. The wearer
+owns the reboot timer. A sustained blackout triggers a shock after three
+seconds, or one second on a relapse within five seconds. A charged coil
+offsets five units of carried weight while keeping its physics mass positive.
+The large bag suppresses its contents' weight while powered. Its low-charge
+explosion still needs the shared blast path.
+
+The dispenser fills equipment in order and consumes fuel only. The towel,
+medicine bottle, jug, syringe, metered injector and spray use native actions.
+Ten failing admission cases exposed ambiguity between inventory and medical
+actions on liquid vessels. The declaration and validation in `fcba0f192`
+distinguish drinking, blood draws, injections, topical and local uses.
+
+A simulated join initially received stale fuel and battery levels.
+`ef25213ea` samples live conditions at entry, on periodic updates and at a
+save. A simulated guest received a ground battery at 20% then 70% charge.
+Pickup removed both ground rows. Restoring a kernel checkpoint produced
+one belt containing one charged cell. These tests substitute scene readings.
+
+Release built with no warnings or errors. All 226 focused checks, 8,634
+functional tests and 950 repository checks passed. Solution format passed
+with a workspace loading warning. Reproduce with the root commands, using
+Release for build and test. Focus on `CasualtiesCraft`, `ItemDeclarationParity`,
+`ItemSnapshotSimulation`, `RestoredWorldItem` and `WorldItemCondition`.
+Native equipment, medical effects, handoffs and restores await live checks.
 
 ## Catalog checkpoint
 

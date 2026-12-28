@@ -11,7 +11,7 @@ namespace CasualtiesCraft;
 		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
 		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
-	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView and Limb.Awake",
+	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem and powered equipment",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
 public sealed class CasualtiesCraftMod : ICuoMod
 {
@@ -20,6 +20,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	internal BloodSession BloodSync { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
+	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
 	internal IModSetting<bool> UnrestrictedLoading { get; private set; } = null!;
 	internal IModSetting<bool> ArrowSelfHarm { get; private set; } = null!;
 	internal IModSetting<bool> ArrowPvp { get; private set; } = null!;
@@ -38,7 +39,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 
 		var config = context.Configuration;
 		ReorderWearables = config.Toggle("ReorderWearables", true, () => Label("reorder"));
-		var showBelt = config.Toggle("BeltContents", true, () => Label("belt"), () => Label("belt.help"));
+		ShowBelt = config.Toggle("BeltContents", true, () => Label("belt"), () => Label("belt.help"));
 		UnrestrictedLoading = config.Toggle("UnrestrictedLoading", false, () => Label("closed"), scope: ModSettingScope.Rule);
 		ArrowSelfHarm = config.Toggle("ArrowSelfHarm", false, () => Label("self"), scope: ModSettingScope.Rule);
 		ArrowPvp = config.Toggle("ArrowPvp", false, () => Label("pvp"), scope: ModSettingScope.Rule);
@@ -53,8 +54,10 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		BloodSync = new BloodSession(context, Blood);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
-			Register(item.Build(Text, showBelt.Value));
+			Register(item.Build(Text, ShowBelt.Value));
+			VesselActions.Register(context.ItemActions, item.Id);
 		}
+		GearActions.Register(context.ItemActions);
 		foreach (var building in Catalog.Buildings(Text))
 		{
 			Register(building);

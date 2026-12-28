@@ -10,6 +10,7 @@ namespace CasualtiesCraft;
 internal sealed class GameBindings(BloodSession blood)
 {
 	private static CasualtiesCraftMod? _active;
+	internal static CasualtiesCraftMod? Active => _active;
 	internal static BloodDisplay? Display => _active?.Game?._display;
 	private readonly BloodDisplay _display = new(blood);
 	private bool _patched;

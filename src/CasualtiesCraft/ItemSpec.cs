@@ -47,10 +47,13 @@ internal sealed class ItemSpec
 		{
 			Id = Id,
 			TemplateId = "bandage",
+			SpawnComponents = Id is "antigravcoil" or "rechargebelt" or "mindrebootdevice" or "largegravbag"
+				? [typeof(PoweredEquipment).AssemblyQualifiedName!] : [],
 			DisplayName = text(key),
 			Description = text(key + "dsc"),
 			Category = Category,
 			LiquidCapacity = Capacity,
+			VesselActions = VesselActions.For(Id),
 			InitialLiquidId = InitialLiquid,
 			InitialLiquidAmount = InitialLiquid.Length > 0 ? Capacity : 0,
 			AutoFill = AutoFill,

@@ -48,7 +48,11 @@ public sealed class ModCatalogTests
 	public void NameAndIdSearchDoNotDependOnDescriptionOrHavingAnEditor()
 	{
 		var mod = new ModListing("sample.chart", "星图 Star Atlas", "Telescope",
-			typeof(ModCatalogTests).Assembly, null, null, false);
+			typeof(ModCatalogTests).Assembly, null, null, false)
+		{
+			DeclaredName = "Night Sky",
+		};
+		Assert.True(mod.Matches("NIGHT"));
 		Assert.True(mod.Matches(" "));
 		Assert.True(mod.Matches(" star a "));
 		Assert.True(mod.Matches("星图"));

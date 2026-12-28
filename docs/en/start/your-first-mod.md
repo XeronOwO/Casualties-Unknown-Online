@@ -89,6 +89,11 @@ A missing or invalid image uses the generic icon. Keep each dimension at
 or below 512 pixels and the file at or below 1 MiB. The list uses nearest
 neighbour sampling. The included icons use a 24 × 24 grid.
 
+You can translate the listing through your mod's language catalogs. Register
+`<id>.catalog.name` and `<id>.catalog.description`, replacing `<id>` with
+your mod id. Missing translations fall back to the declaration. Players can
+still search by the declared name, translated name or id.
+
 An optional absolute HTTP or HTTPS `Url` adds a link beside the entry.
 Players can open that page in their default browser. Except for HTTPS links
 to GitHub and Nexus Mods on their standard ports (including the www hosts),

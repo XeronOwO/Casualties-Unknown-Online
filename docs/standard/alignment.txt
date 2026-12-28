@@ -51,5 +51,5 @@ docs/en/start/install-and-play.md | fe44dc2406bd21d9184ebf8b8edffc6feeb99fb8 | d
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
 docs/en/start/set-up-dev-environment.md | c5f5b430a49c68ab9c0239e399c507e5b1faf1b5 | docs/zh/start/set-up-dev-environment.md | b4b91b3503f9e5afb2bbe5590649b3e6338162cf
 docs/en/start/what-is-cuo.md | c5bdccdf4ad95881e4d80c271c9b879e981c9da8 | docs/zh/start/what-is-cuo.md | 1d223923e3f6a2845c143c2da38b4dced24d9115
-docs/en/start/your-first-mod.md | b02c2481ec16e30ff6df28d37a097a15d22cc1c9 | docs/zh/start/your-first-mod.md | 2ad5665a3e057e88367a06d538eebdff48341b74
+docs/en/start/your-first-mod.md | 3276f5d871e401e43901f15cae61aff3f5f13c20 | docs/zh/start/your-first-mod.md | fd85e602c66b05490711b0c9111898b853773cfc
 

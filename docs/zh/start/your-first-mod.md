@@ -78,6 +78,8 @@ public sealed class ExampleMod : ICuoMod
 
 玩家打开「设置 → 模组」就能看到已注册的模组，即使它没有本地配置。用 `Description` 简述用途，`Icon` 填写当前程序集内嵌 PNG 的资源名。例如，在 SDK 风格的项目文件中加入 `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`。图片宽高各不超过 512 像素，文件不超过 1 MiB。图片缺失或无效时显示通用图标。列表采用最近邻缩放，随附图标以 24 × 24 像素绘制。
 
+要翻译模组列表里的名称和简介，可以在模组语言表里注册 `<id>.catalog.name` 和 `<id>.catalog.description`，把 `<id>` 换成模组 ID。缺少译文时使用声明中的内容。玩家可以搜索原名、译名或 ID。
+
 可选属性 `Url` 接受完整的 HTTP 或 HTTPS 地址。声明后，模组旁会出现用默认浏览器打开网页的按钮。GitHub 和 Nexus Mods 的主域名及 www 域名使用标准 HTTPS 端口时可以直接打开。其他网站会先展示完整地址，玩家可取消、复制地址、仅打开一次，或信任该主机和端口并打开。加载列表时不会访问网站。这些信息只在本机使用。
 
 - **id**（`cuo.example`）是别的模组依赖它时用的名字，也是主机看到的名字；

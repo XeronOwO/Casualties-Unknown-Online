@@ -14,6 +14,7 @@ internal sealed class ModLinkPrompt(RectTransform panel, IModSettingsPage page, 
 {
 	private RectTransform? _cover;
 	private CanvasGroup? _underlay;
+	private bool _wasInteractable;
 
 	internal void Request(ModWebsite website)
 	{
@@ -27,19 +28,22 @@ internal sealed class ModLinkPrompt(RectTransform panel, IModSettingsPage page, 
 			return;
 		}
 
-		_underlay = panel.gameObject.AddComponent<CanvasGroup>();
+		// A menu may open the next prompt in the same frame. A destroyed group
+		// still occupies its slot until the frame ends, so reuse the panel's group.
+		_underlay = panel.TryGetComponent<CanvasGroup>(out var existing) ? existing : panel.gameObject.AddComponent<CanvasGroup>();
+		_wasInteractable = _underlay.interactable;
 		_underlay.interactable = false;
 		_cover = Fill(panel, "External website", new Color(0, 0, 0, 0.91f), blocks: true);
 		_cover.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
 		var border = Fill(_cover, "Frame", Color.white);
-		OnlineUiSurfaceParts.Stretch(border, 70, 70, 135, 135);
+		OnlineUiSurfaceParts.Stretch(border, 70, 70, 175, 175);
 		var box = Fill(border, "Prompt", Color.black);
 		OnlineUiSurfaceParts.Stretch(box, 3, 3, 3, 3);
 		box.gameObject.AddComponent<OnlineUiSurfaceMarker>();
 		var title = ui.Label(box, "Question", page.T("mods.leave"), 26, TextAlignmentOptions.Center);
-		OnlineUiSurfaceParts.Stretch(title.rectTransform, 25, 25, 16, 451);
+		OnlineUiSurfaceParts.Stretch(title.rectTransform, 25, 25, 16, 371);
 		var warning = ui.Label(box, "Warning", page.T("mods.warning"), 21);
-		OnlineUiSurfaceParts.Stretch(warning.rectTransform, 36, 36, 76, 356);
+		OnlineUiSurfaceParts.Stretch(warning.rectTransform, 36, 36, 76, 276);
 		var address = OnlineUiSurfaceParts.CreateRect("Destination", box);
 		OnlineUiSurfaceParts.Stretch(address, 36, 36, 175, 160);
 		var scroll = ModMenuContent.MakeScroll(address, "Address scroll", 0);
@@ -52,7 +56,10 @@ internal sealed class ModLinkPrompt(RectTransform panel, IModSettingsPage page, 
 		url.rectTransform.sizeDelta = new Vector2(0, Mathf.Ceil(url.GetPreferredValues(website.Address, 845, Mathf.Infinity).y) + 26);
 		scroll.content = url.rectTransform;
 		var note = ui.Label(box, "Trust scope", page.T("mods.remember") + "  " + website.Site, 18);
-		OnlineUiSurfaceParts.Stretch(note.rectTransform, 36, 36, 365, 97);
+		note.enableAutoSizing = true;
+		note.fontSizeMin = 14;
+		note.fontSizeMax = 18;
+		OnlineUiSurfaceParts.Stretch(note.rectTransform, 36, 36, 285, 97);
 
 		Choice("yes", page.T("mods.yes"), 36, 125);
 		var cancel = Choice("no", page.T("mods.no"), 176, 125);
@@ -78,7 +85,7 @@ internal sealed class ModLinkPrompt(RectTransform panel, IModSettingsPage page, 
 					open(website.Address);
 				}
 			}, width, 54);
-			Place((RectTransform)button.transform, x, 438, width, 54);
+			Place((RectTransform)button.transform, x, 358, width, 54);
 			return button.gameObject;
 		}
 	}
@@ -89,8 +96,7 @@ internal sealed class ModLinkPrompt(RectTransform panel, IModSettingsPage page, 
 		{
 			if (_underlay != null)
 			{
-				_underlay.interactable = true;
-				Object.Destroy(_underlay);
+				_underlay.interactable = _wasInteractable;
 				_underlay = null;
 			}
 			_cover.gameObject.SetActive(false);

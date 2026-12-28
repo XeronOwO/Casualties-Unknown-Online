@@ -78,6 +78,8 @@ public sealed class MusicMod : ICuoMod
 	{
 		language.RegisterCatalog("zh", """
             {
+              "cuo.music.catalog.name": "随身听",
+              "cuo.music.catalog.description": "用 MP3 播放器放音乐，附近的玩家也能听到。",
               "cuo.music.unavailable": "这台 MP3 播放器暂时无法播放，请稍后再试。",
               "cuo.music.unreadable": "无法读取这首曲目，请选择其他曲目。"
             }

@@ -90,7 +90,10 @@ internal sealed class OnlineUiPageBuilder
 			{
 				continue;
 			}
-			Section($"{mod.DisplayName} ({mod.Id})");
+			if (modId == null)
+			{
+				Section($"{mod.DisplayName} ({mod.Id})");
+			}
 			_rows.AddRange(mod.Build(scope, _actions, () => Status(T("mods.layout_error"), OnlineUiTheme.Error)));
 		}
 	}

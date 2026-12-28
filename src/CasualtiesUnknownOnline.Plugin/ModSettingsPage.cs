@@ -32,11 +32,22 @@ internal sealed class ModSettingsPage(ModService mods, ConfigFile file) : IModSe
 		foreach (var mod in mods.Catalog.OrderBy(m => m.Manifest.DisplayName, StringComparer.OrdinalIgnoreCase))
 		{
 			var info = mod.Manifest;
-			result.Add(new ModListing(info.Id, info.DisplayName, info.Description ?? "",
+			var name = Localized(info.Id + ".catalog.name", info.DisplayName);
+			var description = Localized(info.Id + ".catalog.description", info.Description ?? "");
+			result.Add(new ModListing(info.Id, name, description,
 				mod.Instance.GetType().Assembly, info.Icon, ModWebsite.Parse(info.Url),
-				Context.ModConfiguration.Mods.Any(m => m.Id == info.Id && m.Has(ModSettingScope.Local))));
+				Context.ModConfiguration.Mods.Any(m => m.Id == info.Id && m.Has(ModSettingScope.Local)))
+			{
+				DeclaredName = info.DisplayName,
+			});
 		}
 		return result;
+	}
+
+	private string Localized(string key, string fallback)
+	{
+		var value = T(key);
+		return value == key || string.IsNullOrWhiteSpace(value) ? fallback : value;
 	}
 
 	public IReadOnlyList<OnlineUiRowModel> Build(ModListing mod)

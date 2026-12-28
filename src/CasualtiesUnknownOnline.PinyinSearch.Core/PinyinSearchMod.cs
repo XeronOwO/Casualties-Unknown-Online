@@ -67,7 +67,7 @@ public sealed class PinyinSearchMod : ICuoMod
 		files.UseFile(entry.ConfigFile);
 		var text = context.Localisation;
 		text.RegisterCatalog("en", """{"cuo.pinyinsearch.label":"Search by pinyin","cuo.pinyinsearch.help":"Match Chinese names by pinyin or initials in crafting searches and console suggestions."}""");
-		text.RegisterCatalog("zh", """{"cuo.pinyinsearch.label":"拼音搜索","cuo.pinyinsearch.help":"在合成搜索和控制台补全中，可用拼音或首字母查找中文名称。"}""");
+		text.RegisterCatalog("zh", """{"cuo.pinyinsearch.catalog.name":"拼音搜索","cuo.pinyinsearch.catalog.description":"在合成搜索和控制台补全中，用拼音或首字母查找中文名称。","cuo.pinyinsearch.label":"拼音搜索","cuo.pinyinsearch.help":"在合成搜索和控制台补全中，可用拼音或首字母查找中文名称。"}""");
 		context.Configuration.Toggle(entry.Definition.Key, (bool)entry.DefaultValue,
 			Label, Help);
 	}

@@ -14,8 +14,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 	Icon = "cuo.recursivecrafting.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.RecursiveCrafting",
 	Permissions = ModPermission.RegisterLocalCommand,
 	NativeBinding = "PlayerCamera.RefreshRecipeList, Recipe.fullName and Recipe.description",
-	Description = "Marks a recipe reachable through other crafts in the game's own recipe panel, with the steps "
-		+ "in its tooltip, and answers /craftchain on the local console with the full chain or the reason.")]
+	Description = "See which recipes you can make in several steps. Hover for the steps or use /craftchain.")]
 public sealed class RecursiveCraftingMod : ICuoMod
 {
 	/// <inheritdoc />
@@ -28,6 +27,8 @@ public sealed class RecursiveCraftingMod : ICuoMod
 		}
 		context.Localisation.RegisterCatalog("zh", """
 			{
+			  "cuo.recursivecrafting.catalog.name": "连锁合成",
+			  "cuo.recursivecrafting.catalog.description": "标出能通过中间配方合成的物品。悬停查看步骤，或用 /craftchain 查询。",
 			  "cuo.recursivecrafting.cmd.craftchain.desc": "查看物品的合成步骤，或了解无法合成的原因。",
 			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain [物品 ID]",
 			  "cuo.recursivecrafting.steps": "依次合成 {0}",

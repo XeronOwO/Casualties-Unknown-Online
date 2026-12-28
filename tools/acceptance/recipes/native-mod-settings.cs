@@ -53,7 +53,10 @@
 				"A long description can wrap across multiple lines without colliding with actions or neighbouring rows. <b>Metadata stays plain text.</b>",
 				assembly, null, site, false, false });
 			field.text = "preview.catalog";
-			list.Find("Empty")?.gameObject.SetActive(false);
+			foreach (Transform item in list)
+			{
+				if (item.name == "Empty") item.gameObject.SetActive(false);
+			}
 			pane.GetType().GetMethod("AddRow", flags).Invoke(pane, new object[] { listing, 0f });
 		}
 		if (action == "prompt" || action == "routes")

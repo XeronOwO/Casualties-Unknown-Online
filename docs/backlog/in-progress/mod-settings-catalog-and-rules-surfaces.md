@@ -49,6 +49,21 @@ portraits. The inventory scale fits this list. A bright cartoon treatment
 with faces, decorative glints and uniform outlines did not match it. Draw
 new equipment motifs from scratch. Keep game assets and study sheets local.
 
+## Implementation and review
+
+The first local menu check on `054fdbc6f` showed six entries and all
+six original icons. Both local editors opened. Returning from a scrolled
+list restored the same offset. A same-frame retry of the link dialog
+failed after cancelling because Unity had not released the previous
+CanvasGroup. Reuse the menu group and restore its prior state on close.
+Also remove the duplicate editor heading and let mods supply localized
+names and descriptions while keeping their declared names searchable.
+
+The optional phonetic search is outside this pass. Substring matching
+covers IDs, display names and translated names without loading a search
+plugin. A recorded link sink checks the actual dialog callbacks without
+opening a system browser or writing to the player's clipboard.
+
 ## Design
 
 The current design reference is [docs/design/game/ui-and-settings.md](../../design/game/ui-and-settings.md).

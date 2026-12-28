@@ -230,29 +230,31 @@ if (context.NativeApi.CanAccess)
 }
 ```
 
-- **Scope**: `IModNativeApi` is a permission-gated registry of named native operations, each reached
-  through its own typed projection. The Runtime never exposes arbitrary reflection or direct access
-  to game assemblies; only the Game Adapter registers operations, and only those operation ids are
-  invokable. There is no untyped way in: an operation's result is declared by the signature of the
-  method that reaches it, never as an `object` the caller has to downcast.
-- **Permission**: invoking requires `ModPermission.AccessNativeApi`. `CanAccess` reflects the declared
-  flag; every projection also enforces it (false with a log otherwise).
-- **Values**: an operation's result is a framework DTO (`IModNativeLocalPlayerState`) or a `ModValue`
-  (see [Values](mod-api-network.md#values) — its `Binary` leaf is where a byte payload belongs); a raw `byte[]` appears
-  in no signature. Unity objects, game-assembly objects and arbitrary object graphs never cross the
-  Game Adapter seam.
-- **Registered operation in this slice**: `local.player.state`
-  (`ModNativeApiOperations.LocalPlayerState`) returns the local player body's position, vitals,
-  consciousness and derived alive/conscious flags as `IModNativeLocalPlayerState`. It is read-only and
-  local-only: no wire message, no authority change.
-- **Adding an operation**: it costs one typed method on `IModNativeApi`, its counterpart on the
-  Runtime → Game Adapter seam, a constant in `ModNativeApiOperations`, and the id recognised in the Game
-  Adapter's `IsRegistered` so that `CanInvoke` reports availability correctly. Mod authors call a
-  typed method. Its signature must match the current API snapshot in
-  `docs/contracts/abstractions-api-baseline.txt`.
-- **Policy boundary**: the first slice is deliberately read-only. Write and native-mutation operations
-  are not registered until a concrete consumer exists and its sync/authority boundary is designed —
-  the explicit escape-hatch policy decision: a curated allowlist, never open reflection.
+The Game Adapter registers read-only operations by name. Each method on
+`IModNativeApi` checks both `ModPermission.AccessNativeApi` and registration.
+`CanAccess` checks the permission. Use `CanInvoke` to check both before relying
+on an operation. A denied read returns false and logs the missing permission.
+
+- `local.player.state` (`ModNativeApiOperations.LocalPlayerState`) returns the
+  local body's position, vitals, consciousness and alive and conscious flags
+  through `IModNativeLocalPlayerState`.
+- `player.body.owner` (`ModNativeApiOperations.PlayerBodyOwner`) identifies the
+  member represented by an active local or remote body. On the game thread,
+  call `TryGetPlayerBodyOwner(body.GetInstanceID(), out var playerId)` with the
+  **Body component's** instance ID. Negative IDs are valid. The temporary
+  display copy in the medical panel resolves to the patient while the panel
+  has focus. Other inactive, missing or unowned bodies return false and zero,
+  as does any query outside play.
+  The instance ID belongs to the current scene on this client. Never persist
+  or transmit it. Use the result for presentation. Verify the sender of any
+  network request independently.
+
+Results may be scalar IDs, typed snapshots or [values](mod-api-network.md#values).
+Unity objects and game types stay outside the API. To add an operation, define
+its typed method, implement it in the runtime and Game Adapter, declare a
+constant in `ModNativeApiOperations` and register it through `IsRegistered`.
+Update `docs/contracts/abstractions-api-baseline.txt`. A write operation needs
+a concrete use case, an authority model and a synchronization design.
 
 ## Console completion
 

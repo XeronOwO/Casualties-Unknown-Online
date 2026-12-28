@@ -480,7 +480,7 @@ internal interface IPatchBridge
 	/// the decal so the peers spawn the same visual (guest → host; host →
 	/// broadcast). The decal is presentation-only and transient.
 	/// </summary>
-	void OnWorldBloodSpawn(Vector2 position, bool ground);
+	void OnWorldBloodSpawn(Body body, SpriteRenderer decal, bool ground);
 
 	/// <summary>
 	/// The local player's <c>Body.Update</c> finished. Re-assert the decoded

@@ -477,6 +477,8 @@ public class ModAuthoredDefinitionBindingTests
 	/// <summary>The mod-authored liquid: it computes <see cref="ValuePerLiter"/> from its own purity factor.</summary>
 	private sealed class ModAuthoredLiquid(ModLiquidDefinition defaults, float purity) : IModLiquidDefinition
 	{
+		public IModBloodAppearance? BloodAppearance => defaults.BloodAppearance;
+
 		public string Id => defaults.Id;
 
 		public string Kind => defaults.Kind;

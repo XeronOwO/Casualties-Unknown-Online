@@ -147,6 +147,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService.Initialize()|meth
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService.Start()|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService.Stop()|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService.Update()|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModBloodAppearance.AppliesToLocalPlayer|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModBloodAppearance.WallSprite|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDefinition.AlwaysDrop|property|-> List<IModBuildingDrop> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDefinition.Animal|property|-> bool? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDefinition.CantHit|property|-> bool? { get; }
@@ -451,6 +453,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.SlotId|prope
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.VisualOffset|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLimbMoodleBinding.LimbName|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLimbMoodleBinding.MoodleId|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition.BloodAppearance|property|-> IModBloodAppearance? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition.ColorA|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition.ColorB|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition.ColorG|property|-> float { get; }
@@ -531,6 +534,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleRuntime.TryUnregist
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeApi.CanAccess|property|-> bool { get; }
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeApi.CanInvoke(string operation)|method|-> bool
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeApi.TryGetLocalPlayerState(out IModNativeLocalPlayerState state)|method|-> bool
+member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeApi.TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId)|method|-> bool
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.Alive|property|-> bool { get; }
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.BrainHealth|property|-> float { get; }
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.Conscious|property|-> bool { get; }
@@ -1025,6 +1029,7 @@ member|Advanced|CasualtiesUnknownOnline.Abstractions.ModLimbVital.MuscleHealth|e
 member|Advanced|CasualtiesUnknownOnline.Abstractions.ModLimbVital.Pain|enumvalue|implicit #0
 member|Advanced|CasualtiesUnknownOnline.Abstractions.ModLimbVital.SkinHeal|enumvalue|implicit #3
 member|Advanced|CasualtiesUnknownOnline.Abstractions.ModLimbVital.SkinHealth|enumvalue|implicit #2
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.BloodAppearance|property|-> IModBloodAppearance? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.ColorA|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.ColorB|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.ColorG|property|-> float { get; set; }
@@ -1108,6 +1113,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.LimbDescr
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.LimbDisplayNameFormat|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.SchemaVersion|property|-> int { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModNativeApiOperations.LocalPlayerState|const field|-> string = "state"
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModNativeApiOperations.PlayerBodyOwner|const field|-> string = "owner"
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModPacket.Delivery|property|-> ModPacketDelivery { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModPacket.Handlers|property|-> IReadOnlyList<ModPacketHandler> { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModPacket.Id|property|-> string { get; }
@@ -1334,6 +1340,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICuoMod|interface|ICuoService
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService|interface|IDisposable
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModBloodAppearance|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDrop|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime|interface|-

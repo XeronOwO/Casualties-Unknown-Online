@@ -15,4 +15,7 @@ public static class ModNativeApiOperations
 	/// local body is not available in the world). No wire/protocol change.
 	/// </summary>
 	public const string LocalPlayerState = "local.player.state";
+
+	/// <summary>Read the session member represented by a live player body in this scene.</summary>
+	public const string PlayerBodyOwner = "player.body.owner";
 }

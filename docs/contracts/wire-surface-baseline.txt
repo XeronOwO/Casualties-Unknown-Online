@@ -1151,6 +1151,7 @@ member|TutorialClawStateMsg|7|uint32|single
 member|TutorialClawStateMsg|8|bool|single
 member|WorldBloodSpawnMsg|1|NetVector2Msg|single
 member|WorldBloodSpawnMsg|2|bool|single
+member|WorldBloodSpawnMsg|3|string|single
 member|WorldGenerationMsg|1|uint64|single
 member|WorldGenerationMsg|2|int32|single
 member|WorldJoinMsg|1|bool|single

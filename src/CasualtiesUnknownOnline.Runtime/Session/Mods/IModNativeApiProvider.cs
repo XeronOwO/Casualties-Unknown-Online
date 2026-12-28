@@ -27,4 +27,10 @@ public interface IModNativeApiProvider
 	/// there is no local body to project (a menu scene, a scene swap in flight).
 	/// </summary>
 	bool TryGetLocalPlayerState(out IModNativeLocalPlayerState state);
+
+	/// <summary>
+	/// Resolve the current player body or focused patient's display copy.
+	/// Implements <see cref="IModNativeApi.TryGetPlayerBodyOwner"/>.
+	/// </summary>
+	bool TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId);
 }

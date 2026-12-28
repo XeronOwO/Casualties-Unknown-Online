@@ -80,6 +80,48 @@ public class ModNativeApiTests
 	}
 
 	[Fact]
+	public void BodyOwnerChecksPermissionAndResolvesOnlyTheCurrentSceneInstance()
+	{
+		var fake = new FakeModNativeApiProvider { Bodies = { [14] = HostId, [-32] = GuestId, [0] = GuestId } };
+		using var host = HostWith(fake);
+		var denied = EchoMod(host).Context!.NativeApi;
+		Assert.False(denied.CanInvoke(ModNativeApiOperations.PlayerBodyOwner));
+		Assert.False(denied.TryGetPlayerBodyOwner(14, out var hidden));
+		Assert.Equal(0UL, hidden);
+
+		var native = NativeApiMod(host).Context!.NativeApi;
+		Assert.True(native.CanInvoke(ModNativeApiOperations.PlayerBodyOwner));
+		Assert.True(native.TryGetPlayerBodyOwner(14, out var local));
+		Assert.Equal(HostId, local);
+		Assert.True(native.TryGetPlayerBodyOwner(-32, out var remote));
+		Assert.Equal(GuestId, remote);
+		Assert.False(native.TryGetPlayerBodyOwner(0, out _));
+		fake.Bodies.Remove(-32);
+		Assert.False(native.TryGetPlayerBodyOwner(-32, out var missing));
+		Assert.Equal(0UL, missing);
+		fake.Available = false;
+		Assert.False(native.TryGetPlayerBodyOwner(14, out _));
+	}
+
+	[Fact]
+	public void UnregisteredReadOperationsCannotReturnProviderData()
+	{
+		var fake = new FakeModNativeApiProvider
+		{
+			Bodies = { [14] = HostId },
+			Result = new FakeNativeLocalPlayerState(1, 1, 90, 0, 0, 0, 0, 37, 100, true, true)
+		};
+		fake.RegisteredOperations.Clear();
+		using var host = HostWith(fake);
+		var native = NativeApiMod(host).Context!.NativeApi;
+		Assert.False(native.CanInvoke(ModNativeApiOperations.PlayerBodyOwner));
+		Assert.False(native.TryGetPlayerBodyOwner(14, out var missing));
+		Assert.Equal(0UL, missing);
+		Assert.False(native.TryGetLocalPlayerState(out _));
+		Assert.Equal(0, fake.LocalPlayerStateCalls);
+	}
+
+	[Fact]
 	public void NoLocalBodyToProject_IsRefused()
 	{
 		var fake = new FakeModNativeApiProvider { Result = null };
@@ -97,8 +139,7 @@ public class ModNativeApiTests
 	[Fact]
 	public void ProviderThatRefusesEveryOperation_IsRefused()
 	{
-		// The Runtime-only composition's shape (DisabledModNativeApiProvider): the adapter
-		// still reaches the projection, which is what answers "unavailable".
+		// A runtime-only host has no registered native operations.
 		var fake = new FakeModNativeApiProvider { Available = false };
 		using var host = HostWith(fake);
 
@@ -107,7 +148,7 @@ public class ModNativeApiTests
 		Assert.False(native.CanInvoke(ModNativeApiOperations.LocalPlayerState));
 		Assert.False(native.TryGetLocalPlayerState(out var state));
 		Assert.Null(state);
-		Assert.Equal(1, fake.LocalPlayerStateCalls);
+		Assert.Equal(0, fake.LocalPlayerStateCalls);
 	}
 
 	[Fact]

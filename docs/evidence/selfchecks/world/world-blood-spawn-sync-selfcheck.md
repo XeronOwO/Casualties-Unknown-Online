@@ -15,16 +15,16 @@ presentation-only degradation.
 | 3 | Remote clone suppression | `RemoteBodyDriver` marks every render/simulated remote player clone; `BleedParticleWorldBloodPatch` skips the native Update on those clones so the owner's report is the only decal source. |
 | 4 | One-shot presentation event pattern | `TraderSwingMsg` / `CharacterRagdollMsg` — star semantics: guest → host report, host fires + relays, guest replays inside `RemoteApply`. |
 
-## 2. Design
+## 2. Current design
 
-- `BleedParticleWorldBloodPatch` Prefix observes the native private dying-particle
-  loop and simulates the same modulo counter (`spawned` / `every`) to determine
-  which particle caused a decal spawn; it only runs for the local player's own
-  Body (no `RemoteBodyDriver`).
+- `BleedParticleWorldBloodPatch` observes both native stain placements when the
+  game sets the sprite color. The bridge checks that the emitting body belongs
+  to the local player. The game alone counts dying particles and emits sounds.
 - For a remote clone the Prefix returns false, suppressing the native local
   decal/drip-sound creation (the owner's report replaces it).
-- `WorldBloodSync.Report` sends one reliable `WorldBloodSpawnMsg` (position +
-  ground/wall kind) through the existing world/entity channel.
+- `WorldBloodSync.Report` sends one reliable `WorldBloodSpawnMsg` with position,
+  surface and an optional canonical liquid ID for the new stain. See the
+  [appearance contract](../../../en/reference/mod-api-content.md#content-registration).
 - `WorldBloodSync.OnReceived` calls `WorldBloodReplay.Play`, which instantiates
   the same prefab at the reported position, adds `GroundBlood` for ground
   decals, applies receiver-side random scale/flip/alpha/rotation, replays a
@@ -45,9 +45,11 @@ presentation-only degradation.
 | Source exclusion | reporting guest does not receive its own decal back | `WorldBloodSpawnSyncTests.UnknownSender_IsNotEchoedToSource` |
 | Direction registry | new message classified as bidirectional | `DirectionTests` |
 | Adapter surface | `WorldBloodSync.Report` + `WorldBloodReplay.Play` keep their contracts | `WorldBloodPresentationTests` |
-| Remote clone suppression | remote clones skip native decal creation | `BleedParticleWorldBloodPatch.IsRemoteClone` (static evidence) + `BleedParticleWorldBloodPatch_HasPrefixAndPostfix` |
+| Remote clone suppression | remote clones skip native decal creation | `BleedParticleWorldBloodPatch.Prefix` (source inspection) |
+| Native call sites | both surface types use the existing particle loop | `WorldBloodPresentationTests.ReportsEachActualStainAndLeavesTheNativeParticleLoopIntact` |
+| Appearance | both receivers see one sanitized liquid ID and the sender gets no echo | `WorldBloodSpawnSyncTests.BothReceiversSeeOneStainWithOnlyACanonicalModId` |
 
-## 4. Verification
+## 4. Original verification
 
 - **L0 unit**: `WorldBloodSpawnSyncTests` +5, `WorldBloodPresentationTests` +3,
   `DirectionTests` updated; targeted 116 passed, full suite 1529 green.

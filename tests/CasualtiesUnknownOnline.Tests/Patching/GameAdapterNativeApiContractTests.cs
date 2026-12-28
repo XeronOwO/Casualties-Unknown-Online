@@ -42,6 +42,9 @@ public class GameAdapterNativeApiContractTests
 	}
 
 	[Fact]
-	public void NativeApiOperationId_IsThePublicContract() =>
+	public void NativeApiOperationId_IsThePublicContract()
+	{
 		Assert.Equal("local.player.state", ModNativeApiOperations.LocalPlayerState);
+		Assert.Equal("player.body.owner", ModNativeApiOperations.PlayerBodyOwner);
+	}
 }

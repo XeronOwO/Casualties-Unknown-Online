@@ -13,6 +13,12 @@ internal sealed class DisabledModNativeApiProvider : IModNativeApiProvider
 {
 	public bool IsRegistered(string operation) => false;
 
+	public bool TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId)
+	{
+		playerId = 0;
+		return false;
+	}
+
 	public bool TryGetLocalPlayerState(out IModNativeLocalPlayerState state)
 	{
 		state = null!;

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class WorldBloodReplay
 {
-	internal static void Play(WorldBloodSpawnMsg msg)
+	internal static void Play(WorldBloodSpawnMsg msg, GameAdapterLiquidContentProvider liquids)
 	{
 		var prefabName = msg.Ground ? "Special/blockblood" : "wallblood";
 		var prefab = Resources.Load<GameObject>(prefabName);
@@ -29,6 +30,7 @@ internal static class WorldBloodReplay
 			decal.transform.position = new Vector3(msg.Position.X, msg.Position.Y, 0f);
 			Sound.Play("drip" + Random.Range(1, 25).ToString(), decal.transform.position, false, true, null, 0.3f, 1f, false, false);
 
+			var sprite = decal.GetComponent<SpriteRenderer>();
 			if (msg.Ground)
 			{
 				// GroundBlood.Start listens on its chunk's ChunkUpdated event, so the component only
@@ -42,7 +44,6 @@ internal static class WorldBloodReplay
 				}
 
 				decal.transform.localScale = new Vector2(Random.Range(0.7f, 1.3f), Random.Range(0.94f, 1.06f));
-				var sprite = decal.GetComponent<SpriteRenderer>();
 				if (sprite != null) // Unity object — ==
 				{
 					sprite.flipX = Random.value > 0.5f;
@@ -52,13 +53,16 @@ internal static class WorldBloodReplay
 			else
 			{
 				decal.transform.localScale = new Vector2(Random.Range(0.3f, 1.2f), Random.Range(0.3f, 1.2f));
-				var sprite = decal.GetComponent<SpriteRenderer>();
 				if (sprite != null) // Unity object — ==
 				{
 					sprite.color = new Color(1f, 1f, 1f, Random.Range(0.4f, 1f));
 				}
 			}
 
+			if (sprite != null)
+			{
+				liquids.ApplyBlood(msg.LiquidId, sprite, msg.Ground);
+			}
 			Object.Destroy(decal, 120f);
 		}
 	}

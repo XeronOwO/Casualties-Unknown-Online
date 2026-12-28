@@ -6678,7 +6678,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/BleedParticleWorldBloodPatch.cs",
 
-      "quote": "PatchBridge.Impl?.OnWorldBloodSpawn(position, ground);"
+      "quote": "PatchBridge.Impl?.OnWorldBloodSpawn(body, decal, ground);"
 
     },
 
@@ -6750,7 +6750,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBloodSync.cs",
 
-      "quote": "WorldBloodReplay.Play(msg);"
+      "quote": "WorldBloodReplay.Play(msg, liquids);"
 
     },
 

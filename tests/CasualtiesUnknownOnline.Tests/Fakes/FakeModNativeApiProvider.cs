@@ -22,7 +22,15 @@ internal sealed class FakeModNativeApiProvider : IModNativeApiProvider
 	public IModNativeLocalPlayerState? Result { get; set; }
 
 	public HashSet<string> RegisteredOperations { get; } =
-		[ModNativeApiOperations.LocalPlayerState];
+		[ModNativeApiOperations.LocalPlayerState, ModNativeApiOperations.PlayerBodyOwner];
+
+	public Dictionary<int, ulong> Bodies { get; } = [];
+
+	public bool TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId)
+	{
+		playerId = 0;
+		return Available && Bodies.TryGetValue(bodyInstanceId, out playerId);
+	}
 
 	public bool IsRegistered(string operation)
 	{

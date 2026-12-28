@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using ModelRecipe = CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting.CraftRecipe;
@@ -334,11 +335,16 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 			var itemProvider = CreateProvider(ItemProviderType, [new ModItemEffectStore(), new FakeSessionControl(), liquidProvider]);
 			var recipeProvider = CreateRecipeProvider(itemProvider, liquidProvider);
 
-			foreach (var liquid in Catalog.Liquids(key => key))
+			var reserve = new BloodReserve();
+			foreach (var liquid in Catalog.Liquids(key => key, reserve))
 			{
 				Assert.True(TryBind(liquidProvider, liquid, Catalog.ModId), liquid.Id);
 			}
 			InvokeUpdate(liquidProvider);
+			var blood = (GameAdapterLiquidContentProvider)liquidProvider;
+			Assert.Equal("", blood.LocalBloodId());
+			reserve.Infuse(2500f);
+			Assert.Equal("casualties_craft:blueblood", blood.LocalBloodId());
 			foreach (var row in Catalog.Rows<ItemSpec>("items.json"))
 			{
 				var item = row.Build(key => key, true);
@@ -359,6 +365,8 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 			Assert.NotNull(MatchQuality("casualties_craft:precisioncrafting", 40f, GetItemQualities("precisionworkbench")));
 			Assert.NotNull(MatchQuality("blood", 1f, GetLiquidQualities("blueblood")));
 			AssertScrapLoop();
+			AddVanillaLiquid("blueblood");
+			Assert.Equal("", blood.LocalBloodId());
 		}
 		finally
 		{

@@ -1,176 +1,68 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
-/// <summary>
-/// Reports the player world-blood decals the native <c>BleedParticle.Update</c>
-/// creates (BleedParticle.cs:18-55). The patch does not replace or alter the
-/// native visual: it observes the private dying-particle loop and simulates the
-/// same modulo counter so it knows exactly which dying particle triggered the
-/// source's ground/wall instantiation. Only the LOCAL player's own body is
-/// reported (remote render clones carry <see cref="RemoteBodyDriver"/> and are
-/// skipped), so each player reports its own world blood exactly once and the
-/// host relays it to the other members.
-/// </summary>
+/// <summary>Observe each native stain directly. Only its owner produces the drip and stain.</summary>
 [HarmonyPatch(typeof(BleedParticle), "Update")]
 internal static class BleedParticleWorldBloodPatch
 {
-	private sealed class BloodObservation
+	private static bool Prefix(BleedParticle __instance)
 	{
-		internal byte BeforeSpawned;
-		internal int Every;
-		internal int[] DyingIndices = [];
-		internal ParticleSystem.Particle[] Particles = [];
+		var body = __instance.GetComponentInParent<Body>();
+		return body == null || body.GetComponent<RemoteBodyDriver>() == null;
 	}
 
-	private static bool Prefix(BleedParticle __instance, out BloodObservation? __state)
+	internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 	{
-		__state = null;
-		if (IsRemoteClone(__instance))
+		var tint = AccessTools.PropertySetter(typeof(SpriteRenderer), nameof(SpriteRenderer.color));
+		var report = AccessTools.Method(typeof(BleedParticleWorldBloodPatch), nameof(Apply));
+		var ground = AccessTools.Field(typeof(BleedParticle), "groundBleed");
+		var wall = AccessTools.Field(typeof(BleedParticle), "wallBleed");
+		bool? surface = null;
+		var seen = 0;
+		foreach (var op in instructions)
 		{
-			// Remote clones must not create their own local decals/drip sounds:
-			// the owner's report is the only world-blood presentation source, so
-			// the peers never double-spawn at the same bleeding body.
-			return false;
-		}
-
-		if (!ShouldReport(__instance))
-		{
-			return true;
-		}
-
-		// This event is scoped to blood decals. BleedParticle is also used by
-		// vomit variants (every=1, wallvomit/blockvomit); those are not part of
-		// this backlog item and are left owner-local.
-		if (Traverse.Create(__instance).Field("vomit").GetValue<bool>())
-		{
-			return true;
-		}
-
-		var particleSystem = Traverse.Create(__instance).Field("part").GetValue<ParticleSystem>();
-		var particles = Traverse.Create(__instance).Field("particles").GetValue<ParticleSystem.Particle[]>();
-		if (particleSystem == null || particles == null) // Unity object — ==
-		{
-			return true;
-		}
-
-		var count = particleSystem.GetParticles(particles);
-		if (count == 0)
-		{
-			return true;
-		}
-
-		var every = Traverse.Create(__instance).Field("every").GetValue<int>();
-		if (every <= 0)
-		{
-			return true;
-		}
-
-		var dying = new List<int>();
-		for (var i = 0; i < count; i++)
-		{
-			if (particles[i].remainingLifetime <= 0.02f)
+			if (op.LoadsField(ground))
 			{
-				dying.Add(i);
+				surface = true;
 			}
-		}
-
-		if (dying.Count == 0)
-		{
-			return true;
-		}
-
-		__state = new BloodObservation
-		{
-			BeforeSpawned = Traverse.Create(__instance).Field("spawned").GetValue<byte>(),
-			Every = every,
-			DyingIndices = [.. dying],
-			Particles = particles,
-		};
-		return true;
-	}
-
-	private static void Postfix(BloodObservation? __state)
-	{
-		if (__state == null)
-		{
-			return;
-		}
-
-		var spawned = __state.BeforeSpawned;
-		foreach (var index in __state.DyingIndices)
-		{
-			if (index < 0 || index >= __state.Particles.Length)
+			else if (op.LoadsField(wall))
 			{
+				surface = false;
+			}
+			if (surface.HasValue && op.Calls(tint))
+			{
+				var flag = surface.Value ? 1 : 2;
+				if ((seen & flag) != 0)
+				{
+					throw new InvalidOperationException("Ambiguous native blood stain branch.");
+				}
+				seen |= flag;
+				yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(op);
+				yield return new CodeInstruction(surface.Value ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+				yield return new CodeInstruction(OpCodes.Call, report).MoveBlocksFrom(op);
+				surface = null;
 				continue;
 			}
-
-			spawned++;
-			if (spawned < __state.Every)
-			{
-				continue;
-			}
-
-			spawned = 0;
-			var particle = __state.Particles[index];
-			var position = new Vector2(particle.position.x, particle.position.y);
-			var ground = IsGroundDecal(position);
-			if (ground)
-			{
-				position = DecalGroundPosition(position);
-			}
-
-			PatchBridge.Impl?.OnWorldBloodSpawn(position, ground);
+			yield return op;
+		}
+		if (seen != 3)
+		{
+			throw new InvalidOperationException("Missing ground or wall stain in BleedParticle.Update.");
 		}
 	}
 
-	private static bool IsRemoteClone(BleedParticle particle)
+	private static void Apply(SpriteRenderer decal, Color color, BleedParticle source, bool ground)
 	{
-		var body = particle.GetComponentInParent<Body>();
-		if (body == null) // Unity object — == (enemy/other bleed is not a player clone)
+		decal.color = color;
+		if (!source.vomit && source.GetComponentInParent<Body>() is { } body)
 		{
-			return false;
+			PatchBridge.Impl?.OnWorldBloodSpawn(body, decal, ground);
 		}
-
-		return body.GetComponent<RemoteBodyDriver>() != null;
-	}
-
-	private static bool ShouldReport(BleedParticle particle)
-	{
-		if (PatchBridge.Impl is not { IsSessionActive: true })
-		{
-			return false;
-		}
-
-		var body = particle.GetComponentInParent<Body>();
-		if (body == null) // Unity object — == (enemy/other bleed is not player world blood)
-		{
-			return false;
-		}
-
-		// Remote clones (both the host's simulated guest bodies and guests'
-		// render proxies) are not the owner's own reporting surface.
-		return body.GetComponent<RemoteBodyDriver>() == null;
-	}
-
-	private static bool IsGroundDecal(Vector2 particlePosition)
-	{
-		if (WorldGeneration.world == null) // Unity object — ==
-		{
-			return false;
-		}
-
-		var probe = particlePosition + Vector2.down * 0.8f;
-		return WorldGeneration.world.GetBlock(probe) > 0
-			&& WorldGeneration.world.GetBlock(probe + Vector2.up) == 0;
-	}
-
-	private static Vector2 DecalGroundPosition(Vector2 particlePosition)
-	{
-		var probe = particlePosition + Vector2.down * 0.8f;
-		return WorldGeneration.world.BlockToWorldPos(WorldGeneration.world.WorldToBlockPos(probe));
 	}
 }

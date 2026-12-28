@@ -472,8 +472,13 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public void OnCharacterRagdoll(Vector2 position) =>
 		domains.CharacterRagdollSync.Report(position);
 
-	public void OnWorldBloodSpawn(Vector2 position, bool ground) =>
-		domains.WorldBloodSync.Report(position, ground);
+	public void OnWorldBloodSpawn(Body body, SpriteRenderer decal, bool ground)
+	{
+		if (body != null && body == domains.Run.LocalBody)
+		{
+			domains.WorldBloodSync.Report(decal, ground);
+		}
+	}
 
 	public void ApplyBodyStatusProjection(Body body)
 	{

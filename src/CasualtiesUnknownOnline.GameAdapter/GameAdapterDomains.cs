@@ -237,6 +237,7 @@ internal sealed class GameAdapterDomains
 		IShrapnelGripSlipRandom gripSlipRandom,
 		ILoggerFactory loggerFactory,
 		GameAdapterItemContentProvider itemContent,
+		GameAdapterLiquidContentProvider liquidContent,
 		GameAdapterBuildingContentProvider buildingContent,
 		GameAdapterTileContentProvider tileContent,
 		GameAdapterLiquidTileContentProvider liquidTileContent,
@@ -471,7 +472,7 @@ internal sealed class GameAdapterDomains
 		CharacterAttackAnimSync = new CharacterAttackAnimSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterAttackAnimSync>());
 		CharacterLandingVisualSync = new CharacterLandingVisualSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterLandingVisualSync>());
 		CharacterRagdollSync = new CharacterRagdollSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterRagdollSync>());
-		WorldBloodSync = new WorldBloodSync(world, session, loggerFactory.CreateLogger<WorldBloodSync>());
+		WorldBloodSync = new WorldBloodSync(world, session, liquidContent, loggerFactory.CreateLogger<WorldBloodSync>());
 		WorldItemImpactSync = new WorldItemImpactSync(items, session, loggerFactory.CreateLogger<WorldItemImpactSync>());
 		LifePod = new LifePodPresentation(loggerFactory.CreateLogger<LifePodPresentation>());
 		GuestMenu = new GuestMenuGuard(session, localization, loggerFactory.CreateLogger<GuestMenuGuard>());

@@ -11,7 +11,7 @@ namespace CasualtiesCraft;
 		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
 		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
-	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat and Body.talker",
+	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView and Limb.Awake",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
 public sealed class CasualtiesCraftMod : ICuoMod
 {
@@ -44,7 +44,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		ArrowPvp = config.Toggle("ArrowPvp", false, () => Label("pvp"), scope: ModSettingScope.Rule);
 
 		string Text(string key) => context.Localisation.Format(key);
-		foreach (var liquid in Catalog.Liquids(Text))
+		foreach (var liquid in Catalog.Liquids(Text, Blood))
 		{
 			Register(liquid);
 		}
@@ -101,7 +101,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		// the actual game host has the native body binding and a Harmony runtime.
 		if (Context.NativeApi.CanInvoke(ModNativeApiOperations.LocalPlayerState))
 		{
-			Game = new GameBindings();
+			Game = new GameBindings(BloodSync);
 			Game.Activate(this);
 		}
 	}

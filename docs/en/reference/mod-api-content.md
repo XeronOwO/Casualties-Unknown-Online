@@ -205,6 +205,17 @@ constructor with arguments — driving a null write for each of them, so a new m
 the rule. A declaration's own value model member is not a collection: a `ModValue` carries its items and
 fields as read-only views, which the census names rather than counts.
 
+**Blood stains.** A liquid can supply an experimental `IModBloodAppearance` through
+`BloodAppearance`. Leave it null for ordinary liquids. Provide a mod namespace and
+set `WallSprite` with `ModSprite.Embedded`. When the local player's blood hits a
+surface, CUO checks `AppliesToLocalPlayer` in canonical liquid ID order. Keep this
+getter cheap and free of side effects. The first matching liquid still present
+in the game registry supplies the ground tint and wall sprite. CUO sends its
+ID with the stain. Each peer uses its own registered art, preserves the game's
+opacity and keeps the native appearance when the liquid or art is unavailable.
+Changing the patient's condition affects new stains only. This hook controls
+neither the health gauge nor the airborne droplets.
+
 **Recipe access.** Implement `IModRecipeAccess` alongside `IModRecipeDefinition` when a rule or character
 unlock controls an entry. Register the same rows in the same order on every peer. Keep the getters fast.
 CUO checks access on the game thread. Disabling a row hides it and blocks crafting without changing its

@@ -1,5 +1,9 @@
 using System;
+using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
+using HarmonyLib;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -11,6 +15,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// reflectively because it references Unity/game types.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(GameAssemblyCollection.Name)]
 public class WorldBloodPresentationTests
 {
 	private const string SyncTypeName =
@@ -28,7 +33,7 @@ public class WorldBloodPresentationTests
 			?? throw new InvalidOperationException("WorldBloodSync.Report not found.");
 		var parameters = report.GetParameters();
 		Assert.Equal(2, parameters.Length);
-		Assert.Equal("UnityEngine.Vector2", parameters[0].ParameterType.FullName);
+		Assert.Equal("UnityEngine.SpriteRenderer", parameters[0].ParameterType.FullName);
 		Assert.Equal("System.Boolean", parameters[1].ParameterType.FullName);
 		Assert.Equal(typeof(void), report.ReturnType);
 
@@ -37,13 +42,24 @@ public class WorldBloodPresentationTests
 	}
 
 	[Fact]
-	public void BleedParticleWorldBloodPatch_HasPrefixAndPostfix()
+	public void ReportsEachActualStainAndLeavesTheNativeParticleLoopIntact()
 	{
-		var type = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Patches.BleedParticleWorldBloodPatch", throwOnError: false)
-			?? throw new InvalidOperationException("BleedParticleWorldBloodPatch type not found in the adapter assembly.");
-
-		Assert.NotNull(type.GetMethod("Prefix", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
-		Assert.NotNull(type.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public));
+		var particle = GameAssemblyHost.Game.GetType("BleedParticle", true)!;
+		var update = particle.GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		var generator = new DynamicMethod(update.Name, update.ReturnType, [particle]).GetILGenerator();
+		var source = PatchProcessor.GetOriginalInstructions(update, generator);
+		var code = BleedParticleWorldBloodPatch.Transpiler(source).ToList();
+		var hook = AccessTools.Method(typeof(BleedParticleWorldBloodPatch), "Apply");
+		var calls = Enumerable.Range(0, code.Count).Where(i => code[i].Calls(hook)).ToArray();
+		Assert.Equal(2, calls.Length);
+		Assert.Equal(OpCodes.Ldc_I4_1, code[calls[0] - 1].opcode);
+		Assert.Equal(OpCodes.Ldc_I4_0, code[calls[1] - 1].opcode);
+		Assert.All(calls, i => Assert.Equal(OpCodes.Ldarg_0, code[i - 2].opcode));
+		Assert.Single(code, op => op.operand is MethodInfo { Name: "GetParticles" });
+		Assert.Single(code, op => op.operand is MethodInfo { Name: "Play", DeclaringType.Name: "Sound" });
+		Assert.Equal(2, code.Count(op => op.operand is MethodInfo { Name: "Instantiate" }));
+		Assert.Equal(2, code.Count(op => op.operand is MethodInfo { Name: "Destroy" }));
+		Assert.NotNull(AccessTools.Method(typeof(BleedParticleWorldBloodPatch), "Prefix"));
 	}
 
 	[Fact]
@@ -55,7 +71,8 @@ public class WorldBloodPresentationTests
 		var play = type.GetMethod("Play", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
 			?? throw new InvalidOperationException("WorldBloodReplay.Play not found.");
 		var parameters = play.GetParameters();
-		Assert.Single(parameters);
+		Assert.Equal(2, parameters.Length);
+		Assert.Equal("GameAdapterLiquidContentProvider", parameters[1].ParameterType.Name);
 		Assert.Equal("CasualtiesUnknownOnline.Runtime.Protocol.Messages.WorldBloodSpawnMsg", parameters[0].ParameterType.FullName);
 		Assert.Equal(typeof(void), play.ReturnType);
 	}

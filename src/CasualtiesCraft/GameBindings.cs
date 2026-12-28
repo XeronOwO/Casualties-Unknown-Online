@@ -7,9 +7,11 @@ using HarmonyLib;
 namespace CasualtiesCraft;
 
 /// <summary>Only the BepInEx shell creates the native bridge. State belongs to the enabled CUO instance.</summary>
-internal sealed class GameBindings
+internal sealed class GameBindings(BloodSession blood)
 {
 	private static CasualtiesCraftMod? _active;
+	internal static BloodDisplay? Display => _active?.Game?._display;
+	private readonly BloodDisplay _display = new(blood);
 	private bool _patched;
 	private bool _lastOrder;
 
@@ -29,6 +31,7 @@ internal sealed class GameBindings
 
 	internal void Update(CasualtiesCraftMod mod)
 	{
+		_display.Update();
 		if (_lastOrder != mod.ReorderWearables.Value)
 		{
 			_lastOrder = mod.ReorderWearables.Value;
@@ -44,6 +47,7 @@ internal sealed class GameBindings
 		if (_active == mod)
 		{
 			_active = null;
+			_display.Clear();
 		}
 	}
 

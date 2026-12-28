@@ -33,7 +33,7 @@ internal static class Catalog
 	internal static List<IModCraftingQuality> Qualities(Dictionary<string, float> qualities) =>
 		[.. qualities.Select(entry => new ModCraftingQuality { Id = entry.Key, Amount = entry.Value })];
 
-	internal static IEnumerable<ModLiquidDefinition> Liquids(Func<string, string> text)
+	internal static IEnumerable<ModLiquidDefinition> Liquids(Func<string, string> text, BloodReserve reserve)
 	{
 		yield return Liquid("fuel", 1f, 0.4f, 0.1f, 20f, 5f, false);
 		yield return Liquid("blueblood", 0.3f, 0.5f, 1f, 0f, 0f, true, true);
@@ -51,6 +51,7 @@ internal static class Catalog
 				ValuePerLiter = value,
 				InjectionSickness = sickness,
 				Injectable = injectable,
+				BloodAppearance = blood ? reserve : null,
 				Qualities = blood ? [new ModCraftingQuality { Id = "casualties_unknown:blood" }] : []
 			};
 	}

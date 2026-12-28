@@ -210,7 +210,7 @@ public sealed class CasualtiesCraftTests
 			}
 		}
 
-		var liquids = Catalog.Liquids(k => text[k]).ToArray();
+		var liquids = Catalog.Liquids(k => text[k], new BloodReserve()).ToArray();
 		var buildings = Catalog.Buildings(k => text[k]).ToArray();
 		Assert.Equal(3, liquids.Length);
 		Assert.All(liquids.SelectMany(liquid => liquid.Qualities), q => Assert.True(ModContentPolicy.TryReference(q.Id, out _)));
@@ -263,7 +263,7 @@ public sealed class CasualtiesCraftTests
 		Assert.Equal(20f, rows["casualties_craft:recipe.biochem_by_sap"].ResultCondition);
 		Assert.Equal(rows["casualties_craft:recipe.fuel_by_oil"].ResultItemId, rows["casualties_craft:recipe.fuel_by_produce"].ResultItemId);
 		var items = Catalog.Rows<ItemSpec>("items.json").Select(item => item.Id).ToHashSet();
-		var liquids = Catalog.Liquids(k => k).Select(liquid => liquid.Id).ToHashSet();
+		var liquids = Catalog.Liquids(k => k, new BloodReserve()).Select(liquid => liquid.Id).ToHashSet();
 		var referencedItems = new HashSet<string>();
 		var referencedLiquids = new HashSet<string>();
 		foreach (var row in rows.Values)

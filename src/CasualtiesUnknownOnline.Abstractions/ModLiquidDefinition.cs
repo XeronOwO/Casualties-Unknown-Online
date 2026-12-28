@@ -51,6 +51,10 @@ public sealed class ModLiquidDefinition : IModLiquidDefinition
 	public bool Injectable { get; set; }
 
 	/// <inheritdoc />
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	public IModBloodAppearance? BloodAppearance { get; set; }
+
+	/// <inheritdoc />
 	public float InjectionSickness { get; set; } = 1f;
 
 	/// <inheritdoc />

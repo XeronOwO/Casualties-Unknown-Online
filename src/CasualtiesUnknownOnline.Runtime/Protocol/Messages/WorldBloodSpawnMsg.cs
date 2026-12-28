@@ -24,4 +24,8 @@ public sealed class WorldBloodSpawnMsg
 	/// false for a wall decal (<c>wallblood</c>).</summary>
 	[ProtoMember(2)]
 	public bool Ground { get; set; }
+
+	/// <summary>Canonical liquid ID for this stain. Empty selects the native appearance.</summary>
+	[ProtoMember(3)]
+	public string LiquidId { get; set; } = "";
 }

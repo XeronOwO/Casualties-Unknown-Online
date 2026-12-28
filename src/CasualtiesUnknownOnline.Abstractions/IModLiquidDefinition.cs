@@ -40,6 +40,10 @@ public interface IModLiquidDefinition : IModContentDefinition
 	/// <summary>Whether the liquid can be injected.</summary>
 	bool Injectable { get; }
 
+	/// <summary>Optional cosmetic treatment of the player's blood stains.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IModBloodAppearance? BloodAppearance { get; }
+
 	/// <summary>Sickness added by injection.</summary>
 	float InjectionSickness { get; }
 

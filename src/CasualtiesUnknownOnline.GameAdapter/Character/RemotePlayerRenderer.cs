@@ -124,6 +124,43 @@ internal sealed class RemotePlayerRenderer(
 		return false;
 	}
 
+	internal bool TryGetPlayerBodyOwner(Body? local, int instanceId, out ulong playerId)
+	{
+		playerId = 0;
+		if (!_session.SessionActive || !_session.LocalInWorld || instanceId == 0)
+		{
+			return false;
+		}
+		if (Matches(local))
+		{
+			playerId = _session.LocalSteamId;
+			return playerId != 0;
+		}
+		// The focused patient's panel deliberately uses a disabled copy. Only
+		// the current focus may vouch for that copy, never an old scene object.
+		if (RemoteMedicalView.DisplayBody is { } patient && patient.GetInstanceID() == instanceId)
+		{
+			var target = RemoteMedicalView.TargetSteamId;
+			if (target == 0 || !_session.IsRemoteInWorld(target) || HasLeftPlay(target))
+			{
+				return false;
+			}
+			playerId = target;
+			return true;
+		}
+		foreach (var pair in _remoteClones)
+		{
+			if (Matches(pair.Value) && _session.IsRemoteInWorld(pair.Key) && !HasLeftPlay(pair.Key))
+			{
+				playerId = pair.Key;
+				return playerId != 0;
+			}
+		}
+		return false;
+
+		bool Matches(Body? body) => body != null && body.GetInstanceID() == instanceId && body.gameObject.activeInHierarchy;
+	}
+
 	// Remote bodies have no pickup collider. Use their rendered limbs, including
 	// the current pose and zoom, without extending the area to equipment or a nameplate.
 	internal bool TryGetRemoteBodyBounds(ulong steamId, out RemoteScreenTarget target)

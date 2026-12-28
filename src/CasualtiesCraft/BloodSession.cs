@@ -14,6 +14,7 @@ internal sealed class BloodSession
 	private readonly BloodReserve _local;
 	private readonly Dictionary<ulong, Sample> _members = [];
 	private ulong _run;
+	private ulong _localId;
 	private bool _ready;
 	private int? _lastTick;
 	private Sample _sent;
@@ -37,9 +38,35 @@ internal sealed class BloodSession
 
 	internal float RemoteVolume(ulong id) => _members.TryGetValue(id, out var sample) ? sample.Volume : 0f;
 
+	internal bool HasBlueBlood()
+	{
+		if (_local.AppliesToLocalPlayer)
+		{
+			return true;
+		}
+		foreach (var member in _members)
+		{
+			if (member.Key != _localId && BloodReserve.IsBlue(member.Value.Volume))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	internal float DisplayVolume(int instanceId)
+	{
+		if (!_context.NativeApi.TryGetPlayerBodyOwner(instanceId, out var owner))
+		{
+			return 0f;
+		}
+		return owner == _localId ? _local.Volume : RemoteVolume(owner);
+	}
+
 	internal void Reset()
 	{
 		_run = 0;
+		_localId = 0;
 		_ready = false;
 		_lastTick = null;
 		_sent = default;
@@ -86,6 +113,7 @@ internal sealed class BloodSession
 			}
 			_run = run.RunId;
 		}
+		_localId = session.LocalSteamId;
 		if (!_ready)
 		{
 			if (!session.IsHost)

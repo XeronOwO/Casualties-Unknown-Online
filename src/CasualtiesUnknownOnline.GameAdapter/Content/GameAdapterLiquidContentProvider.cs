@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
@@ -48,6 +49,9 @@ public sealed class GameAdapterLiquidContentProvider(
 	private readonly Dictionary<string, IModLiquidDefinition> _definitions = [];
 	private readonly Dictionary<string, LiquidType?> _injected = [];
 	private readonly Dictionary<string, string?> _namespaces = [];
+	private readonly ContentSprites _sprites = new(log);
+	private readonly SortedDictionary<string, (ContentId Id, IModBloodAppearance Policy, string Wall)> _blood =
+		new(StringComparer.Ordinal);
 	private Dictionary<string, LiquidType>? _lastRegistry;
 
 	/// <inheritdoc />
@@ -89,6 +93,18 @@ public sealed class GameAdapterLiquidContentProvider(
 			return false;
 		}
 
+		if (definition.BloodAppearance is { } blood)
+		{
+			var wall = blood.WallSprite;
+			if (!registration.TryGetCanonicalId(out var key) || key.IsBuiltIn
+				|| !ModSprite.TryParseEmbedded(wall, out _, out _))
+			{
+				_log.LogWarning("[LiquidContent] {ModId}/{Id} needs a mod namespace and embedded wall sprite.", registration.ModId, id);
+				return false;
+			}
+			_blood.Add(key.ToString(), (key, blood, wall));
+			_sprites.Bind(registration);
+		}
 		_definitions.Add(id, definition);
 		_namespaces.Add(id, registration.Namespace);
 		if (qualities.Count > 0)
@@ -199,7 +215,52 @@ public sealed class GameAdapterLiquidContentProvider(
 
 	public void Dispose()
 	{
+		_sprites.Dispose();
 	}
+
+	internal string LocalBloodId()
+	{
+		foreach (var pair in _blood)
+		{
+			try
+			{
+				if (IsCurrent(pair.Value.Id) && pair.Value.Policy.AppliesToLocalPlayer)
+				{
+					return pair.Key;
+				}
+			}
+			catch (Exception error)
+			{
+				_log.LogWarning(error, "[LiquidContent] Failed to choose blood appearance for {Liquid}.", pair.Key);
+			}
+		}
+		return "";
+	}
+
+	internal void ApplyBlood(string key, SpriteRenderer target, bool ground)
+	{
+		if (key.Length == 0 || !_blood.TryGetValue(key, out var entry) || !IsCurrent(entry.Id))
+		{
+			return;
+		}
+		if (ground)
+		{
+			var tint = _injected[entry.Id.Path]!.color;
+			tint.a = target.color.a;
+			target.color = tint;
+		}
+		else
+		{
+			var sprite = _sprites.Load(entry.Id.Path, entry.Wall);
+			if (sprite != null)
+			{
+				target.sprite = sprite;
+			}
+		}
+	}
+
+	private bool IsCurrent(ContentId id) =>
+		Liquids.Registry != null && TryGetInjectedNamespace(id.Path, out var owner) && owner == id.Namespace;
 
 	private LiquidType BuildLiquid(string id, IModLiquidDefinition definition)
 	{

@@ -196,6 +196,39 @@ cases. On the changes based on `552bb1bbe`, 125 focused cases passed. The
 Release build had no warnings or errors, 8,583 functional tests and 950
 repository checks passed, and the changed files passed the format check.
 
+## Blood appearance
+
+Opening the health panel shows the selected patient's blue blood within the
+existing blood gauge. Switching patients or leaving the world clears the
+previous reading. A transfusion cannot make the gauge show more than the
+patient's total blood. At 2,500 ml the patient's bleeding turns blue for
+observers as well. The gauge scales with body size while the original
+droplet threshold is absolute. Keep the original sounds, stain positions,
+lifetimes and opacity. Existing stains keep their appearance when the
+patient's balance changes. Vomit and unrelated bodies keep their own art.
+
+Resolve a Body component on the game thread through the permission-checked
+native API. Keep the instance ID local. At stain creation send the selected
+liquid's canonical ID through the existing transient event. Peers may use
+only an installed liquid's own appearance and embedded wall sprite. Check
+source exclusion, guest relay, ordinary blood and missing definitions.
+
+On the changes based on `b47d8b834`, 74 focused cases passed. The native API
+test exposed a read that could bypass an adapter's absent registration.
+Both reads now check registration. The active medical focus identifies its
+disabled display copy until close. The owner lookup never relies on names.
+The stain hook observes the two native renderer calls directly and leaves
+particle counting, sound and placement to the game. A simulated host and
+two guests received one stain per observer with no echo to the sender.
+Invalid references reverted to ordinary blood. A real game-table test also
+checked that replacing the injected liquid invalidates its appearance.
+The Release build had no warnings or errors. All 8,599 functional cases
+and 950 repository checks passed. The solution format check passed with
+a workspace load warning. Reproduce with the root commands and the
+`WorldBlood`, `CasualtiesCraft`, `CraftingQualityLabel` and native API tests.
+Live patient switching, air and underwater color, stain placement, and
+the effect of leaving the scene still need in-game checks.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

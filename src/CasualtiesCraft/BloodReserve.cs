@@ -4,8 +4,9 @@ using CasualtiesUnknownOnline.Abstractions;
 namespace CasualtiesCraft;
 
 /// <summary>The recipient simulates their own blood and only changes HUD rows at stage boundaries.</summary>
-internal sealed class BloodReserve
+internal sealed class BloodReserve : IModBloodAppearance
 {
+	private const float BlueThreshold = 2500f;
 	private const string Transplant = "blueblood_transplantation";
 	private const string Oxygen = "oxygen_supersaturation";
 	private IModContext? _context;
@@ -16,6 +17,15 @@ internal sealed class BloodReserve
 	internal float Volume { get; private set; }
 	internal float StoredOxygen { get; private set; }
 	internal bool Active => Volume > 0f || StoredOxygen > 0f;
+	public string WallSprite { get; } = ModSprite.Embedded("wallblood_blue.png");
+	public bool AppliesToLocalPlayer => IsBlue(Volume);
+
+	// The visible stain threshold is absolute. The gauge and transplant
+	// stage depend on the size of the patient's circulatory system.
+	internal static bool IsBlue(float ml) => ml >= BlueThreshold;
+
+	internal static float Gauge(float ml, float scale, float total) =>
+		ml > 0 && scale > 0 && total > 0 ? Math.Min(Math.Min(1f, total), ml / (5000f * scale)) : 0f;
 
 	internal void Bind(CasualtiesCraftMod mod)
 	{
@@ -82,7 +92,7 @@ internal sealed class BloodReserve
 			>= 5000f => 4,
 			>= 4200f => 3,
 			>= 3400f => 2,
-			>= 2500f => 1,
+			>= BlueThreshold => 1,
 			_ => 0
 		};
 	}
@@ -97,7 +107,7 @@ internal sealed class BloodReserve
 			return;
 		}
 
-		var threshold = 2500f * scale;
+		var threshold = BlueThreshold * scale;
 		var multiplier = 1f + Volume / threshold;
 		if (Volume < threshold)
 		{

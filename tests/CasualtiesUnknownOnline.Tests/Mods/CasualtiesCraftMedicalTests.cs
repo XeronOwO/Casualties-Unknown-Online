@@ -19,6 +19,67 @@ public sealed class CasualtiesCraftMedicalTests
 {
 	private const string Nutrients = "concentratednutrientsolution";
 
+	[Theory]
+	[InlineData(2500f, 1f, 1f, 0.5f)]
+	[InlineData(2500f, 2f, 1f, 0.25f)]
+	[InlineData(5000f, 1f, 0.3f, 0.3f)]
+	[InlineData(9000f, 1f, 2f, 1f)]
+	[InlineData(100f, 0f, 1f, 0f)]
+	[InlineData(100f, 1f, -1f, 0f)]
+	[InlineData(float.NaN, 1f, 1f, 0f)]
+	public void GaugeFitsThePatientsRemainingBlood(float ml, float scale, float total, float expected) =>
+		Assert.Equal(expected, BloodReserve.Gauge(ml, scale, total));
+
+	[Fact]
+	public void StainsAndMedicalPanelFollowThePatientAcrossFocusChanges()
+	{
+		var native = new FakeModNativeApiProvider { Bodies = { [1] = 1001, [-2] = 2001, [-3] = 2001 } };
+		native.RegisteredOperations.Remove(ModNativeApiOperations.LocalPlayerState);
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, services =>
+		{
+			CasualtiesCraftTests.Install(services);
+			services.AddSingleton<IModNativeApiProvider>(native);
+		});
+		using (host)
+		using (guest)
+		{
+			var owner = Mod(host);
+			var member = Mod(guest);
+			host.Services.GetRequiredService<ModWorldStateStore>().SelectEmptyWorld("test");
+			host.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+			guest.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+			WorldGenerationReports.CommitRun(host, 0);
+			host.Update();
+			guest.Update();
+			owner.BloodSync.Update(1000, true);
+			member.BloodSync.Update(1000, true);
+			var style = Assert.Single(guest.Services.GetRequiredService<ModService>().Entries
+				.Select(e => e.Definition).OfType<IModLiquidDefinition>(), l => l.BloodAppearance != null).BloodAppearance!;
+			Assert.True(ModSprite.TryParseEmbedded(style.WallSprite, out var png, out _));
+			Assert.NotNull(ModPngResource.Read(typeof(Catalog).Assembly, png));
+			owner.BloodSync.Infuse(100);
+			member.BloodSync.Infuse(2499);
+			Assert.False(style.AppliesToLocalPlayer);
+			Assert.False(owner.BloodSync.HasBlueBlood());
+			member.BloodSync.Infuse(1);
+			Assert.True(style.AppliesToLocalPlayer);
+			Assert.True(owner.BloodSync.HasBlueBlood());
+			Assert.False(owner.Blood.AppliesToLocalPlayer);
+			Assert.Equal(2500, owner.BloodSync.DisplayVolume(-2));
+			Assert.Equal(2500, owner.BloodSync.DisplayVolume(-3));
+			native.Bodies.Remove(-3);
+			Assert.Equal(0, owner.BloodSync.DisplayVolume(-3));
+			Assert.Equal(100, owner.BloodSync.DisplayVolume(1));
+			Assert.Equal(100, member.BloodSync.DisplayVolume(1));
+			member.Blood.Advance(1, 2, false, 0, 0, out _, out _);
+			member.BloodSync.Update(2000, true);
+			Assert.False(owner.BloodSync.HasBlueBlood());
+			Assert.False(style.AppliesToLocalPlayer);
+			owner.BloodSync.Reset();
+			Assert.Equal(0, owner.BloodSync.DisplayVolume(-2));
+		}
+	}
+
 	[Fact]
 	public void DrinksAndInjectionsStayDistinctAndApplyToTheRecipient()
 	{

@@ -24,6 +24,19 @@ internal sealed class ModNativeApiAdapter(ModManifest manifest, IModNativeApiPro
 		return nativeApiProvider.IsRegistered(operation);
 	}
 
+	public bool TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId)
+	{
+		playerId = 0;
+		if (!ModPermissionGate.Try(log, manifest, ModPermission.AccessNativeApi) || bodyInstanceId == 0
+			|| !nativeApiProvider.IsRegistered(ModNativeApiOperations.PlayerBodyOwner)
+			|| !nativeApiProvider.TryGetPlayerBodyOwner(bodyInstanceId, out var owner) || owner == 0)
+		{
+			return false;
+		}
+		playerId = owner;
+		return true;
+	}
+
 	public bool TryGetLocalPlayerState(out IModNativeLocalPlayerState state)
 	{
 		state = null!;
@@ -33,7 +46,8 @@ internal sealed class ModNativeApiAdapter(ModManifest manifest, IModNativeApiPro
 			return false;
 		}
 
-		if (!nativeApiProvider.TryGetLocalPlayerState(out var result))
+		if (!nativeApiProvider.IsRegistered(ModNativeApiOperations.LocalPlayerState)
+			|| !nativeApiProvider.TryGetLocalPlayerState(out var result))
 		{
 			log.LogWarning("[Mods] {ModId} native operation {Operation} is not available (no local body, or the Game Adapter does not provide it) — refused.",
 				manifest.Id, ModNativeApiOperations.LocalPlayerState);

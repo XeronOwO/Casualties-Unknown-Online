@@ -140,12 +140,12 @@ if (context.NativeApi.CanAccess)
 }
 ```
 
-- **作用域**：`IModNativeApi` 是按权限开放的原生操作登记表，每个操作各有一条类型化投影可以抵达。运行时从不暴露任意反射或对游戏程序集的直接访问；只有 Game Adapter 能注册操作，也只有那些操作 id 可被调用。这里没有无类型的入口：一个操作返回什么，由抵达它的那个方法的签名说了算，绝不交给调用方把 `object` 强转回来。
-- **权限**：调用需要 `ModPermission.AccessNativeApi`。`CanAccess` 反映是否声明了该标志；每条投影也会再强制一次（否则返回 false 并留日志）。
-- **取值**：一个操作的结果要么是框架 DTO（`IModNativeLocalPlayerState`），要么是 `ModValue`（见[值](mod-api-network.md#值) —— 真要传字节就用它的二进制叶子）；任何签名里都不出现裸 `byte[]`。Unity 对象、游戏程序集对象与任意对象图永远不会穿过 Game Adapter 接缝。
-- **这一片注册的操作**：`local.player.state`（`ModNativeApiOperations.LocalPlayerState`）以 `IModNativeLocalPlayerState` 返回本机玩家身体的位置、生命体征、意识，以及派生出的存活／清醒标志。它只读、只在本地：没有线上消息，也不改变权威归属。
-- **新增一个操作**：在 `IModNativeApi` 上定义类型化方法，在运行时和 Game Adapter 之间接入对应操作，在 `ModNativeApiOperations` 里定义常量，并让 Game Adapter 的 `IsRegistered` 识别这个 id，确保 `CanInvoke` 正确报告可用性。模组调用的是类型化方法，签名须与 `docs/contracts/abstractions-api-baseline.txt` 中的当前 API 快照一致。
-- **策略边界**：第一片刻意只读。写入／原生变更类操作要等到有具体消费者、且它的同步与权威边界设计出来之后才注册 —— 这就是那道逃生口策略的明示决定：只开精选白名单，永不开放反射。
+Game Adapter 按名称注册只读操作。`CanAccess` 只检查模组是否声明了 `ModPermission.AccessNativeApi` 权限。`CanInvoke` 还会检查当前版本是否注册了该操作。`IModNativeApi` 的每个读取方法都会再次检查这两项。缺少权限时，读取返回 false 并记录日志。
+
+- `local.player.state`（`ModNativeApiOperations.LocalPlayerState`）通过 `IModNativeLocalPlayerState` 返回本机角色的位置、生命体征、意识值及存活和清醒状态。
+- `player.body.owner`（`ModNativeApiOperations.PlayerBodyOwner`）查询当前角色属于哪位玩家，本机角色和远端角色都可以查。在游戏线程调用 `TryGetPlayerBodyOwner(body.GetInstanceID(), out var playerId)`，传入 **Body 组件**的实例 ID。负数也有效。查看队友的医疗面板时，面板使用的临时身体副本也能查到对应的队友。其他未激活的身体、已销毁的身体或不属于玩家的身体都会返回 false，玩家 ID 为零。未进入游戏时结果相同。实例 ID 只在本机当前场景中有效，不能存档或发给其他玩家。查询结果可用于显示角色信息。处理网络请求时仍须独立核实发送者身份。
+
+操作可以返回标量 ID、类型明确的快照或[值](mod-api-network.md#值)。接口不传递 Unity 对象或游戏程序集中的对象。要新增操作，先声明有明确类型的方法，在运行时和 Game Adapter 中实现它，再在 `ModNativeApiOperations` 中添加常量，通过 `IsRegistered` 注册，并更新 `docs/contracts/abstractions-api-baseline.txt`。新增写操作前，需要明确使用场景、裁决方和同步方式。
 
 ## 控制台参数补全
 

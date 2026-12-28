@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,11 @@ public sealed class WorldBloodSpawnHandler(ILogger<WorldBloodSpawnHandler> log) 
 
 	protected override void Handle(ulong sender, WorldBloodSpawnMsg msg, IWorldSessionHandlerContext ctx)
 	{
+		if (msg.LiquidId != "" && (msg.LiquidId is null || msg.LiquidId.Length > ContentId.MaxLength
+			|| !ContentId.TryParse(msg.LiquidId, out var id) || id.IsBuiltIn || id.ToString() != msg.LiquidId))
+		{
+			msg.LiquidId = "";
+		}
 		ctx.World.FireWorldBloodSpawnReceived(sender, msg);
 		if (ctx.Session.Role == SessionRole.Host)
 		{

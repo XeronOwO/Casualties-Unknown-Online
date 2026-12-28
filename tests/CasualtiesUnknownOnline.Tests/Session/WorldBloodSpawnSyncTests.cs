@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -30,12 +31,38 @@ public class WorldBloodSpawnSyncTests
 	public void WorldBloodSpawn_RoundTripsEveryField()
 	{
 		var source = Decal(ground: false, x: 3.5f, y: 7.25f);
+		source.LiquidId = "example:blue";
 
 		var decoded = NetPacket.DecodePayload<WorldBloodSpawnMsg>(NetPacket.Encode(NetMsg.WorldBloodSpawn, source));
 
 		Assert.Equal(source.Position.X, decoded.Position.X);
 		Assert.Equal(source.Position.Y, decoded.Position.Y);
 		Assert.Equal(source.Ground, decoded.Ground);
+		Assert.Equal(source.LiquidId, decoded.LiquidId);
+	}
+
+	[Theory]
+	[InlineData("example:blue", "example:blue")]
+	[InlineData("", "")]
+	[InlineData("blue", "")]
+	[InlineData("Example:Blue", "")]
+	[InlineData("casualties_unknown:water", "")]
+	[InlineData("embedded:16:blue.png", "")]
+	public void BothReceiversSeeOneStainWithOnlyACanonicalModId(string requested, string expected)
+	{
+		using var w = ItemSimWorld.Create();
+		var host = new List<string>();
+		var guest = new List<string>();
+		w.Host.Services.GetRequiredService<IWorldControl>().WorldBloodSpawnReceived += (_, msg) => host.Add(msg.LiquidId);
+		w.G2.Services.GetRequiredService<IWorldControl>().WorldBloodSpawnReceived += (_, msg) => guest.Add(msg.LiquidId);
+		var stain = Decal();
+		stain.LiquidId = requested;
+		w.G1.Services.GetRequiredService<IWorldControl>().SendWorldBloodSpawn(stain);
+		w.Driver.Tick(33);
+		Assert.Equal(expected, Assert.Single(host));
+		Assert.Equal(expected, Assert.Single(guest));
+		Assert.Equal(0, w.ReceivedCount(w.G1, NetMsg.WorldBloodSpawn));
+		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.WorldBloodSpawn));
 	}
 
 	[Fact]

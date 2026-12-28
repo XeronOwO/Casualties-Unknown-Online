@@ -20,8 +20,8 @@ materials once and both peers see the same result through the ordinary game cont
 - Inventory the original features, content, configuration, resources, commands and
   dependencies. Map each to a CUO implementation and a check. Identify any unresolved
   feature explicitly. Keep reusable framework changes separate from mod-specific behavior.
-- Preserve original authorship in a notice scoped to the imported project. Check the
-  license grant and redistribution rights for source, assets and dependencies before
+- Keep the root copyright unchanged. Give the imported project its own MIT license
+  with the approved author credit. Check source, asset and dependency rights before
   publication. Carry notices into distributions. Exclude IDE data, binaries from local
   builds, local paths and unrelated files.
 - Use the public mod surfaces for registration, discovery and local configuration.

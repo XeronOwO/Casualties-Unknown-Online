@@ -7,7 +7,7 @@
 Give players individual challenge switches in the native run settings for changes that
 make the game easier. Keep ordinary content updates independent of those switches.
 
-The [cannon warning correction](../in-progress/sonic-cannon-direction-cue-leaks-authenticity.md) supersedes the original exception for hallucinations below. The measurements describe the earlier build.
+The [cannon warning correction](../done/sonic-cannon-direction-cue-leaks-authenticity.md) supersedes the original exception for hallucinations below. The measurements describe the earlier build.
 
 ## Design
 

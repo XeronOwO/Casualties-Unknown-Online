@@ -1,6 +1,6 @@
 # Online player and teammate actions have unclear ownership
 
-- Status: Todo — Rejected (2026-12-28)
+- Status: In progress
 - Priority: High
 - Category: Online UI / information architecture
 - Source: Owner feedback, 2026-12-27
@@ -47,7 +47,10 @@ It introduced marker targeting, kept an extra set of observation actions and the
 those paths worked. That tested the implementation choice and missed the duplicate entry points.
 The earlier closure is withdrawn. Establish the task first. Check every remaining route against
 the action's natural context and test that irrelevant routes are absent. A working shortcut
-alone does not justify a second interaction surface.
+alone does not justify a second interaction surface. The F6 panel has no distinct job and
+stays retired. Avoid introducing a new picker in its place. Use the spectator HUD in all
+eligible states, including sleep, unconsciousness and death. Its controls should sit clear
+of sleep and wake actions and remain usable when the selected subject leaves.
 
 The [earlier roster decision](../done/player-page-information-only.md) reserves physical actions
 for the world. A proposed expandable interaction row would have recreated that problem. Keep

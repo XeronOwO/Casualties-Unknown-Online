@@ -1,6 +1,6 @@
 # Sonic cannon direction cues can reveal whether a sound is real
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Accessibility / audio cues / player information
 - Source: Owner feedback, 2026-12-27
@@ -27,7 +27,7 @@ injury effects and consequences of actual hit events in both modes.
 
 - [x] Trace where both cues start, what a listener sees or hears and when each effect ends.
 - [x] Apply the same guidance choice to both paths and explain it in both languages.
-- [ ] Verify each source and preference, including transitions, then check the scope.
+- [x] Verify each source and preference, including transitions, then check the scope.
 
 ## Design
 
@@ -68,3 +68,34 @@ indicator on both sides. With arrows hidden both clients still set five seconds 
 charges while direct calls and injuries set zero. The local call bypassed the small patched
 setter, consistent with inlining. This build failed acceptance. Apply the rule where the
 camera consumes the timer before drawing, then repeat the six cases on each side.
+
+### Accepted on 2026-12-28
+
+The full build, 448 focused tests, 948 normative checks and changed-file format check passed.
+Deployment verified 58 files. Both direct IP clients loaded
+`0.1.0+08a58d0bf558bec0720bb170062224e9f09375dc` and 377 patch targets. With the arrow
+challenge as the only extra switch in Paradise, then with a fresh stock Paradise run, use
+`cannon-guidance` on each side with `source=local`, `injury` and `relay`. The injury fixture
+temporarily sets health and selects a native random roll in `Body.HandlePeriodicChecks`.
+The real fixtures use the native charge and the live replay handler in both arrival orders.
+The recipe restores the random state and injury fields and removes the fixture before firing.
+
+| Listener | Hidden, all three sources | Visible, all three sources |
+|---|---|---|
+| Host | Nonpositive timer and zero opacity | 4.990–4.992 seconds left and positive opacity after one camera update |
+| Guest | Nonpositive timer and zero opacity | 4.996–4.997 seconds left and positive opacity after one camera update |
+
+All twelve calls set the initial five seconds and created exactly one charge source with
+spatial blend zero. Neither arrival order refreshed the arrow or tone. Local acquisition
+advanced the attack clock. A relay alone did not start it. Both clients used 90 degrees for
+the staged cannon and 350.31 degrees for the injury roll. The host's mid-warning view showed
+the red cue below the body for the injury and on the right for the real source. The live
+renderer reported opacity 0.768 and 0.842 respectively. Neither cue appeared with guidance
+hidden. The independent `challenge-live` checks agreed on both clients in both runs.
+
+Both runs of the paired fixture logged eight host warnings and ten guest warnings apiece
+for sample content, character reconciliation, stale traffic, custody or offline Steam.
+Each guest also logged two Steam initialization errors. No cannon exception occurred.
+These checks cover cue production and display, including a controlled replay handler call.
+They do not measure speaker output or network latency. Blast damage and the other injury
+rolls remain native. The previous exception and the spatial relay have both been removed.

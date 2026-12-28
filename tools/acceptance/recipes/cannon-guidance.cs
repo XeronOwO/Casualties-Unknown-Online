@@ -1,6 +1,6 @@
 // recipe: cannon-guidance
 // args: source=s
-// returns: ok, hidden, tone, spatial, triggered, timer, alpha, angle, x, y, enabled, duplicate, charged, error
+// returns: ok, hidden, tone, spatial, triggered, timer, alpha, angle, x, y, enabled, visible, duplicate, charged, error
 // Exercise a single native charge, the actual injury roll or a live relay before acquisition.
 // Use a disposable in-world fixture. Leave the resulting warning visible for inspection.
 ((System.Func<string>)(() => {
@@ -14,6 +14,11 @@
 	var timer = HarmonyLib.AccessTools.Field(typeof(PlayerCamera), "soundCannonWarnTime");
 	var hidden = WorldGeneration.GetRunSettingBool("cuohidecannoncue");
 	var arrow = camera.soundCannonWarn;
+	if (source == "read") {
+		var center = Camera.main.WorldToScreenPoint(arrow.bounds.center);
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, timer = (float)timer.GetValue(camera),
+			alpha = arrow.color.a, visible = arrow.isVisible, x = center.x, y = center.y, angle = arrow.transform.eulerAngles.z });
+	}
 	var before = new System.Collections.Generic.HashSet<int>();
 	foreach (var audio in UnityEngine.Object.FindObjectsOfType<AudioSource>()) before.Add(audio.GetInstanceID());
 	var age = world.timeSinceFinishedGeneration;

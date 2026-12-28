@@ -660,8 +660,6 @@
   "prefs.title": "多人游戏偏好",
   "prefs.local_note": "偏好保存在本机，队友可以看到你选的玩家标记颜色。",
   "prefs.vision": "色觉辅助",
-  "prefs.recipe_colors": "按材料是否齐全为配方着色",
-  "prefs.recipe_colors_hint": "亮绿表示材料齐全，暗红表示还缺材料。关闭后使用白色和灰色。颜色不代表制作成功率。",
   "prefs.world_palette": "游戏画面配色",
   "prefs.palette_original": "原色（关闭）",
   "prefs.palette_violet": "红色偏紫",

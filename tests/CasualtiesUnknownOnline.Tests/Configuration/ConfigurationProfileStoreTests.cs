@@ -187,7 +187,7 @@ public sealed class ConfigurationProfileStoreTests
 				"version" => original.Replace("Version = 1", "Version = 2"),
 				"changed" => original.Replace(line, rule.Name + " = false"),
 				"corrupt" => "malformed",
-				"extra" => original + "\n[UI]\nRecipeColors = false",
+				"extra" => original + "\n[UI]\nLanguage = en",
 				"empty" => original.Replace(line, rule.Name + " = "),
 				_ => throw new InvalidOperationException(),
 			};

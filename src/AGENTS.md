@@ -14,11 +14,13 @@
 
 ## Review new or changed settings and actions
 
-- Trace each CUO and mod preference and hosting default from its control to its
-  BepInEx `.cfg` entry and back to every consumer. This is the only source of
-  persisted configuration. Reusing a game menu or renderer does not authorize
-  reading, writing or importing game options for mods. Test conflicting values
-  and a native reset when a game option could affect the same feature.
+- Check the stock game assembly and the patch separately before assigning
+  ownership. Record which controls, defaults and effects already exist and
+  what CUO adds. A ticket or a change to a default does not transfer ownership.
+  Leave native options, their defaults, menus and storage with the game.
+- Trace each mod preference and hosting default to its BepInEx `.cfg` entry and
+  back to its consumers. Never import game options as mod preferences. Test
+  that changing or resetting either set leaves the other set alone.
 
 - Read the visible label and value or button text on its own. Can a player tell what
   will change? Replace jargon or an unclear name before adding help.

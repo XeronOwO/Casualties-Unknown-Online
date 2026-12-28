@@ -19,9 +19,9 @@ internal sealed class CraftFramesCase : AcceptanceCase
 		context.Read("free two hands for the materials", await fixture.ReadAsync(host, "clear-carried", token, ("slots", "2")));
 		var startup = await Act("read");
 		var saved = Flag(startup, "savedOrStaged");
-		context.Read("local recipe color preference", startup);
-		Require(!Flag(startup, "duplicate"), "duplicate color setting on the game page");
-		Require(Flag(startup, "fresh") && saved == Flag(startup, "applied"), "default or saved profile failed " + startup);
+		context.Read("native launch choice", startup);
+		Require(Number(startup, "gameOptions") == 1, "expected one native recipe setting in Game");
+		Require(!Flag(startup, "fresh") && saved == Flag(startup, "applied"), "default or saved profile failed " + startup);
 		try
 		{
 			await Act("on");
@@ -29,12 +29,13 @@ internal sealed class CraftFramesCase : AcceptanceCase
 			await Act("category", 1);
 			await Act("select", 3);
 			var missing = await Row("missing foliage", false);
+			Require(Flag(missing, "applied") && Text(missing, "rowTint") == "800000", "native contrast did not apply");
 			Require(Flag(await Act("disable"), "disabledHeld"), "disabled recipe accepted a pointer click");
 			await Act("supply", 0);
 			await Act("supply", 1);
 			var green = await Row("pickup while disabled", true);
-			Require(!Flag(green, "nativeValue") && Flag(green, "applied"), "game options won over CUO colors");
 			SameRow(missing, green);
+			Require(Text(green, "rowTint") == "80FF80", "available row did not follow native contrast");
 			Require(!Flag(green, "rowEnabled"), "availability enabled a disabled control");
 			await Act("enable");
 			var hover = await Act("hover");
@@ -63,7 +64,7 @@ internal sealed class CraftFramesCase : AcceptanceCase
 			await Act("off");
 			var plain = await Row("white and gray", true);
 			SameRow(restored, plain);
-			Require(Flag(plain, "nativeValue") && !Flag(plain, "applied") && Text(plain, "rowTint") == "FFFFFF", "opt-out failed " + plain);
+			Require(!Flag(plain, "applied") && Text(plain, "rowTint") == "FFFFFF", "opt-out failed " + plain);
 			await Act("on");
 			await Row("contrast restored", true);
 			await Act("category", 3);
@@ -84,9 +85,6 @@ internal sealed class CraftFramesCase : AcceptanceCase
 		{
 			await Act("close");
 			await Act(saved ? "off" : "on");
-			var changed = await Act("reload");
-			Require(saved != Flag(changed, "applied"), "game settings replaced the local preference");
-			await Act(saved ? "on" : "off");
 			var reloaded = await Act("reload");
 			context.Read("reloaded saved choice", reloaded);
 			Require(saved == Flag(reloaded, "applied") && saved == Flag(reloaded, "savedOrStaged"), "saved setting changed");

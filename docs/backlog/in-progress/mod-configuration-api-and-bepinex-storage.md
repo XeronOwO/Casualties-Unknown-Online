@@ -18,11 +18,10 @@ session restores the member's own hosting defaults. A mod author can register
 a simple setting or supply a control suited to a more complex value. One bad
 registration must leave other mods usable.
 
-A player can turn recipe availability colors on or off once. Opening or
-resetting the game's options must never change that choice. The game must
-show only one effective control for these colors. Test both conflicting
-values, fresh defaults, live changes and restart. Preserve the player's
-unrelated game settings and their unmodded profile.
+Players use the original Game option to pick recipe colors. A new profile
+starts with the stock white and gray palette. Toggling the option changes
+both the current rows and newly opened lists. Reloading honors the game save.
+CUO refreshes the ingredient status without taking over that preference.
 
 ## Run sheet
 
@@ -34,8 +33,7 @@ unrelated game settings and their unmodded profile.
 
 - The CUO plugin binds client options, session defaults, diagnostics, transport,
   save preferences and host rules through BepInEx. Client profiles use the
-  selected configuration directory. Recipe colors now belong to the same
-  local UI section, with one control in CUO preferences.
+  selected configuration directory. The game owns its recipe color setting.
 - The standalone search plugin has its own BepInEx enable switch. Its CUO
   integration must expose that same entry. Rule templates use separate named
   `.cfg` files in the profiles directory and exclude personal preferences.
@@ -45,22 +43,51 @@ unrelated game settings and their unmodded profile.
 
 ## Checks so far
 
-- An instruction-level test failed on the game field read before the fix. The
-  patched list now calls the same preference as the live row updater. The
-  native menu receives a filtered copy and its serialized list is untouched.
+- The installed game assembly (`5F6C7BB747CD`) declares `clearerrecipes`
+  in `Settings.DefaultSettings`. Its own `PlayerCamera.RefreshRecipeList`
+  checks ingredients and colors both the frame and name. Verify that the
+  patched method keeps the game's field read and the original menu entry.
+- Restored the game's own option, disabled default and palette after a
+  regression test caught the replacement of its field read. All 125 focused
+  crafting, template and native contract checks passed after the correction.
 - The template checks failed on the previous file format. BepInEx can now
   reopen every saved rule. Empty, extra, duplicate, changed, malformed and
   missing values cannot bypass preview or update the host. The focused
-  configuration, patch and crafting run passed 121 tests. Live checks remain
-  open for both surfaces.
+  configuration, patch and crafting run passed 121 tests. Both surfaces were also checked in the game.
+
+### Local colors and rule templates
+
+The installed acceptance build `0.1.0+c559732a67a7ee668e76f6d3d45903a82a21f59b`
+matched all 58 deployed files. Both Direct IP processes verified 377 patch
+targets. The extra client lacked a Steam connection. No Steam lobby was tested.
+
+- The earlier `craft-frames` run showed that CUO overrode the game and
+  hid its control. That check enforced the wrong ownership. It does not
+  establish that the original game preference works.
+- `rule-templates` passed. Both clients saw 22 active built-in rules. Riding,
+  trader revival and the recovery multiplier changed together on both clients
+  and returned to their original values. Checked the English and Chinese views.
+  Repeat with the owned Direct IP suite and fresh disposable profiles.
+
+## Mod registration and authority plan
+
+A mod registers controls in its own scope. It may attach the BepInEx file
+already owned by its standalone plugin before registering the first control.
+A name, default and validator identify each setting. Labels and help resolve
+when the view is drawn. Stable dropdown keys survive language changes.
+Custom editors use the same layout and validated write path.
+
+A member sees the mod's declared default until the host announces a rule.
+The member cannot edit it or overwrite a future hosting preference. Each
+complete announcement replaces the session values, including after a rule
+disappears. Local preferences never travel. Registration, validation and
+drawing failures are isolated to the originating mod or control.
 
 ## Design
 
 The current design reference is [docs/design/game/ui-and-settings.md](../../design/game/ui-and-settings.md).
 
-
-- Use BepInEx `.cfg` files exclusively for CUO and mod configuration. Inventory each preference from editor to storage and back to its consumers. A native renderer or menu supplies presentation only.
-- The earlier default override left recipe colors under the game's settings loader. Drop the override and use CUO's local setting for every recipe list path. The existence of a native option does not justify a storage exception.
+- Use BepInEx `.cfg` files exclusively for CUO and mod configuration. Compare the unpatched game with each extension before classifying an option. Leave native preferences under the game's control, including their menus and defaults.
 - Treat local values as player configuration and multiplayer values as host-owned rules. Rules persist through the host's BepInEx configuration and their active session values are announced to members. A client's similarly named local value must not override a host rule.
 - Keep registration and presentation modular. Do not require Mods to adopt one complete predefined settings screen or one fixed set of interactions.
 - Provide the controls currently needed by repository Mods, including a toggle, dropdown, slider and text input. Define extension points so a Mod author can add a custom control or editor without changing the framework's built-in control set.

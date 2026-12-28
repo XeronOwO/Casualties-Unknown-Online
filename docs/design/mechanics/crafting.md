@@ -14,9 +14,10 @@ materials from the crafting body's items and hands the product over.
 
 ## Rules and states
 
-- CUO reads `[UI] RecipeColors` (default on) from its local BepInEx configuration for
-  both the initial draw and subsequent updates. The game's menu omits the redundant
-  option in the displayed list only. Its saved profile stays independent.
+- The game declares `clearerrecipes` in `Settings.DefaultSettings` under Game.
+  It starts off. The game's `PlayerCamera.RefreshRecipeList` colors the frame
+  and name based on ingredients. CUO leaves the menu, default, saved choice
+  and initial palette intact. It keeps existing rows in sync while browsing.
   `RecipeAvailabilityFrame` follows the recipe captured at its button's index read, checking
   visible rows and the selected row at quarter-second intervals while open. It uses
   `Recipe.GetItemsForRecipe` as `TryMake` does, including nearby materials. A change in

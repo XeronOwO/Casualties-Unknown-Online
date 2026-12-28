@@ -8,28 +8,10 @@
 	if (!camera || !camera.body || !camera.craftingPanel) return "{\"ok\":false,\"error\":\"no-world\"}";
 	var mode = {{s:mode}};
 	int index = (int){{n:index}};
-	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
-	var type = typeof(CasualtiesUnknownOnline.Runtime.CuoBootstrap).Assembly.GetType("CasualtiesUnknownOnline.Runtime.Configuration.RecipeColorPreference", true);
-	var pref = services.GetService(type);
-	var current = HarmonyLib.AccessTools.Property(type, "Current");
-	var entry = HarmonyLib.AccessTools.Field(type, "_entry").GetValue(pref);
-	var config = HarmonyLib.AccessTools.Property(entry.GetType(), "ConfigFile").GetValue(entry, null);
-	var file = (string)HarmonyLib.AccessTools.Property(config.GetType(), "ConfigFilePath").GetValue(config, null);
-	var root = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
-	if (string.IsNullOrEmpty(root) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
-		|| !string.Equals(System.IO.Path.GetFullPath(root), System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), System.StringComparison.OrdinalIgnoreCase))
-		return "{\"ok\":false,\"error\":\"requires-isolated-profile\"}";
-	var fresh = (bool)HarmonyLib.AccessTools.Property(entry.GetType(), "DefaultValue").GetValue(entry, null);
-	if (mode == "reload") {
-		HarmonyLib.AccessTools.Method(config.GetType(), "Reload").Invoke(config, null);
-		Settings.LoadSettings();
-	}
-	if (mode == "on" || mode == "off") {
-		current.SetValue(pref, mode == "on", null);
-		// Deliberately leave the game in the opposite state, without touching its saved options.
-		PlayerCamera.clearerRecipes = mode == "off";
-	}
-	var enabled = (bool)current.GetValue(pref, null);
+	if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0)
+		return "{\"ok\":false,\"error\":\"requires-acceptance-profile\"}";
+	if (mode == "reload") Settings.LoadSettings();
+	var setting = Settings.Get<SettingBool>("clearerrecipes");
 	var body = camera.body;
 	if (mode == "supply" || mode == "withdraw") {
 		if (index < 0 || index > 1) return "{\"ok\":false,\"error\":\"invalid-test-slot\"}";
@@ -47,6 +29,7 @@
 			Physics2D.SyncTransforms();
 		}
 	}
+	var fresh = (SettingBool)Settings.DefaultSettings().Find(s => s.name == "clearerrecipes");
 	string resultId = "-", selectedName = "-", firstInputs = "";
 	int priorResultCount = -1, inputCount = 0, resultDelta = 0;
 	bool? wasMadeBefore = null, madeAfter = null;
@@ -68,6 +51,11 @@
 			resultDelta = camera.body.GetAllItemsThorough().Count(item => item.id == resultId) - priorResultCount;
 			selectedName = camera.craftingPanel.transform.GetChild(5).GetComponent<TMPro.TextMeshProUGUI>().text;
 		}
+	}
+	if (mode == "on" || mode == "off") {
+		setting.SetValue(mode == "on");
+		setting.Apply();
+		// Observe the existing rows before a native rebuild.
 	}
 	if ((mode == "open" && !camera.craftingPanel.activeSelf) || (mode == "close" && camera.craftingPanel.activeSelf))
 		camera.OpenCraftScreen();
@@ -109,7 +97,7 @@
 			if (tip.tipName != recipe.simpleName || Recipes.recipes[recipe.index] != recipe) pending++;
 			var ready = recipe.GetItemsForRecipe() != null;
 			if (ready) available++;
-			var wanted = enabled ? (ready ? new Color(0.5f,1,0.5f) : new Color(0.5f,0,0))
+			var wanted = PlayerCamera.clearerRecipes ? (ready ? new Color(0.5f,1,0.5f) : new Color(0.5f,0,0))
 				: ready ? Color.white : new Color(0.3f,0.3f,0.3f);
 			var correct = frame == label && frame == ColorUtility.ToHtmlStringRGB(wanted);
 			if (!correct) mismatch++;
@@ -143,9 +131,9 @@
 				examples.Add(new { name=tip.tipName, recipe.index, ready, frame, label, correct });
 		}
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok=true, mode, fresh, savedOrStaged=enabled,
-		applied=(bool)HarmonyLib.AccessTools.Method(HarmonyLib.AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.PatchBridge"), "UseRecipeColors").Invoke(null, null), duplicate=Settings.GetAllSettings().Any(s => s.name == "clearerrecipes"),
-		nativeValue=PlayerCamera.clearerRecipes, open=camera.craftingPanel.activeSelf,
+	return System.Text.Json.JsonSerializer.Serialize(new { ok=true, mode, fresh=fresh.value, savedOrStaged=setting.value,
+		gameOptions=Settings.GetAllSettings().Count(s => s.name == "clearerrecipes" && s.category == Setting.SettingCategory.Game),
+		applied=PlayerCamera.clearerRecipes, open=camera.craftingPanel.activeSelf,
 		requestedIndex=index, selectedName, resultId, inputCount, firstInputs, wasMadeBefore, madeAfter, resultDelta,
 		rows=list == null ? 0 : list.Count, colors, available, pending, mismatch, examples,
 		current=camera.selectedRecipe, rowId, rowReady, rowTint, rowEnabled, disabledHeld, rowSkill, rowOutput,

@@ -21,16 +21,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class CraftingPatches
 {
-	[HarmonyPatch(typeof(Settings), nameof(Settings.GetAllSettings))]
-	internal static class RecipeMenuPatch
-	{
-		// Return a view to the settings menu. Never edit the list the game serializes.
-		internal static void Postfix(ref List<Setting> __result)
-		{
-			__result = __result.FindAll(setting => setting.name != "clearerrecipes");
-		}
-	}
-
 	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList))]
 	internal static class RecipeFramePatch
 	{
@@ -58,8 +48,6 @@ internal static class CraftingPatches
 		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
 		{
 			var code = new List<CodeInstruction>(instructions);
-			var nativeColor = AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.clearerRecipes));
-			var useColors = AccessTools.Method(typeof(PatchBridge), nameof(PatchBridge.UseRecipeColors));
 			var index = AccessTools.Field(typeof(Recipe), nameof(Recipe.index));
 			var add = AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add));
 			var create = AccessTools.Method(typeof(Utils), nameof(Utils.Create), [typeof(string), typeof(Transform)]);
@@ -68,12 +56,6 @@ internal static class CraftingPatches
 			var tooltipSites = new List<int>();
 			for (var instructionIndex = 0; instructionIndex < code.Count; instructionIndex++)
 			{
-				var instruction = code[instructionIndex];
-				if (instruction.LoadsField(nativeColor))
-				{
-					instruction.opcode = OpCodes.Call;
-					instruction.operand = useColors;
-				}
 				if (create != null && code[instructionIndex].Calls(create))
 				{
 					createSites.Add(instructionIndex);

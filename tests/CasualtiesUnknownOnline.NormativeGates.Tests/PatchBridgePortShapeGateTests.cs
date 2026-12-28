@@ -370,13 +370,11 @@ public class PatchBridgePortShapeGateTests
 		"Spectator",
 		"SteamCallbacks",
 		"Unbind",
-		"UseRecipeColors",
 		"Wearable",
 		"WorldGen",
 		"WorldItemSimulation",
 		"_bound",
 		"_ports",
-		"_recipeColors",
 		"_sleep",
 	];
 

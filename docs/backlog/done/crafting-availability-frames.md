@@ -11,11 +11,18 @@ Use the recipe checks in [crafting](../../design/mechanics/crafting.md)
 
 ## Scope
 
-Tint the native recipe frame bright green when the local player can craft the
-recipe and dark red otherwise. Enable this by default, with a local switch to
-restore the original colors. Use the game's actual availability decision;
-do not duplicate its rules or change costs, interaction or network state.
-Choose between the built-in UI and a CUO extension after inspecting the hook.
+The game already colors the recipe frame and name according to ingredient
+availability. The missing behavior was keeping an open list and the selected
+ingredient checklist current. CUO handles that refresh without changing
+the game's option, default, crafting costs, input or network state.
+
+## Ownership correction
+
+The original plan assumed a new default was needed. The game itself declares
+`clearerrecipes` under Game and ships it off. Commit `91a559a76` only changed
+the fresh default. Commit `50f13d29b` added live updates. The later attempt
+to move the original preference to BepInEx was withdrawn. The observations
+below describe the builds tested at the time.
 
 ## Verification
 
@@ -44,7 +51,7 @@ Leave selection, order and scroll position alone until a native rebuild.
 Closing suspends checks. Reopening or changing categories binds the new rows.
 If the binding point changes, keep the native rendering and crafting path.
 
-Fresh defaults already enable contrast in 91a559a76. Saved local choices
+At that point, `91a559a76` enabled contrast on fresh profiles. Saved local choices
 win on launch. Off uses native white/gray. Verify the visible and selected
 row against withdrawal, pickup, denial and successful consumption in one
 open session, then compare rebuilt rows and a saved choice loaded by the

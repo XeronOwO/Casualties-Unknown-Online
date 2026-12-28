@@ -179,7 +179,6 @@ World-archive policy. The host owns it, and the runtime reads it at each decisio
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `RecipeColors` | `true` | `true`, `false` | Color the recipe frame and name based on ingredients in your inventory and within reach. |
 | `Language` | `en` | `en`, `zh` | CUO interface language. The localization service normalizes anything starting with `zh` to Chinese and everything else to English. |
 | `PlayerColor` | *(empty)* | *(empty)*, `#RRGGBB`, `#RRGGBBAA` | Player marker colour. Empty = an automatic, stable per-SteamId palette colour; otherwise the colour itself, in the game's own hex idiom (`#RRGGBB`, or `#RRGGBBAA` for a translucent marker). This local preference travels in the handshake and roster messages. Rule templates leave it alone. |
 
@@ -214,12 +213,11 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 
 ## Recipe colors
 
-Use the recipe color toggle in CUO preferences or set `RecipeColors` under `[UI]` in
-`BepInEx/config/CasualtiesUnknownOnline.cfg`. The default is `true`. Resetting the game's
-options leaves this preference alone. Bright green means the game
-can find the ingredients in your inventory or within reach. Dark red means something is missing.
-Turn it off for white and gray. Visible rows update while you browse, even when another player
-takes a nearby item. The intelligence indicator still shows the separate risk of a failed craft.
+In **Settings → Gameplay**, turn on **Recipe list color contrast** (`clearerrecipes`)
+to color recipe frames and names. This built-in option is off by default. The game saves your choice.
+Bright green means all ingredients are in your inventory or within reach. Dark red means
+something is missing. Turn it off for white and gray. CUO refreshes the visible rows as you
+browse, even when another player takes a nearby item. The intelligence indicator still shows the separate risk of a failed craft.
 
 ## What is not a configuration key
 

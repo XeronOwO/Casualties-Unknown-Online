@@ -1,6 +1,6 @@
 # The seasonal starting gift is shared instead of available to every player
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Category: Multiplayer / starting supplies / native seasonal content
 - Source: Owner feedback, 2026-12-27
@@ -14,6 +14,22 @@ At the seasonal start area, every player should be able to open one native gift 
 Extend the native seasonal gift behavior to multiplayer so each eligible player has one independently usable gift. Preserve the game's gift-opening interaction, hat behavior, and random toy selection. Use the established co-located, pickup-safe stacking approach where it fits, so multiple gifts do not create avoidable collision problems or obstruct one another.
 
 Keep distribution authoritative and idempotent across the relevant join, spawn, restore, and retry paths. Do not grant duplicate sets when a delivery is repeated, and do not leave any eligible player without a gift.
+
+## Player journey
+
+A player entering a seasonal world finds the familiar wrapped gift at the starting
+area. Use the ordinary interaction without a command, claim menu or extra confirmation.
+A teammate can do the same, even at the same spot, without either person's gift
+knocking the other away. Each opening gives one hat and one native random toy. Someone
+joining later while the start is still available has the same opportunity. Rejoining
+or loading a save preserves what was already opened and what is still there. Outside
+the native event, entering a world does not create a gift.
+
+## Run sheet
+
+- [ ] Identify the native event, gift, rewards and eligibility and the existing starting supply behavior.
+- [ ] Implement host distribution, interaction, persistence and recovery with focused regressions.
+- [ ] Verify opening and pickups, overlap, late entry and recovery on real clients. Record scope and limits.
 
 ## Design
 

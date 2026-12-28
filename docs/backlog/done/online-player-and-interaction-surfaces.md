@@ -1,6 +1,6 @@
 # Online player and teammate actions have unclear ownership
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Online UI / information architecture
 - Source: Owner feedback, 2026-12-27
@@ -38,9 +38,9 @@ camera view. Players must not need a teammate menu, a sleep panel or the roster 
 ## Run sheet
 
 - [x] Consolidate roster, grants and bans and remove F6, its preference and its binding.
-- [ ] Keep physical actions on the visible player and remove marker targeting and hidden candidates.
-- [ ] Separate spectator controls from teammate interactions and sleep. Preserve access and host policy.
-- [ ] Check both roles, overlapping bodies, off-screen projections, inputs and observation transitions.
+- [x] Keep physical actions on the visible player and remove marker targeting and hidden candidates.
+- [x] Separate spectator controls from teammate interactions and sleep. Preserve access and host policy.
+- [x] Check both roles, overlapping bodies, off-screen projections, inputs and observation transitions.
 
 ## Design correction, 2026-12-28
 
@@ -183,6 +183,41 @@ of its longest caption up to the screen limit. Use the selected name as the head
 when bodies overlap. Put a distinguishing ID suffix before identical names and keep
 their full text available on hover. Verify the button edges as well as the resulting
 target on the next run.
+
+### Final three-client check
+
+Deployment matched all 58 files for `0.1.0+934af2b27a54a1613050b9174f532cb171925967`.
+All three clients reported that build and 377 patch targets. The repeat of
+`two-member-spectator` passed. At 1280 by 770 the host saw both names with distinct
+short IDs and five physical actions below them. The rendered button bounds stayed
+inside the menu. Choosing the second name changed the target and the backpack action.
+Previous, Next and Return shared a vertical center at 71.3 pixels above the bottom
+of the screen. The sleep controls remained at the top. Both directions, departure
+and the one-target state passed. The host had two sample warnings and no errors.
+Both guests had four warnings covering samples, custody and offline Steam, and two
+Steam startup errors each. This was direct IP. The final focused run passed all 754
+tests and 948 normative checks. The solution built cleanly and format verification
+passed. The menu geometry check covers the observed canvas and pointer input, not
+every possible UI scale or controller.
+
+## Final scope check
+
+Players owns information and host membership actions. Settings have no second member
+list or ban list. Host grants, revocation, removing a ban after departure and guest
+restrictions remain covered by the earlier independent checks. F6 has no panel, binding,
+preference or replacement shortcut. Right-click a body for physical actions, including
+backpack access. When two players coincide, select a different name in the same menu
+only if needed. Labels, edge arrows and the roster do not select interaction targets.
+No alternate physical menu is needed for an off-screen teammate. Item priority, sight
+and the authority of the existing individual actions remain in force.
+
+Sleeping, riding and spectating have separate controls. Normal observation requires
+eligibility and an available subject. The paper remains the entry when present. The
+dedicated bar changes subjects and handles free flight and return. The explicit game
+mode keeps its priority. Live coverage includes both roles and three clients. The
+physical gesture used the real input handler in process. Medical care, carrying, pushing
+and recruiting use the existing action gates and dispatch paths. Their individual
+effects were not replayed as part of the menu change.
 
 ## Previous implementation evidence
 

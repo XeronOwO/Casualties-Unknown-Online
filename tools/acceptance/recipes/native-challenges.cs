@@ -109,7 +109,8 @@
 		var type = typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority);
 		var kernel = (CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(type);
 		var opened = (int)CasualtiesUnknownOnline.Runtime.Protocol.EntityEventKind.ShuttleDoorOpened;
-		if (kernel.QueryWorldEntities() is { } entities) {
+		var entities = kernel.QueryWorldEntities();
+		if (entities != null) {
 			foreach (var entry in entities.Consumptions) if (entry.Kind == opened) shuttle = true;
 		}
 		if (mode == "shuttle" && !shuttle && UnityEngine.Object.FindObjectsOfType<ShuttleStartOpen>(true).Length == 0) {

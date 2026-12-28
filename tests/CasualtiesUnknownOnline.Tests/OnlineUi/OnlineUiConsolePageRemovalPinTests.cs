@@ -224,8 +224,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	public void AnEmptyRegistryCannotLeaveAnEmptyModsPageSelected()
 	{
 		var source = Flatten(ReadWindowSource());
-		Assert.Contains("var hasMods = layouts.Count > 0 || ctx.ModConfiguration.Mods.Any(mod => mod.Has(ModSettingScope.Local));", source, StringComparison.Ordinal);
-		Assert.Contains("if (!hasMods && _state.Page == OnlineUiPage.Mods) { _state.Page = OnlineUiPage.Preferences; }", source, StringComparison.Ordinal);
+		Assert.Contains("if (layouts.Count == 0 && _state.Page == OnlineUiPage.Mods) { _state.Page = OnlineUiPage.Preferences; }", source, StringComparison.Ordinal);
 		Assert.False(TabRowHolds(Mutate(ReadWindowSource(), "if (hasLayouts)", "if (true)")));
 		Assert.False(TabRowHolds(Mutate(ReadWindowSource(), TabRowCallAnchor, "BuildTabs(page, true);")));
 	}
@@ -290,7 +289,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	private const string ConsoleDrawerType = "OnlineUiConsoleDrawer";
 	private const string CommandBufferAnchor = "ctx.Commands";
 	private const string TabCallAnchor = "BuildTab(";
-	private const string TabRowCallAnchor = "BuildTabs(page, hasMods);";
+	private const string TabRowCallAnchor = "BuildTabs(page, layouts.Count > 0);";
 	private const string UiKeyPattern = "(?:tab|console)\\.[a-zA-Z_.]+";
 
 	private static readonly Regex DeclaredKeyPattern = new($@"\""({UiKeyPattern})\""\s*:", RegexOptions.Compiled);
@@ -542,7 +541,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 
 	private const string ExpectedTabRow = """private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts) { BuildTab(page, OnlineUiPage.Home, "tab.home", page.T("tab.home")); BuildTab(page, OnlineUiPage.Players, "tab.players", page.T("tab.players")); BuildTab(page, OnlineUiPage.Network, "tab.network", page.T("tab.network")); BuildTab(page, OnlineUiPage.Admin, "tab.admin", page.T("tab.admin")); BuildTab(page, OnlineUiPage.Worlds, "tab.worlds", page.T("tab.worlds")); BuildTab(page, OnlineUiPage.Preferences, "tab.preferences", page.T("tab.preferences")); if (hasLayouts) { BuildTab(page, OnlineUiPage.Mods, "tab.mods", page.T("tab.mods")); } }""";
 
-	private const string ExpectedPageSwitch = """switch (_state.Page) { case OnlineUiPage.Home: OnlineUiHomeDrawer.Build(ctx, page); break; case OnlineUiPage.Players: OnlineUiPlayersDrawer.Build(ctx, page); break; case OnlineUiPage.Network: OnlineUiNetworkDrawer.Build(ctx, page); break; case OnlineUiPage.Admin: OnlineUiAdminDrawer.Build(ctx, page); break; case OnlineUiPage.Worlds: OnlineUiWorldsDrawer.Build(ctx, page); break; case OnlineUiPage.Preferences: OnlineUiPreferencesDrawer.Build(ctx, page); break; case OnlineUiPage.Mods: page.ModSettings(ModSettingScope.Local); page.ModSections(layouts); break; }""";
+	private const string ExpectedPageSwitch = """switch (_state.Page) { case OnlineUiPage.Home: OnlineUiHomeDrawer.Build(ctx, page); break; case OnlineUiPage.Players: OnlineUiPlayersDrawer.Build(ctx, page); break; case OnlineUiPage.Network: OnlineUiNetworkDrawer.Build(ctx, page); break; case OnlineUiPage.Admin: OnlineUiAdminDrawer.Build(ctx, page); break; case OnlineUiPage.Worlds: OnlineUiWorldsDrawer.Build(ctx, page); break; case OnlineUiPage.Preferences: OnlineUiPreferencesDrawer.Build(ctx, page); break; case OnlineUiPage.Mods: page.ModSections(layouts); break; }""";
 
 	private static bool PageEnumHolds(string source) => PageEnum(source) == ExpectedPageBody;
 

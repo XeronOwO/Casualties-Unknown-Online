@@ -65,6 +65,24 @@ after joins and changes. Members display the announced values without changing
 their own hosting defaults. Acceptance protects the installed files outside
 the mod lifecycle.
 
+Open **Settings → Mods** in the main or pause menu to find a loaded mod
+by name or id. Its description, optional embedded PNG and optional web page
+come from its local declaration. CUO uses short, original equipment studies
+at 24 × 24 pixels, with cool highlights on casings and small lit displays.
+Compare new icons in the scrolling list and against the native inventory
+at play size. A genre label alone does not establish a visual match.
+
+A local editor opens beside the catalog in the same tab. Returning restores
+the query and scroll position. A mod without a local setting has no editor.
+The original reset button applies to game options only. A web link opens in
+the system browser. A prompt for an unfamiliar host displays the full address.
+Copy, cancel, open once and trust-and-open each dismiss it. The local trust
+list is scoped to the host and effective port.
+
+**Online → Rules** holds shared rules and templates. Only the host can
+change them. Player actions and bans belong to **Players**. **Online → Mods**
+appears for temporary layout controls. It does not duplicate local editors.
+
 ## Measurement units
 
 `Units.cs` holds the game's unit conversions (temperature, distance, volume); a panel that shows a number uses these

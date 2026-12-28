@@ -20,6 +20,7 @@ namespace CasualtiesUnknownOnline.PinyinSearch.Core;
 /// (<c>[Mods] discovered … binds …</c>).
 /// </summary>
 [CuoMod("cuo.pinyinsearch", "Pinyin Search", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
+	Icon = "cuo.pinyinsearch.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.PinyinSearch.Core",
 	NativeBinding = "PlayerCamera.RefreshRecipeList",
 	Description = "Pinyin matching for the game's crafting search box, and for the console's "
 		+ "resource-id completion when CUO is installed.")]

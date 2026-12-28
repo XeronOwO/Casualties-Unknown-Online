@@ -34,4 +34,7 @@
     <EmbeddedResource Include="Search\pinyin_data.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\cuo.pinyinsearch.png" LogicalName="cuo.pinyinsearch.png" />
+  </ItemGroup>
 </Project>

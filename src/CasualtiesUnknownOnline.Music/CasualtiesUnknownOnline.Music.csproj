@@ -68,4 +68,7 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\cuo.music.png" LogicalName="cuo.music.png" />
+  </ItemGroup>
 </Project>

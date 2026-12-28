@@ -10,7 +10,7 @@ window may and may not touch. Read [Your first mod](../start/your-first-mod.md) 
 ## What a mod window is
 
 Use `context.Configuration` for saved preferences and host rules.
-Use `context.Ui.RegisterLayout` for temporary controls on the Mods page,
+Use `context.Ui.RegisterLayout` for temporary controls on **Online → Mods**,
 or `context.Ui.Register` for a floating window. Register these in `Bind`.
 CUO supplies a fresh layout while the control is visible.
 
@@ -82,9 +82,11 @@ field of its own.
 
 ## Check that it worked
 
-Open **Online → Mods**. Pick a style, type `0.5` for opacity and step the
+Open **Settings → Mods** from the main menu or the pause menu. Search for
+your mod by name or ID, then select the right arrow. The arrow appears
+when the mod has registered a local setting. Pick a style, type `0.5` for opacity and step the
 size to 3. Try another increment. Restart and check all three values. As
-host, turn off team markers. Join from another client and check that it sees
+host, open **Online → Rules** and turn off team markers. Join from another client and check that it sees
 the rule but keeps its own style. Close the panel to try the status window.
 
 ## Traps

@@ -40,6 +40,8 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// which content asked for a function nobody supplied.
 /// </summary>
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
+	Icon = "cuo.example.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
+	Description = "Try custom items, status effects and multiplayer commands.",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
 		| ModPermission.RegisterContent | ModPermission.AuthorEffects | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMod : ICuoMod

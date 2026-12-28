@@ -2,12 +2,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>
-/// The Preferences page is where the key bindings live: the window switches to it, the state names
-/// the page, and the active content area carries the rows the player reads. The assertion is structural
-/// (the page rendered its controls), not a copy of any label — the labels belong to the localization
-/// files and a case that quoted them would fail on a wording change.
-/// </summary>
+/// <summary>Check native tab navigation, local mod editors and keyboard ownership in the online window.</summary>
 internal sealed class SettingsPageCase : AcceptanceCase
 {
 	public override string Name => "settings-page";
@@ -50,7 +45,6 @@ internal sealed class SettingsPageCase : AcceptanceCase
 			var labels = await context.ActivePageLabelsAsync(cancellationToken).ConfigureAwait(false);
 			context.Note($"active preference labels sampled: {labels.Length}");
 			Require(labels.Length >= 10, $"the preferences page drew only {labels.Length} active text nodes");
-			await CheckOptionalSearchAsync(context, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -59,40 +53,96 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		}
 
 		await CheckDirectionAsync(context, false, 0, "after closing settings", cancellationToken).ConfigureAwait(false);
+		await CheckCatalogAsync(context, cancellationToken);
 	}
 
-	private static async Task CheckOptionalSearchAsync(CaseContext context, CancellationToken token)
+	private static async Task CheckCatalogAsync(CaseContext context, CancellationToken token)
 	{
-		var session = context.Session;
-		var host = session.HostUrl;
-		var guest = session.MemberUrl;
+		var host = context.Session.HostUrl;
+		var guest = context.Session.MemberUrl;
 		var fixture = new RemoteInventoryFixture(context);
 		Task<JsonElement> Read(string url, CancellationToken ct, string action = "read") =>
 			fixture.ReadAsync(url, "pinyin-setting", ct, ("action", action));
+		Task<JsonElement> Menu(string action, CancellationToken ct) =>
+			fixture.ReadAsync(host, "native-mod-settings", ct, ("action", action));
+		Task<JsonElement> WaitMenu(Func<JsonElement, bool> condition, string name, CancellationToken ct) =>
+			RemoteInventoryFixture.UntilAsync(() => Menu("read", ct), condition, name, ct);
+		Task<JsonElement> Locale(string language, CancellationToken ct) =>
+			fixture.ReadAsync(host, "online-window-review", ct, ("language", language));
+		static int Count(JsonElement row) => row.GetProperty("entries").GetArrayLength();
+		static bool Has(JsonElement row, string key, string id) =>
+			row.GetProperty(key).EnumerateArray().Any(element => element.GetString() == id);
+
+		var language = RemoteInventoryFixture.Text(await Locale("read", token), "language");
 		var before = await Read(host, token);
-		if (!Boolean(before, "installed"))
-		{
-			context.Note("Optional pinyin plugin absent on host.");
-			return;
-		}
+		var installed = Boolean(before, "installed");
+		var initial = installed && Boolean(before, "enabled");
 		var other = await Read(guest, token);
-		await session.ActionAsync(host, "click", token, ("-Control", "tab.mods"));
-		var initial = Boolean(before, "enabled");
 		async Task<JsonElement> Wait(bool expected, CancellationToken ct) =>
 			await RemoteInventoryFixture.UntilAsync(() => Read(host, ct),
 				row => Boolean(row, "visible") && Boolean(row, "saved") && Boolean(row, "separate")
 					&& Boolean(row, "enabled") == expected, "pinyin checkbox and standalone file", ct);
-		context.Read("search preference", await Wait(initial, token));
+
 		try
 		{
+			await Menu("open", token);
+			await WaitMenu(s => Boolean(s, "ready"), "native settings tab", token);
+			await Menu("mods", token);
+			foreach (var (code, title) in new[] { ("zh", "模组"), ("en", "Mods") })
+			{
+				await Locale(code, token);
+				var all = await WaitMenu(s => Boolean(s, "active") && RemoteInventoryFixture.Text(s, "tab") == title
+					&& Count(s) > 0, "localized catalog " + code, token);
+				context.Read("catalog " + code, all);
+				Require(Boolean(all, "fits") && !Boolean(all, "reset") && all.GetProperty("icons").GetArrayLength() == Count(all)
+					&& Has(all, "editors", "CasualtiesUnknownOnline"), "missing icon, editor or clipped metadata");
+			}
+			await Menu("find-empty-search-fixture", token);
+			await WaitMenu(s => Boolean(s, "empty") && Count(s) == 0 && Boolean(s, "focused"), "empty search", token);
+			await Menu("clear", token);
+			await WaitMenu(s => !Boolean(s, "empty") && Count(s) > 0, "clear search", token);
+			await Menu("preview", token);
+			var preview = await WaitMenu(s => Has(s, "entries", "preview.catalog") && Boolean(s, "fits"), "long mod title", token);
+			Require(!Has(preview, "editors", "preview.catalog") && Has(preview, "websites", "preview.catalog"), "empty editor");
+			await Menu("prompt", token);
+			await WaitMenu(s => Boolean(s, "warning") && !Boolean(s, "detail"), "external site prompt", token);
+			await Menu("cancel", token);
+			await WaitMenu(s => !Boolean(s, "warning"), "close external site prompt", token);
+			context.Read("link choices with recording browser and clipboard", await Menu("routes", token));
+			await Menu("clear", token);
+			await Menu("edit-CasualtiesUnknownOnline", token);
+			await WaitMenu(s => Boolean(s, "detail") && !Boolean(s, "focused"), "framework settings", token);
+			await Menu("back", token);
+			await WaitMenu(s => !Boolean(s, "detail") && Count(s) > 0, "return to catalog", token);
+			if (!installed)
+			{
+				context.Note("Optional pinyin plugin absent on host.");
+				return;
+			}
+			await Menu("find-PinYin SE", token);
+			await WaitMenu(s => Count(s) == 1 && Has(s, "editors", "cuo.pinyinsearch"), "mod name search", token);
+			await Menu("find-CUO.pinyin", token);
+			await WaitMenu(s => Count(s) == 1 && Has(s, "entries", "cuo.pinyinsearch"), "mod id search", token);
+			await Menu("find-cuo.", token);
+			await Menu("bottom", token);
+			var offset = RemoteInventoryFixture.Number(await Menu("read", token), "scroll");
+			await Menu("edit-cuo.pinyinsearch", token);
+			context.Read("search preference", await Wait(initial, token));
+			await Menu("back", token);
+			await WaitMenu(s => RemoteInventoryFixture.Text(s, "query") == "cuo." && !Boolean(s, "detail")
+				&& Math.Abs(RemoteInventoryFixture.Number(s, "scroll") - offset) < 1, "filtered scroll position", token);
+			await Menu("edit-cuo.pinyinsearch", token);
+			await Wait(initial, token);
 			await Read(host, token, "toggle");
 			context.Read("changed preference", await Wait(!initial, token));
-			await Read(host, token, "open-native");
-			await RemoteInventoryFixture.UntilAsync(() => Read(host, token), r => Boolean(r, "nativeOpen")
-				&& Boolean(r, "enabled") != initial, "native settings open", token);
+			await Menu("stock", token);
+			await WaitMenu(s => !Boolean(s, "active") && Boolean(s, "reset"), "native controls restored", token);
 			var reset = await Read(host, token, "reset-native");
 			Require(Boolean(reset, "reset") && Boolean(reset, "enabled") != initial && Boolean(reset, "saved"),
 				"native defaults changed a mod preference");
+			await Menu("mods", token);
+			await WaitMenu(s => Boolean(s, "active") && Has(s, "editors", "cuo.pinyinsearch"), "revisit Mods", token);
+			await Menu("edit-cuo.pinyinsearch", token);
 			context.Read("after native reset and reapply", await Wait(!initial, token));
 			if (Boolean(other, "installed"))
 			{
@@ -101,15 +151,14 @@ internal sealed class SettingsPageCase : AcceptanceCase
 				Require(Boolean(member, "enabled") == Boolean(other, "enabled") && Boolean(member, "separate")
 					&& Boolean(member, "saved"), "host search preference changed the member");
 			}
+			await Read(host, token, "toggle");
+			context.Read("restored preference", await Wait(initial, token));
 		}
 		finally
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-			if (Boolean(await Read(host, cleanup.Token), "enabled") != initial)
-			{
-				await Read(host, cleanup.Token, "toggle");
-			}
-			context.Read("restored preference", await Wait(initial, cleanup.Token));
+			await Menu("close", cleanup.Token);
+			await Locale(language, cleanup.Token);
 		}
 	}
 

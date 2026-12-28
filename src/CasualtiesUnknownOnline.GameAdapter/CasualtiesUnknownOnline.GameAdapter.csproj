@@ -102,6 +102,10 @@
       <HintPath>..\..\references\UnityEngine.AudioModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>..\..\references\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.IMGUIModule">
       <HintPath>..\..\references\UnityEngine.IMGUIModule.dll</HintPath>
       <Private>False</Private>
@@ -126,5 +130,8 @@
       <HintPath>..\..\references\UnityEngine.ParticleSystemModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\unknown.png" LogicalName="unknown.png" />
   </ItemGroup>
 </Project>

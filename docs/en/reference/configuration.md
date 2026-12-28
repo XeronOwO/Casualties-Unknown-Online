@@ -26,7 +26,7 @@ in [Logs](logs.md).
   description BepInEx writes next to the key in the generated file. The declarations themselves are in
   `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs` and `src/CasualtiesUnknownOnline.Plugin/PluginHost.cs`.
 - **[Hot reload](glossary.md)**: the runtime reads an options monitor at each decision, so editing the
-  file takes effect without restarting the game. The online panel's admin page and the console's
+  file takes effect without restarting the game. The online panel's Rules page and the console's
   `/gamerule` command write the same entries.
 - BepInEx's annotations clamp a file value BEFORE CUO reads it, and the clamping is exact: an
   `AcceptableValueRange` replaces an out-of-range number with the bound, and an `AcceptableValueList`
@@ -39,13 +39,13 @@ in [Logs](logs.md).
   `HostRuleValueText.ChoicesForClamp`; the save options clamp again on their own, a second line of
   defence for a caller that builds them directly rather than what makes a file value safe.
 - A **rule template** saves the host's multiplayer rules. In an active session, open
-  **Admin → Rule templates**, enter a name of up to 32 characters and select **Save current rules**.
+  **Rules → Rule templates**, enter a name of up to 32 characters and select **Save current rules**.
   Choose **Review** to compare a saved set with the current session. **Apply rules** updates the
   host's saved settings and sends the new rules to members. **Replace** updates a template from
   the current session. Deleting a template leaves live rules alone.
 - Templates include the session-wide permission for cheat commands. Individual grants, bans,
   personal preferences and connection settings stay separate. An incomplete or invalid template
-  leaves current rules unchanged. Replace it with a valid set from Admin.
+  leaves current rules unchanged. Replace it with a valid set on the Rules page.
 
 ## `[Sync]`
 
@@ -63,7 +63,7 @@ in [Logs](logs.md).
 
 Host-authoritative revive and respawn rules; they are read at decision time. Four of them —
 `KeepInventory`, `ReviveFromTrader`, `ReviveOnNextLevel` and `Permadeath` — travel as host rules (see
-`[HostRules]` below) because a member's Admin page shows that surface; `KeepSkills` stays a host-local
+`[HostRules]` below) because a member's Rules page shows that surface; `KeepSkills` stays a host-local
 entry (it is not a host rule and is not announced).
 
 | Key | Default | What it does |
@@ -87,7 +87,7 @@ and `permadeath`.
 
 **The values reach the members.** A member's client acts on them — the member list's take
 affordance, its own console's item-data write, the encumbrance its body gains while it carries
-someone, and the read-only Admin summary — so the host announces the whole set (absolute, one field
+someone, and the read-only Rules summary — so the host announces the whole set (absolute, one field
 per rule the census marks member-known) to a member the moment its handshake completes, again with
 the world-entry group and the 60 s in-session repair group, and on every change while the session
 runs. The rules stay the host's: a member refuses locally only what the announced set forbids, and
@@ -104,7 +104,7 @@ stays on the host: those are exactly the rows a member's client reads.
 | `AllowMemberCheatVerbs` | `false` | `true`, `false` | Host setting for member cheat commands. Members also need a session grant for travel, terrain edits, `/give`, `/summon`, `/heal`, `/gamerule` and writes with `/data`. The host can use these commands independently of both checks. |
 | `WidenRunSettings` | `true` | | Host-only: widen the native custom run-settings sliders in co-op so the run can be tuned for the actual lobby size. Values still ride the existing world-start params. |
 | `PiggybackWeightMultiplier` | `0.8` | 0.0–3.0 | Host-only: the fraction of a carried rider's full encumbrance added to the carrier while a carry relation is active. `0` disables the movement penalty. Read by the carrying player's own client, so a member carrying someone uses the host's value. |
-| `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | For a mod installed on both sides, compare its declared [native bindings](glossary.md) when a player joins. The Admin page asks what to do if a mod lists different game functions. `allow` lets the player join. `warn` also writes a warning to the host’s log. `require` blocks the join and identifies the mod and both declarations. |
+| `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | For a mod installed on both sides, compare its declared [native bindings](glossary.md) when a player joins. The Rules page asks what to do if a mod lists different game functions. `allow` lets the player join. `warn` also writes a warning to the host’s log. `require` blocks the join and identifies the mod and both declarations. |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`, `false` | Host-only: the radiation line stops a margin above the layer floor instead of descending past it, so the bottom of a layer stays livable and a group can share supplies and rest. `false` = the game's own uncapped descent. |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | Host-only: the share of LIVING players that must have finished the current layer before the host's end-of-layer panel shows its two choices. `1.0` = every living player. The host's own body's state does not matter: a host below the threshold sees no panel even after finishing, and the panel appears even when the host's body is dead. |
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manualWorldSpeedPermission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
@@ -182,6 +182,7 @@ World-archive policy. The host owns it, and the runtime reads it at each decisio
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
 | `Language` | `en` | `en`, `zh` | CUO interface language. The localization service normalizes anything starting with `zh` to Chinese and everything else to English. |
+| `TrustedModSites` | *(empty)* | Comma-separated hosts with ports | Local approvals for external links on **Settings → Mods**. Clear the entry to forget these sites. |
 | `PlayerColor` | *(empty)* | *(empty)*, `#RRGGBB`, `#RRGGBBAA` | Player marker colour. Empty = an automatic, stable per-SteamId palette colour; otherwise the colour itself, in the game's own hex idiom (`#RRGGBB`, or `#RRGGBBAA` for a translucent marker). This local preference travels in the handshake and roster messages. Rule templates leave it alone. |
 
 ## `[IpDirect]`

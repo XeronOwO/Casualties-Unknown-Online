@@ -59,6 +59,8 @@ internal sealed class OnlineUiHost
 	private readonly ModUiDrawing _modUi;
 	private readonly IModUiControl _modUiControl;
 	private readonly ModConfigurationStore _modConfiguration;
+	private readonly IModSettingsSurface _nativeSettings;
+	private readonly ModSettingsPage _settingsPage;
 	private readonly ILocalizationService _localization;
 	private readonly ISessionNotices _notices;
 	private readonly HostRulesConfigEditor _rulesEditor;
@@ -138,6 +140,8 @@ internal sealed class OnlineUiHost
 		_time = services.GetRequiredService<ITimeSource>();
 		_modUiControl = services.GetRequiredService<IModUiControl>();
 		_modConfiguration = services.GetRequiredService<ModConfigurationStore>();
+		_nativeSettings = services.GetRequiredService<IModSettingsSurface>();
+		_settingsPage = new ModSettingsPage(services.GetRequiredService<ModService>(), freeFlyKey.ConfigFile);
 		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
 		_worldDebug = new WorldDebugReadout(services.GetRequiredService<IWorldCommandView>(), _localization);
@@ -264,7 +268,7 @@ internal sealed class OnlineUiHost
 			_time);
 	}
 
-	private bool CanOpenConsole => !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
+	private bool CanOpenConsole => !_nativeSettings.IsActive && !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
 		&& !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;
 
 	/// <summary>Routes CUO hotkeys and keeps the game's input guard in sync with the active surface.</summary>
@@ -295,7 +299,7 @@ internal sealed class OnlineUiHost
 			_onlineUi.UpdateCommandConsoleIme(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
 		}
 
-		if (!IsModalSurfaceOpen && !_modUi.PointerOverWindow && !_modUi.HasTextFocus && _gateState?.IsWaitingForReady != true)
+		if (!_nativeSettings.IsActive && !IsModalSurfaceOpen && !_modUi.PointerOverWindow && !_modUi.HasTextFocus && _gateState?.IsWaitingForReady != true)
 		{
 			_locationPingInput.TryHandle();
 		}
@@ -316,7 +320,7 @@ internal sealed class OnlineUiHost
 
 		// Only the camera service can grant free movement.
 		// Ignored while the console or the modal window owns the keyboard, so typing a command never moves the view.
-		if (!_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible && !_modUi.HasTextFocus && HotkeyPressed(_freeFlyKey))
+		if (!_nativeSettings.IsActive && !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible && !_modUi.HasTextFocus && HotkeyPressed(_freeFlyKey))
 		{
 			if (_spectator is { IsSpectator: true, IsWatching: true, CanFreeFly: true } spectator)
 			{
@@ -338,6 +342,8 @@ internal sealed class OnlineUiHost
 		_surfaceCoordinator.DrainSurfaceIntents();
 		var ctx = _context = BuildContext();
 		_surfaceCoordinator.PushSurfaceFrame(ctx);
+		_settingsPage.Context = ctx;
+		_nativeSettings.Tick(_settingsPage);
 	}
 
 	internal void TickSurface() => _surfaceCoordinator.TickSurface();

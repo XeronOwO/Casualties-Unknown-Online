@@ -103,11 +103,13 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.operator==(ContentI
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Dependencies|property|-> string[] { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Description|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.DisplayName|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Icon|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Id|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Namespace|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.NativeBinding|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.NetworkMode|property|-> NetworkMode { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Permissions|property|-> ModPermission { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Url|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Version|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.ctor(string id, string displayName, string version)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.CuoModAttribute
 member|Stable|CasualtiesUnknownOnline.Abstractions.DelegateCompleter.Complete(ICompletionContext context)|method|-> IReadOnlyList<CommandCompletion>
@@ -1060,13 +1062,15 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModLiquidTileVisualMode.Sprit
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Dependencies|property|-> IReadOnlyList<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Description|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.DisplayName|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Icon|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Id|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Namespace|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.NativeBinding|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.NetworkMode|property|-> NetworkMode { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Permissions|property|-> ModPermission { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Url|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.Version|property|-> string { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.ctor(string id, string displayName, string version, NetworkMode networkMode, string? description, ModPermission permissions = None, IReadOnlyList<string>? dependencies = null, string? namespace = null, string? nativeBinding = null)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ModManifest
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModManifest.ctor(string id, string displayName, string version, NetworkMode networkMode, string? description, ModPermission permissions = None, IReadOnlyList<string>? dependencies = null, string? namespace = null, string? nativeBinding = null, string? url = null, string? icon = null)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ModManifest
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleAnimation.FramePaths|property|-> List<string> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleAnimation.FramesPerSecond|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModMoodleAnimation.Loop|property|-> bool { get; set; }

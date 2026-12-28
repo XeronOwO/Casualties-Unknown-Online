@@ -77,4 +77,10 @@ public sealed class CuoModAttribute(string id, string displayName, string versio
 	public string? NativeBinding { get; set; }
 
 	public string? Description { get; set; }
+
+	/// <summary>Optional HTTP or HTTPS address for the mod page.</summary>
+	public string? Url { get; set; }
+
+	/// <summary>Optional manifest resource name of an embedded PNG in the declaring assembly.</summary>
+	public string? Icon { get; set; }
 }

@@ -108,4 +108,7 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\cuo.png" LogicalName="cuo.png" />
+  </ItemGroup>
 </Project>

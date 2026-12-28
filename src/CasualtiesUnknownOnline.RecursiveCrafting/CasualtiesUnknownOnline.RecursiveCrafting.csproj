@@ -49,4 +49,7 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\cuo.recursivecrafting.png" LogicalName="cuo.recursivecrafting.png" />
+  </ItemGroup>
 </Project>

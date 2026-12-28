@@ -45,6 +45,8 @@ public class ModNativeBindingDeclarationTests
 		var mod = registry.Discover(TestAssembly).Single(d => d.Manifest.Id == DeclaredModId);
 
 		Assert.Equal(DeclaredBinding, mod.Manifest.NativeBinding);
+		Assert.Equal("https://example.org/mod", mod.Manifest.Url);
+		Assert.Equal("Example.Mod.png", mod.Manifest.Icon);
 	}
 
 	[Fact]
@@ -185,7 +187,7 @@ public class ModNativeBindingDeclarationTests
 	}
 
 	[CuoMod(DeclaredModId, "Native Binding", "1.0.0", NetworkMode = NetworkMode.ClientOnly,
-		NativeBinding = DeclaredBinding)]
+		NativeBinding = DeclaredBinding, Url = "https://example.org/mod", Icon = "Example.Mod.png")]
 	public sealed class NativeBindingMod : ICuoMod
 	{
 		public void Bind(IModContext context)

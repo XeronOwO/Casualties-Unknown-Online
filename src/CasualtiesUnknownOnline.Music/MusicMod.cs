@@ -6,6 +6,7 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.Music;
 
 [CuoMod("cuo.music", "Music Share", "0.2.0", NetworkMode = NetworkMode.ClientOnly,
+	Icon = "cuo.music.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.Music",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.ReadGameState,
 	NativeBinding = "Body.UseItem, Body.UseItemInHand, MP3Menu and MusicManager",
 	Description = "Play music from an MP3 player for nearby listeners.")]

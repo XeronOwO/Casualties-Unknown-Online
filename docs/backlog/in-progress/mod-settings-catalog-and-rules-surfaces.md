@@ -1,6 +1,6 @@
 # Mod settings and host rules need clear native settings surfaces
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Category: Mod API / settings UI / pixel-art assets
 - Source: Owner feedback, 2026-12-27
@@ -9,6 +9,45 @@
 ## Player outcome
 
 From the game's settings, players can find the Mods page, identify a registered Mod, search for it, and open its local settings when it has any. Hosts can find session-wide Mod rules in a separate Rules page. No extra browser, trust or configuration action appears unless it serves the requested task.
+
+## Run sheet
+
+- [x] Trace the native settings entry points, catalog, metadata and current rule controls.
+- [x] Register icons and links, implement search, local details, return and safe link handling.
+- [x] Separate host rules from the roster and local controls. Align both languages and the API examples.
+- [ ] Verify the game menus, input, layout, host and member behavior, then review the original scope.
+
+## Interaction checks
+
+A player opens Settings from the main menu or while playing and chooses
+Mods. The name and icon identify a mod first. Its id and description help
+distinguish similar entries. The player can search by either name or id,
+open a local editor, make a change and return to the same filtered list
+and scroll position. A mod with no settings still appears. It cannot open
+an empty editor. Clearing an unmatched search brings the list back.
+
+Search input belongs to the field. Changing tabs, returning, closing and
+reopening must leave the game and the underlying menu usable. Clicking an
+external link must never open the editor underneath it. An unfamiliar
+destination must be readable in full before any browser launch. Trust is
+local and specific to the destination host and effective port.
+
+A host opens Rules to change a shared option. Other players see the current
+value without an editable control. Personal choices stay on each client.
+Member actions and bans stay on Players. Verify both languages and a long
+mod title at the actual menu size. Check the first and final visible rows,
+scroll bounds, focus, the no-results state and repeated entry.
+
+## Art direction
+
+Compare silhouettes and contrast at the same on-screen scale as the game's
+equipment before approving the icons. In the installed build, handheld
+electronics use very small, irregular grey housings, fine cables, restrained
+highlights and small lit displays. Tools use separate worn metal and grip
+tones. Character art ranges from small, dark sprites to much more detailed
+portraits. The inventory scale fits this list. A bright cartoon treatment
+with faces, decorative glints and uniform outlines did not match it. Draw
+new equipment motifs from scratch. Keep game assets and study sheets local.
 
 ## Design
 

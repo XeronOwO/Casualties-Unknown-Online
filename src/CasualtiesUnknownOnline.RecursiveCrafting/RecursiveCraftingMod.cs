@@ -11,6 +11,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 /// different versions without moving the wire.
 /// </summary>
 [CuoMod("cuo.recursivecrafting", "Recursive Crafting", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
+	Icon = "cuo.recursivecrafting.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.RecursiveCrafting",
 	Permissions = ModPermission.RegisterLocalCommand,
 	NativeBinding = "PlayerCamera.RefreshRecipeList, Recipe.fullName and Recipe.description",
 	Description = "Marks a recipe reachable through other crafts in the game's own recipe panel, with the steps "

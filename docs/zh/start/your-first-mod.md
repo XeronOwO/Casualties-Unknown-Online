@@ -69,10 +69,16 @@ BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 会�
 
 ```csharp
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
+	Icon = "cuo.example.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
+	Description = "Try custom items, status effects and multiplayer commands.",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
 		| ModPermission.RegisterContent | ModPermission.AuthorEffects | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMod : ICuoMod
 ```
+
+玩家打开「设置 → 模组」就能看到已注册的模组，即使它没有本地配置。用 `Description` 简述用途，`Icon` 填写当前程序集内嵌 PNG 的资源名。例如，在 SDK 风格的项目文件中加入 `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`。图片宽高各不超过 512 像素，文件不超过 1 MiB。图片缺失或无效时显示通用图标。列表采用最近邻缩放，随附图标以 24 × 24 像素绘制。
+
+可选属性 `Url` 接受完整的 HTTP 或 HTTPS 地址。声明后，模组旁会出现用默认浏览器打开网页的按钮。GitHub 和 Nexus Mods 的主域名及 www 域名使用标准 HTTPS 端口时可以直接打开。其他网站会先展示完整地址，玩家可取消、复制地址、仅打开一次，或信任该主机和端口并打开。加载列表时不会访问网站。这些信息只在本机使用。
 
 - **id**（`cuo.example`）是别的模组依赖它时用的名字，也是主机看到的名字；
 - **`NetworkMode.Synchronized`** 表示两边必须跑同一个版本：没有装这个模组的成员会在加入[握手](../reference/glossary.md)时被拒绝，而不是等到后面才出错；

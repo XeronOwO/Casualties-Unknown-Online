@@ -124,7 +124,7 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 			var nativeBinding = NativeBindingDeclaration.Normalize(attribute.NativeBinding);
 
 			var manifest = new ModManifest(id, attribute.DisplayName, attribute.Version, attribute.NetworkMode,
-				attribute.Description, attribute.Permissions, dependencies, @namespace, nativeBinding);
+				attribute.Description, attribute.Permissions, dependencies, @namespace, nativeBinding, attribute.Url, attribute.Icon);
 			candidates.Add(new DiscoveredMod(manifest, type));
 			_log.LogInformation("[Mods] discovered {Id} {Version} ({Mode}, permissions {Permissions}, namespace {Namespace}, binds {NativeBinding}) — {DisplayName}.",
 				id, manifest.Version, manifest.NetworkMode, manifest.Permissions, @namespace ?? "-", nativeBinding ?? "-", manifest.DisplayName);

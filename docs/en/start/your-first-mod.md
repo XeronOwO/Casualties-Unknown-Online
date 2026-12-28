@@ -74,10 +74,27 @@ BepInEx creates the shell. CUO creates a separate instance of each mod class in 
 
 ```csharp
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
+	Icon = "cuo.example.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
+	Description = "Try custom items, status effects and multiplayer commands.",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
 		| ModPermission.RegisterContent | ModPermission.AuthorEffects | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMod : ICuoMod
 ```
+
+The game lists each registered mod under **Settings → Mods**, even when the
+mod has no local settings. Supply a short `Description`. Point `Icon` at the
+manifest resource name of a PNG embedded in this assembly. In an SDK-style
+project, use `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`.
+A missing or invalid image uses the generic icon. Keep each dimension at
+or below 512 pixels and the file at or below 1 MiB. The list uses nearest
+neighbour sampling. The included icons use a 24 × 24 grid.
+
+An optional absolute HTTP or HTTPS `Url` adds a link beside the entry.
+Players can open that page in their default browser. Except for HTTPS links
+to GitHub and Nexus Mods on their standard ports (including the www hosts),
+CUO shows the full address first. The player can cancel, copy the address,
+open it once or trust that host and port and open it. No page is fetched to
+build the list. These fields stay on the local machine.
 
 - the **id** (`cuo.example`) is what other mods depend on and what the host sees;
 - **`NetworkMode.Synchronized`** means both sides must run the same version: a member that does not

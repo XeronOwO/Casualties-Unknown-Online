@@ -24,6 +24,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModContentControl
 {
 	private readonly ModCatalog _catalog;
+
+	internal IReadOnlyList<LoadedMod> Catalog => _catalog.Mods;
 	private readonly ModStateStore _stateStore;
 	private readonly ModDataStore _dataStore;
 	private readonly ModStatusStore _statusStore;

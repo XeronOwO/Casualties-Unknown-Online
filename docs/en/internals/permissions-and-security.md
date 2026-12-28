@@ -66,7 +66,7 @@ handler itself:
   member, that the declared authority kind is one a member may author (`WireCommandAuthorityPolicy` is
   that per-kind table), that the member may run a cheat verb — two host rulings, judged in this order:
   the cheat SWITCH must be open to members (`HostRulesOptions.AllowMemberCheatVerbs`, off by default) and
-  then the host's session roster must name the member. The host edits `CheatPermissions` through Admin,
+  then the host's session roster must name the member. The host edits `CheatPermissions` on the Players page,
   `/op` or `/deop`. The host announces the switch and roster to members, so a member's console refuses the same
   verb first — the switch's sentence or the roster's, each naming its own remedy — and the host answers a
   refusal by the ground it was made on. The host's own verbs need neither ruling: its standing is the

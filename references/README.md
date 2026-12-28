@@ -22,6 +22,7 @@ $managed = "$game\CasualtiesUnknown_Data\Managed"
 $gameDlls = @(
     'Assembly-CSharp.dll', 'UnityEngine.dll', 'Unity.TextMeshPro.dll', 'UnityEngine.UI.dll',
     'UnityEngine.AnimationModule.dll', 'UnityEngine.AudioModule.dll', 'UnityEngine.CoreModule.dll',
+    'UnityEngine.ImageConversionModule.dll',
     'UnityEngine.GridModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.InputLegacyModule.dll',
     'UnityEngine.ParticleSystemModule.dll', 'UnityEngine.Physics2DModule.dll',
     'UnityEngine.SharedInternalsModule.dll', 'UnityEngine.SubsystemsModule.dll',

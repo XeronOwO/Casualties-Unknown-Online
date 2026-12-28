@@ -82,11 +82,11 @@ internal sealed class OnlineUiPageBuilder
 	/// <summary>One row holding <paramref name="elements"/>, in order.</summary>
 	internal void Row(params OnlineUiElementModel[] elements) => _rows.Add(OnlineUiRowModel.Of(elements));
 
-	internal void ModSettings(ModSettingScope scope)
+	internal void ModSettings(ModSettingScope scope, string? modId = null)
 	{
 		foreach (var mod in Context.ModConfiguration.Mods)
 		{
-			if (!mod.Has(scope))
+			if (!mod.Has(scope) || (modId != null && mod.Id != modId))
 			{
 				continue;
 			}

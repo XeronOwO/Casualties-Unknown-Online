@@ -33,6 +33,8 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// announces, and every member logs the same charge.
 /// </summary>
 [CuoMod("cuo.example.machine", "CUO Example Machine", "0.1.0",
+	Icon = "cuo.example.machine.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
+	Description = "Build and operate a sample machine in a shared world.",
 	NetworkMode = NetworkMode.Synchronized,
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMachineMod : ICuoMod

@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// </summary>
 public sealed class ModManifest(string id, string displayName, string version, NetworkMode networkMode, string? description,
 	ModPermission permissions = ModPermission.None, IReadOnlyList<string>? dependencies = null, string? @namespace = null,
-	string? nativeBinding = null)
+	string? nativeBinding = null, string? url = null, string? icon = null)
 {
 	public string Id { get; } = id;
 
@@ -44,4 +44,10 @@ public sealed class ModManifest(string id, string displayName, string version, N
 	/// (the tiers section of <c>docs/en/reference/modification-policy.md</c>).
 	/// </summary>
 	public string? NativeBinding { get; } = nativeBinding;
+
+	/// <summary>Optional HTTP or HTTPS address for the mod page.</summary>
+	public string? Url { get; } = url;
+
+	/// <summary>Optional manifest resource name of an embedded PNG in the declaring assembly.</summary>
+	public string? Icon { get; } = icon;
 }

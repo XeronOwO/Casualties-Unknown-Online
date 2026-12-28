@@ -120,7 +120,7 @@ its first use in a page. The exact Chinese rendering of each term is registered 
 - **Teammate menu** — right-click a teammate in the scene to see available actions, such as opening their backpack.
 - **Host rules** — the gameplay switches the host owns.
 - **Pinyin search** — lets the game's search boxes match Chinese by pinyin.
-- **Rule template** — a named set of multiplayer rules that the host can reuse from Admin.
+- **Rule template** — a named set of multiplayer rules that the host can reuse on the Rules page.
 - **Hot reload** — a settings change taking effect without restarting the game.
 
 ## Working on CUO

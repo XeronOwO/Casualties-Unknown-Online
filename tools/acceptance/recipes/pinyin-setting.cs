@@ -28,11 +28,6 @@
 		&& System.IO.File.Exists(System.IO.Path.Combine(directory, ".cuo-acceptance-config.json"));
 	if (action != "read" && !protectedClient) return "{\"ok\":false,\"error\":\"unprotected-editor\"}";
 	var reset = false;
-	if (action == "open-native")
-	{
-		if (SettingsMenu.instance || !PauseHandler.main) return "{\"ok\":false,\"error\":\"unexpected-settings-menu\"}";
-		SettingsMenu.OpenMenu(PauseHandler.main.transform);
-	}
 	if (action == "reset-native" && SettingsMenu.instance)
 	{
 		var original = Settings.settings;
@@ -47,12 +42,12 @@
 		{
 			Settings.settings = original;
 			Settings.ApplyAll();
-			UnityEngine.Object.Destroy(menu.gameObject);
+			menu.SelectTab(0);
 		}
 	}
 	var nativeOpen = SettingsMenu.instance != null && SettingsMenu.instance.content.childCount > 0;
 	var enabled = (bool)type.GetProperty("IsEnabled", flags).GetValue(null, null);
-	var window = GameObject.Find("CUO Online UI Window");
+	var window = GameObject.Find("CUO Mods");
 	var label = "";
 	UnityEngine.UI.Toggle target = null;
 	if (window)

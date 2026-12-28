@@ -1,6 +1,6 @@
 # The seasonal starting gift is shared instead of available to every player
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Multiplayer / starting supplies / native seasonal content
 - Source: Owner feedback, 2026-12-27
@@ -29,7 +29,7 @@ the native event, entering a world does not create a gift.
 
 - [x] Identify the native event, gift, rewards and eligibility and the existing starting supply behavior.
 - [x] Implement host distribution, interaction, persistence and recovery with focused regressions.
-- [ ] Verify opening and pickups, overlap, late entry and recovery on real clients. Record scope and limits.
+- [x] Verify opening and pickups, overlap, late entry and recovery on real clients. Record scope and limits.
 
 ## Design
 
@@ -47,31 +47,29 @@ that can be dropped or given away. Opening still uses the native hat and random
 plush actions. A save keeps both outstanding allocations and completed claims.
 Normal loot and commands cannot establish a site.
 
-## Verification in progress
+## Findings and fixes
 
 On build `e3ee24575` the host and first entrant had distinct pickups at one
 position. After the entrant opened theirs, the remaining box kept its original
 ID through Continue. The plush changed from variant 4 to 21. The character
 snapshot stored 4 while the item row still held -1. Native auto-pickup ran
-before the toy's first Start. Resolve the native selection before the first
-item report and compare the visible variant, sound and recorded index through
-recovery. Late entry still needs a live check.
+before the toy's first Start. The first report now initializes the native choice and the live check
+compares the selected sprite, clip and recorded index through recovery.
 
 On build `3d55bdd7e` the first member kept variant 13 in the visible toy,
 the character snapshot and the item record through Continue. Rejoining then
 lost all six carried items. During entry the guest sent four temporary native
 supplies as its full inventory before applying the six saved items. The host
-retired the six as absent. Hold both forms of inventory reporting through the
-entry decision and restore, including early device registrations. Check the
-whole carried set on the returning member.
+retired the six as absent. Both forms of inventory reporting now wait for the entry decision and
+restore, including early device registrations.
 
 On build `b59d087c6` the guest recovered all six item IDs and variant 8 on
 Continue and rejoin. The host opened their box and received variant 16. At
 late entry the first snapshot discarded an unbound local present. A subsequent
 spawn bound the new ID to that same object before Unity destroyed it. The
 client echoed its destruction and the host count fell from 363 to 362.
-Retire unbound objects immediately from both reconciliation paths so subsequent
-spawns cannot adopt them while destruction is pending.
+Both reconciliation paths now immediately deactivate unbound objects so
+subsequent spawns cannot adopt them while destruction is pending.
 
 ## Acceptance
 
@@ -80,3 +78,35 @@ spawns cannot adopt them while destruction is pending.
 3. The overlapping gifts remain individually usable and do not push players or each other through unwanted collision.
 4. Repeated distribution, reconnect, and applicable restore paths neither duplicate a player's set nor omit a newly eligible player.
 5. Verify synchronized world state and the actual opening/pickup flow on host and member, then record the exact build and evidence.
+
+## Verification and scope check
+
+Passed on 2026-12-28 using the owned Direct IP scenario
+`two-member-seasonal-gifts`. The installed 58 files matched
+`0.1.0+a02e77b9c27e1267b07ccd9ce33c0faaddbfc367`. All three processes
+loaded that build and verified 377 patch targets. The native holiday was active.
+
+- The host and first member each saw one distinct pickup among two frozen,
+  co-located boxes. Render and hit-test eligibility matched on each client.
+  Opening the member's box left the host's original ID and collider intact.
+- Continue preserved the unopened box. The first member kept the same six
+  carried IDs, including the hat and variant 14 plush, through Continue and
+  a separate disconnect and rejoin. The host opened the remaining box and
+  received one hat and variant 19.
+- A third player joined after both boxes were gone. Their client discarded
+  the unbound native copy and materialized the new item. Only this player
+  could see and select it. Opening yielded one hat and variant 4. All three
+  views ended with zero boxes, one hat and one plush per person. Each sprite
+  and sound selection agreed with the stored index. Temporary custody
+  differences during entry settled to zero on each client.
+- The full inventory fix passed 8,453 functional tests and 948 repository
+  checks. The final cleanup change passed 1,164 focused tests and all 949
+  repository checks. The solution built without warnings or errors and
+  format verification passed.
+
+Repeat with a fresh owned run of that scenario during the native holiday.
+The case uses native pickup and use methods in process. It checks object
+state and selected audio clips, not physical input, subjective audio or
+Steam lobbies. The two extra clients reported unavailable Steam initialization
+and used Direct IP. Off-season absence was covered by the site prerequisite
+and ordinary-present tests, with no live clock change. No packaging was needed.

@@ -1,6 +1,6 @@
 # Mod configuration needs one extensible BepInEx-backed contract
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Category: Mod API / configuration / host rules
 - Source: Owner feedback, 2026-12-27
@@ -8,6 +8,21 @@
 ## Goal
 
 Give Mod authors a consistent way to persist local configuration in BepInEx `.cfg` files and declare host-owned multiplayer rules without confusing the two. The API should provide useful building blocks while allowing each Mod to add controls that fit its own settings.
+
+## Usage and verification plan
+
+A player changes a local preference, restarts and finds the same value, even
+when joining someone else's session. A host changes a rule and connected
+members see its effect. A late arrival receives the same rule. Leaving the
+session restores the member's own hosting defaults. A mod author can register
+a simple setting or supply a control suited to a more complex value. One bad
+registration must leave other mods usable.
+
+## Run sheet
+
+- [ ] Trace the current stores, public API, built-in settings and authority boundaries.
+- [ ] Implement registration, persistence, rule delivery and modular editors.
+- [ ] Exercise the built-in and custom paths, document both languages and verify the public contract.
 
 ## Design
 

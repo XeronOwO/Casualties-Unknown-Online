@@ -2,6 +2,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,6 +111,61 @@ public class HandshakeTests
 		guest.Steam.FireLobbyEntered(LobbyId);
 
 		Assert.DoesNotContain(host.Session.Members, m => m.SteamId == GuestId);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void QuickReconnect_ReplacesTheOldStreamWithoutDuplicatingMembership(bool stillInWorld)
+	{
+		var (_, host, guest) = CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		var joins = 0;
+		((ISessionControl)host.Session).MemberAdded += _ => joins++;
+		guest.Steam.FireLobbyEntered(LobbyId);
+		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		guest.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		var server = host.Services.GetRequiredService<IEntitySyncControl>();
+		var client = guest.Services.GetRequiredService<IEntitySyncControl>();
+		var previous = Assert.Single(server.RemotePlayers).EntityId;
+
+		// The host still holds the old connection during its disconnect grace period.
+		guest.Steam.FireLobbyLeft(LobbyId);
+		guest.Session.ReportSceneState(stillInWorld ? SceneStateType.InWorld : SceneStateType.InMenu, "Reentry");
+		Assert.Single(server.RemotePlayers);
+		guest.Steam.FireLobbyEntered(LobbyId);
+		if (!stillInWorld)
+		{
+			Assert.Empty(server.RemotePlayers);
+			guest.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		}
+
+		Assert.Equal(1, joins);
+		Assert.NotEqual(previous, Assert.Single(server.RemotePlayers).EntityId);
+		Assert.Equal(server.LocalPlayer.EntityId, Assert.Single(client.RemotePlayers).EntityId);
+		Assert.Equal(server.RemotePlayers[0].EntityId, client.LocalPlayer.EntityId);
+	}
+
+	[Fact]
+	public void QuickReconnect_ThirdPlayerSeesTheDepartureAndNewIdentity()
+	{
+		using var world = ItemSimWorld.Create();
+		world.Host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.G2.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		var observer = world.G2.Services.GetRequiredService<IEntitySyncControl>();
+		var previous = observer.GetRemotePlayer(world.G1.SteamId)!.EntityId;
+		world.G1.Steam.FireLobbyLeft(LobbyId);
+		world.G1.Session.ReportSceneState(SceneStateType.InMenu, "Menu");
+		world.G1.Steam.FireLobbyEntered(LobbyId);
+		Assert.False(world.G2.Session.IsRemoteInWorld(world.G1.SteamId));
+
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		Assert.True(world.G2.Session.IsRemoteInWorld(world.G1.SteamId));
+		var replacement = observer.GetRemotePlayer(world.G1.SteamId)!.EntityId;
+		Assert.NotEqual(previous, replacement);
+		Assert.Equal(world.G1.Services.GetRequiredService<IEntitySyncControl>().LocalPlayer.EntityId, replacement);
 	}
 
 	[Fact]

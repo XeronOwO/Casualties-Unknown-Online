@@ -42,7 +42,33 @@ The entry hook now uses the presence of a queued character to guard the five nat
 together. Local restores include the facial injury timer. Both revive paths keep the character's
 prostheses and long-term medical effects. The remote snail uses one optional world position
 in the existing player stream. The target's game remains the sole source of contact. Viewers
-draw a sprite at 42 percent opacity behind their own and discard stale positions after one second.
+draw a sprite at 25 percent opacity behind their own and discard stale positions after one second.
+
+A reconnect during the disconnect grace period now keeps the member but retires
+the old player stream. On re-entry the host issues a new entity ID and sends the
+roster again. Other peers see the departure and replacement without a second
+membership event.
+
+## Direct checks on 2026-12-28
+
+Two isolated IP Direct clients ran the Pinyin Acceptance build
+`0.1.0+1ee4998389eb42c42580024b66bf7cab00c3cb62`.
+
+- `native-challenges` passed in 191.8 s. Start a new world for each of the first five
+  switches in isolation. Both peers got exactly one permanent addiction and one dose,
+  an active mind wipe, zero skills, both eyes gone or four peg limbs respectively.
+  Neither peer started pursuit or drew a remote image in these runs. The host logged
+  14 warnings and the guest 10, with no errors. Warnings included transient item
+  custody differences, sample content, a missing report at a save cut and disconnects
+  between worlds.
+- `native-pursuit` failed on quick reconnect. The guest kept the missing limbs but
+  had no host entity for the incoming position stream. Retaining the presence had
+  suppressed the new activation. The menu and in-world reconnect tests both failed
+  against the old handler. Keep the quick path in the live check.
+- `native-challenge-return` failed its original inventory check. The guest lost
+  consciousness and dropped the starting dose. Both sides placed it in the world.
+  The restored guest retained strength 2, four pegs and the severe wounds. The
+  corrected check counts supplies in the world and in hand across the save.
 
 ## Acceptance
 

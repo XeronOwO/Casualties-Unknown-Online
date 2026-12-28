@@ -73,7 +73,7 @@ internal static class PursuerVisual
 			Quaternion.Euler(0f, 0f, angle));
 		image.sprite = source.sprite;
 		var color = source.color;
-		color.a *= 0.42f;
+		color.a *= 0.25f;
 		image.color = color;
 		image.enabled = true;
 	}

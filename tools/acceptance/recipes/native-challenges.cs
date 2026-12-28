@@ -71,7 +71,7 @@
 		&& (mask[3] == '1' ? body.eyeGone && body.bothEyesGone && face && face.eyeTimeHealed >= 500f : !body.eyeGone && !body.bothEyesGone)
 		&& pegs == (mask[4] == '1' ? 4 : 0) && active == (mask[5] == '1');
 	var progress = body.skills.STR == 2 && pegs == 4 && body.bothEyesGone && face && face.eyeTimeHealed >= 500f
-		&& wipes.Length == 1 && wipes[0].active && doses == 1 && addiction.Length == 1 && addiction[0].permanent;
+		&& wipes.Length == 1 && wipes[0].active && addiction.Length == 1 && addiction[0].permanent;
 
 	var images = 0;
 	var visual = false;
@@ -83,7 +83,7 @@
 		var pos = image.transform.position;
 		gap = Vector2.Distance(pos, observer.transform.position);
 		remoteX = pos.x;
-		visual = image.sprite == source.sprite && image.color.a > 0.25f && image.color.a < 0.6f
+		visual = image.sprite == source.sprite && Mathf.Abs(image.color.a - source.color.a * 0.25f) < 0.005f && image.color.a > 0f
 			&& image.sortingLayerID == source.sortingLayerID && image.sortingOrder < source.sortingOrder
 			&& image.GetComponents<Component>().Length == 2;
 	}
@@ -100,6 +100,17 @@
 	var guestMissing = 0;
 	var guestInjured = false;
 	var guestProgress = false;
+	var looseDoses = 0;
+	var totalDoses = 0;
+	if (member != 0 && mask[0] == '1') {
+		var type = typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority);
+		var kernel = (CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(type);
+		foreach (var row in kernel.QueryItems().Values) {
+			if (row.Identity.DefinitionId != "heroin" || row.Location.Kind.ToString() == "Terminal") continue;
+			totalDoses++;
+			if (row.Location.Kind.ToString() == "World") looseDoses++;
+		}
+	}
 	if (member != 0) {
 		var service = typeof(CasualtiesUnknownOnline.Runtime.Session.CharacterData.CharacterDataStore);
 		var store = (CasualtiesUnknownOnline.Runtime.Session.CharacterData.CharacterDataStore)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(service);
@@ -117,7 +128,7 @@
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, depth = world.biomeDepth, mask, start, active, visible = source.enabled, images, visual, gap, remoteX,
 		distance = Vector2.Distance(observer.transform.position, point), paused, hidden, missing, injury, guestMissing, guestInjured,
-		guestProgress, progress, frame, doses, pegs, pain = addiction.Length, wipes = wipes.Length, blind = body.bothEyesGone,
+		guestProgress, progress, frame, doses, looseDoses, totalDoses, elapsed = world.timeSinceFinishedGeneration, pegs, pain = addiction.Length, wipes = wipes.Length, blind = body.bothEyesGone,
 		healed = face ? face.eyeTimeHealed : -1f, str = body.skills.STR, res = body.skills.RES, intelligence = body.skills.INT,
 		conscious = body.conscious, bleed = body.limbs[0].bleedAmount
 	});

@@ -34,7 +34,7 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 			await PairAsync("chasing", row => Initial(row, "000001") && Visible(row));
 			var tested = await BothAsync("test", "test");
 			Check(tested.All(row => Flag(row, "paused") && Flag(row, "hidden")), "unconscious pause or force-walk suppression");
-			await PairAsync("distant", row => Visible(row) && Number(row, "distance") > 30);
+			await PairAsync("distant", row => Visible(row) && Number(row, "distance") > 30 && Number(row, "elapsed") >= 6);
 			await BothAsync("left", "right");
 			await PairAsync("separated", row => Visible(row) && Number(row, "gap") > 7 && Number(row, "distance") < 8);
 			await BothAsync("apart", "apart");
@@ -51,6 +51,7 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 			context.Note(await session.EnsureMemberAsync(token));
 			await IdentifyAsync();
 			await UntilAsync(true, "injury after reconnect", row => Number(row, "missing") == Number(caught[1], "missing") && Visible(row));
+			await UntilAsync(false, "returning pursuer", Visible);
 			await BothAsync("hit", "away");
 			await UntilAsync(false, "host caught independently", row => Number(row, "missing") > 0 && Number(row, "guestMissing") == Number(caught[1], "missing"));
 			return;
@@ -71,7 +72,7 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 		await session.CloseWindowAsync(session.HostUrl, token);
 		var descent = await context.RecipeAsync("stage-layer-descent", token, ("depth", "0"));
 		Check(Flag(descent, "ok"), "descent " + descent);
-		await UntilAsync(false, "preserved host", row => Number(row, "depth") == 1 && Flag(row, "progress"), 65);
+		await UntilAsync(false, "preserved host", row => Number(row, "depth") == 1 && Flag(row, "progress") && Number(row, "doses") == 1, 65);
 		await ReadAsync(false, "away");
 		context.Note(await session.EnsureMemberAsync(token));
 		await IdentifyAsync();
@@ -79,18 +80,27 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 		await UntilAsync(false, "late pursuer", Visible);
 		await BothAsync("away", "away");
 		await ReadAsync(true, "progress");
-		await UntilAsync(false, "guest advancement", row => Flag(row, "guestProgress"));
+		await UntilAsync(false, "guest advancement", row => Flag(row, "guestProgress") && Number(row, "totalDoses") >= 2);
+		var supplies = await ReadAsync(false, "read");
 		var strike = await BothAsync("read", "hit");
 		Check(Flag(strike[1], "injury") && Number(strike[1], "bleed") >= 60 && !Flag(strike[1], "conscious")
 			&& Number(strike[1], "missing") == 0, "the native peg branch did not wound the head and torso");
 		await UntilAsync(false, "host accepted severe injury", row => Flag(row, "guestInjured") && !Flag(row, "injury"));
+		// Losing consciousness drops the starter dose from the guest's hand. It must
+		// remain in the world on Continue, without another grant to the returning body.
+		var loose = Number(supplies, "looseDoses") + 1;
+		var total = Number(supplies, "totalDoses");
+		await UntilAsync(false, "dropped dose", row => Number(row, "looseDoses") == loose && Number(row, "totalDoses") == total);
+		await UntilAsync(true, "empty hand", row => Number(row, "doses") == 0 && Flag(row, "injury"));
 		context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 		await UntilAsync(false, "continued host", row => Flag(row, "progress") && !Flag(row, "injury"));
 		await ReadAsync(false, "away");
 		context.Note(await session.EnsureMemberAsync(token));
 		await IdentifyAsync();
 		await PairAsync("continued", row => Number(row, "depth") == 1 && Flag(row, "progress") && Visible(row));
-		await UntilAsync(true, "restored injury", row => Flag(row, "injury"));
+		await UntilAsync(true, "restored injury", row => Flag(row, "injury") && Number(row, "doses") == 0);
+		await UntilAsync(false, "preserved supplies", row => Number(row, "doses") == 1
+			&& Number(row, "looseDoses") == loose && Number(row, "totalDoses") == total);
 
 		async Task StartAsync(string setting)
 		{

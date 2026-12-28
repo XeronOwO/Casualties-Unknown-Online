@@ -122,6 +122,22 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 			// end-to-end AckAck arrives, HandshakeAckAckHandler).
 			if (member.Handshaken)
 			{
+				// A quick reconnect keeps membership, but the client has discarded its
+				// roster and starts reporting from sequence one again. Retire the old
+				// stream so the next world entry issues a fresh activation and sequence.
+				ctx.Entities.EndMemberSync(sender);
+				if (member.InWorld && peerState != SceneStateType.InWorld)
+				{
+					member.InWorld = false;
+					session.FireRemoteSceneChanged(sender, false);
+					session.BroadcastExcept(sender, NetMsg.SceneState, new SceneStateMsg
+					{
+						SteamId = sender,
+						State = msg.Scene.State,
+						SceneName = msg.Scene.SceneName,
+					});
+				}
+
 				_log.LogInformation("Peer {Peer} reconnected — presence reused.", sender);
 			}
 			else

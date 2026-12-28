@@ -1,6 +1,6 @@
 # Mod settings and host rules need clear native settings surfaces
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Mod API / settings UI / pixel-art assets
 - Source: Owner feedback, 2026-12-27
@@ -16,7 +16,7 @@ From the game's settings, players can find the Mods page, identify a registered 
 - [x] Register icons and links, implement search, local details, return and safe link handling.
 - [x] Separate host rules from the roster and local controls. Align both languages and the API examples.
 - [x] Verify the game menus, input, layout, host and member behavior, then review the original scope.
-- [ ] Make the website action recognizable as an external destination and check it in the running menu.
+- [x] Make the website action recognizable as an external destination and check it in the running menu.
 
 ## Website action
 
@@ -145,3 +145,28 @@ and the solution format check passed.
   `close`. Inspect both ends of the list. The check targets Direct IP and
   the tested viewport. It does not establish Steam behavior or every
   resolution.
+
+## External link follow-up, 2026-12-28
+
+The website glyph now shows an arrow leaving the open corner of a small
+window. Its white square strokes are decorative and ignore raycasts. The
+settings chevron, outer button bounds, hover text and callbacks are unchanged.
+
+The verified Pinyin Acceptance build
+`0.1.0+d021d655040b761d95bdcee6345dcbdc49d7beda` matched all 62 files.
+The 701 focused tests and the format check passed. In the native main
+menu at 1280 by 770, the catalog reported six entries with website links
+and two editors. The captured frame showed a separate arrow and open
+frame on both types of row, with space between the glyph and button
+border. The adjacent chevron remained a separate action. The preview
+row opened a warning without opening an editor. Cancel and all four
+recorded routes passed without invoking the external application.
+
+Repeat on an owned host with the `native-mod-settings` recipe. Open the
+menu, select Mods, inspect both types of row, then exercise the preview,
+prompt, cancel and routes actions. Open the local editor and return.
+After selecting the stock tab, wait for the Mods page to become inactive
+and Reset to return. The click initially reported the prior page. The
+next observation confirmed the native controls and the menu closed.
+This verifies the tested scale and interaction paths. It does not measure
+how quickly a first-time user recognizes the symbol.

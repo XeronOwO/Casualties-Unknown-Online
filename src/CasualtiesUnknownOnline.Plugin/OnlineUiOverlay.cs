@@ -465,12 +465,15 @@ internal sealed class OnlineUiOverlay
 			var dx = remote.Position.X - local.X;
 			var dy = remote.Position.Y - local.Y;
 			var distance = Mathf.Sqrt((dx * dx) + (dy * dy));
+			float? bodyTop = ctx.AnchorQuery?.TryGetRemoteBodyBounds(remote.SteamId, out var bounds) == true && Screen.height > 0
+				? bounds.Top / Screen.height
+				: null;
 			_worldMarkers.Add(OnlineUiWorldMarker.Nameplate(
 				x,
 				y,
 				ctx.DisplayName(remote.SteamId),
 				ctx.F("hud.distance", Mathf.RoundToInt(WorldUnits.ToMeters(distance))),
-				ToRgba(ctx.PlayerColor(remote.SteamId))));
+				ToRgba(ctx.PlayerColor(remote.SteamId)), bodyTop));
 		}
 	}
 

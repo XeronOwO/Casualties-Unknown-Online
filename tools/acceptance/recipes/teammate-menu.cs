@@ -82,5 +82,5 @@
 	var open = selected != null;
 	var targetMatched = open && (ulong)selected == peer;
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, error = ok ? "" : "gesture-did-not-reach-target" });
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

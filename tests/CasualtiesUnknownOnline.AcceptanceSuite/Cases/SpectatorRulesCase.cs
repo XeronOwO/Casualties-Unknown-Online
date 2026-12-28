@@ -37,7 +37,9 @@ internal sealed class SpectatorRulesCase : AcceptanceCase
 			await View(guest, x => Flag(x, "conscious") && !Flag(x, "canWatch"), "healthy member");
 			var independent = await Command(guest, "/freecam");
 			Require(Text(independent, "key") == "cheat.refused.switch_closed", "independent free camera " + independent);
-			await Nap(guest, "voluntary");
+			await Nap(guest, "prepare-nap");
+			await Nap(guest, "nap");
+			await View(guest, x => Flag(x, "sleeping") && Flag(x, "canWatch"), "native nap");
 			await ClickHudAsync(fixture, guest, "Watch teammate", "观战队友", token);
 			var watch = await View(guest, x => Following(x) && Flag(x, "sleeping") && Flag(x, "mirror"), "nap follow");
 			Require(!Flag(watch, "canFreeFly") && !Flag(watch, "command"), "ordinary watch bypassed the host");
@@ -49,6 +51,7 @@ internal sealed class SpectatorRulesCase : AcceptanceCase
 			await View(guest, x => Released(x) && Flag(x, "sleeping"), "back without waking");
 			await ClickHudAsync(fixture, guest, "Watch teammate", "观战队友", token);
 			await ClickHudAsync(fixture, guest, "Wake up", "现在醒来", token);
+			await View(guest, x => !Flag(x, "sleeping"), "wake action ended sleep");
 			await View(guest, x => Released(x) && !Flag(x, "sleeping") && Flag(x, "conscious"), "wake while following");
 
 			await Nap(guest, "forced");

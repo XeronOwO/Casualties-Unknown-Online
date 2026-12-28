@@ -94,7 +94,25 @@ spectator HUD when the host allows it. Previous and Next disappear without a sec
 The sleep HUD handles sleep and waking. The native receipt still offers entry after death.
 The initial ownership regressions failed against marker targeting and shared observation
 controls. The focused tests now pass, including cycling both ways past missing targets.
-Live checks of gestures, focus and camera transitions are pending.
+The full build, 8,439 functional tests, 948 normative checks and format verification passed.
+
+### First client checks
+
+The verified installation of `0.1.0+a9108184aa85505c05c7d23e2ac493d2a1594e4c` matched
+all 58 files. Three direct IP clients ran at 1280 by 770. In `merc-lifecycle`, the guest
+followed the host from the personal ending and the standalone Return button restored
+the paper with its Watch entry. Both Continue and reconnect restored observation, allowed
+leaving it and let the guest watch again. The host retained the normal route.
+The host logged eight warnings and no errors. The two guests logged seven and three
+warnings, respectively, and each logged two offline Steam errors. Warnings included
+test content, disconnects and a stale stream after leaving. No UI exception was logged.
+
+Three other checks remain open. A click at the name hit the body behind it at the tested
+zoom. Keep the name above the full pose while retaining the head as the horizontal anchor.
+The guest ended a synthetic zero-energy nap but did not regain consciousness in the test
+window. Exercise the native nap entry and measure sleep and consciousness separately.
+The second guest accepted the invitation and the host settings but had not entered the
+world before timeout. No overlap or target-switch result was obtained in that attempt.
 
 ## Previous implementation evidence
 

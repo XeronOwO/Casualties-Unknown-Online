@@ -1,3 +1,5 @@
+using System;
+
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
@@ -28,4 +30,8 @@ public static class NameplateLayout
 	/// </summary>
 	public static NameplateRect AboveHead(float headX, float headY) =>
 		new(headX - (Width * 0.5f), headY - Height - HeadGapPx, Width, Height);
+
+	/// <summary>Leave the head and raised limbs clear at any zoom. Keep the label on screen near the upper edge.</summary>
+	public static NameplateRect ClearBody(NameplateRect box, float top) =>
+		box with { Y = Math.Max(0f, Math.Min(box.Y, top - Height - HeadGapPx)) };
 }

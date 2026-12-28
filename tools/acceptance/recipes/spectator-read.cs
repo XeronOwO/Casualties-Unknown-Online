@@ -1,6 +1,6 @@
 // recipe: spectator-read
 // args: none
-// returns: alive, conscious, sleeping, deathScreen, canWatch, canFreeFly, free, mirror, crisis, command, controls, frame
+// returns: alive, conscious, consciousness, energy, simulationTime, sleeping, deathScreen, canWatch, canFreeFly, free, mirror, crisis, command, controls, frame
 // returns: ok, menu, spectator, watching, watchingName, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
 //          woundLimb3Prosthetic, woundLimb3Item, woundLimb5Pain, woundLimb5Skin, cameraLimb4Prosthetic, shaderPain, shaderBlood,
 //          shaderLowOxy, shaderBrainDamage, shaderBloodloss, shaderBlur, shaderDistort,
@@ -81,6 +81,9 @@
 		+ ",\"frame\":" + Time.frameCount.ToString(inv)
 		+ ",\"controls\":" + System.Text.Json.JsonSerializer.Serialize(controls)
 		+ ",\"alive\":" + (camera.body.alive ? "true" : "false")
+		+ ",\"consciousness\":" + camera.body.consciousness.ToString("0.###", inv)
+		+ ",\"energy\":" + camera.body.energy.ToString("0.###", inv)
+		+ ",\"simulationTime\":" + UnityEngine.Time.time.ToString("0.###", inv)
 		+ ",\"conscious\":" + (camera.body.conscious ? "true" : "false")
 		+ ",\"sleeping\":" + (camera.body.sleeping ? "true" : "false")
 		+ ",\"deathScreen\":" + (camera.endScreen != null && camera.endScreen.gameObject.activeSelf ? "true" : "false")

@@ -316,6 +316,10 @@ internal sealed class OnlineUiWorldOverlayView
 				// Above the head: the Runtime's own box, so the gap between the name and the head stays the
 				// rule's rather than this view's.
 				var box = NameplateLayout.AboveHead(placement.X, placement.Y);
+				if (marker.BodyTopFraction is { } top)
+				{
+					box = NameplateLayout.ClearBody(box, top * bounds.height);
+				}
 				item.HideShape();
 				item.Label(marker.OnScreenText, color, _typography.SizeOf(OnlineUiTextStyle.Default));
 				// The on-screen form has the same edge problem (the ticket's item 3): a head near a border takes

@@ -12,15 +12,17 @@ public readonly record struct OnlineUiWorldMarker(
 	string OffScreenText,
 	bool Urgent,
 	float Pulse,
-	OnlineUiNativeRgba Color)
+	OnlineUiNativeRgba Color,
+	float? BodyTopFraction = null)
 {
 	public static OnlineUiWorldMarker Nameplate(
 		float x,
 		float y,
 		string name,
 		string distanceText,
-		OnlineUiNativeRgba color) =>
-		new(OnlineUiWorldMarkerKind.Nameplate, x, y, name, string.Concat(name, "  ", distanceText), false, 0f, color);
+		OnlineUiNativeRgba color,
+		float? bodyTopFraction = null) =>
+		new(OnlineUiWorldMarkerKind.Nameplate, x, y, name, string.Concat(name, "  ", distanceText), false, 0f, color, bodyTopFraction);
 
 	public static OnlineUiWorldMarker Ping(
 		float x,

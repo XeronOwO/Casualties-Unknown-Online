@@ -19,7 +19,9 @@ CUO draws this menu on the game's canvas. It shares item priority with native pi
 
 - Online controls and native tasks keep their inputs. When a pickup or an item label owns a
   right-click, even a teammate standing behind it cannot open the menu.
-- Nameplates and edge arrows are location hints. They carry no actions.
+- Nameplates and edge arrows are location hints. They carry no actions. Lift the name above
+  the visible pose when the head or a raised limb would otherwise cover the label. Keep the
+  label within the viewport near the top edge.
 - The hit test uses the on-screen bounds of rendered limbs from the current pose and zoom. It
   clips those bounds to the viewport. Overlap resolves to the body whose bounds center is nearest
   the click, with peer ID breaking ties. Only players under the original click can be selected.

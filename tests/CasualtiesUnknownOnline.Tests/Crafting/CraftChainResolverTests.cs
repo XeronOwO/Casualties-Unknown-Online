@@ -204,6 +204,58 @@ public class CraftChainResolverTests
 	}
 
 	[Fact]
+	public void ReversingScrapRequiresARealInputAndKeepsTheReturnedCondition()
+	{
+		var cube = Recipe("pack", "scrapcube", Line("scrapmetal", condition: 0.9f), CraftIngredient.Liquid("biochem", 10));
+		var metal = new CraftRecipe("unpack", "scrapmetal", [Line("scrapcube", condition: 0)], resultCondition: 0.9f);
+		var recipes = new[] { cube, metal };
+		var ordinary = Recipe("tool", "tool", Line("scrapmetal", condition: 0.9f));
+		var pristine = Recipe("fine", "fine", Line("scrapmetal"));
+		Assert.Equal(CraftReachability.Unreachable, Resolve(cube, recipes, Canteen(100)).Reachability);
+		Assert.Equal(CraftReachability.Unreachable, Resolve(metal, recipes, Canteen(100)).Reachability);
+		Assert.Equal(CraftReachability.Unreachable, Resolve(ordinary, recipes, Canteen(100)).Reachability);
+		Assert.Equal(CraftReachability.Now, Resolve(cube, recipes, Held("scrapmetal", condition: 0.9f), Canteen(10)).Reachability);
+		Assert.Equal(CraftReachability.Unreachable, Resolve(cube, recipes, Held("scrapmetal"), Canteen(9)).Reachability);
+		Assert.Equal(CraftReachability.Now, Resolve(metal, recipes, Held("scrapcube")).Reachability);
+		Assert.Equal([new CraftStep("unpack", 1)], Resolve(ordinary, recipes, Held("scrapcube")).Steps);
+		Assert.Equal(CraftReachability.Unreachable, Resolve(pristine, recipes, Held("scrapcube"), Canteen(100)).Reachability);
+		Assert.Equal(CraftReachability.ThroughSteps, Resolve(pristine, recipes, Held("scrapcube"), Held("scrapmetal", condition: 0.2f)).Reachability);
+	}
+
+	[Fact]
+	public void NonProductiveAlternativesLeaveInventoryAvailableForOtherRecipes()
+	{
+		var target = Recipe("target", "tool", Line("metal"));
+		var zero = new CraftRecipe("a", "metal", [Line("cube")], resultCondition: 0f);
+		var working = Recipe("b", "metal", Line("cube"));
+		Assert.Equal([new CraftStep("b", 1)], Resolve(target, [zero, working], Held("cube")).Steps);
+		var loop = Recipe("a", "metal", Line("metal", condition: 0));
+		Assert.Equal([new CraftStep("b", 1)], Resolve(target, [loop, working], Held("metal", condition: 0.1f), Held("cube")).Steps);
+	}
+
+	[Fact]
+	public void WideGraphsAndRepeatedProductionShareOneLimitAcrossTrials()
+	{
+		var target = Recipe("target", "tool", Line("part"));
+		var fanout = Enumerable.Range(0, 24).SelectMany(i => new[]
+		{
+			Recipe("make-" + i, "part", Line("core")),
+			Recipe("cut-" + i, "core", Line("missing"))
+		}).ToList();
+		var stopped = Resolve(target, fanout);
+		Assert.Equal(CraftReachability.SearchLimit, stopped.Reachability);
+		Assert.Empty(stopped.Steps);
+		Assert.Null(stopped.Blocker);
+		Assert.Equal(CraftReachability.Now, Resolve(target, fanout, Held("part")).Reachability);
+
+		var batch = Recipe("batch", "kit", Line("part", amount: CraftChainResolver.MaximumCandidateChecks + 1));
+		var free = Recipe("free", "part");
+		Assert.Equal(CraftReachability.SearchLimit, Resolve(batch, [free]).Reachability);
+		var big = RecipeOf("big", "part", int.MaxValue, Line("ore"));
+		Assert.Equal(CraftReachability.ThroughSteps, Resolve(batch, [big], Held("ore")).Reachability);
+	}
+
+	[Fact]
 	public void ACycle_IsNotAChain_AndResolvesAsUnreachable()
 	{
 		var target = Recipe("bandage", "bandage", Line("a"));

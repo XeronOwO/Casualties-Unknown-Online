@@ -66,6 +66,14 @@ materials from the crafting body's items and hands the product over.
   `item.condition * 0.3f`. The rule file exists so the decision is testable without the game running; the patch is only the
   adapter around it.
 - The native menu can use nearby materials. Recursive planning only spends ingredients the player carries.
+- Try inventory before expanding a missing ingredient. Never reuse a recipe on its own path.
+  A different branch may use it again. Follow at most eight levels and examine at most 256
+  candidates across one query, including rejected alternatives and repeated production.
+  When the search reaches the candidate limit, withhold the chain marker and report an inconclusive
+  search through `/craftchain`. A failed trial must leave the next alternative its original stock.
+- Count each intermediate product at its declared condition before native skill penalties.
+  A conversion that returns metal at 90% cannot by itself satisfy a full-condition input.
+  Planning never performs a craft, rolls a chance or changes a player's inventory.
 - `CraftingSync.CaptureProductRoots` groups products by their actual destination after `Body.AutoPickUpItem`.
   Multiple new materials in the worn pouch share one tree. A separate product in a body slot has its own root.
   The host retires consumed ingredients first, then registers missing items and rebuilds each affected tree

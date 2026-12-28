@@ -126,6 +126,10 @@ public sealed class CasualtiesCraftTests
 			Assert.Equal(key, Catalog.ModId + ":" + recipe.Id);
 		}
 
+		var unpack = rows["casualties_craft:recipe.scrapmetal"];
+		Assert.Equal("casualties_unknown:scrapmetal", unpack.ResultItemId);
+		Assert.Equal(0.9f, unpack.ResultCondition);
+		Assert.Equal("casualties_unknown:scrapcube", Assert.Single(unpack.Ingredients).ItemId);
 		var arrow = rows["casualties_craft:recipe.arrow"];
 		Assert.Equal(new[] { 0.9f, 0f, 0f, 10f }, arrow.Ingredients.Select(part => part.MinimumCondition));
 		Assert.Equal(26, rows.Values.Count(row => row.IsRepair));

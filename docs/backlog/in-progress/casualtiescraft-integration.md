@@ -72,6 +72,22 @@ without changes to those tests. The solution format check passed. Reproduce with
 the root build, test and format commands using Release for build and test.
 These checks do not establish live crafting or network behavior.
 
+## Reverse crafting
+
+The game packs metal at 90% condition or better with 10 ml of biochemical
+fluid. The add-on unpacks one cube into one metal scrap at 90% condition.
+A path guard and the existing eight-level limit already break a direct cycle.
+The resolver previously promoted every intermediate output to full condition.
+Preserve the declared condition, reject trials without a net gain and bound
+all alternatives in a query. Both the panel and the console use this resolver.
+The native craft still owns skill-related randomness and item consumption.
+
+Two new resolver tests reproduced an inflated output and a discarded fallback
+before the fix. The Release build and 68 focused crafting and catalog tests
+passed, including empty cycles, a real starting cube, insufficient fluid,
+condition sums, a wide graph, repeated production and a large batch. Formatting
+passed for the edited files. The live crafting panel still needs verification.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

@@ -29,6 +29,9 @@ public static class CraftChainResolver
 	/// <summary>How deep a chain may go. Each step is a recipe run by a player; eight is already a long chain.</summary>
 	public const int MaximumDepth = 8;
 
+	/// <summary>Shared by all alternatives in one query, including failed trials and repeated production.</summary>
+	public const int MaximumCandidateChecks = 256;
+
 	/// <summary>Resolve one recipe against the player's held stacks.</summary>
 	public static CraftResolution Resolve(CraftRecipe target, IReadOnlyCollection<CraftRecipe> recipes, IReadOnlyCollection<CraftStack> inventory)
 	{
@@ -62,7 +65,12 @@ public static class CraftChainResolver
 	{
 		var attempt = new Attempt([.. inventory.Select(stack => new HeldItem(stack))], []);
 		var path = new List<string> { target.Id };
-		var blocker = TrySatisfyAll(target.Ingredients, depth: 0, path, byResult, attempt);
+		var remaining = MaximumCandidateChecks;
+		var blocker = TrySatisfyAll(target.Ingredients, path, byResult, attempt, ref remaining);
+		if (remaining < 0)
+		{
+			return CraftResolution.SearchLimit();
+		}
 		if (blocker is not null)
 		{
 			return CraftResolution.Unreachable(blocker);
@@ -74,14 +82,14 @@ public static class CraftChainResolver
 	/// <summary>Null when every line was satisfied; otherwise the ingredient id that stopped the chain.</summary>
 	private static string? TrySatisfyAll(
 		IReadOnlyList<CraftIngredient> ingredients,
-		int depth,
 		List<string> path,
 		Dictionary<string, CraftRecipe[]> byResult,
-		Attempt attempt)
+		Attempt attempt,
+		ref int remaining)
 	{
 		foreach (var ingredient in ingredients)
 		{
-			var blocker = TrySatisfyLine(ingredient, depth, path, byResult, attempt);
+			var blocker = TrySatisfyLine(ingredient, path, byResult, attempt, ref remaining);
 			if (blocker is not null)
 			{
 				return blocker;
@@ -98,10 +106,10 @@ public static class CraftChainResolver
 	/// </summary>
 	private static string? TrySatisfyLine(
 		CraftIngredient ingredient,
-		int depth,
 		List<string> path,
 		Dictionary<string, CraftRecipe[]> byResult,
-		Attempt attempt)
+		Attempt attempt,
+		ref int remaining)
 	{
 		if (ingredient.LiquidId is { } liquid)
 		{
@@ -116,16 +124,14 @@ public static class CraftChainResolver
 				return null;
 			}
 
-			if (depth >= MaximumDepth || ingredient.ItemId is null || ingredient.NoMaxCondition || ingredient.ItemId == ingredient.IgnoredId
+			if (path.Count > MaximumDepth || ingredient.ItemId is null || ingredient.ItemId == ingredient.IgnoredId
 				|| (!ingredient.DestroyItem && ingredient.TotalCondition > 1f)
 				|| !byResult.TryGetValue(ingredient.ItemId, out var candidates))
 			{
 				return blockerName;
 			}
 
-			var before = attempt.Held.Where(item => item.Id == ingredient.ItemId && item.Matches(ingredient)).Sum(item => item.Amount);
-			if (!TryCraftOne(candidates, depth, path, byResult, attempt)
-				|| attempt.Held.Where(item => item.Id == ingredient.ItemId && item.Matches(ingredient)).Sum(item => item.Amount) <= before)
+			if (!TryCraftOne(ingredient, candidates, path, byResult, attempt, ref remaining))
 			{
 				return blockerName;
 			}
@@ -134,27 +140,51 @@ public static class CraftChainResolver
 
 	/// <summary>Try the candidates in id order on a CLONE; the first that resolves is committed and returns true.</summary>
 	private static bool TryCraftOne(
+		CraftIngredient ingredient,
 		CraftRecipe[] candidates,
-		int depth,
 		List<string> path,
 		Dictionary<string, CraftRecipe[]> byResult,
-		Attempt attempt)
+		Attempt attempt,
+		ref int remaining)
 	{
+		var before = attempt.CountMatching(ingredient);
 		foreach (var candidate in candidates)
 		{
-			if (path.Contains(candidate.Id) || candidate.ResultAmount < 1)
+			if (--remaining < 0)
+			{
+				return false;
+			}
+
+			var condition = candidate.ResultCondition;
+			if (path.Contains(candidate.Id) || candidate.ResultAmount < 1 || !float.IsFinite(condition) || condition < 0f
+				|| (ingredient.NoMaxCondition && condition >= 0.991f)
+				|| (condition == 0f && ingredient.TotalCondition > 0f)
+				|| (!ingredient.DestroyItem && condition < ingredient.TotalCondition))
 			{
 				continue;
 			}
 
 			var trial = attempt.Clone();
-			var morePath = new List<string>(path) { candidate.Id };
-			if (TrySatisfyAll(candidate.Ingredients, depth + 1, morePath, byResult, trial) is not null)
+			path.Add(candidate.Id);
+			var blocker = TrySatisfyAll(candidate.Ingredients, path, byResult, trial, ref remaining);
+			path.RemoveAt(path.Count - 1);
+			if (remaining < 0)
+			{
+				return false;
+			}
+			if (blocker != null)
 			{
 				continue;
 			}
 
-			trial.Held.Add(new HeldItem(new CraftStack(candidate.ResultItemId, candidate.ResultAmount, 1f)));
+			trial.Held.Add(new HeldItem(new CraftStack(candidate.ResultItemId, candidate.ResultAmount, condition)));
+			// A round trip can spend the same stock it returns. Reject it before committing
+			// the trial so another recipe can still use the original stock.
+			if (trial.CountMatching(ingredient) <= before)
+			{
+				continue;
+			}
+
 			trial.Steps.Add(new CraftStep(candidate.Id, 1));
 			attempt.ReplaceWith(trial);
 			return true;
@@ -186,21 +216,32 @@ public static class CraftChainResolver
 		}
 
 		var plan = new List<(HeldItem Stack, int Take)>();
-		var units = 0;
+		var units = 0L;
 		var condition = 0f;
 		foreach (var stack in matches)
 		{
-			// Consume unit by unit: a line short of CONDITION takes a second, part-spent unit even when its
-			// amount is already met — that is the "two into one" case, and a cap on the amount would stop one
-			// unit early.
-			var take = 0;
-			while (take < stack.Amount && !(units >= ingredient.Amount && condition >= ingredient.TotalCondition))
+			// A mod can declare a large batch. Find the shortest usable prefix without
+			// visiting every unit, even when its condition is zero.
+			var take = (int)Math.Min(stack.Amount, Math.Max(0L, ingredient.Amount - units));
+			if (condition + take * stack.Condition < ingredient.TotalCondition)
 			{
-				take++;
-				units++;
-				condition += stack.Condition;
+				var upper = stack.Amount;
+				while (take < upper)
+				{
+					var mid = take + (upper - take) / 2;
+					if (condition + mid * stack.Condition >= ingredient.TotalCondition)
+					{
+						upper = mid;
+					}
+					else
+					{
+						take = mid + 1;
+					}
+				}
 			}
 
+			units += take;
+			condition += take * stack.Condition;
 			if (take > 0)
 			{
 				plan.Add((stack, take));
@@ -276,6 +317,9 @@ public static class CraftChainResolver
 		internal List<HeldItem> Held { get; private set; } = held;
 
 		internal List<CraftStep> Steps { get; private set; } = steps;
+
+		internal long CountMatching(CraftIngredient line) =>
+			Held.Where(item => item.Matches(line)).Sum(item => (long)item.Amount);
 
 		internal Attempt Clone() => new([.. Held.Select(stack => stack.Copy())], [.. Steps]);
 

@@ -15,6 +15,9 @@ public static class CraftChainReport
 	{
 		switch (resolution.Reachability)
 		{
+			case CraftReachability.SearchLimit:
+				return $"{recipeName}: search limit reached.";
+
 			case CraftReachability.Now:
 				return $"{recipeName}: craftable now.";
 

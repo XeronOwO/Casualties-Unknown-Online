@@ -25,6 +25,8 @@ public sealed class CraftResolution
 	/// <summary>For an unreachable chain: the ingredient id that could not be produced, or null otherwise.</summary>
 	public string? Blocker { get; }
 
+	internal static CraftResolution SearchLimit() => new(CraftReachability.SearchLimit, [], null);
+
 	internal static CraftResolution Now() => new(CraftReachability.Now, [], null);
 
 	internal static CraftResolution ThroughSteps(IReadOnlyList<CraftStep> steps) => new(CraftReachability.ThroughSteps, steps, null);

@@ -49,6 +49,7 @@ internal static class RecursiveCraftingCommand
 		{
 			CraftReachability.Now => Text("now", "You can craft {0} now.", name),
 			CraftReachability.ThroughSteps => Text("chain", "Before crafting {0}, make {1} in order.", name, Steps(resolution)),
+			CraftReachability.SearchLimit => Text("limit", "Too many crafting paths to determine whether you can make {0}.", name),
 			_ => Text("missing", "Cannot craft {0}. Missing {1}.", name, Label(resolution.Blocker ?? "?")),
 		});
 	}

@@ -52,7 +52,7 @@ internal static class GameCraftingTable
 			var lines = new List<CraftIngredient>();
 			var skip = ReadLines(recipe, lines);
 			rows.Add(skip is null
-				? new GameRecipeRow(new CraftRecipe(id, resultId, lines, Math.Max(1, result.amount)), null, resultId)
+				? new GameRecipeRow(new CraftRecipe(id, resultId, lines, Math.Max(1, result.amount), result.resultCondition), null, resultId)
 				: new GameRecipeRow(null, skip, resultId));
 		}
 

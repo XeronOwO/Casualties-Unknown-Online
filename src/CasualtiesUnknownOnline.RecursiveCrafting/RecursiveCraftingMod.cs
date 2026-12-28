@@ -36,6 +36,7 @@ public sealed class RecursiveCraftingMod : ICuoMod
 			  "cuo.recursivecrafting.unknown": "没有能合成 {0} 的配方。",
 			  "cuo.recursivecrafting.now": "现有材料可以直接合成{0}。",
 			  "cuo.recursivecrafting.chain": "合成{0}前，请先依次合成 {1}。",
+			  "cuo.recursivecrafting.limit": "合成路线太多，暂时无法确定能否合成{0}。",
 			  "cuo.recursivecrafting.missing": "无法合成{0}，还缺少{1}。"
 			}
 			""");

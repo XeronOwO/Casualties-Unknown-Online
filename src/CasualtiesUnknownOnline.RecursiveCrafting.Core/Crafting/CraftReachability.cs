@@ -11,4 +11,7 @@ public enum CraftReachability
 
 	/// <summary>At least one ingredient cannot be produced or found.</summary>
 	Unreachable,
+
+	/// <summary>The planner stopped before it could decide. No steps are committed.</summary>
+	SearchLimit,
 }

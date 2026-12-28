@@ -28,7 +28,7 @@ Labels and markers drawn on the game's canvas at world positions, belonging to p
   to clear the ping. Near the top, use the nearest free side if necessary.
   Keep the world point fixed as the camera moves. The arrow at a screen edge
   still follows the bearing. Both peers fade the mark in its final second and
-  remove it after five seconds. See [location pings](../../backlog/in-progress/pixel-art-location-pings.md).
+  remove it after five seconds. See [location pings](../../backlog/done/pixel-art-location-pings.md).
 - The launcher in the screen corner fades while idle to keep the play area visible.
 
 ## Refusals

@@ -149,22 +149,20 @@ regenerates that layer using its original chip and modifier rules. At world entr
 recipe rows and the live route, including `mercscarf.specialKnown` on an active route. This keeps
 the saved recipe costs and avoids replaying the scanner's rewards. The next layer captures the live route.
 
-The `native-run-fields` row also carries an OPTIONAL `layerTimeSpent` — the layer's own
-radiation-timer accounting (`WorldGeneration.world.layerTimeSpent`, the value the game's line
-condition compares against `maxTimePerLayer`, `WorldGeneration.cs:860-861`). It is recorded by a
-MID-RUN cut only: a `layer-end` cut names a layer that is regenerated, so its timer belongs to the
-new layer and the encoder leaves the property out. A recorded value makes a continued run RESUME
-the radiation line's countdown instead of restarting it, which is what the native continue does (its
-own save carries no such value). The write cannot share the clock base's own seam: the game zeroes
-the timer on the first line of `FinishWorldGeneration` (`WorldGeneration.cs:3609`), which runs AFTER
-the native save slot, so a value written there is erased. It lands one seam later, at the world-entry
-edge, as soon as the game reports a live, non-generating world (`TryWritePendingLayerTimer`).
-The LIMIT is deliberately not
-carried — the game recomputes `maxTimePerLayer` from the restored run settings, so shipping it would
-be a second carrier for a value the restored baseline already determines. The property is absent, not
-null, when nothing was recorded: the decoder tells "the cut recorded no layer timer" from "it
-recorded one" by the property's presence, and the restore then keeps the game's own timer and names
-the gap.
+The `recipeProgress` field stores public blueprint indexes, private blueprints and first crafts by
+verified owner, and the owner of the saved native table. This run history includes absent players
+even when the character cut omits their bodies. A different host uses their own learned costs and
+first crafts. The game supplies the original cost for a blueprint private to the previous host.
+Intelligence belongs to the character. Neither a zero cost nor passing a skill check publishes
+a blueprint. See [crafting](../design/mechanics/crafting.md) for the rule and entry behavior.
+
+A mid-run cut records the optional `layerTimeSpent` in `native-run-fields` so the radiation countdown
+resumes at the saved time. The game compares it with `maxTimePerLayer` (`WorldGeneration.cs:860-861`),
+which it derives from the restored settings. Layer-end cuts omit the timer because the next layer
+starts fresh. Omit missing values entirely. The decoder uses property presence to detect an absent
+timer, keep the game's own value and report the gap.
+`FinishWorldGeneration` resets this timer after restoring the clock base (`WorldGeneration.cs:3609`).
+`TryWritePendingLayerTimer` therefore applies elapsed time on entry to the live, fully generated world.
 
 `world-blocks.json` holds two independent facts per cell, keyed by `kind`, `x` and `y`.
 

@@ -102,7 +102,7 @@ own craft presentation.
 
 ## Records
 
-[Blueprint sharing](../../backlog/in-progress/blueprint-sharing.md) covers the rule and save checks.
+[Blueprint sharing](../../backlog/done/blueprint-sharing.md) covers the rule and save checks.
 
 Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch reading quoted above).
 

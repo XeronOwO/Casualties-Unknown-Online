@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Blueprint sharing](in-progress/blueprint-sharing.md) — **High** — share blueprint reads by rule and preserve individual progress.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -56,6 +55,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Blueprint sharing](done/blueprint-sharing.md) — **High** — share blueprint reads by rule and preserve individual progress.
 - [World backdrop](done/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
 - [Desolate tooltip](done/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.
 - [Contextual help](done/contextual-help.md) — **Medium** — Explain unclear settings and actions on hover.

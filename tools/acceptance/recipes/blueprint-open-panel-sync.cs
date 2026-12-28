@@ -6,12 +6,13 @@
 // Run `prepare` on the guest to select a hidden high-Intelligence recipe and leave its crafting panel open. Run `use` on the
 // host with that index. The host uses a real blueprint through Body.UseItem, which awards native Intelligence experience,
 // reveals a separate skill-gated recipe, and sends the blueprint unlock through CUO's existing network path. Run `observe`
-// on the guest to confirm the incoming unlock made its row appear without closing the panel.
+// on the guest to confirm the incoming unlock made its row appear without closing the panel. Use
+// `repeat` on the original reader to read another copy after enabling sharing.
 ((System.Func<string>)(() => {
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var mode = {{s:mode}};
 	var requestedIndex = (int)({{n:index}});
-	if (mode != "prepare" && mode != "use" && mode != "observe") { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "invalid-mode" }); }
+	if (mode != "prepare" && mode != "use" && mode != "repeat" && mode != "observe") { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "invalid-mode" }); }
 	var camera = PlayerCamera.main;
 	if (!camera || camera.body == null || Recipes.recipes == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "no-live-crafting-state" }); }
 	if (mode != "observe" && !camera.craftingPanel.activeSelf) { camera.OpenCraftScreen(); }
@@ -40,9 +41,10 @@
 	}
 	if (requestedIndex < 0 || requestedIndex >= Recipes.recipes.Count || Recipes.recipes[requestedIndex] == null) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "bad-recipe-index" }); }
 	var recipe = Recipes.recipes[requestedIndex];
-	if (mode == "use")
+	if (mode == "use" || mode == "repeat")
 	{
-		if (recipe.INT == 0) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-already-unlocked" }); }
+		if (mode == "repeat" && recipe.INT != 0) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-not-yet-known" }); }
+		if (mode == "use" && recipe.INT == 0) { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-already-unlocked" }); }
 		var skills = camera.body.skills;
 		var skillTarget = (Recipe)null;
 		for (var index = 0; index < Recipes.recipes.Count; index++)

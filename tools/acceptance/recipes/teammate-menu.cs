@@ -33,6 +33,13 @@
 	var item = (CasualtiesUnknownOnline.Runtime.GameAdapter.IWorldItemPointer)field(ctx, "WorldItemPointer");
 	var blocked = (System.Func<bool>)System.Delegate.CreateDelegate(typeof(System.Func<bool>), overlay, overlay.GetType().GetMethod("BlocksWorldMenu", flags));
 	System.Func<UnityEngine.Vector2,bool> pickup = pos => item.IsWorldItemUnderPointer(pos.x, UnityEngine.Screen.height - pos.y);
+	System.Action<UnityEngine.Vector2> press = pos =>
+	{
+		var evt = new UnityEngine.Event { type = UnityEngine.EventType.MouseDown, button = mode == "dismiss" ? 0 : 1,
+			mousePosition = new UnityEngine.Vector2(pos.x, UnityEngine.Screen.height - pos.y) };
+		menu.GetType().GetMethod("HandlePointer", flags).Invoke(menu, new object[] { ctx, false, blocked, evt });
+	};
+	var pickupWon = false;
 	var onScreen = anchors.TryGetRemoteBodyBounds(peer, out var primary);
 	if (mode == "overlap")
 	{
@@ -47,8 +54,24 @@
 			var bottom = UnityEngine.Mathf.Min(primary.Bottom, secondary.Bottom);
 			if (left >= right || top >= bottom) { continue; }
 			point = new UnityEngine.Vector2((left + right) / 2f, UnityEngine.Screen.height - (top + bottom) / 2f);
-			found = true;
-			break;
+			if (pickup(point))
+			{
+				press(point);
+				if (field(menu, "_targetSteamId") != null) return "{\"ok\":false,\"error\":\"item-lost-priority\"}";
+				pickupWon = true;
+			}
+			foreach (var fy in new [] { 0.5f, 0.25f, 0.75f, 0.1f, 0.9f })
+			{
+				foreach (var fx in new [] { 0.5f, 0.3f, 0.7f })
+				{
+					point = new UnityEngine.Vector2(UnityEngine.Mathf.Lerp(left, right, fx), UnityEngine.Screen.height - UnityEngine.Mathf.Lerp(top, bottom, fy));
+					if (pickup(point)) { continue; }
+					found = true;
+					break;
+				}
+				if (found) { break; }
+			}
+			if (found) { break; }
 		}
 		if (!found) return "{\"ok\":true,\"open\":false,\"ready\":false}";
 	}
@@ -83,18 +106,13 @@
 		}
 		if (!found) { return "{\"ok\":false,\"error\":\"missing-marker\"}"; }
 	}
-	if (mode != "read")
-	{
-		var evt = new UnityEngine.Event { type = UnityEngine.EventType.MouseDown, button = mode == "dismiss" ? 0 : 1,
-			mousePosition = new UnityEngine.Vector2(point.x, UnityEngine.Screen.height - point.y) };
-		menu.GetType().GetMethod("HandlePointer", flags).Invoke(menu, new object[] { ctx, false, blocked, evt });
-	}
+	if (mode != "read") { press(point); }
 	var selected = field(menu, "_targetSteamId");
 	var open = selected != null;
 	var targetMatched = open && (ulong)selected == peer;
 	var sessionView = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
 	var visibility = (CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionVisibility)field(ctx, "Visibility");
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
 		watching = field(ctx, "IsSpectator"), sight = visibility.HasLineOfSight(sessionView.LocalSteamId, peer), left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

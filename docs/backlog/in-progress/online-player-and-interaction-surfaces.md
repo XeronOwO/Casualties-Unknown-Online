@@ -168,6 +168,11 @@ actions in one row when they fit. The host logged eight warnings, the guest seve
 They covered test content, custody, disconnects, a stale stream and offline Steam. Only the
 guest logged errors, both from Steam initialization.
 
+A later run on `0.1.0+49c77b8c45f4812f2b6556de1c95204601a0dcc3` put the center of the
+shared area on a world pickup. The host had line of sight, with no other UI blocking it.
+The item took precedence and no context menu appeared. Check priority at that point first,
+then use an uncovered point still within both bodies to exercise selection.
+
 ## Previous implementation evidence
 
 The initial five roster and authority regressions failed against the old surfaces. After integration,

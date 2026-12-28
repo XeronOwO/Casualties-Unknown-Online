@@ -13,6 +13,17 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// </summary>
 public class ShuttleDoorReplayStateTests
 {
+	[Theory]
+	[InlineData(false, 10.01f, false, true)]
+	[InlineData(false, 10f, false, false)]
+	[InlineData(false, -1f, false, false)]
+	[InlineData(false, float.NaN, false, false)]
+	[InlineData(false, float.PositiveInfinity, false, false)]
+	[InlineData(true, 30f, false, false)]
+	[InlineData(false, 30f, true, false)]
+	public void MissingController_OnlyResolvesAFinishedSnapshot(bool live, float elapsed, bool otherDoor, bool expected) =>
+		Assert.Equal(expected, ShuttleDoorReplayState.CompletedWithoutController(live, elapsed, otherDoor));
+
 	[Fact]
 	public void Progress_IsTheElapsedExactly()
 	{

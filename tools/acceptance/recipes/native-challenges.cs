@@ -87,6 +87,7 @@
 			&& image.sortingLayerID == source.sortingLayerID && image.sortingOrder < source.sortingOrder
 			&& image.GetComponents<Component>().Length == 2;
 	}
+	var otherSide = (remoteX - point.x) * Mathf.Sign(point.x - observer.transform.position.x);
 	var frame = "";
 	if (mode == "apart" || mode == "overlap") {
 		var root = System.Environment.GetEnvironmentVariable("CUO_SAVE_ROOT");
@@ -100,11 +101,24 @@
 	var guestMissing = 0;
 	var guestInjured = false;
 	var guestProgress = false;
+	var shuttle = false;
+	var stagedShuttle = false;
 	var looseDoses = 0;
 	var totalDoses = 0;
 	if (member != 0 && mask[0] == '1') {
 		var type = typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority);
 		var kernel = (CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(type);
+		var opened = (int)CasualtiesUnknownOnline.Runtime.Protocol.EntityEventKind.ShuttleDoorOpened;
+		if (kernel.QueryWorldEntities() is { } entities) {
+			foreach (var entry in entities.Consumptions) if (entry.Kind == opened) shuttle = true;
+		}
+		if (mode == "shuttle" && !shuttle && UnityEngine.Object.FindObjectsOfType<ShuttleStartOpen>(true).Length == 0) {
+			// Reproduce an expired animation even when this seed generated no shuttle.
+			var control = typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl);
+			var service = (CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(control);
+			service.ReportTrapConsumed(CasualtiesUnknownOnline.Runtime.Protocol.EntityEventKind.ShuttleDoorOpened, 0f, 505f, 0);
+			stagedShuttle = true;
+		}
 		foreach (var row in kernel.QueryItems().Values) {
 			if (row.Identity.DefinitionId != "heroin" || row.Location.Kind.ToString() == "Terminal") continue;
 			totalDoses++;
@@ -126,9 +140,9 @@
 		}
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new {
-		ok = true, depth = world.biomeDepth, mask, start, active, visible = source.enabled, images, visual, gap, remoteX,
+		ok = true, depth = world.biomeDepth, mask, start, active, visible = source.enabled, images, visual, gap, remoteX, otherSide,
 		distance = Vector2.Distance(observer.transform.position, point), paused, hidden, missing, injury, guestMissing, guestInjured,
-		guestProgress, progress, frame, doses, looseDoses, totalDoses, elapsed = world.timeSinceFinishedGeneration, pegs, pain = addiction.Length, wipes = wipes.Length, blind = body.bothEyesGone,
+		guestProgress, progress, frame, doses, looseDoses, totalDoses, shuttle, stagedShuttle, elapsed = world.timeSinceFinishedGeneration, pegs, pain = addiction.Length, wipes = wipes.Length, blind = body.bothEyesGone,
 		healed = face ? face.eyeTimeHealed : -1f, str = body.skills.STR, res = body.skills.RES, intelligence = body.skills.INT,
 		conscious = body.conscious, bleed = body.limbs[0].bleedAmount
 	});

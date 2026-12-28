@@ -76,7 +76,7 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 			case EntityEventKind.MineExploded:
 				return ReplayMineExplosion(position, liveEvent);
 			case EntityEventKind.ShuttleDoorOpened:
-				return ReplayShuttleDoor(position, elapsedSeconds);
+				return ReplayShuttleDoor(position, elapsedSeconds, liveEvent);
 			case EntityEventKind.LifepodHeatChanged:
 				return ReplayState<LifepodController>(position, kind, c => TrapStateActions.ApplyHeat(c, extra));
 			case EntityEventKind.LifepodShowerActivated:
@@ -229,13 +229,20 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 	/// anchor — progress = elapsed puts the doors exactly where the host's are
 	/// (elapsed > 10 → the doors sit at the top and the script destroys itself
 	/// on the first Update, exactly like the host's already-gone door).
-	/// Returns whether the door exists (a duplicate it already carries the state).
+	/// A completed snapshot can arrive after the native controller retired.
 	/// </summary>
-	private bool ReplayShuttleDoor(Vector2 position, float elapsedSeconds)
+	private bool ReplayShuttleDoor(Vector2 position, float elapsedSeconds, bool liveEvent)
 	{
 		var door = TrapEffectApplier.FindTrap<ShuttleStartOpen>(position);
 		if (door == null) // Unity object — ==
 		{
+			if (ShuttleDoorReplayState.CompletedWithoutController(liveEvent, elapsedSeconds,
+				Object.FindObjectsOfType<ShuttleStartOpen>(true).Length != 0))
+			{
+				_log.LogInformation("[TrapEvent] Shuttle door animation at {Pos} finished before replay ({Elapsed:F1} s).", position, elapsedSeconds);
+				return true;
+			}
+
 			LogGoneWithNearest<ShuttleStartOpen>(EntityEventKind.ShuttleDoorOpened, position);
 			return TrapActionVerdict.ReachedTheLiveWorld(null);
 		}

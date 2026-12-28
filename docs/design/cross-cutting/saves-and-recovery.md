@@ -162,6 +162,10 @@ listing creates no directory and never rewrites the cache. Neither path edits wo
   refusing its consumption row reported `restore INCOMPLETE` for a world that was correct (1 refused row — that mine's own
   consumption — while the two destroyed-building rows applied). [The
   ticket](../../backlog/done/1.0-save-after-building-damage-loses-entity.md) owns the fix.
+- The native shuttle door retires its animation controller after ten seconds
+  (`ShuttleStartOpen.cs:14-41`). When a saved opening is older than that and the scene
+  has no controller, its animation has ended. A missing live target, a younger
+  snapshot, or a controller elsewhere or inactive still requires investigation.
 - **A cut names only the buildings the live world still has.** The kernel's health fact for a building is the value the
   blast reported when it landed, and the game can fell that building afterwards through its own support loss, which reports
   nothing — so the kernel keeps a positive health for an entity that no longer stands. The cut therefore reads the live world

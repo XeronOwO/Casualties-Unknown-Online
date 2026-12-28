@@ -10,6 +10,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 internal static class ShuttleDoorReplayState
 {
+	// ShuttleStartOpen.Update destroys just the animation controller past ten
+	// seconds. A different or inactive controller is evidence of a mismatch.
+	internal static bool CompletedWithoutController(bool liveEvent, float elapsedSeconds, bool anyController) =>
+		!liveEvent && !anyController && elapsedSeconds > 10f && !float.IsInfinity(elapsedSeconds);
+
 	/// <summary>The door's state at the given elapsed seconds since its trigger.</summary>
 	internal static (float Progress, bool PlayedSound, bool DidTalk) FromElapsed(float elapsedSeconds) =>
 		(elapsedSeconds, elapsedSeconds > 2f, elapsedSeconds > 4f);

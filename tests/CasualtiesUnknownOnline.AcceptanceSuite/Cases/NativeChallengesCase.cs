@@ -36,7 +36,10 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 			Check(tested.All(row => Flag(row, "paused") && Flag(row, "hidden")), "unconscious pause or force-walk suppression");
 			await PairAsync("distant", row => Visible(row) && Number(row, "distance") > 30 && Number(row, "elapsed") >= 6);
 			await BothAsync("left", "right");
-			await PairAsync("separated", row => Visible(row) && Number(row, "gap") > 7 && Number(row, "distance") < 8);
+			// The previous, distant sample is also more than seven units away.
+			// Require the other client's actual side before capturing either view.
+			await PairAsync("separated", row => Visible(row) && Number(row, "gap") is > 7 and < 15
+				&& Number(row, "distance") < 8 && Number(row, "otherSide") > 3);
 			await BothAsync("apart", "apart");
 			await BothAsync("top", "top");
 			await PairAsync("together", row => Visible(row) && Number(row, "gap") < 1);
@@ -74,6 +77,9 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 		Check(Flag(descent, "ok"), "descent " + descent);
 		await UntilAsync(false, "preserved host", row => Number(row, "depth") == 1 && Flag(row, "progress") && Number(row, "doses") == 1, 65);
 		await ReadAsync(false, "away");
+		var door = await ReadAsync(false, "shuttle");
+		context.Read("door before late entry", door);
+		var checkDoor = Flag(door, "shuttle") || Flag(door, "stagedShuttle");
 		context.Note(await session.EnsureMemberAsync(token));
 		await IdentifyAsync();
 		await UntilAsync(true, "fresh guest below opening", row => Number(row, "depth") == 1 && Initial(row, "111111") && Visible(row));
@@ -99,6 +105,10 @@ internal sealed class NativeChallengesCase(string name) : AcceptanceCase
 		await IdentifyAsync();
 		await PairAsync("continued", row => Number(row, "depth") == 1 && Flag(row, "progress") && Visible(row));
 		await UntilAsync(true, "restored injury", row => Flag(row, "injury") && Number(row, "doses") == 0);
+		if (checkDoor)
+		{
+			await UntilAsync(false, "preserved door opening", row => Flag(row, "shuttle"));
+		}
 		await UntilAsync(false, "preserved supplies", row => Number(row, "doses") == 1
 			&& Number(row, "looseDoses") == loose && Number(row, "totalDoses") == total);
 

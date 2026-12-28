@@ -56,7 +56,7 @@
 	var wound = view.body;
 	var controls = new System.Collections.Generic.Dictionary<string, float[]>();
 	foreach (var panel in new [] { UnityEngine.GameObject.Find("CUO Sleep Status HUD"), UnityEngine.GameObject.Find("CUO Spectator HUD"),
-		control.OffersWatchFromReceipt && camera.endScreen != null ? camera.endScreen.transform.root.gameObject : null }) {
+		camera.endScreen != null && camera.endScreen.gameObject.activeInHierarchy ? camera.deathStats.gameObject : null }) {
 		if (panel == null) continue;
 		foreach (var button in panel.GetComponentsInChildren<UnityEngine.UI.Button>(false)) {
 			var caption = button.GetComponentInChildren<TMPro.TextMeshProUGUI>();
@@ -65,7 +65,15 @@
 			var canvas = button.GetComponentInParent<UnityEngine.Canvas>().rootCanvas;
 			var uiCamera = canvas.renderMode == UnityEngine.RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
 			var centre = UnityEngine.RectTransformUtility.WorldToScreenPoint(uiCamera, rect.TransformPoint(rect.rect.center));
-			controls[caption.text] = new [] { centre.x, centre.y };
+			if (rect == camera.deathStats && rect.anchoredPosition.Equals(new UnityEngine.Vector2(-336f, -934f)))
+			{
+				// Only the top of the paper is visible before the player tears it off.
+				var upper = UnityEngine.RectTransformUtility.WorldToScreenPoint(uiCamera,
+					rect.TransformPoint(new UnityEngine.Vector3(rect.rect.center.x, rect.rect.yMax)));
+				if (upper.y > 0f) controls["receipt"] = new [] { upper.x, upper.y / 2f };
+			}
+			if (centre.x >= 0 && centre.y >= 0 && centre.x < UnityEngine.Screen.width && centre.y < UnityEngine.Screen.height)
+				controls[caption.text] = new [] { centre.x, centre.y };
 		}
 	}
 	var adapter = control.GetType().GetField("_domains", flags)?.GetValue(control);

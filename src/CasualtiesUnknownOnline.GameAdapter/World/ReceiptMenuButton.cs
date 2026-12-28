@@ -17,22 +17,35 @@ internal sealed class ReceiptMenuButton(ILocalizationService localization, ILogg
 
 	internal void Update(PlayerCamera camera, bool offer, bool hold)
 	{
-		if (_heldButton != null && !hold)
-		{
-			Restore();
-		}
-		if (!offer && !hold)
+		if (camera.endScreen == null || !camera.endScreen.gameObject.activeInHierarchy || (!offer && !hold))
 		{
 			Restore();
 			return;
 		}
 
-		if (camera.endScreen == null || !camera.endScreen.gameObject.activeSelf || _receiptLabel != null || _heldButton != null)
+		if (_heldButton != null && hold)
 		{
 			return;
 		}
+		if (_receiptLabel != null && !hold && _receiptLabel.isActiveAndEnabled)
+		{
+			// Native localization can run after the paper opens. Restore the most recent native caption on exit.
+			var caption = localization.T("spectator.receipt_enter");
+			if (_receiptLabel.text != _watchCaption)
+			{
+				_originalLabel = _receiptLabel.text;
+			}
+			if (_receiptLabel.text != caption)
+			{
+				_receiptLabel.text = caption;
+			}
+			_watchCaption = caption;
+			return;
+		}
+		Restore();
 
-		foreach (var button in camera.endScreen.transform.root.GetComponentsInChildren<Button>(includeInactive: true))
+		// The pause menu shares a canvas with the receipt and also has a return action.
+		foreach (var button in camera.deathStats.GetComponentsInChildren<Button>(includeInactive: false))
 		{
 			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
 			{
@@ -51,12 +64,13 @@ internal sealed class ReceiptMenuButton(ILocalizationService localization, ILogg
 					return;
 				}
 
-				var label = button.GetComponentInChildren<TextMeshProUGUI>(includeInactive: true);
+				var label = button.GetComponentInChildren<TextMeshProUGUI>(includeInactive: false);
 				if (label != null) // Unity object — ==
 				{
 					_receiptLabel = label;
 					_originalLabel = label.text;
-					label.text = localization.T("spectator.receipt_enter");
+					_watchCaption = localization.T("spectator.receipt_enter");
+					label.text = _watchCaption;
 				}
 
 				log.LogInformation("[Spectator] the receipt's {Method} button is labelled for spectator mode.", method);
@@ -70,6 +84,7 @@ internal sealed class ReceiptMenuButton(ILocalizationService localization, ILogg
 	private bool _originalInteractable;
 	private TextMeshProUGUI? _receiptLabel;
 	private string _originalLabel = string.Empty;
+	private string _watchCaption = string.Empty;
 
 	internal void Restore()
 	{

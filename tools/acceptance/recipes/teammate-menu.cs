@@ -30,6 +30,9 @@
 	var anchors = (CasualtiesUnknownOnline.Runtime.GameAdapter.IPlayerAnchorQuery)field(ctx, "AnchorQuery");
 	var point = new UnityEngine.Vector2(0f, 0f);
 	var edge = mode == "arrow";
+	var item = (CasualtiesUnknownOnline.Runtime.GameAdapter.IWorldItemPointer)field(ctx, "WorldItemPointer");
+	var blocked = (System.Func<bool>)System.Delegate.CreateDelegate(typeof(System.Func<bool>), overlay, overlay.GetType().GetMethod("BlocksWorldMenu", flags));
+	System.Func<UnityEngine.Vector2,bool> pickup = pos => item.IsWorldItemUnderPointer(pos.x, UnityEngine.Screen.height - pos.y);
 	var onScreen = anchors.TryGetRemoteBodyBounds(peer, out var primary);
 	if (mode == "overlap")
 	{
@@ -55,6 +58,15 @@
 		if (!onScreen || !anchors.TryGetRemoteHeadPosition(peer, out x, out y))
 			return "{\"ok\":false,\"error\":\"no-visible-body\"}";
 		point = UnityEngine.Camera.main.WorldToScreenPoint(new UnityEngine.Vector3(x, y, 0f));
+		if (mode == "open" && pickup(point))
+		{
+			// Leave the item alone. Choose a clear point on the same player's torso.
+			foreach (var ratio in new [] { 0.45f, 0.6f, 0.3f, 0.75f })
+			{
+				var torso = new UnityEngine.Vector2(primary.X, UnityEngine.Screen.height - UnityEngine.Mathf.Lerp(primary.Top, primary.Bottom, ratio));
+				if (!pickup(torso)) { point = torso; break; }
+			}
+		}
 	}
 	else if (mode == "label" || edge)
 	{
@@ -75,12 +87,14 @@
 	{
 		var evt = new UnityEngine.Event { type = UnityEngine.EventType.MouseDown, button = mode == "dismiss" ? 0 : 1,
 			mousePosition = new UnityEngine.Vector2(point.x, UnityEngine.Screen.height - point.y) };
-		var blocked = (System.Func<bool>)System.Delegate.CreateDelegate(typeof(System.Func<bool>), overlay, overlay.GetType().GetMethod("BlocksWorldMenu", flags));
 		menu.GetType().GetMethod("HandlePointer", flags).Invoke(menu, new object[] { ctx, false, blocked, evt });
 	}
 	var selected = field(menu, "_targetSteamId");
 	var open = selected != null;
 	var targetMatched = open && (ulong)selected == peer;
+	var sessionView = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
+	var visibility = (CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionVisibility)field(ctx, "Visibility");
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
+		watching = field(ctx, "IsSpectator"), sight = visibility.HasLineOfSight(sessionView.LocalSteamId, peer), left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

@@ -78,6 +78,8 @@ internal static class TeammateBackpack
 			context.Read("teammate menu " + mode, reading);
 		}
 
+		await session.CloseWindowAsync(viewer, token);
+		await session.RecipeAtAsync(viewer, "console-close", null, token);
 		await Gesture("open");
 		var state = await session.WaitUntilAsync(viewer,
 			row => HasMenu(row) && (denied || HasControl(row, control)), TimeSpan.FromSeconds(8), token).ConfigureAwait(false);

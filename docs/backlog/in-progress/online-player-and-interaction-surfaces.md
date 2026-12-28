@@ -114,6 +114,31 @@ window. Exercise the native nap entry and measure sleep and consciousness separa
 The second guest accepted the invitation and the host settings but had not entered the
 world before timeout. No overlap or target-switch result was obtained in that attempt.
 
+### Nameplate and switching checks
+
+Deployment of `0.1.0+850bcbe80cfade376f720f32e09e3a7a3283a18e` matched all 58 files.
+On a direct IP pair the guest clicked the name above the visible pose. The menu stayed
+closed. The same handler opened it on the body, closed it when the camera panned away
+and ignored the off-screen arrow. After a normal nap the guest ended sleep via Wake up,
+then left the camera on recovering consciousness. The reading was 31.879, above the
+native threshold of 30. No command grant was necessary. The guest entered observation
+while unconscious and lost it on recovery. The death check found the paper still
+waiting for the native tear gesture and the visible menu caption still read Return to
+menu. Backpacks also need checking when an item covers the aimed body.
+
+A separate fresh run of `two-member-spectator` used three clients with the same build,
+each reporting 377 installed patch targets. The second guest joined in 23.5 seconds.
+Place that guest on the first guest, right-click the shared area on the host and choose
+the other name. Both names were available. The selected player changed and the backpack
+action followed the new selection. During sleep the host followed the first guest, used
+Next, Previous and Next to alternate targets, then lost the camera when the second guest
+left. Watch teammate followed the remaining guest. Return remained and both cycling
+buttons disappeared. Host and guest warnings numbered two, four and four, covering
+example content, item custody and unavailable Steam. Only the guests reported errors,
+two each on Steam startup. The earlier third-client timeout did not recur. Its cause
+is unresolved. These runs use in-process gestures and do not establish physical mouse,
+controller or Steam transport behavior.
+
 ## Previous implementation evidence
 
 The initial five roster and authority regressions failed against the old surfaces. After integration,

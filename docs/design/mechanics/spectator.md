@@ -8,7 +8,8 @@ can see. Each client moves only its own camera.
 
 - When asleep or unconscious, use **Watch teammate** on the spectator HUD near the
   bottom of the screen. A death or ending screen that already offers Watch owns
-  the entry until it closes. The spectator HUD then controls the follow camera.
+  the entry until it closes. Tear off the printed receipt as usual. Only its return
+  action offers Watch. The spectator HUD then controls the follow camera.
   Following starts immediately, without a cheat grant or a right-click on another
   player. A healthy player still in play cannot use these controls without an override.
 - Sleep and voluntary waking remain available under the usual rules. Watching

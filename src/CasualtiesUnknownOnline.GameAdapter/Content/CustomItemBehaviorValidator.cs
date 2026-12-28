@@ -62,9 +62,10 @@ internal static class CustomItemBehaviorValidator
 				|| vessel.InitialLiquidAmount > vessel.LiquidCapacity
 				|| (vessel.InitialLiquidAmount > 0f) != !string.IsNullOrEmpty(vessel.InitialLiquidId)
 				|| (vessel.InitialLiquidAmount > 0f && !ModContentPolicy.TryReference(vessel.InitialLiquidId, out _))
-				|| (vessel.AutoFill && vessel.LiquidCapacity == 0f)))
+				|| (vessel.AutoFill && vessel.LiquidCapacity == 0f)
+				|| !ModVesselUse.IsValid(definition, vessel)))
 		{
-			log.LogWarning("[ItemContent] {ModId}/{Id} has invalid liquid capacity or initial contents.", modId, id);
+			log.LogWarning("[ItemContent] {ModId}/{Id} has invalid liquid capacity, initial contents or vessel actions.", modId, id);
 			valid = false;
 		}
 

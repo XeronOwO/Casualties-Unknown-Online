@@ -243,6 +243,13 @@ fill a vessel. For a fresh, prefilled vessel set `InitialLiquidId` to a full liq
 `InitialLiquidAmount` to a positive volume up to capacity. Leave both at their defaults for an
 empty vessel. Saved contents take precedence when restored.
 
+For cross-player use, set `VesselActions` to match the delegates you register.
+Choose at most one inventory action (`Drink` or `DrawBlood`, with `Usable`)
+and one limb action (`Inject` or `ApplyToLimb`, with `UsableOnLimb`). Combine
+them with `|`, for example `ModVesselActions.DrawBlood | ModVesselActions.Inject`.
+The delegates determine the dose. These flags tell the host which action to
+admit. Leave the default `None` for a local action such as refilling a tool.
+
 **A declared behaviour with no function.** Two declarations reach a game delegate, and the framework
 answers for both of them instead of letting the game call a null one. `IModItemDefinition.Usable` /
 `UsableWithLmb` reach `ItemInfo.useAction`, which the game's own `Body.UseItem` and `Body.UseItemInHand`

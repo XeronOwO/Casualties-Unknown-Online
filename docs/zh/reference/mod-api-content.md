@@ -114,6 +114,12 @@ context.Content.TryUnregister("wooden.sword");
 将 `InitialLiquidId` 设为液体完整地址，`InitialLiquidAmount` 设为不超过容量的正数。空容器保留两者默认值。
 读档时以存档中的内容为准。
 
+容器如果能用于其他玩家，请根据已注册的操作设置 `VesselActions`。背包操作需开启 `Usable`，
+可选饮用（`Drink`）或抽血（`DrawBlood`）。肢体操作需开启 `UsableOnLimb`，可选注射（`Inject`）
+或外用（`ApplyToLimb`）。每类最多选一项，两类可用 `|` 组合。例如，既能抽血又能注射的容器
+可填 `ModVesselActions.DrawBlood | ModVesselActions.Inject`。主机据此判断能否执行该操作，
+每次用量由注册的函数决定。仅用于给自己的工具加油等本地操作时，保留默认值 `None`。
+
 **声明了行为、却没有函数可用。** 有两处声明会走到游戏自己的委托，框架对两处都给出答案，而不是让游戏去调用一个空的函数。`IModItemDefinition.Usable`／`UsableWithLmb` 通向 `ItemInfo.useAction`，游戏自己的 `Body.UseItem` 与 `Body.UseItemInHand` 只凭物品自己的 `usable` 标志就调用它（手持使用还要 `usableWithLMB`）：一份声明了「可使用」、却没有 `Tool` 或 `Gun` 行为的定义，注册时会拿到一个「点名这份内容、什么也不改」的使用动作，而这条声明会在加载期上报。`IModLiquidDefinition.HealthUsable`／`Injectable` 通向液体的 `onHealthUse`（`WaterContainerItem.ApplyToLimb` 与 `Inject`），而每一种模组液体的 `onDrink` 都能被 `WaterContainerItem.Drink` 走到 —— 那处调用前面没有任何标志拦着：所以提供者构建的每一种液体都同时带着这两个委托。于是模组液体照常能喝、能抹、能注射，该消耗的照常消耗 —— 而这两个委托真正**跑**的，要么是液体归属者按内容 id 在代码里登记的那个函数（见[模组自写液体效果](mod-api-behavior.md#模组自写液体效果)），要么在没有登记时，是一个点名这份内容、什么也不改的空操作。声明了效果标志却没有登记函数的定义，会在液体注入游戏注册表时上报；而效果永远跑在拥有这份状态的那个客户端上。
 
 **自己写这个函数**是另一项能力，有自己的权限、自己的契约和自己的操作面 —— 就是下一节。

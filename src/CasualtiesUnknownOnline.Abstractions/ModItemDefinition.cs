@@ -146,6 +146,10 @@ public sealed class ModItemDefinition : IModItemDefinition, IModItemFlags, IModL
 
 	/// <inheritdoc />
 	[ApiStability(ApiStabilityLevel.Experimental)]
+	public ModVesselActions VesselActions { get; set; }
+
+	/// <inheritdoc />
+	[ApiStability(ApiStabilityLevel.Experimental)]
 	public bool AutoFill { get; set; }
 
 	/// <inheritdoc />

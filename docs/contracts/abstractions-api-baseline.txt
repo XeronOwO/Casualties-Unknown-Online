@@ -509,6 +509,7 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.AutoFi
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.InitialLiquidAmount|property|-> float { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.InitialLiquidId|property|-> string { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.LiquidCapacity|property|-> float { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.VesselActions|property|-> ModVesselActions { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.Format(string key, params object?[] args)|method|-> string
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.RegisterCatalog(string language, string json)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleAnimation.FramePaths|property|-> List<string> { get; }
@@ -911,6 +912,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Usable|prop
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.UsableOnLimb|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.UsableWithLmb|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Value|property|-> int { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.VesselActions|property|-> ModVesselActions { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Visual|property|-> IModItemVisual? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Wearable|property|-> IModItemWearable? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Weight|property|-> float { get; set; }
@@ -1306,6 +1308,11 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind.List|enumvalue|=
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind.Map|enumvalue|= 6
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind.Number|enumvalue|= 2
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind.Text|enumvalue|= 3
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions.ApplyToLimb|enumvalue|= 8
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions.DrawBlood|enumvalue|= 2
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions.Drink|enumvalue|= 1
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions.Inject|enumvalue|= 4
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions.None|enumvalue|= 0
 member|Stable|CasualtiesUnknownOnline.Abstractions.NetworkMode.Authoritative|enumvalue|implicit #5
 member|Stable|CasualtiesUnknownOnline.Abstractions.NetworkMode.ClientOnly|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.NetworkMode.Cosmetic|enumvalue|implicit #2
@@ -1491,5 +1498,6 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ModTileGenerationStyle|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModTileSleepQuality|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModValue|sealed class|IEquatable<ModValue>
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind|enum|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.ModVesselActions|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.NetworkMode|enum|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.ResourceLocationEntry|sealed class|-

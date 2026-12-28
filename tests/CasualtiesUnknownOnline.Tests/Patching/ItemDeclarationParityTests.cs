@@ -36,6 +36,56 @@ public class ItemDeclarationParityTests
 
 	private static Type ProviderType => GameAssemblyHost.Adapter.GetType(ProviderTypeName, throwOnError: true)!;
 
+	[Theory]
+	[InlineData(ModVesselActions.None, false, false, false, false)]
+	[InlineData(ModVesselActions.Drink, true, false, false, false)]
+	[InlineData(ModVesselActions.DrawBlood | ModVesselActions.Inject, false, true, true, false)]
+	[InlineData(ModVesselActions.ApplyToLimb, false, false, true, true)]
+	public void RemoteVesselAdmissionUsesTheDeclaredActionsEvenWhenBothUseFlagsAreSet(
+		ModVesselActions actions, bool drinks, bool draws, bool limb, bool topical)
+	{
+		const string id = "custom_vessel";
+		var provider = CreateProvider(out _);
+		Assert.True(TryBind(provider, new ModItemDefinition
+		{
+			Id = id,
+			LiquidCapacity = 200f,
+			Usable = true,
+			UsableOnLimb = true,
+			VesselActions = actions
+		}));
+		PrepareGameTables();
+		InvokeUpdate(provider);
+		Assert.Equal(drinks, Fact("GameConsumeFacts", "IsUsableLiquidContainer"));
+		Assert.Equal(draws ? 200f : 0f, Fact("GameConsumeFacts", "BloodDrawCapacity"));
+		Assert.Equal(limb, Fact("GameLimbUseFacts", "IsLimbUsableLiquidContainer"));
+		Assert.Equal(topical, Fact("GameLimbUseFacts", "AppliesToLimbTopically"));
+
+		static object Fact(string type, string method) => GameAssemblyHost.Adapter
+			.GetType("CasualtiesUnknownOnline.GameAdapter.Content." + type, throwOnError: true)!
+			.GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [id])!;
+	}
+
+	[Theory]
+	[InlineData(ModVesselActions.Inject, true, false, 200f)]
+	[InlineData(ModVesselActions.DrawBlood, false, true, 200f)]
+	[InlineData(ModVesselActions.Drink, true, false, 0f)]
+	[InlineData(ModVesselActions.ApplyToLimb | ModVesselActions.Inject, false, true, 200f)]
+	[InlineData(ModVesselActions.Drink | ModVesselActions.DrawBlood, true, false, 200f)]
+	[InlineData((ModVesselActions)16, true, true, 200f)]
+	public void InvalidOrAmbiguousVesselActionsAreRefused(ModVesselActions actions, bool use, bool limb, float capacity)
+	{
+		var provider = CreateProvider(out _);
+		Assert.False(TryBind(provider, new ModItemDefinition
+		{
+			Id = "invalid_vessel",
+			Usable = use,
+			UsableOnLimb = limb,
+			LiquidCapacity = capacity,
+			VesselActions = actions
+		}));
+	}
+
 	[Fact]
 	public void LiquidVesselsHaveNativeCapacityAndIndependentStartingContents()
 	{

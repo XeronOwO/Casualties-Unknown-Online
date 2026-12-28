@@ -50,6 +50,10 @@ internal static class ModItemInfoFactory
 					: []
 			}
 			: new ItemInfo();
+		if (info is LiquidItemInfo container && definition is IModLiquidVessel source)
+		{
+			ModVesselUse.Bind(container, source.VesselActions);
+		}
 
 		info.fullName = string.IsNullOrWhiteSpace(definition.DisplayName) ? id : definition.DisplayName;
 		info.description = definition.Description ?? string.Empty;

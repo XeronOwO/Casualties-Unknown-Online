@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using CasualtiesUnknownOnline.Abstractions;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
@@ -10,7 +11,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// <list type="bullet">
 /// <item><c>Item.GlobalItems</c> (Item.cs:7168) maps every item id — vanilla AND
 /// mod-registered, because the item content provider writes into the same
-/// dictionary — to its <c>ItemInfo</c>; a DRINKABLE container is a
+/// dictionary — to its <c>ItemInfo</c>. Mod vessels explicitly declare
+/// their inventory action. A native drinkable container is a
 /// <c>LiquidItemInfo</c> (<c>LiquidItemInfo.cs:5</c>) whose <c>usable</c> flag is
 /// set, which is exactly the gate <c>Body.UseItem</c> applies
 /// (<c>Body.cs:2475-2481</c>) before it runs the item's own <c>useAction</c>.</item>
@@ -26,8 +28,15 @@ internal static class GameConsumeFacts
 	{
 		if (string.IsNullOrEmpty(itemId) || Item.GlobalItems is not { } items
 			|| !items.TryGetValue(itemId, out var info)
-			|| info is not LiquidItemInfo { usable: true, useAction: { } action } liquid
-			|| action.Method.DeclaringType?.Assembly != typeof(Item).Assembly)
+			|| info is not LiquidItemInfo { usable: true, useAction: { } action } liquid)
+		{
+			return 0f;
+		}
+		if (ModVesselUse.Allows(liquid, ModVesselActions.DrawBlood) is { } draws)
+		{
+			return draws ? liquid.capacity : 0f;
+		}
+		if (action.Method.DeclaringType?.Assembly != typeof(Item).Assembly)
 		{
 			return 0f;
 		}
@@ -47,6 +56,7 @@ internal static class GameConsumeFacts
 			return false;
 		}
 
-		return info is LiquidItemInfo { usable: true };
+		return info is LiquidItemInfo { usable: true } liquid
+			&& (ModVesselUse.Allows(liquid, ModVesselActions.Drink) ?? true);
 	}
 }

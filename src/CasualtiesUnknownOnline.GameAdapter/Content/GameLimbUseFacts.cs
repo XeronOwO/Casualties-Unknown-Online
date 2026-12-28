@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.Abstractions;
+
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>
@@ -31,7 +33,8 @@ internal static class GameLimbUseFacts
 			return false;
 		}
 
-		return info is LiquidItemInfo { usableOnLimb: true };
+		return info is LiquidItemInfo { usableOnLimb: true } vessel
+			&& (ModVesselUse.Allows(vessel, ModVesselUse.Limb) ?? true);
 	}
 
 	internal static bool IsInjectableLiquid(string? liquidId) =>
@@ -95,6 +98,10 @@ internal static class GameLimbUseFacts
 			return false;
 		}
 
+		if (ModVesselUse.Allows(container, ModVesselActions.ApplyToLimb) is { } topical)
+		{
+			return topical;
+		}
 		if (container.useLimbAction is null)
 		{
 			// No limb action: native takes the container branch only when `usableOnLimb` is clear; a `usableOnLimb`

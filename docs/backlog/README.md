@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Reusable Mod API capabilities](in-progress/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — resolve embedded sprites on each peer.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -51,6 +50,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Reusable Mod API capabilities](done/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — resolve embedded sprites on each peer.
 - [Mod settings and Rules](done/mod-settings-catalog-and-rules-surfaces.md) — **High** — find mods and edit local settings or host rules.
 - [Mod configuration API](done/mod-configuration-api-and-bepinex-storage.md) — **High** — unify local settings and rules in `.cfg` files.
 - [Seasonal starting gifts](done/per-player-seasonal-starting-gift.md) — **High** — one gift each, including late arrivals.

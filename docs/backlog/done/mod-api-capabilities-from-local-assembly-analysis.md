@@ -1,6 +1,6 @@
 # Reusable Mod API capabilities need a grounded capability review
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Mod API / author experience
 - Source: Owner feedback, 2026-12-27
@@ -14,7 +14,7 @@ Use dnSpyEx to inspect locally available compiled Mod assemblies and identify re
 - [x] Inspect the available binaries as data, never as executable plugins.
 - [x] Trace each relevant extension against existing CUO support, including ownership and lifetime.
 - [x] Implement selected reusable contracts with failure and lifecycle coverage.
-- [ ] Update both author guides, verify the solution and check the delivery for source-specific details.
+- [x] Update both author guides, verify the solution and check the delivery for source-specific details.
 
 ## Author and player checks
 
@@ -80,3 +80,28 @@ mod supplies its own original dressing image for a two-peer check.
 2. Each candidate receives an evidence-based decision to expose, defer or decline. The decision record contains no package name, local path or identifying details.
 3. Every selected API is implemented as a reusable Mod contract, with tests that cover its normal use and relevant failure or lifecycle path.
 4. API documentation and examples explain how an independent Mod author uses the new contract. No analyzed Mod is migrated, ported or implemented as part of this work.
+
+## Verification and scope review
+
+On 2026-12-28, Pinyin with Acceptance at
+`0.1.0+762a8029e2105ff067735e7be1d8056f20c4e332` matched all 62 deployed
+files. Both owned Direct IP clients verified 376 patch targets.
+`settings-page` passed in 13.0 s. In `sample-mod` (5.9 s) both peers
+read the recipe's embedded dressing sprite at 16 pixels per unit with point
+filtering. The item on the host body used the same sprite and its limb action
+still worked. All 25 client configuration files retained their names,
+contents and modification times. The solution format check passed.
+
+Repeat with a verified Pinyin Acceptance deployment and the owned
+`settings-page,sample-mod` suite. Inspect both example panel readings and
+the granted item. This covers the live item and recipe bindings, not
+every animation or wearable in a running game. Tile policy and lifecycle
+checks ran in the test process. The guest lacked Steam initialization and
+reported four untracked world objects during setup, before either scenario.
+The run establishes no Steam or world custody result. The Debug test
+assembly copy was denied by the local file system. The complete test run
+used Release, while the live deployment built the Debug plugin targets.
+
+The review produced reusable content and image contracts, documented
+alternatives, and an independent example. No external implementation,
+assets, local source details or additional gameplay were delivered.

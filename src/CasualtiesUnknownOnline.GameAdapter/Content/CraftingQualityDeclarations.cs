@@ -33,10 +33,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// recipe provider is where a label that resolves to nothing is caught.
 /// </para>
 /// </summary>
-internal sealed class CraftingQualityDeclarations
+internal static class CraftingQualityDeclarations
 {
-	private readonly Dictionary<string, float> _amounts = [with(StringComparer.Ordinal)];
-
 	/// <summary>
 	/// True when every label is one the game could match. False names the
 	/// offending label so the caller can report it; a null entry is refused with
@@ -69,33 +67,6 @@ internal sealed class CraftingQualityDeclarations
 	/// </summary>
 	internal static List<CraftingQuality> ToGameQualities(List<IModCraftingQuality> qualities) =>
 		[.. qualities.Select(quality => new CraftingQuality(quality.Id, ReachableAmount(quality.Amount)))];
-
-	/// <summary>
-	/// Record the labels of a definition the caller accepted. One label declared
-	/// twice keeps its larger amount, which is what a consumer comparing amounts
-	/// has to assume.
-	/// </summary>
-	internal void Accept(List<IModCraftingQuality> qualities)
-	{
-		foreach (var quality in qualities)
-		{
-			var amount = ReachableAmount(quality.Amount);
-			if (!_amounts.TryGetValue(quality.Id, out var existing) || amount > existing)
-			{
-				_amounts[quality.Id] = amount;
-			}
-		}
-	}
-
-	/// <summary>
-	/// True when an accepted definition of the owning provider declares the label
-	/// with an amount that can satisfy <paramref name="requiredAmount"/>. A
-	/// requirement of <c>0</c> asks only for presence — the liquid direction, whose
-	/// amounts are scaled by the volume in a container and so are reachable from
-	/// any positive declaration.
-	/// </summary>
-	internal bool Provides(string qualityId, float requiredAmount) =>
-		_amounts.TryGetValue(qualityId, out var amount) && amount >= requiredAmount;
 
 	/// <summary>
 	/// The amount a declaration and a recipe requirement normalise to: the

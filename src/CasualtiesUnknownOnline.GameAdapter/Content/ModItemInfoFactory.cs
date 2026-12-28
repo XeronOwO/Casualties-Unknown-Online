@@ -38,39 +38,47 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 internal static class ModItemInfoFactory
 {
 	/// <summary>Build the vanilla <c>ItemInfo</c> one accepted definition describes.</summary>
-	internal static ItemInfo Build(string id, IModItemDefinition definition, ItemActionInvoker actions)
+	internal static ItemInfo Build(string id, IModItemDefinition definition, ItemActionInvoker actions, string initialLiquidId)
 	{
-		var info = new ItemInfo
-		{
-			fullName = string.IsNullOrWhiteSpace(definition.DisplayName) ? id : definition.DisplayName,
-			description = definition.Description ?? string.Empty,
-			category = string.IsNullOrWhiteSpace(definition.Category) ? "nospawn" : definition.Category,
-			weight = definition.Weight,
-			value = definition.Value,
-			usable = definition.Usable,
-			usableWithLMB = definition.UsableWithLmb,
-			destroyAtZeroCondition = definition.DestroyAtZeroCondition,
-			tags = definition.Tags ?? string.Empty,
+		var info = definition is IModLiquidVessel { LiquidCapacity: > 0f } vessel
+			? new LiquidItemInfo
+			{
+				capacity = vessel.LiquidCapacity,
+				autoFill = vessel.AutoFill,
+				defaultContents = vessel.InitialLiquidAmount > 0f
+					? [new LiquidStack(initialLiquidId, vessel.InitialLiquidAmount)]
+					: []
+			}
+			: new ItemInfo();
 
-			// The recognition gate is written from the DECLARATION rather than left to
-			// the type's own field initialiser (`public Recognition rec = new(2)`,
-			// ItemInfo.cs:181). That leftover asks for INT 2: 201 of the game's 218
-			// locally built item definitions overwrite it and 24 inherit it, and a mod
-			// author had no member either way — so an item whose author wrote only a name
-			// would be shown as "unknown object", with the tooltip naming an INT
-			// requirement nobody chose (PlayerCamera.ItemHoverDescription,
-			// PlayerCamera.cs:1043-1055).
-			rec = new Recognition(definition.RecognitionMinimum),
-			onlyHoldInHands = definition.OnlyHoldInHands,
-			combineable = definition.Combineable,
-			ignoreDepression = definition.IgnoreDepression,
-			scaleWeightWithCondition = definition.ScaleWeightWithCondition,
-			autoAttack = definition.AutoAttack,
-			jumpHeightMultChange = definition.JumpHeightMultiplierChange,
-			slotRotation = definition.SlotRotation,
-			secret = (definition as IModItemFlags)?.Secret ?? false,
-			untradeable = (definition as IModItemFlags)?.Untradeable ?? false
-		};
+		info.fullName = string.IsNullOrWhiteSpace(definition.DisplayName) ? id : definition.DisplayName;
+		info.description = definition.Description ?? string.Empty;
+		info.category = string.IsNullOrWhiteSpace(definition.Category) ? "nospawn" : definition.Category;
+		info.weight = definition.Weight;
+		info.value = definition.Value;
+		info.usable = definition.Usable;
+		info.usableWithLMB = definition.UsableWithLmb;
+		info.destroyAtZeroCondition = definition.DestroyAtZeroCondition;
+		info.tags = definition.Tags ?? string.Empty;
+
+		// The recognition gate is written from the DECLARATION rather than left to
+		// the type's own field initialiser (`public Recognition rec = new(2)`,
+		// ItemInfo.cs:181). That leftover asks for INT 2: 201 of the game's 218
+		// locally built item definitions overwrite it and 24 inherit it, and a mod
+		// author had no member either way — so an item whose author wrote only a name
+		// would be shown as "unknown object", with the tooltip naming an INT
+		// requirement nobody chose (PlayerCamera.ItemHoverDescription,
+		// PlayerCamera.cs:1043-1055).
+		info.rec = new Recognition(definition.RecognitionMinimum);
+		info.onlyHoldInHands = definition.OnlyHoldInHands;
+		info.combineable = definition.Combineable;
+		info.ignoreDepression = definition.IgnoreDepression;
+		info.scaleWeightWithCondition = definition.ScaleWeightWithCondition;
+		info.autoAttack = definition.AutoAttack;
+		info.jumpHeightMultChange = definition.JumpHeightMultiplierChange;
+		info.slotRotation = definition.SlotRotation;
+		info.secret = (definition as IModItemFlags)?.Secret ?? false;
+		info.untradeable = (definition as IModItemFlags)?.Untradeable ?? false;
 
 		// The three condition bits of the item's decay byte are the declaration's own;
 		// their VALUES are the game's own flags (Item.HandleDecay masks bits 1, 2 and 4

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Mods;
@@ -12,6 +14,42 @@ public sealed class CasualtiesCraftTests
 {
 	private static Dictionary<string, string> Language(string code) =>
 		JsonSerializer.Deserialize<Dictionary<string, string>>(Catalog.Read(code + ".json"))!;
+
+	[Fact]
+	public void DeclarationsUseLocalPathsAndRecipesUseFullyQualifiedReferences()
+	{
+		var items = Catalog.Rows<ItemSpec>("items.json").Select(row => row.Build(k => k, true)).ToArray();
+		var arrow = Assert.Single(items, item => item.Id == "arrow");
+		var entry = new ModContentRegistration(Catalog.ModId, arrow, Catalog.ModId);
+		Assert.True(entry.TryGetCanonicalId(out var address));
+		Assert.Equal("casualties_craft:arrow", address.ToString());
+		var recipes = Catalog.Rows<RecipeSpec>("recipes.json").Select(row => row.Build()).ToArray();
+		Assert.Contains(recipes, row => row.Id == "recipe.arrow" && row.ResultItemId == address.ToString());
+		Assert.Contains(recipes, row => row.Ingredients.Any(part => part.ItemId == "casualties_craft:precisioncomponent"));
+		Assert.Contains(recipes, row => row.Ingredients.Any(part => part.IsLiquid && part.ItemId == "casualties_craft:fuel"));
+		Assert.Contains(recipes, row => row.Ingredients.Any(part => part.Quality == "casualties_craft:crafting"));
+		Assert.Contains(recipes, row => row.ResultItemId == "casualties_unknown:dryfoliage"
+			&& row.Ingredients.Any(part => part.ItemId == "casualties_unknown:woodscraps"));
+		var dispenser = Catalog.Rows<ItemSpec>("items.json").Single(item => item.Id == "fueldispenser");
+		Assert.Equal("casualties_craft:fuel", dispenser.Build(k => k, false).InitialLiquidId);
+		foreach (var data in new[] { "items.json", "recipes.json" })
+		{
+			Assert.DoesNotContain("casualtiescraft_", Catalog.Read(data));
+		}
+	}
+
+	[Theory]
+	[InlineData("arrow")]
+	[InlineData("recipe.arrow")]
+	[InlineData("other:recipe.arrow")]
+	[InlineData("casualties_unknown:recipe.arrow")]
+	[InlineData("casualties_craft:arrow")]
+	[InlineData("casualties_craft:recipe.")]
+	[InlineData("casualties_craft:recipe.Arrow")]
+	public void RecipeKeysMustIdentifyThisModsOwnRecipes(string key)
+	{
+		Assert.Throws<InvalidDataException>(() => new RecipeSpec { Key = key }.Build());
+	}
 
 	[Theory]
 	[InlineData("en")]
@@ -22,7 +60,7 @@ public sealed class CasualtiesCraftTests
 		Assert.Equal(Language("en").Keys.Order(), text.Keys.Order());
 		Assert.All(text, entry =>
 		{
-			Assert.StartsWith("casualtiescraft.", entry.Key);
+			Assert.StartsWith("casualties_craft.", entry.Key);
 			Assert.False(string.IsNullOrWhiteSpace(entry.Value));
 		});
 
@@ -81,34 +119,62 @@ public sealed class CasualtiesCraftTests
 		Assert.Equal(25, specs.Count(spec => spec.Known));
 		Assert.Equal(6, specs.Count(spec => spec.Surgery));
 		Assert.Equal(10, specs.Where(spec => spec.ExcludeBlueprint).Select(spec => spec.Result).Distinct().Count());
-		Assert.Equal("plushie", Assert.Single(specs, spec => spec.Disabled).Key);
+		Assert.Equal("casualties_craft:recipe.plushie", Assert.Single(specs, spec => spec.Disabled).Key);
 		var rows = specs.ToDictionary(spec => spec.Key, spec => spec.Build());
+		foreach (var (key, recipe) in rows)
+		{
+			Assert.Equal(key, Catalog.ModId + ":" + recipe.Id);
+		}
+
+		var arrow = rows["casualties_craft:recipe.arrow"];
+		Assert.Equal(new[] { 0.9f, 0f, 0f, 10f }, arrow.Ingredients.Select(part => part.MinimumCondition));
 		Assert.Equal(26, rows.Values.Count(row => row.IsRepair));
 		Assert.Equal(19, rows.Values.Count(row => row.ResultIsLiquid));
 		Assert.Equal(943, rows.Values.Sum(row => row.Ingredients.Count));
-		Assert.Contains(rows["dryfoliage"].Ingredients, part => part.Quality == "cutting" && !part.DestroyItem);
-		Assert.Contains(rows["dryfoliage"].Ingredients, part => part.IsLiquid && part.MinimumCondition == 5f);
-		Assert.Contains(rows["alginate"].Ingredients, part => part.IsLiquid && part.Quality == "disinfectant" && part.QualityAmount == 5f);
-		Assert.Equal(20f, rows["biochem_by_sap"].ResultCondition);
-		Assert.Equal(rows["casualtiescraft_fuel_by_oil"].ResultItemId, rows["casualtiescraft_fuel_by_produce"].ResultItemId);
+		var slots = rows.Values.SelectMany(row => row.Ingredients).ToArray();
+		Assert.Equal(758, slots.Count(part => part.MinimumCondition == 0f));
+		Assert.Equal(57, slots.Count(part => part.MinimumCondition == 0.9f));
+		Assert.Contains(rows["casualties_craft:recipe.dryfoliage"].Ingredients, part => part.Quality == "casualties_unknown:cutting" && !part.DestroyItem);
+		Assert.Contains(rows["casualties_craft:recipe.dryfoliage"].Ingredients, part => part.IsLiquid && part.MinimumCondition == 5f);
+		Assert.Contains(rows["casualties_craft:recipe.alginate"].Ingredients, part => part.IsLiquid && part.Quality == "casualties_unknown:disinfectant" && part.QualityAmount == 5f);
+		Assert.Equal(20f, rows["casualties_craft:recipe.biochem_by_sap"].ResultCondition);
+		Assert.Equal(rows["casualties_craft:recipe.fuel_by_oil"].ResultItemId, rows["casualties_craft:recipe.fuel_by_produce"].ResultItemId);
 		var items = Catalog.Rows<ItemSpec>("items.json").Select(item => item.Id).ToHashSet();
 		var liquids = Catalog.Liquids(k => k).Select(liquid => liquid.Id).ToHashSet();
+		var referencedItems = new HashSet<string>();
+		var referencedLiquids = new HashSet<string>();
 		foreach (var row in rows.Values)
 		{
 			CheckReference(row.ResultItemId, row.ResultIsLiquid);
 			foreach (var part in row.Ingredients)
 			{
 				Assert.NotEqual(part.ItemId.Length == 0, part.Quality.Length == 0);
+				if (part.Quality.Length > 0)
+				{
+					Assert.Equal(part.Quality, ContentId.Parse(part.Quality).ToString());
+					continue;
+				}
+
 				CheckReference(part.ItemId, part.IsLiquid);
 			}
 		}
 
+		Assert.Equal(38, referencedItems.Count);
+		Assert.True(liquids.SetEquals(referencedLiquids));
+
 		void CheckReference(string id, bool liquid)
 		{
-			if (id.StartsWith(Catalog.Prefix, StringComparison.Ordinal))
+			var address = ContentId.Parse(id);
+			Assert.Equal(id, address.ToString());
+			if (address.IsBuiltIn)
 			{
-				Assert.Contains(id, liquid ? liquids : items);
+				Assert.DoesNotContain(address.Path, liquid ? liquids : items);
+				return;
 			}
+
+			Assert.Equal(Catalog.ModId, address.Namespace);
+			Assert.Contains(address.Path, liquid ? liquids : items);
+			(liquid ? referencedLiquids : referencedItems).Add(address.Path);
 		}
 	}
 }

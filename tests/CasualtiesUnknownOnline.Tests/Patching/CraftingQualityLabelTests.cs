@@ -58,12 +58,12 @@ public class CraftingQualityLabelTests
 		return GameAdapterProviderFactory.Create(providerType, logger, extraArguments);
 	}
 
-	private static bool TryBind(object provider, IModContentDefinition definition)
+	private static bool TryBind(object provider, IModContentDefinition definition, string? contentNamespace = "mymod")
 	{
 		var bind = provider.GetType().GetMethod(
 			"TryBind", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
 			?? throw new InvalidOperationException("TryBind not found.");
-		var registration = new ModContentRegistration("mod.a", definition);
+		var registration = new ModContentRegistration("mod.a", definition, contentNamespace);
 		return (bool)bind.Invoke(provider, [registration])!;
 	}
 
@@ -303,8 +303,95 @@ public class CraftingQualityLabelTests
 		Assert.False(TryBind(recipeProvider, new ModRecipeDefinition
 		{
 			Id = "no_ingredients",
-			ResultItemId = "log",
+			ResultItemId = "casualties_unknown:log",
 			Ingredients = null!
+		}));
+	}
+
+	[Fact]
+	public void DistinctOwnersCanDeclareTheSameRecipePathAndInvalidatedInputsAreRefused()
+	{
+		PrepareGameTables();
+		AddVanillaItem("log");
+		AddVanillaItem("plank");
+		AddVanillaItem("beam");
+		var provider = CreateRecipeProvider();
+		var first = new ModRecipeDefinition
+		{
+			Id = "recipe.cut",
+			ResultItemId = "casualties_unknown:plank",
+			Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:log" }]
+		};
+		var second = new ModRecipeDefinition
+		{
+			Id = first.Id,
+			ResultItemId = "casualties_unknown:beam",
+			Ingredients = first.Ingredients
+		};
+		var changed = new ModRecipeDefinition
+		{
+			Id = "recipe.changed",
+			ResultItemId = "casualties_unknown:log",
+			Ingredients = first.Ingredients
+		};
+
+		Assert.True(TryBind(provider, first, "one"));
+		Assert.True(TryBind(provider, second, "two"));
+		Assert.True(TryBind(provider, changed));
+		changed.ResultItemId = "log";
+		InvokeUpdate(provider);
+		InvokeUpdate(provider);
+		Assert.Equal(new[] { "plank", "beam" }, GetInjectedResultIds());
+	}
+
+	[Fact]
+	public void RecipeReferencesResolveOnlyAgainstTheActualOwnerAndKind()
+	{
+		var items = CreateItemProvider();
+		var liquids = CreateLiquidProvider();
+		var recipes = CreateRecipeProvider(items, liquids);
+		PrepareGameTables();
+		AddVanillaItem("wood");
+		AddVanillaLiquid("water");
+		Assert.True(TryBind(items, new ModItemDefinition { Id = "arrow" }, "craft"));
+		Assert.True(TryBind(items, ItemWithQuality("wood", "craft:missing", 1f), "craft"));
+		Assert.True(TryBind(items, new ModItemDefinition { Id = "legacy" }, null));
+		Assert.True(TryBind(liquids, new ModLiquidDefinition { Id = "water" }, "chem"));
+		Assert.True(TryBind(liquids, new ModLiquidDefinition { Id = "fuel" }, "chem"));
+		InvokeUpdate(liquids);
+		InvokeUpdate(items);
+
+		void Add(string key, string result, string input, bool fluid = false, bool outputFluid = false)
+		{
+			Assert.True(TryBind(recipes, new ModRecipeDefinition
+			{
+				Id = key,
+				ResultItemId = result,
+				ResultIsLiquid = outputFluid,
+				Ingredients = [new ModRecipeIngredient { ItemId = input, IsLiquid = fluid }]
+			}));
+		}
+
+		Add("make", "craft:arrow", "casualties_unknown:wood");
+		Add("mix", "chem:fuel", "casualties_unknown:water", true, true);
+		Add("burn", "casualties_unknown:wood", "chem:fuel", true);
+		Assert.True(TryBind(recipes, RecipeByQuality("shadowed.label", "craft:arrow", "craft:missing")));
+		Add("legacy", "casualties_unknown:legacy", "craft:arrow");
+		Add("shadowed.liquid", "chem:water", "craft:arrow", false, true);
+		Add("wrong.owner", "another:arrow", "craft:arrow");
+		Add("wrong.input", "casualties_unknown:wood", "other:wood");
+		Add("shadowed", "craft:wood", "craft:arrow");
+		Add("false.builtin", "casualties_unknown:arrow", "craft:arrow");
+		Add("wrong.kind", "craft:arrow", "chem:fuel");
+		Add("wrong.fluid", "craft:arrow", "other:fuel", true);
+		Add("false.builtin.liquid", "casualties_unknown:fuel", "craft:arrow", false, true);
+		InvokeUpdate(recipes);
+
+		Assert.Equal(new[] { "arrow", "fuel", "wood" }, GetInjectedResultIds());
+		Assert.Equal(new[] { "wood", "water", "fuel" }, GetInjectedRecipes().Cast<object>().Select(row =>
+		{
+			var ingredient = Assert.Single((IList)row.GetType().GetField("items")!.GetValue(row)!)!;
+			return (string)ingredient.GetType().GetField("specificId")!.GetValue(ingredient)!;
 		}));
 	}
 
@@ -316,8 +403,8 @@ public class CraftingQualityLabelTests
 		Assert.True(TryBind(itemProvider, new ModItemDefinition { Id = "custom_plain", DisplayName = "Plain" }));
 
 		var recipeProvider = CreateRecipeProvider(itemProvider);
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("weavable", "custom_weave", "mymod:material")));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("dead", "custom_plain", "mymod:absent")));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("weavable", "mymod:custom_weave", "mymod:material")));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("dead", "mymod:custom_plain", "mymod:absent")));
 
 		PrepareGameTables();
 		InvokeUpdate(itemProvider);
@@ -336,7 +423,7 @@ public class CraftingQualityLabelTests
 		Assert.True(TryBind(itemProvider, ItemWithQuality("custom_weave", "mymod:material", 1f)));
 
 		var recipeProvider = CreateRecipeProvider(itemProvider);
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("weavable", "log", "mymod:material")));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("weavable", "casualties_unknown:log", "mymod:material")));
 
 		PrepareGameTables();
 		AddVanillaItem("log");
@@ -359,7 +446,7 @@ public class CraftingQualityLabelTests
 		}));
 
 		var recipeProvider = CreateRecipeProvider(liquidProvider);
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("solvent_recipe", "log", "mymod:solvent", 0f, isLiquid: true)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("solvent_recipe", "casualties_unknown:log", "mymod:solvent", 0f, isLiquid: true)));
 
 		PrepareGameTables();
 		AddVanillaItem("log");
@@ -372,8 +459,8 @@ public class CraftingQualityLabelTests
 	public void Recipe_IsInjectedWhenAVanillaItemProvidesItsQuality()
 	{
 		var recipeProvider = CreateRecipeProvider();
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("choppable", "log", "cutting", 4f)));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("unprovided", "log", "flogiston")));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("choppable", "casualties_unknown:log", "casualties_unknown:cutting", 4f)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("unprovided", "casualties_unknown:log", "casualties_unknown:flogiston")));
 
 		PrepareGameTables();
 		AddVanillaItem("log", ("cutting", 200f));
@@ -386,8 +473,8 @@ public class CraftingQualityLabelTests
 	public void Recipe_IsInjectedWhenAVanillaLiquidProvidesItsQuality()
 	{
 		var recipeProvider = CreateRecipeProvider();
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("drinkable", "log", "water", 50f, isLiquid: true)));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("unprovided", "plank", "flogiston", 50f, isLiquid: true)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("drinkable", "casualties_unknown:log", "casualties_unknown:water", 50f, isLiquid: true)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("unprovided", "casualties_unknown:plank", "casualties_unknown:flogiston", 50f, isLiquid: true)));
 
 		PrepareGameTables();
 		AddVanillaItem("log");
@@ -408,8 +495,8 @@ public class CraftingQualityLabelTests
 		// vanilla vocabularies do not overlap. Each recipe below finds its label in
 		// the OTHER direction's table only, so neither can ever be crafted.
 		var recipeProvider = CreateRecipeProvider();
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("item_asking_for_water", "log", "water")));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("liquid_asking_for_cutting", "plank", "cutting", 1f, isLiquid: true)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("item_asking_for_water", "casualties_unknown:log", "casualties_unknown:water")));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("liquid_asking_for_cutting", "casualties_unknown:plank", "casualties_unknown:cutting", 1f, isLiquid: true)));
 
 		PrepareGameTables();
 		AddVanillaItem("log", ("cutting", 200f));
@@ -429,9 +516,9 @@ public class CraftingQualityLabelTests
 		Assert.True(TryBind(itemProvider, ItemWithQuality("custom_weave", "mymod:material", 1f)));
 
 		var recipeProvider = CreateRecipeProvider(itemProvider);
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("reachable", "log", "mymod:material", 1f)));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("mod_short", "plank", "mymod:material", 5f)));
-		Assert.True(TryBind(recipeProvider, RecipeByQuality("vanilla_short", "beam", "cutting", 4f)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("reachable", "casualties_unknown:log", "mymod:material", 1f)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("mod_short", "casualties_unknown:plank", "mymod:material", 5f)));
+		Assert.True(TryBind(recipeProvider, RecipeByQuality("vanilla_short", "casualties_unknown:beam", "casualties_unknown:cutting", 4f)));
 
 		PrepareGameTables();
 		AddVanillaItem("log");

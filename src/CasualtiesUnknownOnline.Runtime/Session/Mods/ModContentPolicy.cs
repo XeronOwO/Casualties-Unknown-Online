@@ -22,6 +22,51 @@ internal static class ModContentPolicy
 	/// </summary>
 	public static bool IsValidId(string? id) => ContentId.IsValidPath(id);
 
+	internal static bool TryReference(string? text, out ContentId address) =>
+		ContentId.TryParse(text, out address) && address.ToString() == text;
+
+	// A declaration owns a local path. A reference can point at any registered
+	// namespace and must be unambiguous before any game table exists.
+	internal static bool ValidateReferences(IModContentDefinition definition, out string field)
+	{
+		if (definition is IModLiquidVessel vessel && !string.IsNullOrEmpty(vessel.InitialLiquidId)
+			&& !TryReference(vessel.InitialLiquidId, out _))
+		{
+			field = nameof(vessel.InitialLiquidId);
+			return false;
+		}
+
+		if (definition is IModRecipeDefinition recipe)
+		{
+			if (!TryReference(recipe.ResultItemId, out _))
+			{
+				field = nameof(recipe.ResultItemId);
+				return false;
+			}
+
+			var ingredients = recipe.Ingredients;
+			if (ingredients is null || ingredients.Count == 0)
+			{
+				field = nameof(recipe.Ingredients);
+				return false;
+			}
+
+			for (var i = 0; i < ingredients.Count; i++)
+			{
+				var ingredient = ingredients[i];
+				if (ingredient is null || string.IsNullOrEmpty(ingredient.ItemId) == string.IsNullOrEmpty(ingredient.Quality)
+					|| !TryReference(string.IsNullOrEmpty(ingredient.ItemId) ? ingredient.Quality : ingredient.ItemId, out _))
+				{
+					field = $"Ingredients[{i}] (specify exactly one of ItemId and Quality)";
+					return false;
+				}
+			}
+		}
+
+		field = string.Empty;
+		return true;
+	}
+
 	/// <summary>Content kinds must be non-empty, not all whitespace, and within the length cap.</summary>
 	public static bool IsValidKind(string? kind) =>
 		!string.IsNullOrWhiteSpace(kind) && kind!.Length <= MaxKindLength;

@@ -10,8 +10,8 @@ namespace CasualtiesCraft;
 
 internal static class Catalog
 {
-	internal const string Prefix = "casualtiescraft_";
-	internal const string Domain = "casualtiescraft.";
+	internal const string ModId = "casualties_craft";
+	internal const string Domain = ModId + ".";
 
 	internal static string Read(string name)
 	{
@@ -28,7 +28,7 @@ internal static class Catalog
 			UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
 		}) ?? throw new InvalidDataException($"Empty CasualtiesCraft resource {name}.");
 
-	internal static string Key(string group, string id) => Domain + group + "." + id[Prefix.Length..];
+	internal static string Key(string group, string id) => Domain + group + "." + id;
 
 	internal static List<IModCraftingQuality> Qualities(Dictionary<string, float> qualities) =>
 		[.. qualities.Select(entry => new ModCraftingQuality { Id = entry.Key, Amount = entry.Value })];
@@ -42,7 +42,7 @@ internal static class Catalog
 		ModLiquidDefinition Liquid(string name, float red, float green, float blue,
 			float value, float sickness, bool injectable, bool blood = false) => new()
 			{
-				Id = Prefix + name,
+				Id = name,
 				DisplayName = text(Domain + "other." + name),
 				Description = text(Domain + "other." + name + "dsc"),
 				ColorR = red,
@@ -64,7 +64,7 @@ internal static class Catalog
 
 		ModBuildingDefinition Wall(string name, int health, bool metal) => new()
 		{
-			Id = Prefix + name,
+			Id = name,
 			DisplayName = text(Domain + "building." + name),
 			Description = text(Domain + "building." + name + "dsc"),
 			TemplateId = "crate",

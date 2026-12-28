@@ -31,8 +31,8 @@ public sealed class TestContentMod : ICuoMod
 		context.Content.TryRegister(new ModRecipeDefinition
 		{
 			Id = "healing.recipe",
-			ResultItemId = "bandage",
-			Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }],
+			ResultItemId = "casualties_unknown:bandage",
+			Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }],
 		});
 	}
 

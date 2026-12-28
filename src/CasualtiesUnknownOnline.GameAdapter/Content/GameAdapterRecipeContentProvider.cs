@@ -4,7 +4,6 @@ using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
-using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
@@ -31,6 +30,7 @@ public sealed class GameAdapterRecipeContentProvider(
 	private readonly Dictionary<string, IModRecipeDefinition> _definitions = [];
 	private readonly HashSet<string> _injectedKeys = [];
 	private readonly HashSet<string> _failedKeys = [];
+	private int _processedCount;
 	private List<Recipe>? _lastRecipeList;
 
 	/// <inheritdoc />
@@ -55,19 +55,21 @@ public sealed class GameAdapterRecipeContentProvider(
 			return false;
 		}
 
-		if (string.IsNullOrWhiteSpace(definition.ResultItemId))
-		{
-			_log.LogWarning("[RecipeContent] {ModId}/{Id} has no result item id — refused.", registration.ModId, id);
-			return false;
-		}
-
-		if (ModDeclarationCollections.OrEmpty(definition.Ingredients).Count == 0)
+		if (definition.Ingredients is not { Count: > 0 })
 		{
 			_log.LogWarning("[RecipeContent] {ModId}/{Id} has no ingredients — refused.", registration.ModId, id);
 			return false;
 		}
 
-		if (_definitions.ContainsKey(id))
+		if (!ModContentPolicy.ValidateReferences(definition, out var field))
+		{
+			_log.LogWarning("[RecipeContent] {ModId}/{Id} has invalid {Field}. Use canonical namespace:path references.",
+				registration.ModId, id, field);
+			return false;
+		}
+
+		var key = registration.TryGetCanonicalId(out var address) ? address.ToString() : id;
+		if (_definitions.ContainsKey(key))
 		{
 			_log.LogWarning(
 				"[RecipeContent] {ModId}/{Id} is already registered by another recipe-content provider/definition — refused.",
@@ -75,7 +77,7 @@ public sealed class GameAdapterRecipeContentProvider(
 			return false;
 		}
 
-		_definitions.Add(id, definition);
+		_definitions.Add(key, definition);
 		_log.LogInformation(
 			"[RecipeContent] accepted {ModId}/{Id} (schema {SchemaVersion}); injection waits for the vanilla recipe table.",
 			registration.ModId, id, registration.Definition.SchemaVersion);
@@ -92,7 +94,7 @@ public sealed class GameAdapterRecipeContentProvider(
 
 	public void Update()
 	{
-		if (Recipes.recipes is null)
+		if (Recipes.recipes is null || Item.GlobalItems is null || Liquids.Registry is null)
 		{
 			_lastRecipeList = null;
 			return;
@@ -101,11 +103,18 @@ public sealed class GameAdapterRecipeContentProvider(
 		if (!ReferenceEquals(_lastRecipeList, Recipes.recipes))
 		{
 			_lastRecipeList = Recipes.recipes;
+			_processedCount = 0;
 			_injectedKeys.Clear(); // a new game/layer rebuilt the table; re-inject every accepted definition
 			_failedKeys.Clear();   // failed reference checks are retried against the new world's tables
 		}
 
-		foreach (var pair in _definitions.ToArray())
+		if (_definitions.Count == _processedCount)
+		{
+			return;
+		}
+
+		var existingKeys = new HashSet<string>(Recipes.recipes.Select(BuildRecipeKey), StringComparer.Ordinal);
+		foreach (var pair in _definitions)
 		{
 			if (_injectedKeys.Contains(pair.Key) || _failedKeys.Contains(pair.Key))
 			{
@@ -121,10 +130,9 @@ public sealed class GameAdapterRecipeContentProvider(
 			}
 
 			var key = BuildRecipeKey(recipe);
-			if (_injectedKeys.Contains(key) || Recipes.recipes.Any(existing => BuildRecipeKey(existing) == key))
+			if (!existingKeys.Add(key))
 			{
 				_injectedKeys.Add(pair.Key);
-				_injectedKeys.Add(key);
 				_log.LogDebug("[RecipeContent] {Id} is already present in the vanilla recipe table; no duplicate injected.", pair.Key);
 				continue;
 			}
@@ -132,11 +140,12 @@ public sealed class GameAdapterRecipeContentProvider(
 			recipe.index = Recipes.recipes.Count;
 			Recipes.recipes.Add(recipe);
 			_injectedKeys.Add(pair.Key);
-			_injectedKeys.Add(key);
 			_log.LogInformation(
 				"[RecipeContent] injected {Id} (result {Result}, {IngredientCount} ingredients) into Recipes.recipes.",
 				pair.Key, pair.Value.ResultItemId, ModDeclarationCollections.OrEmpty(pair.Value.Ingredients).Count);
 		}
+
+		_processedCount = _definitions.Count;
 	}
 
 	public void Stop()
@@ -149,13 +158,19 @@ public sealed class GameAdapterRecipeContentProvider(
 
 	private Recipe? BuildRecipe(string id, IModRecipeDefinition definition)
 	{
+		if (!ModContentPolicy.ValidateReferences(definition, out var field))
+		{
+			_log.LogWarning("[RecipeContent] {Id} has invalid {Field} at injection.", id, field);
+			return null;
+		}
+
 		if (!TryParseCategory(definition.Category, out var category))
 		{
 			_log.LogWarning("[RecipeContent] {Id} has unknown category {Category} — skipped.", id, definition.Category);
 			return null;
 		}
 
-		if (!IsKnownReference(definition.ResultItemId, definition.ResultIsLiquid))
+		if (!TryResolve(definition.ResultItemId, definition.ResultIsLiquid, out var resultId))
 		{
 			_log.LogWarning(
 				"[RecipeContent] {Id} references unknown {Kind} '{Result}' — skipped.",
@@ -167,7 +182,7 @@ public sealed class GameAdapterRecipeContentProvider(
 		{
 			result = new RecipeResult
 			{
-				id = definition.ResultItemId,
+				id = resultId,
 				isLiquid = definition.ResultIsLiquid,
 				amount = definition.ResultAmount <= 0 ? 1 : definition.ResultAmount,
 				resultCondition = definition.ResultCondition,
@@ -181,16 +196,9 @@ public sealed class GameAdapterRecipeContentProvider(
 
 		foreach (var ingredient in ModDeclarationCollections.OrEmpty(definition.Ingredients))
 		{
-			var specific = !string.IsNullOrWhiteSpace(ingredient.ItemId);
-			if (!specific && string.IsNullOrWhiteSpace(ingredient.Quality))
-			{
-				_log.LogWarning(
-					"[RecipeContent] {Id} ingredient requires either ItemId or Quality — skipped recipe.",
-					id);
-				return null;
-			}
-
-			if (specific && !IsKnownReference(ingredient.ItemId!, ingredient.IsLiquid))
+			var specific = !string.IsNullOrEmpty(ingredient.ItemId);
+			var itemId = string.Empty;
+			if (specific && !TryResolve(ingredient.ItemId, ingredient.IsLiquid, out itemId))
 			{
 				_log.LogWarning(
 					"[RecipeContent] {Id} references unknown ingredient {Kind} '{Item}' — skipped recipe.",
@@ -198,55 +206,45 @@ public sealed class GameAdapterRecipeContentProvider(
 				return null;
 			}
 
-			if (!specific && !CanSatisfyQuality(
-				ingredient.Quality,
-				ingredient.IsLiquid,
-				CraftingQualityDeclarations.ReachableAmount(ingredient.QualityAmount)))
+			CraftingQuality? quality = null;
+			if (!specific)
 			{
-				_log.LogWarning(
-					"[RecipeContent] {Id} requires crafting quality '{Quality}' that no {Kind} provides at an amount this recipe can reach — skipped recipe.",
-					id, ingredient.Quality, ingredient.IsLiquid ? "liquid" : "item");
-				return null;
+				if (!ModContentPolicy.TryReference(ingredient.Quality, out var label))
+				{
+					return null;
+				}
+
+				var name = label.IsBuiltIn ? label.Path : label.ToString();
+				var amount = CraftingQualityDeclarations.ReachableAmount(ingredient.QualityAmount);
+				if (!CanSatisfyQuality(name, ingredient.IsLiquid, amount))
+				{
+					_log.LogWarning(
+						"[RecipeContent] {Id} requires crafting quality '{Quality}' that no {Kind} provides at an amount this recipe can reach — skipped recipe.",
+						id, ingredient.Quality, ingredient.IsLiquid ? "liquid" : "item");
+					return null;
+				}
+
+				quality = new CraftingQuality(name, amount);
 			}
 
 			recipe.items.Add(new RecipeItem(ingredient.MinimumCondition < 0f ? 0f : ingredient.MinimumCondition)
 			{
 				specific = specific,
-				specificId = ingredient.ItemId ?? string.Empty,
+				specificId = itemId,
 				isLiquid = ingredient.IsLiquid,
-				quality = specific || string.IsNullOrWhiteSpace(ingredient.Quality)
-					? null
-					: new CraftingQuality(ingredient.Quality, CraftingQualityDeclarations.ReachableAmount(ingredient.QualityAmount)),
+				quality = quality,
 				destroyItem = ingredient.DestroyItem,
-				ignoredId = recipe.isRepair ? string.Empty : definition.ResultItemId
+				ignoredId = recipe.isRepair ? string.Empty : resultId
 			});
 		}
 
 		return recipe;
 	}
 
-	/// <summary>
-	/// Returns true when the referenced item/liquid is known, or when the game
-	/// table that would answer is not ready yet (deferred validation).
-	/// </summary>
-	private bool IsKnownReference(string id, bool isLiquid)
+	private bool TryResolve(string reference, bool liquid, out string path)
 	{
-		if (isLiquid)
-		{
-			if (Liquids.Registry is null)
-			{
-				return true;
-			}
-
-			return Liquids.Registry.ContainsKey(id);
-		}
-
-		if (Item.GlobalItems is null)
-		{
-			return true;
-		}
-
-		return Item.GlobalItems.ContainsKey(id) || Resources.Load<GameObject>(id) != null; // Unity object — ==
+		var kind = liquid ? ModContentKind.Liquid : ModContentKind.Item;
+		return CraftingReference.TryResolve(reference, liquid, _qualitySources.FirstOrDefault(source => source.Kind == kind), out path);
 	}
 
 	/// <summary>
@@ -267,21 +265,6 @@ public sealed class GameAdapterRecipeContentProvider(
 	/// label nobody declares that high is unreachable. For a LIQUID ingredient the
 	/// amounts are scaled by the volume in a container (<c>GetScaledQualities</c>),
 	/// so only presence is asked for.
-	/// </para>
-	///
-	/// <para>
-	/// The mod sources are asked first, because a definition bound in the same
-	/// frame is not in the tables yet for the whole pump: the item provider is
-	/// registered before this provider and its items are already there, while the
-	/// liquid provider is registered after it, so a liquid bound this frame is
-	/// still missing from <c>Liquids.Registry</c>. The tables themselves need no
-	/// readiness guard: <c>Item.GlobalItems</c> and <c>Recipes.recipes</c> are
-	/// built in one native body, items first (<c>WorldGeneration.Awake</c> calls
-	/// <c>Item.SetupItems()</c> and then <c>Recipes.SetUpRecipes()</c>, whose only
-	/// assignment to the list is that body), so this — which runs only while a
-	/// recipe table is present — can always read the item vocabulary, and
-	/// <c>Liquids.Registry</c>'s only assignment is the type's own static
-	/// constructor, so reading it here has already run that constructor.
 	/// </para>
 	/// </summary>
 	private bool CanSatisfyQuality(string qualityId, bool isLiquid, float requiredAmount)
@@ -312,7 +295,7 @@ public sealed class GameAdapterRecipeContentProvider(
 	{
 		var ingredients = string.Join("|", recipe.items.Select(item =>
 			$"{item.specificId}|{item.isLiquid}|{item.minimumCondition}|{item.destroyItem}|{item.quality?.id}|{item.quality?.amount}"));
-		return $"{recipe.result.id}|{recipe.result.amount}|{recipe.result.resultCondition}|{recipe.result.isLiquid}|{ingredients}";
+		return $"{recipe.isRepair}|{recipe.INT}|{recipe.category}|{recipe.result.dontDrainResultLiquid}|{recipe.result.id}|{recipe.result.amount}|{recipe.result.resultCondition}|{recipe.result.isLiquid}|{ingredients}";
 	}
 
 	private static bool TryParseCategory(string category, out Recipes.RecipeCategory value)

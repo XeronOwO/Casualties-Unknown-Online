@@ -57,6 +57,64 @@ public class ModContentTests
 		Assert.Equal(1, recipe.SchemaVersion);
 	}
 
+	[Theory]
+	[InlineData("bandage", "casualties_unknown:cloth")]
+	[InlineData("casualties_unknown:bandage", "cloth")]
+	[InlineData("casualties_unknown:bandage", "bad::cloth")]
+	[InlineData("casualties_unknown:bandage", "testcontent:Cloth")]
+	[InlineData(" casualties_unknown:bandage", "casualties_unknown:cloth")]
+	[InlineData("testcontent:", "casualties_unknown:cloth")]
+	public void RecipeRegistrationRejectsBareOrNonCanonicalReferences(string product, string material)
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var content = ContentMod(host).Context!.Content;
+		var recipe = new ModRecipeDefinition
+		{
+			Id = "bad.recipe",
+			ResultItemId = product,
+			Ingredients = [new ModRecipeIngredient { ItemId = material }]
+		};
+		Assert.False(content.TryRegister(recipe));
+		Assert.False(content.IsRegistered(recipe.Id));
+	}
+
+	[Theory]
+	[InlineData("", "")]
+	[InlineData("", "cutting")]
+	[InlineData("casualties_unknown:cloth", "casualties_unknown:cutting")]
+	[InlineData(" ", "craft:cutting")]
+	public void EachRecipeSlotNeedsOneQualifiedReference(string item, string quality)
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var content = ContentMod(host).Context!.Content;
+		var recipe = new ModRecipeDefinition
+		{
+			Id = "recipe.bandage",
+			ResultItemId = "casualties_unknown:bandage",
+			Ingredients = [new ModRecipeIngredient { ItemId = item, Quality = quality }]
+		};
+		Assert.False(content.TryRegister(recipe));
+		recipe.Ingredients = [new ModRecipeIngredient { Quality = "tools:cutting" }];
+		Assert.True(content.TryRegister(recipe));
+	}
+
+	[Fact]
+	public void VesselContentsRequireAnExplicitNamespaceAtRegistration()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var content = ContentMod(host).Context!.Content;
+		var vessel = new ModItemDefinition
+		{
+			Id = "jug",
+			LiquidCapacity = 200,
+			InitialLiquidId = "fuel",
+			InitialLiquidAmount = 100
+		};
+		Assert.False(content.TryRegister(vessel));
+		vessel.InitialLiquidId = "chem:fuel";
+		Assert.True(content.TryRegister(vessel));
+	}
+
 	[Fact]
 	public void InvalidSchemaVersion_IsRefused()
 	{

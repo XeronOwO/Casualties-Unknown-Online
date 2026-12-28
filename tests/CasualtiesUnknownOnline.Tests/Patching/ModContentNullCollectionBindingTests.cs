@@ -77,7 +77,7 @@ public class ModContentNullCollectionBindingTests
 		var run = Run(Registration(new ModRecipeDefinition
 		{
 			Id = "empty.recipe",
-			ResultItemId = "log",
+			ResultItemId = "casualties_unknown:log",
 			Ingredients = null!
 		}));
 

@@ -290,7 +290,7 @@ public class DeclaredBehaviourContentTests
 	private static object BuildItem(string id, ModItemDefinition definition, object logger, ModItemEffectStore store)
 	{
 		var factoryType = GameAssemblyHost.Adapter.GetType(ItemInfoFactoryTypeName, throwOnError: true)!;
-		return Invoke(null, factoryType, "Build", [id, definition, CreateItemActionInvoker(logger, store)]);
+		return Invoke(null, factoryType, "Build", [id, definition, CreateItemActionInvoker(logger, store), string.Empty]);
 	}
 
 	/// <summary>

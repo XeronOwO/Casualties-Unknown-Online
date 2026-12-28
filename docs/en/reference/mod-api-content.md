@@ -17,7 +17,7 @@ public sealed class HealingRecipe : IModRecipeDefinition
     public string Id => "healing.recipe";
     public string Kind => ModContentKind.Recipe;
     public int SchemaVersion => 2;
-    public string ResultItemId => "bandage";
+    public string ResultItemId => "casualties_unknown:bandage";
     public bool ResultIsLiquid => false;
     public int ResultAmount => 1;
     public float ResultCondition => 1f;
@@ -25,7 +25,7 @@ public sealed class HealingRecipe : IModRecipeDefinition
     public int Intelligence => 0;
     public string Category => ModRecipeCategory.Medicine;
     public bool IsRepair => false;
-    public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+    public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 }
 
 // Or registered by code, which is what generated or bulk content does.
@@ -48,8 +48,8 @@ if (context.Content.CanRegister)
     {
         Id = "healing.recipe",
         SchemaVersion = 2,
-        ResultItemId = "bandage",
-        Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }]
+        ResultItemId = "casualties_unknown:bandage",
+        Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }]
     });
 }
 var itemDefs = context.Content.Definitions; // the registered instances, not copies
@@ -205,25 +205,25 @@ constructor with arguments — driving a null write for each of them, so a new m
 the rule. A declaration's own value model member is not a collection: a `ModValue` carries its items and
 fields as read-only views, which the census names rather than counts.
 
-**Crafting-quality labels.** A quality id is a *label*: either a vanilla one — a bare lower-case token
-such as `rippable`, which is how a mod says "this content provides that vanilla label" — or a
-mod-authored one namespaced with the content-id grammar (`mymod:material`), which keeps two mods'
-vocabularies apart. The game matches labels with an ordinal string comparison and asks for at least the
-amount an ingredient declares, so what a mod writes is what gets compared: a declared label that is neither
-a canonical namespaced id nor a bare vanilla-style token is refused at bind with a warning, instead of being
-stored as a label that can never match. `IModItemDefinition.Qualities` and `IModLiquidDefinition.Qualities`
-are written into the game's own quality list for their kind, so a quality-based recipe matches a mod item
-or liquid exactly as it matches a vanilla one.
+**Recipe references.** The recipe's `Id` is a local path. Its `ResultItemId` and each ingredient's
+`ItemId` or `Quality` must be canonical lowercase `namespace:path` addresses. Registration requires
+at least one ingredient and exactly one reference per ingredient. Use `ResultIsLiquid` for a liquid
+output and `IsLiquid` for a liquid input. CUO populates liquids, then items, then recipes. The adapter
+checks the actual owner in the requested table before giving the game its local key. A collision,
+missing entry or wrong kind cannot redirect a reference to another owner's content. A mod must
+declare a namespace for its items and liquids to be addressable by recipes.
 
-The same rule closes the other end of the reference, in the ingredient's own direction: the game matches an
-item ingredient against item qualities and a liquid ingredient against liquid qualities, and the two
-vanilla vocabularies do not overlap, so a label the other direction carries does not count. A recipe
-ingredient that asks for a quality no provider in its own direction can reach — vanilla or mod-authored, at
-the amount it asks for — is refused at load time with a warning naming the recipe, the label and the
-direction, instead of being injected as a recipe that can never be crafted. Two reach limits stay: a LIQUID
-label's amount is not checked, because its amounts scale with the volume in a container, and a definition
-whose id collides with an entry already in the game table is never injected at all, so a label only it
-declares leaves its recipes uncraftable — that collision is reported when the definition is skipped.
+**Crafting qualities.** Items and liquids can provide a native label such as `cutting` or a custom
+label such as `mymod:material`. A recipe requests `casualties_unknown:cutting` or `mymod:material`.
+The adapter translates the built-in address to the native label and keeps a custom label intact.
+An item has to provide at least the requested amount. Liquid strength scales with volume, so CUO
+checks that the label exists on a liquid. A rejected or shadowed declaration cannot supply a label.
+
+**Liquid vessels.** Set `LiquidCapacity` in millilitres on `ModItemDefinition`, or implement
+`IModLiquidVessel` on your item. Zero capacity denotes an ordinary item. `AutoFill` lets immersion
+fill a vessel. For a fresh, prefilled vessel set `InitialLiquidId` to a full liquid address and
+`InitialLiquidAmount` to a positive volume up to capacity. Leave both at their defaults for an
+empty vessel. Saved contents take precedence when restored.
 
 **A declared behaviour with no function.** Two declarations reach a game delegate, and the framework
 answers for both of them instead of letting the game call a null one. `IModItemDefinition.Usable` /

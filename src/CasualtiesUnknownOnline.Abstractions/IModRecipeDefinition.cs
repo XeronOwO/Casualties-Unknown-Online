@@ -14,7 +14,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// </summary>
 public interface IModRecipeDefinition : IModContentDefinition
 {
-	/// <summary>The item/liquid id produced by the recipe.</summary>
+	/// <summary>The canonical <c>namespace:path</c> of the item or liquid produced.</summary>
 	string ResultItemId { get; }
 
 	/// <summary>True when the result is a liquid (not an item prefab).</summary>

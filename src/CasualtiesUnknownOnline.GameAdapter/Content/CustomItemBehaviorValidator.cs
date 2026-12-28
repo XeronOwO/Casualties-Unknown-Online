@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
@@ -53,6 +54,18 @@ internal static class CustomItemBehaviorValidator
 		if (definition.Visual is { } visual)
 		{
 			valid &= ValidateVisual(modId, id, visual, log);
+		}
+
+		if (definition is IModLiquidVessel vessel
+			&& (IsInvalidNonNegative(vessel.LiquidCapacity)
+				|| IsInvalidNonNegative(vessel.InitialLiquidAmount)
+				|| vessel.InitialLiquidAmount > vessel.LiquidCapacity
+				|| (vessel.InitialLiquidAmount > 0f) != !string.IsNullOrEmpty(vessel.InitialLiquidId)
+				|| (vessel.InitialLiquidAmount > 0f && !ModContentPolicy.TryReference(vessel.InitialLiquidId, out _))
+				|| (vessel.AutoFill && vessel.LiquidCapacity == 0f)))
+		{
+			log.LogWarning("[ItemContent] {ModId}/{Id} has invalid liquid capacity or initial contents.", modId, id);
+			valid = false;
 		}
 
 		valid &= ValidateItemFields(modId, id, definition, log);

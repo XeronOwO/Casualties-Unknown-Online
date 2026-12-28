@@ -194,9 +194,9 @@ public class ModAuthoredDefinitionBindingTests
 	private static ModRecipeDefinition FilledRecipe(string id) => new()
 	{
 		Id = id,
-		ResultItemId = "log",
+		ResultItemId = "casualties_unknown:log",
 		ResultAmount = 1,
-		Ingredients = [new ModRecipeIngredient { ItemId = "log" }]
+		Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:log" }]
 	};
 
 	private static ModLiquidDefinition FilledLiquid(string id) => new()

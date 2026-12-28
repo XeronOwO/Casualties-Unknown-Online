@@ -37,6 +37,62 @@ public class ItemDeclarationParityTests
 	private static Type ProviderType => GameAssemblyHost.Adapter.GetType(ProviderTypeName, throwOnError: true)!;
 
 	[Fact]
+	public void LiquidVesselsHaveNativeCapacityAndIndependentStartingContents()
+	{
+		var provider = CreateProvider(out _);
+		Assert.True(TryBind(provider, new ModItemDefinition
+		{
+			Id = "fuelcan",
+			LiquidCapacity = 200,
+			InitialLiquidId = "casualties_unknown:oil",
+			InitialLiquidAmount = 150
+		}));
+		Assert.True(TryBind(provider, new ModItemDefinition
+		{
+			Id = "waterjug",
+			LiquidCapacity = 2000,
+			AutoFill = true
+		}));
+		PrepareGameTables();
+		var registry = GameAssemblyHost.ResolveType("Liquids")!.GetField("Registry")!;
+		var liquids = (IDictionary)Activator.CreateInstance(registry.FieldType)!;
+		liquids.Add("oil", Activator.CreateInstance(GameAssemblyHost.ResolveType("LiquidType")!));
+		registry.SetValue(null, liquids);
+		InvokeUpdate(provider);
+		var can = GetItemInfo("fuelcan");
+		var jug = GetItemInfo("waterjug");
+		Assert.Equal("LiquidItemInfo", can.GetType().Name);
+		Assert.Equal(200f, GetFloat(can, "capacity"));
+		Assert.False(GetBool(can, "autoFill"));
+		Assert.True(GetBool(jug, "autoFill"));
+		var contents = can.GetType().GetField("defaultContents")!;
+		var stack = Assert.Single((IList)contents.GetValue(can)!)!;
+		Assert.Equal("oil", stack.GetType().GetField("liquidId")!.GetValue(stack));
+		Assert.Equal(150f, GetFloat(stack, "amount"));
+		Assert.Empty((IList)contents.GetValue(jug)!);
+	}
+
+	[Theory]
+	[InlineData(-1f, "", 0f)]
+	[InlineData(float.NaN, "", 0f)]
+	[InlineData(200f, "casualties_unknown:oil", 201f)]
+	[InlineData(200f, "", 1f)]
+	[InlineData(200f, "oil", 50f)]
+	[InlineData(200f, "casualties_unknown:oil", 0f)]
+	[InlineData(200f, "casualties_unknown:oil", float.PositiveInfinity)]
+	public void LiquidVesselsRejectInvalidVolumeOrMissingContents(float capacity, string id, float amount)
+	{
+		var provider = CreateProvider(out _);
+		Assert.False(TryBind(provider, new ModItemDefinition
+		{
+			Id = "badjug",
+			LiquidCapacity = capacity,
+			InitialLiquidId = id,
+			InitialLiquidAmount = amount
+		}));
+	}
+
+	[Fact]
 	public void Item_DeclaringNoRecognitionGate_IsRecognizableByAnyPlayer()
 	{
 		var provider = CreateProvider(out _);

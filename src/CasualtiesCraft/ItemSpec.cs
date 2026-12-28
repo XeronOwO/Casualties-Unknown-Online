@@ -50,6 +50,10 @@ internal sealed class ItemSpec
 			DisplayName = text(key),
 			Description = text(key + "dsc"),
 			Category = Category,
+			LiquidCapacity = Capacity,
+			InitialLiquidId = InitialLiquid,
+			InitialLiquidAmount = InitialLiquid.Length > 0 ? Capacity : 0,
+			AutoFill = AutoFill,
 			Weight = Weight,
 			Value = Value,
 			RecognitionMinimum = Recognition,
@@ -82,7 +86,7 @@ internal sealed class ItemSpec
 			},
 			Qualities = Catalog.Qualities(Qualities),
 			Battery = Battery?.Build(),
-			Container = Container?.Build(Id == Catalog.Prefix + "rechargebelt" ? showBelt : null),
+			Container = Container?.Build(Id == "rechargebelt" ? showBelt : null),
 			Wearable = Wearable?.Build()
 		};
 	}

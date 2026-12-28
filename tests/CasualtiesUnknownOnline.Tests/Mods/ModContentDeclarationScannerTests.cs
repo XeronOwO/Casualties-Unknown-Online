@@ -264,7 +264,7 @@ public class ModContentDeclarationScannerTests
 	/// its declarations are driven only by the cases that name it. That is what keeps the
 	/// refusal family below out of every other node's log.
 	/// </summary>
-	[CuoMod("test.scan.fixture", "Scan Fixture", "1.0.0",
+	[CuoMod("test.scan.fixture", "Scan Fixture", "1.0.0", Namespace = "scan",
 		Permissions = ModPermission.RegisterContent)]
 	public sealed class ScanFixtureMod : ICuoMod
 	{
@@ -315,7 +315,7 @@ public class ModContentDeclarationScannerTests
 
 			public int SchemaVersion => 1;
 
-			public string ResultItemId => ItemId;
+			public string ResultItemId => "scan:" + ItemId;
 
 			public bool ResultIsLiquid => false;
 
@@ -331,7 +331,7 @@ public class ModContentDeclarationScannerTests
 
 			public bool IsRepair => false;
 
-			public List<IModRecipeIngredient> Ingredients => [];
+			public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 		}
 
 		/// <summary>
@@ -397,7 +397,7 @@ public class ModContentDeclarationScannerTests
 		{
 			public override string Id => "scan.two.kinds";
 
-			public string ResultItemId => "cloth";
+			public string ResultItemId => "casualties_unknown:bandage";
 
 			public bool ResultIsLiquid => false;
 
@@ -411,7 +411,7 @@ public class ModContentDeclarationScannerTests
 
 			public bool IsRepair => false;
 
-			public List<IModRecipeIngredient> Ingredients => [];
+			public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 		}
 
 		/// <summary>Refused: the contract fixes the kind, and this member disagrees with it.</summary>

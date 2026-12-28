@@ -1,1244 +1,1244 @@
 [
-  {"key": "dryfoliage", "result": "dryfoliage", "category": "materials", "intelligence": 4,
+  {"key": "casualties_craft:recipe.dryfoliage", "result": "casualties_unknown:dryfoliage", "category": "materials", "intelligence": 4,
     "ingredients": [
-      {"id": "woodscraps", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 5},
-      {"quality": "cutting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:woodscraps"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 5},
+      {"quality": "casualties_unknown:cutting", "retain": true}
     ]
   },
-  {"key": "scrapmetal", "result": "scrapmetal", "category": "materials", "intelligence": 6, "condition": 0.9,
+  {"key": "casualties_craft:recipe.scrapmetal", "result": "casualties_unknown:scrapmetal", "category": "materials", "intelligence": 6, "condition": 0.9,
     "ingredients": [
-      {"id": "scrapcube", "minimum": 0}
+      {"id": "casualties_unknown:scrapcube"}
     ]
   },
-  {"key": "biochem_by_sap", "result": "biochem", "category": "materials", "intelligence": 10, "liquid": true, "condition": 20,
+  {"key": "casualties_craft:recipe.biochem_by_sap", "result": "casualties_unknown:biochem", "category": "materials", "intelligence": 10, "liquid": true, "condition": 20,
     "ingredients": [
-      {"id": "sap", "liquid": true, "minimum": 100},
-      {"quality": "heatsource", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:sap", "liquid": true, "minimum": 100},
+      {"quality": "casualties_unknown:heatsource", "retain": true}
     ]
   },
-  {"key": "lumalgae", "result": "lumalgae", "category": "materials", "intelligence": 7, "liquid": true, "condition": 500,
+  {"key": "casualties_craft:recipe.lumalgae", "result": "casualties_unknown:lumalgae", "category": "materials", "intelligence": 7, "liquid": true, "condition": 500,
     "ingredients": [
-      {"id": "lumalgae", "liquid": true, "minimum": 250},
-      {"quality": "meat", "minimum": 0.2}
+      {"id": "casualties_unknown:lumalgae", "liquid": true, "minimum": 250},
+      {"quality": "casualties_unknown:meat", "minimum": 0.2}
     ]
   },
-  {"key": "makeshiftdiggingtool_repair", "result": "makeshiftdiggingtool", "category": "tools", "intelligence": 7, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.makeshiftdiggingtool_repair", "result": "casualties_unknown:makeshiftdiggingtool", "category": "tools", "intelligence": 7, "repair": true, "known": true,
     "ingredients": [
-      {"id": "makeshiftdiggingtool", "minimum": 0},
-      {"id": "scrapmetal"},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:makeshiftdiggingtool"},
+      {"id": "casualties_unknown:scrapmetal", "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "wrench_repair", "result": "wrench", "category": "tools", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.wrench_repair", "result": "casualties_unknown:wrench", "category": "tools", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "wrench", "minimum": 0},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:wrench"},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "machete_repair", "result": "machete", "category": "tools", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.machete_repair", "result": "casualties_unknown:machete", "category": "tools", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "machete", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:machete"},
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "pickaxe_repair", "result": "pickaxe", "category": "tools", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.pickaxe_repair", "result": "casualties_unknown:pickaxe", "category": "tools", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "pickaxe", "minimum": 0},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "scrappanel", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:pickaxe"},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:scrappanel"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "makeshiftrifle_repair", "result": "makeshiftrifle", "category": "tools", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.makeshiftrifle_repair", "result": "casualties_unknown:makeshiftrifle", "category": "tools", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "makeshiftrifle", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:makeshiftrifle"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "titaniumpickaxe_repair", "result": "titaniumpickaxe", "category": "tools", "intelligence": 16, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.titaniumpickaxe_repair", "result": "casualties_unknown:titaniumpickaxe", "category": "tools", "intelligence": 16, "repair": true, "known": true,
     "ingredients": [
-      {"id": "titaniumpickaxe", "minimum": 0},
-      {"id": "titaniumrod", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumpickaxe"},
+      {"id": "casualties_unknown:titaniumrod", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "titaniummachete_repair", "result": "titaniummachete", "category": "tools", "intelligence": 16, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.titaniummachete_repair", "result": "casualties_unknown:titaniummachete", "category": "tools", "intelligence": 16, "repair": true, "known": true,
     "ingredients": [
-      {"id": "titaniummachete", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniummachete"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "plasmacutter", "result": "plasmacutter", "category": "tools", "intelligence": 17,
+  {"key": "casualties_craft:recipe.plasmacutter", "result": "casualties_unknown:plasmacutter", "category": "tools", "intelligence": 17,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0, "count": 3},
-      {"id": "titaniumrod", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"id": "flashlight", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet", "count": 3},
+      {"id": "casualties_unknown:titaniumrod"},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:flashlight"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "heavydrill", "result": "heavydrill", "category": "tools", "intelligence": 18,
+  {"key": "casualties_craft:recipe.heavydrill", "result": "casualties_unknown:heavydrill", "category": "tools", "intelligence": 18,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0, "count": 5},
-      {"id": "titaniumslab", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0, "count": 3},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet", "count": 5},
+      {"id": "casualties_unknown:titaniumslab"},
+      {"id": "casualties_unknown:flexiglass", "count": 3},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "pistol", "result": "pistol", "category": "tools", "intelligence": 16,
+  {"key": "casualties_craft:recipe.pistol", "result": "casualties_unknown:pistol", "category": "tools", "intelligence": 16,
     "ingredients": [
-      {"id": "magazinebase", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:magazinebase"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "pistol_repair", "result": "pistol", "category": "tools", "intelligence": 16, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.pistol_repair", "result": "casualties_unknown:pistol", "category": "tools", "intelligence": 16, "repair": true, "known": true,
     "ingredients": [
-      {"id": "pistol", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:pistol"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "rifle", "result": "rifle", "category": "tools", "intelligence": 18,
+  {"key": "casualties_craft:recipe.rifle", "result": "casualties_unknown:rifle", "category": "tools", "intelligence": 18,
     "ingredients": [
-      {"id": "magazinebase", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 4},
-      {"id": "scraptube", "minimum": 0, "count": 3},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:magazinebase"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"id": "casualties_unknown:scrappanel", "count": 4},
+      {"id": "casualties_unknown:scraptube", "count": 3},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "rifle_repair", "result": "rifle", "category": "tools", "intelligence": 18, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.rifle_repair", "result": "casualties_unknown:rifle", "category": "tools", "intelligence": 18, "repair": true, "known": true,
     "ingredients": [
-      {"id": "rifle", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:rifle"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "shotgun", "result": "shotgun", "category": "tools", "intelligence": 18,
+  {"key": "casualties_craft:recipe.shotgun", "result": "casualties_unknown:shotgun", "category": "tools", "intelligence": 18,
     "ingredients": [
-      {"id": "magazinebase", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 4},
-      {"id": "plasticchunk", "minimum": 0, "count": 3},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:magazinebase"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 4},
+      {"id": "casualties_unknown:plasticchunk", "count": 3},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "shotgun_repair", "result": "shotgun", "category": "tools", "intelligence": 18, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.shotgun_repair", "result": "casualties_unknown:shotgun", "category": "tools", "intelligence": 18, "repair": true, "known": true,
     "ingredients": [
-      {"id": "shotgun", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:shotgun"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "adhesivebandage", "result": "adhesivebandage", "category": "medicine", "intelligence": 13,
+  {"key": "casualties_craft:recipe.adhesivebandage", "result": "casualties_unknown:adhesivebandage", "category": "medicine", "intelligence": 13,
     "ingredients": [
-      {"quality": "dressing", "minimum": 0.5},
-      {"id": "lrdserum", "liquid": true, "minimum": 10}
+      {"quality": "casualties_unknown:dressing", "minimum": 0.5},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "alginate", "result": "alginate", "category": "medicine", "intelligence": 15, "condition": 0.25,
+  {"key": "casualties_craft:recipe.alginate", "result": "casualties_unknown:alginate", "category": "medicine", "intelligence": 15, "condition": 0.25,
     "ingredients": [
-      {"quality": "dressing"},
-      {"id": "lrdserum", "liquid": true, "minimum": 5},
-      {"quality": "disinfectant", "amount": 5, "liquid": true},
-      {"id": "roselight", "minimum": 0}
+      {"quality": "casualties_unknown:dressing", "minimum": 0.9},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 5},
+      {"quality": "casualties_unknown:disinfectant", "amount": 5, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:roselight"}
     ]
   },
-  {"key": "analgesicgauze", "result": "analgesicgauze", "category": "medicine", "intelligence": 8,
+  {"key": "casualties_craft:recipe.analgesicgauze", "result": "casualties_unknown:analgesicgauze", "category": "medicine", "intelligence": 8,
     "ingredients": [
-      {"quality": "dressing"},
-      {"quality": "opiate", "amount": 10, "liquid": true}
+      {"quality": "casualties_unknown:dressing", "minimum": 0.9},
+      {"quality": "casualties_unknown:opiate", "amount": 10, "liquid": true, "minimum": 0.9}
     ]
   },
-  {"key": "medicalsuture", "result": "medicalsuture", "category": "medicine", "intelligence": 15,
+  {"key": "casualties_craft:recipe.medicalsuture", "result": "casualties_unknown:medicalsuture", "category": "medicine", "intelligence": 15,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "scraptube", "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:scraptube"},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "rag", "result": "rag", "category": "medicine", "intelligence": 3,
+  {"key": "casualties_craft:recipe.rag", "result": "casualties_unknown:rag", "category": "medicine", "intelligence": 3,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 2}
+      {"id": "casualties_unknown:canvas", "count": 2}
     ]
   },
-  {"key": "autopump", "result": "autopump", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.autopump", "result": "casualties_unknown:autopump", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "scrapcube"},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:scrapcube", "minimum": 0.9},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "boneweldingtool_repair", "result": "boneweldingtool", "category": "medicine", "intelligence": 14, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.boneweldingtool_repair", "result": "casualties_unknown:boneweldingtool", "category": "medicine", "intelligence": 14, "repair": true, "known": true,
     "ingredients": [
-      {"id": "boneweldingtool", "minimum": 0},
-      {"id": "lrdserum", "liquid": true, "minimum": 10},
-      {"id": "bundleofwires", "minimum": 0}
+      {"id": "casualties_unknown:boneweldingtool"},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 10},
+      {"id": "casualties_unknown:bundleofwires"}
     ]
   },
-  {"key": "manualdefibrillator", "result": "manualdefibrillator", "category": "utilities", "intelligence": 16,
+  {"key": "casualties_craft:recipe.manualdefibrillator", "result": "casualties_unknown:manualdefibrillator", "category": "utilities", "intelligence": 16,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "flexiglass", "minimum": 0, "count": 3},
-      {"id": "lcdscreen", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 3},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:flexiglass", "count": 3},
+      {"id": "casualties_unknown:lcdscreen"},
+      {"id": "casualties_unknown:bundleofwires", "count": 3},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "aed", "result": "aed", "category": "utilities", "intelligence": 18,
+  {"key": "casualties_craft:recipe.aed", "result": "casualties_unknown:aed", "category": "utilities", "intelligence": 18,
     "ingredients": [
-      {"id": "manualdefibrillator", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:manualdefibrillator"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "tweezers_crafting", "result": "tweezers", "category": "medicine", "intelligence": 9,
+  {"key": "casualties_craft:recipe.tweezers_crafting", "result": "casualties_unknown:tweezers", "category": "medicine", "intelligence": 9,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "minifleshrebuilder", "result": "minifleshrebuilder", "category": "medicine", "intelligence": 18,
+  {"key": "casualties_craft:recipe.minifleshrebuilder", "result": "casualties_unknown:minifleshrebuilder", "category": "medicine", "intelligence": 18,
     "ingredients": [
-      {"id": "scrapcube"},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrapcube", "minimum": 0.9},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "braingrow", "result": "braingrow", "category": "medicine", "intelligence": 16, "liquid": true, "condition": 20,
+  {"key": "casualties_craft:recipe.braingrow", "result": "casualties_unknown:braingrow", "category": "medicine", "intelligence": 16, "liquid": true, "condition": 20,
     "ingredients": [
-      {"id": "mushtail", "minimum": 0.5},
-      {"id": "popfruit", "minimum": 0.5},
-      {"id": "lrdserum", "liquid": true, "minimum": 10},
-      {"quality": "opiate", "amount": 10, "liquid": true}
+      {"id": "casualties_unknown:mushtail", "minimum": 0.5},
+      {"id": "casualties_unknown:popfruit", "minimum": 0.5},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:opiate", "amount": 10, "liquid": true, "minimum": 0.9}
     ]
   },
-  {"key": "woundglue", "result": "woundglue", "category": "medicine", "intelligence": 10, "liquid": true, "condition": 100,
+  {"key": "casualties_craft:recipe.woundglue", "result": "casualties_unknown:woundglue", "category": "medicine", "intelligence": 10, "liquid": true, "condition": 100,
     "ingredients": [
-      {"quality": "opiate", "amount": 25, "liquid": true},
-      {"quality": "disinfectant", "amount": 25, "liquid": true},
-      {"id": "lrdserum", "liquid": true, "minimum": 10},
-      {"id": "biochem", "liquid": true, "minimum": 50}
+      {"quality": "casualties_unknown:opiate", "amount": 25, "liquid": true, "minimum": 0.9},
+      {"quality": "casualties_unknown:disinfectant", "amount": 25, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 10},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 50}
     ]
   },
-  {"key": "antibiotics", "result": "antibiotics", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 100,
+  {"key": "casualties_craft:recipe.antibiotics", "result": "casualties_unknown:antibiotics", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 100,
     "ingredients": [
-      {"id": "browncap", "minimum": 0.5, "count": 3},
-      {"quality": "blood", "amount": 50, "liquid": true},
-      {"id": "flammablepowder", "minimum": 0}
+      {"id": "casualties_unknown:browncap", "minimum": 0.5, "count": 3},
+      {"quality": "casualties_unknown:blood", "amount": 50, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:flammablepowder"}
     ]
   },
-  {"key": "antiserum", "result": "antiserum", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 50,
+  {"key": "casualties_craft:recipe.antiserum", "result": "casualties_unknown:antiserum", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 50,
     "ingredients": [
-      {"id": "venomgland", "minimum": 0},
-      {"quality": "blood", "amount": 50, "liquid": true},
-      {"quality": "disinfectant", "amount": 50, "liquid": true},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:venomgland"},
+      {"quality": "casualties_unknown:blood", "amount": 50, "liquid": true, "minimum": 0.9},
+      {"quality": "casualties_unknown:disinfectant", "amount": 50, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "ceftriaxone", "result": "ceftriaxone", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 50,
+  {"key": "casualties_craft:recipe.ceftriaxone", "result": "casualties_unknown:ceftriaxone", "category": "medicine", "intelligence": 12, "liquid": true, "condition": 50,
     "ingredients": [
-      {"id": "antibiotics", "liquid": true, "minimum": 25},
-      {"quality": "disinfectant", "amount": 25, "liquid": true},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:antibiotics", "liquid": true, "minimum": 25},
+      {"quality": "casualties_unknown:disinfectant", "amount": 25, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "mindwipe", "result": "mindwipe", "category": "medicine", "intelligence": 16, "liquid": true, "condition": 10,
+  {"key": "casualties_craft:recipe.mindwipe", "result": "casualties_unknown:mindwipe", "category": "medicine", "intelligence": 16, "liquid": true, "condition": 10,
     "ingredients": [
-      {"id": "braingrow", "liquid": true, "minimum": 20},
-      {"quality": "opiate", "amount": 20, "liquid": true},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "circuitboard"}
+      {"id": "casualties_unknown:braingrow", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:opiate", "amount": 20, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9}
     ]
   },
-  {"key": "antirad", "result": "antirad", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 20,
+  {"key": "casualties_craft:recipe.antirad", "result": "casualties_unknown:antirad", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 20,
     "ingredients": [
-      {"id": "popfruit", "minimum": 0.5, "count": 3},
-      {"quality": "opiate", "amount": 10, "liquid": true},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:popfruit", "minimum": 0.5, "count": 3},
+      {"quality": "casualties_unknown:opiate", "amount": 10, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "epinephrine", "result": "epinephrine", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 5,
+  {"key": "casualties_craft:recipe.epinephrine", "result": "casualties_unknown:epinephrine", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 5,
     "ingredients": [
-      {"id": "blood", "liquid": true, "minimum": 750}
+      {"id": "casualties_unknown:blood", "liquid": true, "minimum": 750}
     ]
   },
-  {"key": "oxyline", "result": "oxyline", "category": "medicine", "intelligence": 10, "liquid": true, "condition": 200,
+  {"key": "casualties_craft:recipe.oxyline", "result": "casualties_unknown:oxyline", "category": "medicine", "intelligence": 10, "liquid": true, "condition": 200,
     "ingredients": [
-      {"id": "oxygencrystalshard", "minimum": 0},
-      {"quality": "water", "amount": 100, "liquid": true}
+      {"id": "casualties_unknown:oxygencrystalshard"},
+      {"quality": "casualties_unknown:water", "amount": 100, "liquid": true, "minimum": 0.9}
     ]
   },
-  {"key": "highgradestimulant", "result": "highgradestimulant", "category": "medicine", "intelligence": 11, "liquid": true, "condition": 20,
+  {"key": "casualties_craft:recipe.highgradestimulant", "result": "casualties_unknown:highgradestimulant", "category": "medicine", "intelligence": 11, "liquid": true, "condition": 20,
     "ingredients": [
-      {"id": "mushpear", "minimum": 0},
-      {"id": "flammablepowder", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:mushpear"},
+      {"id": "casualties_unknown:flammablepowder"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "redblood", "result": "redblood", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 100,
+  {"key": "casualties_craft:recipe.redblood", "result": "casualties_unknown:redblood", "category": "medicine", "intelligence": 15, "liquid": true, "condition": 100,
     "ingredients": [
-      {"id": "blood", "liquid": true, "minimum": 100},
-      {"id": "fentanyl", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:blood", "liquid": true, "minimum": 100},
+      {"id": "casualties_unknown:fentanyl", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "medkit", "result": "medkit", "category": "utilities", "intelligence": 12, "condition": 0.8,
+  {"key": "casualties_craft:recipe.medkit", "result": "casualties_unknown:medkit", "category": "utilities", "intelligence": 12, "condition": 0.8,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "flexiglass", "minimum": 0, "count": 4},
-      {"id": "string", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:flexiglass", "count": 4},
+      {"id": "casualties_unknown:string"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "gravbag", "result": "gravbag", "category": "utilities", "intelligence": 16,
+  {"key": "casualties_craft:recipe.gravbag", "result": "casualties_unknown:gravbag", "category": "utilities", "intelligence": 16,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 4},
-      {"id": "circuitboard", "count": 2},
-      {"id": "processedcopper", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:bundleofwires", "count": 4},
+      {"id": "casualties_unknown:circuitboard", "count": 2, "minimum": 0.9},
+      {"id": "casualties_unknown:processedcopper"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "brokenbag", "result": "brokenbag", "category": "utilities", "intelligence": 11, "condition": 0.8,
+  {"key": "casualties_craft:recipe.brokenbag", "result": "casualties_unknown:brokenbag", "category": "utilities", "intelligence": 11, "condition": 0.8,
     "ingredients": [
-      {"id": "rope", "minimum": 0, "count": 3},
-      {"id": "canvas", "minimum": 0, "count": 3},
-      {"id": "woodpanel", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:rope", "count": 3},
+      {"id": "casualties_unknown:canvas", "count": 3},
+      {"id": "casualties_unknown:woodpanel"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "toolbox", "result": "toolbox", "category": "utilities", "intelligence": 13, "condition": 0.8,
+  {"key": "casualties_craft:recipe.toolbox", "result": "casualties_unknown:toolbox", "category": "utilities", "intelligence": 13, "condition": 0.8,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 4},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 4},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "bandolier", "result": "bandolier", "category": "utilities", "intelligence": 14,
+  {"key": "casualties_craft:recipe.bandolier", "result": "casualties_unknown:bandolier", "category": "utilities", "intelligence": 14,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 3},
-      {"id": "scrappanel", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 3},
+      {"id": "casualties_unknown:scrappanel"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "fannypack", "result": "fannypack", "category": "utilities", "intelligence": 13, "condition": 0.5,
+  {"key": "casualties_craft:recipe.fannypack", "result": "casualties_unknown:fannypack", "category": "utilities", "intelligence": 13, "condition": 0.5,
     "ingredients": [
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "legpouch", "result": "legpouch", "category": "utilities", "intelligence": 13, "condition": 0.5,
+  {"key": "casualties_craft:recipe.legpouch", "result": "casualties_unknown:legpouch", "category": "utilities", "intelligence": 13, "condition": 0.5,
     "ingredients": [
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "canvas", "minimum": 0, "count": 4},
-      {"id": "string", "minimum": 0},
-      {"id": "woodpanel", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:canvas", "count": 4},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:woodpanel", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "flashlight_by_headlamp", "result": "flashlight", "category": "utilities", "intelligence": 8, "known": true,
+  {"key": "casualties_craft:recipe.flashlight_by_headlamp", "result": "casualties_unknown:flashlight", "category": "utilities", "intelligence": 8, "known": true,
     "ingredients": [
-      {"id": "headlamp", "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:headlamp"},
+      {"quality": "casualties_unknown:cutting", "retain": true}
     ]
   },
-  {"key": "lantern_repair", "result": "lantern", "category": "utilities", "intelligence": 10, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.lantern_repair", "result": "casualties_unknown:lantern", "category": "utilities", "intelligence": 10, "repair": true, "known": true,
     "ingredients": [
-      {"id": "lantern", "minimum": 0},
-      {"id": "emissivecrystalshard", "minimum": 0}
+      {"id": "casualties_unknown:lantern"},
+      {"id": "casualties_unknown:emissivecrystalshard"}
     ]
   },
-  {"key": "emergencylight", "result": "emergencylight", "category": "utilities", "intelligence": 6,
+  {"key": "casualties_craft:recipe.emergencylight", "result": "casualties_unknown:emergencylight", "category": "utilities", "intelligence": 6,
     "ingredients": [
-      {"id": "scraptube", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "lightbulb", "minimum": 0},
-      {"id": "smallbattery", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:lightbulb"},
+      {"id": "casualties_unknown:smallbattery"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true}
     ]
   },
-  {"key": "hoodie", "result": "hoodie", "category": "utilities", "intelligence": 14,
+  {"key": "casualties_craft:recipe.hoodie", "result": "casualties_unknown:hoodie", "category": "utilities", "intelligence": 14,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 8},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 8},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "latexgloves", "result": "latexgloves", "category": "utilities", "intelligence": 11,
+  {"key": "casualties_craft:recipe.latexgloves", "result": "casualties_unknown:latexgloves", "category": "utilities", "intelligence": 11,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0, "count": 4},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk", "count": 4},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "bellyarmor", "result": "bellyarmor", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.bellyarmor", "result": "casualties_unknown:bellyarmor", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:string"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "bikehelmet_repair", "result": "bikehelmet", "category": "utilities", "intelligence": 13, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.bikehelmet_repair", "result": "casualties_unknown:bikehelmet", "category": "utilities", "intelligence": 13, "repair": true, "known": true,
     "ingredients": [
-      {"id": "bikehelmet", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 4},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:bikehelmet"},
+      {"id": "casualties_unknown:scrappanel", "count": 4},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "dustmask", "result": "dustmask", "category": "utilities", "intelligence": 11,
+  {"key": "casualties_craft:recipe.dustmask", "result": "casualties_unknown:dustmask", "category": "utilities", "intelligence": 11,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"id": "charcoal", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"id": "casualties_unknown:charcoal"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "kneepads", "result": "kneepads", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.kneepads", "result": "casualties_unknown:kneepads", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "sneakers", "result": "sneakers", "category": "utilities", "intelligence": 11,
+  {"key": "casualties_craft:recipe.sneakers", "result": "casualties_unknown:sneakers", "category": "utilities", "intelligence": 11,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"id": "woodpanel", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"id": "casualties_unknown:woodpanel", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "safetyglasses", "result": "safetyglasses", "category": "utilities", "intelligence": 11,
+  {"key": "casualties_craft:recipe.safetyglasses", "result": "casualties_unknown:safetyglasses", "category": "utilities", "intelligence": 11,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "riothelmet_repair", "result": "riothelmet", "category": "utilities", "intelligence": 17, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.riothelmet_repair", "result": "casualties_unknown:riothelmet", "category": "utilities", "intelligence": 17, "repair": true, "known": true,
     "ingredients": [
-      {"id": "riothelmet", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 3},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:riothelmet"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 3},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "autozoomgoggles", "result": "autozoomgoggles", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.autozoomgoggles", "result": "casualties_unknown:autozoomgoggles", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "safetyglasses", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "circuitboard"},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:safetyglasses"},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "climbingclaws", "result": "climbingclaws", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.climbingclaws", "result": "casualties_unknown:climbingclaws", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "jetpack", "result": "jetpack", "category": "utilities", "intelligence": 15, "condition": 0,
+  {"key": "casualties_craft:recipe.jetpack", "result": "casualties_unknown:jetpack", "category": "utilities", "intelligence": 15, "condition": 0,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 4},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard", "count": 2},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 4},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "count": 2, "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "watch", "result": "watch", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.watch", "result": "casualties_unknown:watch", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "lcdscreen", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "circuitboard"},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:lcdscreen"},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "filterstraw", "result": "filterstraw", "category": "utilities", "intelligence": 14,
+  {"key": "casualties_craft:recipe.filterstraw", "result": "casualties_unknown:filterstraw", "category": "utilities", "intelligence": 14,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "charcoal", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:charcoal"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "lighter", "result": "lighter", "category": "utilities", "intelligence": 13, "condition": 0.5,
+  {"key": "casualties_craft:recipe.lighter", "result": "casualties_unknown:lighter", "category": "utilities", "intelligence": 13, "condition": 0.5,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"id": "casualtiescraft_fuel", "liquid": true, "minimum": 50},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "flammable", "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"id": "casualties_craft:fuel", "liquid": true, "minimum": 50},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:flammable"},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "lighter_repair", "result": "lighter", "category": "utilities", "intelligence": 13, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.lighter_repair", "result": "casualties_unknown:lighter", "category": "utilities", "intelligence": 13, "repair": true, "known": true,
     "ingredients": [
-      {"id": "lighter", "minimum": 0},
-      {"id": "casualtiescraft_fuel", "liquid": true, "minimum": 100}
+      {"id": "casualties_unknown:lighter"},
+      {"id": "casualties_craft:fuel", "liquid": true, "minimum": 100}
     ]
   },
-  {"key": "blueprint", "result": "blueprint", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.blueprint", "result": "casualties_unknown:blueprint", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "circuitboard"}
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9}
     ]
   },
-  {"key": "liquidcentrifuge", "result": "liquidcentrifuge", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.liquidcentrifuge", "result": "casualties_unknown:liquidcentrifuge", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "spacedrain", "result": "spacedrain", "category": "utilities", "intelligence": 16,
+  {"key": "casualties_craft:recipe.spacedrain", "result": "casualties_unknown:spacedrain", "category": "utilities", "intelligence": 16,
     "ingredients": [
-      {"id": "liquidcentrifuge", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:liquidcentrifuge"},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "sleepingbag", "result": "sleepingbag", "category": "utilities", "intelligence": 12,
+  {"key": "casualties_craft:recipe.sleepingbag", "result": "casualties_unknown:sleepingbag", "category": "utilities", "intelligence": 12,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 6},
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 6},
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"id": "casualties_unknown:scraptube"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "sleepingbag_repair", "result": "sleepingbag", "category": "utilities", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.sleepingbag_repair", "result": "casualties_unknown:sleepingbag", "category": "utilities", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "sleepingbag", "minimum": 0},
-      {"id": "canvas", "minimum": 0, "count": 3}
+      {"id": "casualties_unknown:sleepingbag"},
+      {"id": "casualties_unknown:canvas", "count": 3}
     ]
   },
-  {"key": "earmuffs", "result": "earmuffs", "category": "utilities", "intelligence": 10,
+  {"key": "casualties_craft:recipe.earmuffs", "result": "casualties_unknown:earmuffs", "category": "utilities", "intelligence": 10,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0},
-      {"id": "striderpelt", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel"},
+      {"id": "casualties_unknown:striderpelt"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "epda", "result": "epda", "category": "utilities", "intelligence": 16,
+  {"key": "casualties_craft:recipe.epda", "result": "casualties_unknown:epda", "category": "utilities", "intelligence": 16,
     "ingredients": [
-      {"id": "circuitboard"},
-      {"id": "lightbulb", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:lightbulb"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "cryogeniccore", "result": "cryogeniccore", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.cryogeniccore", "result": "casualties_unknown:cryogeniccore", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "frigiantfruit", "minimum": 0.5},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:frigiantfruit", "minimum": 0.5},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "plushie", "result": "plushie", "category": "utilities", "intelligence": 3, "disabled": true,
+  {"key": "casualties_craft:recipe.plushie", "result": "casualties_unknown:plushie", "category": "utilities", "intelligence": 3, "disabled": true,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "experimentflesh", "minimum": 0.5},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:experimentflesh", "minimum": 0.5},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "campfire_by_fuel", "result": "campfire", "category": "food", "intelligence": 12,
+  {"key": "casualties_craft:recipe.campfire_by_fuel", "result": "casualties_unknown:campfire", "category": "food", "intelligence": 12,
     "ingredients": [
-      {"quality": "firestarter", "retain": true, "minimum": 0},
-      {"id": "casualtiescraft_fuel", "liquid": true, "minimum": 25}
+      {"quality": "casualties_unknown:firestarter", "retain": true},
+      {"id": "casualties_craft:fuel", "liquid": true, "minimum": 25}
     ]
   },
-  {"key": "fleshchunk", "result": "fleshchunk", "category": "food", "intelligence": 8,
+  {"key": "casualties_craft:recipe.fleshchunk", "result": "casualties_unknown:fleshchunk", "category": "food", "intelligence": 8,
     "ingredients": [
-      {"quality": "meat", "minimum": 0.2, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"quality": "casualties_unknown:meat", "minimum": 0.2, "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "candybar", "result": "candybar", "category": "food", "intelligence": 10,
+  {"key": "casualties_craft:recipe.candybar", "result": "casualties_unknown:candybar", "category": "food", "intelligence": 10,
     "ingredients": [
-      {"quality": "produce", "minimum": 0.5},
-      {"id": "sap", "liquid": true, "minimum": 50}
+      {"quality": "casualties_unknown:produce", "minimum": 0.5},
+      {"id": "casualties_unknown:sap", "liquid": true, "minimum": 50}
     ]
   },
-  {"key": "applejuice", "result": "applejuice", "category": "food", "intelligence": 6, "liquid": true, "condition": 250,
+  {"key": "casualties_craft:recipe.applejuice", "result": "casualties_unknown:applejuice", "category": "food", "intelligence": 6, "liquid": true, "condition": 250,
     "ingredients": [
-      {"id": "geofruit", "minimum": 0.5},
-      {"quality": "water", "amount": 100, "liquid": true},
-      {"id": "sap", "liquid": true, "minimum": 50},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:geofruit", "minimum": 0.5},
+      {"quality": "casualties_unknown:water", "amount": 100, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:sap", "liquid": true, "minimum": 50},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "hotsauce", "result": "hotsauce", "category": "food", "intelligence": 9, "liquid": true, "condition": 25,
+  {"key": "casualties_craft:recipe.hotsauce", "result": "casualties_unknown:hotsauce", "category": "food", "intelligence": 9, "liquid": true, "condition": 25,
     "ingredients": [
-      {"id": "stonefruitopen", "minimum": 0.5},
-      {"id": "helluce", "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:stonefruitopen", "minimum": 0.5},
+      {"id": "casualties_unknown:helluce"},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "bloodcrystalshard", "result": "bloodcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.bloodcrystalshard", "result": "casualties_unknown:bloodcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"quality": "blood", "amount": 100, "liquid": true},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"quality": "casualties_unknown:blood", "amount": 100, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "digestioncrystalshard", "result": "digestioncrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.digestioncrystalshard", "result": "casualties_unknown:digestioncrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"quality": "disinfectant", "amount": 50, "liquid": true},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"quality": "casualties_unknown:disinfectant", "amount": 50, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "emissivecrystalshard", "result": "emissivecrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.emissivecrystalshard", "result": "casualties_unknown:emissivecrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"id": "lightbulb", "minimum": 0},
-      {"id": "smallbattery", "minimum": 0},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:lightbulb"},
+      {"id": "casualties_unknown:smallbattery"},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "oxygencrystalshard", "result": "oxygencrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.oxygencrystalshard", "result": "casualties_unknown:oxygencrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"id": "highgradestimulant", "liquid": true, "minimum": 20},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:highgradestimulant", "liquid": true, "minimum": 20},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "reliefcrystalshard", "result": "reliefcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.reliefcrystalshard", "result": "casualties_unknown:reliefcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"quality": "opiate", "amount": 50, "liquid": true},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"quality": "casualties_unknown:opiate", "amount": 50, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "soothingcrystalshard", "result": "soothingcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.soothingcrystalshard", "result": "casualties_unknown:soothingcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"id": "mushtail", "minimum": 0.5},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:mushtail", "minimum": 0.5},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "turbulentcrystalshard", "result": "turbulentcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
+  {"key": "casualties_craft:recipe.turbulentcrystalshard", "result": "casualties_unknown:turbulentcrystalshard", "category": "materials", "intelligence": 17, "condition": 0.5,
     "ingredients": [
-      {"id": "neuralbooster", "retain": true, "minimum": 0.01},
-      {"id": "woodscraps", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:neuralbooster", "retain": true, "minimum": 0.01},
+      {"id": "casualties_unknown:woodscraps", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_fuel_by_oil", "result": "casualtiescraft_fuel", "category": "materials", "intelligence": 13, "liquid": true, "condition": 25,
+  {"key": "casualties_craft:recipe.fuel_by_oil", "result": "casualties_craft:fuel", "category": "materials", "intelligence": 13, "liquid": true, "condition": 25,
     "ingredients": [
-      {"id": "oil", "liquid": true, "minimum": 50},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "heatsource", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:oil", "liquid": true, "minimum": 50},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:heatsource", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_fuel_by_produce", "result": "casualtiescraft_fuel", "category": "materials", "intelligence": 13, "liquid": true, "condition": 25,
+  {"key": "casualties_craft:recipe.fuel_by_produce", "result": "casualties_craft:fuel", "category": "materials", "intelligence": 13, "liquid": true, "condition": 25,
     "ingredients": [
-      {"quality": "produce", "minimum": 0.5, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "heatsource", "retain": true, "minimum": 0}
+      {"quality": "casualties_unknown:produce", "minimum": 0.5, "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:heatsource", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_makeshiftworkbench", "result": "casualtiescraft_makeshiftworkbench", "category": "tools", "intelligence": 8,
+  {"key": "casualties_craft:recipe.makeshiftworkbench", "result": "casualties_craft:makeshiftworkbench", "category": "tools", "intelligence": 8,
     "ingredients": [
-      {"id": "woodpanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20}
+      {"id": "casualties_unknown:woodpanel", "count": 2},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20}
     ]
   },
-  {"key": "casualtiescraft_workbench", "result": "casualtiescraft_workbench", "category": "tools", "intelligence": 12,
+  {"key": "casualties_craft:recipe.workbench", "result": "casualties_craft:workbench", "category": "tools", "intelligence": 12,
     "ingredients": [
-      {"id": "casualtiescraft_makeshiftworkbench", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "scrapcube"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:makeshiftworkbench"},
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:scrapcube", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_workbench_repair", "result": "casualtiescraft_workbench", "category": "tools", "intelligence": 12, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.workbench_repair", "result": "casualties_craft:workbench", "category": "tools", "intelligence": 12, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_workbench", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "woodpanel", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20}
+      {"id": "casualties_craft:workbench"},
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_unknown:woodpanel", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20}
     ]
   },
-  {"key": "casualtiescraft_precisionworkbench", "result": "casualtiescraft_precisionworkbench", "category": "tools", "intelligence": 16,
+  {"key": "casualties_craft:recipe.precisionworkbench", "result": "casualties_craft:precisionworkbench", "category": "tools", "intelligence": 16,
     "ingredients": [
-      {"id": "casualtiescraft_workbench", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 3},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:workbench"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 3},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_precisionworkbench_repair", "result": "casualtiescraft_precisionworkbench", "category": "tools", "intelligence": 16, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.precisionworkbench_repair", "result": "casualties_craft:precisionworkbench", "category": "tools", "intelligence": 16, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_precisionworkbench", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 3}
+      {"id": "casualties_craft:precisionworkbench"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 3}
     ]
   },
-  {"key": "casualtiescraft_transparentsyringe", "result": "casualtiescraft_transparentsyringe", "category": "medicine", "intelligence": 10,
+  {"key": "casualties_craft:recipe.transparentsyringe", "result": "casualties_craft:transparentsyringe", "category": "medicine", "intelligence": 10,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_quantitativeinjector", "result": "casualtiescraft_quantitativeinjector", "category": "medicine", "intelligence": 12,
+  {"key": "casualties_craft:recipe.quantitativeinjector", "result": "casualties_craft:quantitativeinjector", "category": "medicine", "intelligence": 12,
     "ingredients": [
-      {"id": "casualtiescraft_transparentsyringe", "minimum": 0},
-      {"id": "autoinjector", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:transparentsyringe"},
+      {"id": "casualties_unknown:autoinjector"},
+      {"id": "casualties_unknown:scrappanel"},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_smallmedicinebottle", "result": "casualtiescraft_smallmedicinebottle", "category": "medicine", "intelligence": 10,
+  {"key": "casualties_craft:recipe.smallmedicinebottle", "result": "casualties_craft:smallmedicinebottle", "category": "medicine", "intelligence": 10,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:flexiglass"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_makeshiftwaterjug", "result": "casualtiescraft_makeshiftwaterjug", "category": "utilities", "intelligence": 8,
+  {"key": "casualties_craft:recipe.makeshiftwaterjug", "result": "casualties_craft:makeshiftwaterjug", "category": "utilities", "intelligence": 8,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 3},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "string", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass", "count": 3},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:string", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_batterypack", "result": "casualtiescraft_batterypack", "category": "utilities", "intelligence": 11,
+  {"key": "casualties_craft:recipe.batterypack", "result": "casualties_craft:batterypack", "category": "utilities", "intelligence": 11,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0},
-      {"id": "woodpanel", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:woodpanel"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_largegravbag", "result": "casualtiescraft_largegravbag", "category": "utilities", "intelligence": 17,
+  {"key": "casualties_craft:recipe.largegravbag", "result": "casualties_craft:largegravbag", "category": "utilities", "intelligence": 17,
     "ingredients": [
-      {"id": "gravbag", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:gravbag"},
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_transparentspraybottle", "result": "casualtiescraft_transparentspraybottle", "category": "medicine", "intelligence": 11,
+  {"key": "casualties_craft:recipe.transparentspraybottle", "result": "casualties_craft:transparentspraybottle", "category": "medicine", "intelligence": 11,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_woodbuildingpack", "result": "casualtiescraft_woodbuildingpack", "category": "utilities", "intelligence": 8,
+  {"key": "casualties_craft:recipe.woodbuildingpack", "result": "casualties_craft:woodbuildingpack", "category": "utilities", "intelligence": 8,
     "ingredients": [
-      {"id": "woodcube", "minimum": 0, "count": 4},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:woodcube", "count": 4},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_fueldispenser", "result": "casualtiescraft_fueldispenser", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.fueldispenser", "result": "casualties_craft:fueldispenser", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:flexiglass"},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_portablegrill", "result": "casualtiescraft_portablegrill", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.portablegrill", "result": "casualties_craft:portablegrill", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "scrappanel", "minimum": 0, "count": 4},
-      {"id": "scraptube", "minimum": 0, "count": 2},
-      {"id": "casualtiescraft_fuel", "liquid": true, "minimum": 100},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrappanel", "count": 4},
+      {"id": "casualties_unknown:scraptube", "count": 2},
+      {"id": "casualties_craft:fuel", "liquid": true, "minimum": 100},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_portablegrill_repair", "result": "casualtiescraft_portablegrill", "category": "utilities", "intelligence": 15, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.portablegrill_repair", "result": "casualties_craft:portablegrill", "category": "utilities", "intelligence": 15, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_portablegrill", "minimum": 0},
-      {"id": "casualtiescraft_fuel", "liquid": true, "minimum": 100}
+      {"id": "casualties_craft:portablegrill"},
+      {"id": "casualties_craft:fuel", "liquid": true, "minimum": 100}
     ]
   },
-  {"key": "casualtiescraft_cleantowel", "result": "casualtiescraft_cleantowel", "category": "medicine", "intelligence": 3,
+  {"key": "casualties_craft:recipe.cleantowel", "result": "casualties_craft:cleantowel", "category": "medicine", "intelligence": 3,
     "ingredients": [
-      {"id": "rag", "minimum": 0},
-      {"id": "soap", "liquid": true, "minimum": 50},
-      {"id": "water", "liquid": true, "minimum": 100}
+      {"id": "casualties_unknown:rag"},
+      {"id": "casualties_unknown:soap", "liquid": true, "minimum": 50},
+      {"id": "casualties_unknown:water", "liquid": true, "minimum": 100}
     ]
   },
-  {"key": "casualtiescraft_cleantowel_repair", "result": "casualtiescraft_cleantowel", "category": "medicine", "intelligence": 3, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.cleantowel_repair", "result": "casualties_craft:cleantowel", "category": "medicine", "intelligence": 3, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_cleantowel", "minimum": 0},
-      {"id": "soap", "liquid": true, "minimum": 50},
-      {"id": "water", "liquid": true, "minimum": 100}
+      {"id": "casualties_craft:cleantowel"},
+      {"id": "casualties_unknown:soap", "liquid": true, "minimum": 50},
+      {"id": "casualties_unknown:water", "liquid": true, "minimum": 100}
     ]
   },
-  {"key": "casualtiescraft_enhancedlimbwraps", "result": "casualtiescraft_enhancedlimbwraps", "category": "utilities", "intelligence": 9,
+  {"key": "casualties_craft:recipe.enhancedlimbwraps", "result": "casualties_craft:enhancedlimbwraps", "category": "utilities", "intelligence": 9,
     "ingredients": [
-      {"id": "limbwraps", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:limbwraps"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_enhancedlimbwraps_repair", "result": "casualtiescraft_enhancedlimbwraps", "category": "utilities", "intelligence": 9, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.enhancedlimbwraps_repair", "result": "casualties_craft:enhancedlimbwraps", "category": "utilities", "intelligence": 9, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_enhancedlimbwraps", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 2},
-      {"id": "canvas", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_craft:enhancedlimbwraps"},
+      {"id": "casualties_unknown:scrappanel", "count": 2},
+      {"id": "casualties_unknown:canvas", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_liquidmaterialpack", "result": "casualtiescraft_liquidmaterialpack", "category": "utilities", "intelligence": 13,
+  {"key": "casualties_craft:recipe.liquidmaterialpack", "result": "casualties_craft:liquidmaterialpack", "category": "utilities", "intelligence": 13,
     "ingredients": [
-      {"id": "flexiglass", "minimum": 0, "count": 4},
-      {"id": "rope", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:flexiglass", "count": 4},
+      {"id": "casualties_unknown:rope"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_arrow", "result": "casualtiescraft_arrow", "category": "utilities", "intelligence": 5, "amount": 4,
+  {"key": "casualties_craft:recipe.arrow", "result": "casualties_craft:arrow", "category": "utilities", "intelligence": 5, "amount": 4,
     "ingredients": [
-      {"id": "scrapmetal"},
-      {"id": "stick", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:scrapmetal", "minimum": 0.9},
+      {"id": "casualties_unknown:stick"},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_plasticarrow", "result": "casualtiescraft_plasticarrow", "category": "utilities", "intelligence": 10, "amount": 4,
+  {"key": "casualties_craft:recipe.plasticarrow", "result": "casualties_craft:plasticarrow", "category": "utilities", "intelligence": 10, "amount": 4,
     "ingredients": [
-      {"id": "scrapmetal"},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrapmetal", "minimum": 0.9},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_arrow_repair", "result": "casualtiescraft_arrow", "category": "utilities", "intelligence": 5, "repair": true, "amount": 4,
+  {"key": "casualties_craft:recipe.arrow_repair", "result": "casualties_craft:arrow", "category": "utilities", "intelligence": 5, "repair": true, "amount": 4,
     "ingredients": [
-      {"id": "casualtiescraft_arrow_broken", "minimum": 0, "count": 4},
-      {"id": "scrapmetal", "minimum": 0.2},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_craft:arrow_broken", "count": 4},
+      {"id": "casualties_unknown:scrapmetal", "minimum": 0.2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_plasticarrow_repair", "result": "casualtiescraft_plasticarrow", "category": "utilities", "intelligence": 5, "repair": true, "amount": 4,
+  {"key": "casualties_craft:recipe.plasticarrow_repair", "result": "casualties_craft:plasticarrow", "category": "utilities", "intelligence": 5, "repair": true, "amount": 4,
     "ingredients": [
-      {"id": "casualtiescraft_plasticarrow_broken", "minimum": 0, "count": 4},
-      {"id": "scrapmetal", "minimum": 0.2},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_craft:plasticarrow_broken", "count": 4},
+      {"id": "casualties_unknown:scrapmetal", "minimum": 0.2},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_makeshiftbow", "result": "casualtiescraft_makeshiftbow", "category": "tools", "intelligence": 9,
+  {"key": "casualties_craft:recipe.makeshiftbow", "result": "casualties_craft:makeshiftbow", "category": "tools", "intelligence": 9,
     "ingredients": [
-      {"id": "stick", "minimum": 0, "count": 3},
-      {"id": "rope", "minimum": 0},
-      {"id": "canvas", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 20}
+      {"id": "casualties_unknown:stick", "count": 3},
+      {"id": "casualties_unknown:rope"},
+      {"id": "casualties_unknown:canvas"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20}
     ]
   },
-  {"key": "casualtiescraft_metalbow", "result": "casualtiescraft_metalbow", "category": "tools", "intelligence": 14,
+  {"key": "casualties_craft:recipe.metalbow", "result": "casualties_craft:metalbow", "category": "tools", "intelligence": 14,
     "ingredients": [
-      {"id": "casualtiescraft_makeshiftbow", "minimum": 0},
-      {"id": "scraptube", "minimum": 0, "count": 3},
-      {"id": "string", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:makeshiftbow"},
+      {"id": "casualties_unknown:scraptube", "count": 3},
+      {"id": "casualties_unknown:string", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_metalbow_repair", "result": "casualtiescraft_metalbow", "category": "tools", "intelligence": 14, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.metalbow_repair", "result": "casualties_craft:metalbow", "category": "tools", "intelligence": 14, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_metalbow", "minimum": 0},
-      {"id": "scraptube", "minimum": 0, "count": 3},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:metalbow"},
+      {"id": "casualties_unknown:scraptube", "count": 3},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_titaniumbow", "result": "casualtiescraft_titaniumbow", "category": "tools", "intelligence": 16,
+  {"key": "casualties_craft:recipe.titaniumbow", "result": "casualties_craft:titaniumbow", "category": "tools", "intelligence": 16,
     "ingredients": [
-      {"id": "casualtiescraft_metalbow", "minimum": 0},
-      {"id": "titaniumrod", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0, "count": 3},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:metalbow"},
+      {"id": "casualties_unknown:titaniumrod", "count": 2},
+      {"id": "casualties_unknown:plasticchunk", "count": 3},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_titaniumbow_repair", "result": "casualtiescraft_titaniumbow", "category": "tools", "intelligence": 16, "repair": true, "known": true,
+  {"key": "casualties_craft:recipe.titaniumbow_repair", "result": "casualties_craft:titaniumbow", "category": "tools", "intelligence": 16, "repair": true, "known": true,
     "ingredients": [
-      {"id": "casualtiescraft_titaniumbow", "minimum": 0},
-      {"id": "titaniumrod", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"id": "casualties_craft:titaniumbow"},
+      {"id": "casualties_unknown:titaniumrod", "count": 2},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_quiver", "result": "casualtiescraft_quiver", "category": "utilities", "intelligence": 14,
+  {"key": "casualties_craft:recipe.quiver", "result": "casualties_craft:quiver", "category": "utilities", "intelligence": 14,
     "ingredients": [
-      {"id": "canvas", "minimum": 0, "count": 3},
-      {"id": "rope", "minimum": 0, "count": 2},
-      {"id": "string", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:canvas", "count": 3},
+      {"id": "casualties_unknown:rope", "count": 2},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_smallfoliagebag", "result": "casualtiescraft_smallfoliagebag", "category": "utilities", "intelligence": 3,
+  {"key": "casualties_craft:recipe.smallfoliagebag", "result": "casualties_craft:smallfoliagebag", "category": "utilities", "intelligence": 3,
     "ingredients": [
-      {"id": "canvas", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10}
+      {"id": "casualties_unknown:canvas"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10}
     ]
   },
-  {"key": "casualtiescraft_plasticexplosivepack", "result": "casualtiescraft_plasticexplosivepack", "category": "utilities", "intelligence": 15,
+  {"key": "casualties_craft:recipe.plasticexplosivepack", "result": "casualties_craft:plasticexplosivepack", "category": "utilities", "intelligence": 15,
     "ingredients": [
-      {"id": "dynamite", "minimum": 0, "count": 3},
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "circuitboard"},
-      {"id": "biochem", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:dynamite", "count": 3},
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_wirecutter", "result": "casualtiescraft_wirecutter", "category": "tools", "intelligence": 12,
+  {"key": "casualties_craft:recipe.wirecutter", "result": "casualties_craft:wirecutter", "category": "tools", "intelligence": 12,
     "ingredients": [
-      {"id": "scrapcube"},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "biochem", "liquid": true, "minimum": 10},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:scrapcube", "minimum": 0.9},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:biochem", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_precisioncomponent", "result": "casualtiescraft_precisioncomponent", "category": "materials", "intelligence": 18,
+  {"key": "casualties_craft:recipe.precisioncomponent", "result": "casualties_craft:precisioncomponent", "category": "materials", "intelligence": 18,
     "ingredients": [
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "casualtiescraft:precisioncrafting", "amount": 0.1, "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_craft:precisioncrafting", "amount": 0.1, "retain": true}
     ]
   },
-  {"key": "casualtiescraft_electricmachete", "result": "casualtiescraft_electricmachete", "category": "tools", "intelligence": 21, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.electricmachete", "result": "casualties_craft:electricmachete", "category": "tools", "intelligence": 21, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniummachete", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0, "count": 2},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "circuitboard"},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniummachete"},
+      {"id": "casualties_unknown:titaniumsheet", "count": 2},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_antigravcoil", "result": "casualtiescraft_antigravcoil", "category": "utilities", "intelligence": 21, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.antigravcoil", "result": "casualties_craft:antigravcoil", "category": "utilities", "intelligence": 21, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumrod", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0, "count": 3},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"id": "plasticchunk", "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumrod"},
+      {"id": "casualties_unknown:bundleofwires", "count": 3},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_blueblood", "result": "casualtiescraft_blueblood", "category": "medicine", "intelligence": 21, "liquid": true, "condition": 100,
+  {"key": "casualties_craft:recipe.blueblood", "result": "casualties_craft:blueblood", "category": "medicine", "intelligence": 21, "liquid": true, "condition": 100,
     "ingredients": [
-      {"id": "blood", "liquid": true, "minimum": 100},
-      {"id": "redblood", "liquid": true, "minimum": 10},
-      {"id": "oxyline", "liquid": true, "minimum": 20}
+      {"id": "casualties_unknown:blood", "liquid": true, "minimum": 100},
+      {"id": "casualties_unknown:redblood", "liquid": true, "minimum": 10},
+      {"id": "casualties_unknown:oxyline", "liquid": true, "minimum": 20}
     ]
   },
-  {"key": "casualtiescraft_mindrebootdevice", "result": "casualtiescraft_mindrebootdevice", "category": "utilities", "intelligence": 21, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.mindrebootdevice", "result": "casualties_craft:mindrebootdevice", "category": "utilities", "intelligence": 21, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0},
-      {"id": "processedcopper", "minimum": 0},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet"},
+      {"id": "casualties_unknown:processedcopper"},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_rechargebelt", "result": "casualtiescraft_rechargebelt", "category": "utilities", "intelligence": 21, "condition": 0, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.rechargebelt", "result": "casualties_craft:rechargebelt", "category": "utilities", "intelligence": 21, "condition": 0, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "belt", "minimum": 0},
-      {"id": "titaniumsheet", "minimum": 0},
-      {"id": "canvas", "minimum": 0},
-      {"id": "string", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "circuitboard"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:belt"},
+      {"id": "casualties_unknown:titaniumsheet"},
+      {"id": "casualties_unknown:canvas"},
+      {"id": "casualties_unknown:string"},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_unknown:circuitboard", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_concentratednutrientsolution", "result": "casualtiescraft_concentratednutrientsolution", "category": "food", "intelligence": 21, "liquid": true, "condition": 10,
+  {"key": "casualties_craft:recipe.concentratednutrientsolution", "result": "casualties_craft:concentratednutrientsolution", "category": "food", "intelligence": 21, "liquid": true, "condition": 10,
     "ingredients": [
-      {"quality": "heatsource", "retain": true, "minimum": 0},
-      {"id": "saline", "liquid": true, "minimum": 10},
-      {"quality": "meat", "minimum": 0.2, "count": 2},
-      {"quality": "produce", "minimum": 0.5, "count": 3},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0}
+      {"quality": "casualties_unknown:heatsource", "retain": true},
+      {"id": "casualties_unknown:saline", "liquid": true, "minimum": 10},
+      {"quality": "casualties_unknown:meat", "minimum": 0.2, "count": 2},
+      {"quality": "casualties_unknown:produce", "minimum": 0.5, "count": 3},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_brainsurgerychecklist", "result": "casualtiescraft_brainsurgerychecklist", "category": "medicine", "intelligence": 25, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.brainsurgerychecklist", "result": "casualties_craft:brainsurgerychecklist", "category": "medicine", "intelligence": 25, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "canvas", "minimum": 0}
+      {"id": "casualties_unknown:canvas"}
     ]
   },
-  {"key": "casualtiescraft_brainsurgerykit", "result": "casualtiescraft_brainsurgerykit", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.brainsurgerykit", "result": "casualties_craft:brainsurgerykit", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0, "count": 2},
-      {"id": "flexiglass", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"id": "lcdscreen", "minimum": 0},
-      {"id": "autoinjector", "minimum": 0},
-      {"id": "flashlight", "minimum": 0},
-      {"quality": "dressing"},
-      {"id": "medicalsuture"},
-      {"quality": "disinfectant", "amount": 100, "liquid": true},
-      {"id": "painkillers", "liquid": true, "minimum": 100},
-      {"id": "antibiotics", "liquid": true, "minimum": 50},
-      {"id": "procoagulant", "liquid": true, "minimum": 33},
-      {"id": "lrdserum", "liquid": true, "minimum": 50},
-      {"id": "antirad", "liquid": true, "minimum": 60},
-      {"id": "highgradestimulant", "liquid": true, "minimum": 10},
-      {"id": "braingrow", "liquid": true, "minimum": 20},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet", "count": 2},
+      {"id": "casualties_unknown:flexiglass"},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"id": "casualties_unknown:lcdscreen"},
+      {"id": "casualties_unknown:autoinjector"},
+      {"id": "casualties_unknown:flashlight"},
+      {"quality": "casualties_unknown:dressing", "minimum": 0.9},
+      {"id": "casualties_unknown:medicalsuture", "minimum": 0.9},
+      {"quality": "casualties_unknown:disinfectant", "amount": 100, "liquid": true, "minimum": 0.9},
+      {"id": "casualties_unknown:painkillers", "liquid": true, "minimum": 100},
+      {"id": "casualties_unknown:antibiotics", "liquid": true, "minimum": 50},
+      {"id": "casualties_unknown:procoagulant", "liquid": true, "minimum": 33},
+      {"id": "casualties_unknown:lrdserum", "liquid": true, "minimum": 50},
+      {"id": "casualties_unknown:antirad", "liquid": true, "minimum": 60},
+      {"id": "casualties_unknown:highgradestimulant", "liquid": true, "minimum": 10},
+      {"id": "casualties_unknown:braingrow", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_asepticoperatingtable", "result": "casualtiescraft_asepticoperatingtable", "category": "medicine", "intelligence": 21, "condition": 0, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.asepticoperatingtable", "result": "casualties_craft:asepticoperatingtable", "category": "medicine", "intelligence": 21, "condition": 0, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumslab", "minimum": 0},
-      {"id": "scrappanel", "minimum": 0, "count": 3},
-      {"id": "canvas", "minimum": 0, "count": 7},
-      {"id": "plasticchunk", "minimum": 0, "count": 4},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumslab"},
+      {"id": "casualties_unknown:scrappanel", "count": 3},
+      {"id": "casualties_unknown:canvas", "count": 7},
+      {"id": "casualties_unknown:plasticchunk", "count": 4},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_asepticoperatingtable_repair", "result": "casualtiescraft_asepticoperatingtable", "category": "medicine", "intelligence": 21, "repair": true, "known": true, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.asepticoperatingtable_repair", "result": "casualties_craft:asepticoperatingtable", "category": "medicine", "intelligence": 21, "repair": true, "known": true, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "casualtiescraft_asepticoperatingtable", "minimum": 0},
-      {"quality": "disinfectant", "amount": 200, "liquid": true}
+      {"id": "casualties_craft:asepticoperatingtable"},
+      {"quality": "casualties_unknown:disinfectant", "amount": 200, "liquid": true, "minimum": 0.9}
     ]
   },
-  {"key": "casualtiescraft_extracorporealcirculationdevice", "result": "casualtiescraft_extracorporealcirculationdevice", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.extracorporealcirculationdevice", "result": "casualties_craft:extracorporealcirculationdevice", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0, "count": 2},
-      {"id": "flexiglass", "minimum": 0, "count": 3},
-      {"id": "plasticchunk", "minimum": 0},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "bundleofwires", "minimum": 0},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet", "count": 2},
+      {"id": "casualties_unknown:flexiglass", "count": 3},
+      {"id": "casualties_unknown:plasticchunk"},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:bundleofwires"},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_nutrientsupplydevice", "result": "casualtiescraft_nutrientsupplydevice", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.nutrientsupplydevice", "result": "casualties_craft:nutrientsupplydevice", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumsheet", "minimum": 0},
-      {"id": "flexiglass", "minimum": 0},
-      {"id": "scraptube", "minimum": 0},
-      {"id": "autoinjector", "minimum": 0},
-      {"id": "casualtiescraft_concentratednutrientsolution", "liquid": true, "minimum": 20},
-      {"quality": "nails", "retain": true, "minimum": 0},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:crafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumsheet"},
+      {"id": "casualties_unknown:flexiglass"},
+      {"id": "casualties_unknown:scraptube"},
+      {"id": "casualties_unknown:autoinjector"},
+      {"id": "casualties_craft:concentratednutrientsolution", "liquid": true, "minimum": 20},
+      {"quality": "casualties_unknown:nails", "retain": true},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:crafting", "retain": true}
     ]
   },
-  {"key": "casualtiescraft_chipjammer", "result": "casualtiescraft_chipjammer", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
+  {"key": "casualties_craft:recipe.chipjammer", "result": "casualties_craft:chipjammer", "category": "medicine", "intelligence": 21, "surgery": true, "excludeBlueprint": true,
     "ingredients": [
-      {"id": "titaniumrod", "minimum": 0, "count": 2},
-      {"id": "processedcopper", "minimum": 0},
-      {"id": "plasticchunk", "minimum": 0, "count": 2},
-      {"id": "bundleofwires", "minimum": 0, "count": 2},
-      {"id": "casualtiescraft_precisioncomponent"},
-      {"quality": "cutting", "retain": true, "minimum": 0},
-      {"quality": "hammering", "retain": true, "minimum": 0},
-      {"quality": "casualtiescraft:precisioncrafting", "retain": true, "minimum": 0}
+      {"id": "casualties_unknown:titaniumrod", "count": 2},
+      {"id": "casualties_unknown:processedcopper"},
+      {"id": "casualties_unknown:plasticchunk", "count": 2},
+      {"id": "casualties_unknown:bundleofwires", "count": 2},
+      {"id": "casualties_craft:precisioncomponent", "minimum": 0.9},
+      {"quality": "casualties_unknown:cutting", "retain": true},
+      {"quality": "casualties_unknown:hammering", "retain": true},
+      {"quality": "casualties_craft:precisioncrafting", "retain": true}
     ]
   }
 ]

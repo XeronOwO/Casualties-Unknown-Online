@@ -7,13 +7,13 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// </summary>
 public sealed class ModRecipeIngredient : IModRecipeIngredient
 {
-	/// <summary>The specific item/liquid id required. Empty when matching by quality.</summary>
+	/// <summary>The canonical <c>namespace:path</c> of a specific item or liquid. Empty when matching by quality.</summary>
 	public string ItemId { get; set; } = "";
 
 	/// <summary>True when the required ingredient is a liquid inside a container.</summary>
 	public bool IsLiquid { get; set; }
 
-	/// <summary>The crafting-quality id matched when <see cref="ItemId"/> is empty.</summary>
+	/// <summary>The canonical <c>namespace:path</c> of the crafting quality matched when <see cref="ItemId"/> is empty.</summary>
 	public string Quality { get; set; } = "";
 
 	/// <summary>The required quality amount.</summary>

@@ -41,6 +41,37 @@ Treat commented examples separately from live registrations. The legacy
 provider for battery saves is commented out at startup. Check real battery
 state through the CUO persistence path.
 
+## Content identity
+
+Use `casualties_craft` as the manifest namespace. CUO declarations own local paths
+such as `arrow`. References always name their owner, including native content such
+as `casualties_unknown:woodscraps`. The initial import confused game table keys
+with public references. Check the actual owner and kind before mapping to a game
+key. A missing namespace, shadowed entry or wrong kind must never redirect a recipe.
+Do not carry old prefixes or aliases into content, commands, equipment or saves.
+
+Each recipe key names the recipe, independently of its output. For example,
+`casualties_craft:recipe.dryfoliage` produces `casualties_unknown:dryfoliage`.
+The loader validates the full key before passing its path to CUO. In this catalog
+an omitted ingredient minimum means zero. Preserve all nonzero thresholds explicitly.
+The public CUO ingredient default follows the native game.
+
+## Reference checks
+
+Pass for registration and game table translation. Compared all 138 recipe rows
+with the imported data, including 943 expanded slots. The 518 explicit zero
+minimums are now implicit. The 55 previously implicit 0.9 thresholds are explicit.
+All 110 native item and 25 liquid paths occur in the corresponding game sources.
+The reference tests exercise bare and malformed input, ambiguous slots, same-path
+recipes, wrong kinds and owners, shadowed entries and initial vessel contents.
+
+The Release build had no warnings or errors. The 159 focused checks, 8,565
+functional tests and 950 repository checks passed. Two audio cases timed out
+during a concurrent format check. The full functional suite passed in isolation
+without changes to those tests. The solution format check passed. Reproduce with
+the root build, test and format commands using Release for build and test.
+These checks do not establish live crafting or network behavior.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

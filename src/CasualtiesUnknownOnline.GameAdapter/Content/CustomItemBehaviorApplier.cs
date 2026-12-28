@@ -27,6 +27,18 @@ internal static class CustomItemBehaviorApplier
 			return;
 		}
 
+		if (definition is IModLiquidVessel { LiquidCapacity: > 0f })
+		{
+			// A cloned bottle can retain its template's serialized stack. Leave
+			// the stack unset so Awake creates a fresh copy from LiquidItemInfo.
+			var water = template.GetComponent<WaterContainerItem>();
+			if (water == null)
+			{
+				water = template.AddComponent<WaterContainerItem>();
+			}
+			water.stack = null;
+		}
+
 		if (definition.Container is { } container)
 		{
 			ApplyContainer(template, container);

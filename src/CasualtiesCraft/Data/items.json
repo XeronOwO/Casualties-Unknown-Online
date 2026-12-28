@@ -1,6 +1,6 @@
 [
   {
-    "id": "casualtiescraft_makeshiftworkbench",
+    "id": "makeshiftworkbench",
     "art": "makeshift_workbench.png",
     "category": "tool",
     "weight": 1,
@@ -10,11 +10,11 @@
     "tags": "tool",
     "lootWeight": 0.5,
     "qualities": {
-      "casualtiescraft:crafting": 20
+      "casualties_craft:crafting": 20
     }
   },
   {
-    "id": "casualtiescraft_workbench",
+    "id": "workbench",
     "art": "workbench.png",
     "category": "tool",
     "weight": 1,
@@ -24,11 +24,11 @@
     "tags": "tool",
     "lootWeight": 0.2,
     "qualities": {
-      "casualtiescraft:crafting": 80
+      "casualties_craft:crafting": 80
     }
   },
   {
-    "id": "casualtiescraft_precisionworkbench",
+    "id": "precisionworkbench",
     "art": "precision_workbench.png",
     "category": "tool",
     "weight": 1,
@@ -38,12 +38,12 @@
     "secret": true,
     "tags": "tool",
     "qualities": {
-      "casualtiescraft:crafting": 160,
-      "casualtiescraft:precisioncrafting": 40
+      "casualties_craft:crafting": 160,
+      "casualties_craft:precisioncrafting": 40
     }
   },
   {
-    "id": "casualtiescraft_transparentsyringe",
+    "id": "transparentsyringe",
     "art": "transparent_syringe.png",
     "category": "medical",
     "weight": 0.5,
@@ -59,7 +59,7 @@
     "mask": "transparent_syringe_inner.png"
   },
   {
-    "id": "casualtiescraft_quantitativeinjector",
+    "id": "quantitativeinjector",
     "art": "quantitative_injector.png",
     "category": "medical",
     "weight": 0.5,
@@ -76,7 +76,7 @@
     "mask": "quantitative_injector_inner.png"
   },
   {
-    "id": "casualtiescraft_smallmedicinebottle",
+    "id": "smallmedicinebottle",
     "art": "small_medicine_bottle.png",
     "category": "medical",
     "weight": 0.5,
@@ -92,7 +92,7 @@
     "mask": "small_medicine_bottle_inner.png"
   },
   {
-    "id": "casualtiescraft_makeshiftwaterjug",
+    "id": "makeshiftwaterjug",
     "art": "makeshift_water_jug.png",
     "category": "water",
     "weight": 3,
@@ -109,7 +109,7 @@
     "autoFill": true
   },
   {
-    "id": "casualtiescraft_batterypack",
+    "id": "batterypack",
     "art": "batterypack.png",
     "category": "container",
     "weight": 0.75,
@@ -130,7 +130,7 @@
     },
     "wearable": {
       "limb": "ThighF",
-      "slot": "casualtiescraft_batterypack",
+      "slot": "casualties_craft:batterypack",
       "hold": false,
       "offset": -5,
       "armor": 0,
@@ -142,7 +142,7 @@
     }
   },
   {
-    "id": "casualtiescraft_largegravbag",
+    "id": "largegravbag",
     "art": "large_gravbag.png",
     "category": "container",
     "weight": 1.5,
@@ -165,7 +165,7 @@
     }
   },
   {
-    "id": "casualtiescraft_transparentspraybottle",
+    "id": "transparentspraybottle",
     "art": "transparent_spray_bottle.png",
     "category": "medical",
     "weight": 0.75,
@@ -181,7 +181,7 @@
     "mask": "transparent_spray_bottle_inner.png"
   },
   {
-    "id": "casualtiescraft_woodbuildingpack",
+    "id": "woodbuildingpack",
     "art": "wood_building_pack.png",
     "category": "utility",
     "weight": 1,
@@ -196,7 +196,7 @@
     "tags": "placeable"
   },
   {
-    "id": "casualtiescraft_fueldispenser",
+    "id": "fueldispenser",
     "art": "fuel_dispenser.png",
     "category": "utility",
     "weight": 0.5,
@@ -209,10 +209,10 @@
     "scaleWeightWithCondition": true,
     "mask": "fuel_dispenser_inner.png",
     "lootWeight": 0.2,
-    "initialLiquid": "casualtiescraft_fuel"
+    "initialLiquid": "casualties_craft:fuel"
   },
   {
-    "id": "casualtiescraft_portablegrill",
+    "id": "portablegrill",
     "art": "portable_grill.png",
     "category": "utility",
     "weight": 1.6,
@@ -225,7 +225,7 @@
     }
   },
   {
-    "id": "casualtiescraft_cleantowel",
+    "id": "cleantowel",
     "art": "clean_towel.png",
     "category": "medical",
     "weight": 0.8,
@@ -237,7 +237,7 @@
     "lootWeight": 0.2
   },
   {
-    "id": "casualtiescraft_enhancedlimbwraps",
+    "id": "enhancedlimbwraps",
     "art": "enhanced_limbwraps_arm.png",
     "category": "utility",
     "weight": 0.1,
@@ -265,7 +265,7 @@
     }
   },
   {
-    "id": "casualtiescraft_liquidmaterialpack",
+    "id": "liquidmaterialpack",
     "art": "liquid_material_pack.png",
     "category": "utility",
     "weight": 1.2,
@@ -278,7 +278,7 @@
     "mask": "liquid_material_pack_inner.png",
     "wearable": {
       "limb": "ThighB",
-      "slot": "casualtiescraft_liquidmaterialpack",
+      "slot": "casualties_craft:liquidmaterialpack",
       "hold": false,
       "offset": -5,
       "armor": 0,
@@ -287,7 +287,7 @@
     }
   },
   {
-    "id": "casualtiescraft_arrow",
+    "id": "arrow",
     "art": "arrow.png",
     "category": "custom",
     "weight": 0.2,
@@ -299,7 +299,7 @@
     "lootWeight": 0.2
   },
   {
-    "id": "casualtiescraft_plasticarrow",
+    "id": "plasticarrow",
     "art": "plastic_arrow.png",
     "category": "custom",
     "weight": 0.1,
@@ -311,7 +311,7 @@
     "lootWeight": 0.2
   },
   {
-    "id": "casualtiescraft_arrow_broken",
+    "id": "arrow_broken",
     "art": "arrow_broken.png",
     "category": "custom",
     "weight": 0.05,
@@ -323,7 +323,7 @@
     "tags": "belttool,bullet"
   },
   {
-    "id": "casualtiescraft_plasticarrow_broken",
+    "id": "plasticarrow_broken",
     "art": "plastic_arrow_broken.png",
     "category": "custom",
     "weight": 0.05,
@@ -335,7 +335,7 @@
     "tags": "belttool,bullet"
   },
   {
-    "id": "casualtiescraft_makeshiftbow",
+    "id": "makeshiftbow",
     "art": "makeshift_bow.png",
     "category": "utility",
     "weight": 1,
@@ -346,11 +346,11 @@
     "usableWithLMB": true,
     "destroyAtZeroCondition": true,
     "autoAttack": true,
-    "tags": "belttool,backflip,casualtiescraft_bow",
+    "tags": "belttool,backflip,casualties_craft:bow",
     "lootWeight": 0.2
   },
   {
-    "id": "casualtiescraft_metalbow",
+    "id": "metalbow",
     "art": "metal_bow.png",
     "category": "utility",
     "weight": 1,
@@ -361,11 +361,11 @@
     "usableWithLMB": true,
     "destroyAtZeroCondition": true,
     "autoAttack": true,
-    "tags": "belttool,backflip,casualtiescraft_bow",
+    "tags": "belttool,backflip,casualties_craft:bow",
     "lootWeight": 0.2
   },
   {
-    "id": "casualtiescraft_titaniumbow",
+    "id": "titaniumbow",
     "art": "titanium_bow.png",
     "category": "utility",
     "weight": 1,
@@ -377,10 +377,10 @@
     "destroyAtZeroCondition": true,
     "secret": true,
     "autoAttack": true,
-    "tags": "belttool,backflip,casualtiescraft_bow"
+    "tags": "belttool,backflip,casualties_craft:bow"
   },
   {
-    "id": "casualtiescraft_quiver",
+    "id": "quiver",
     "art": "quiver.png",
     "category": "container",
     "weight": 0.8,
@@ -410,7 +410,7 @@
     }
   },
   {
-    "id": "casualtiescraft_smallfoliagebag",
+    "id": "smallfoliagebag",
     "art": "small_foliage_bag.png",
     "category": "container",
     "weight": 0.2,
@@ -428,7 +428,7 @@
     }
   },
   {
-    "id": "casualtiescraft_plasticexplosivepack",
+    "id": "plasticexplosivepack",
     "art": "plastic_explosive_pack.png",
     "category": "utility",
     "weight": 2,
@@ -443,7 +443,7 @@
     "tags": "placeable"
   },
   {
-    "id": "casualtiescraft_wirecutter",
+    "id": "wirecutter",
     "art": "wirecutter.png",
     "category": "tool",
     "weight": 0.5,
@@ -456,7 +456,7 @@
     "lootWeight": 0.5
   },
   {
-    "id": "casualtiescraft_precisioncomponent",
+    "id": "precisioncomponent",
     "art": "precision_component.png",
     "category": "custom",
     "weight": 0.1,
@@ -466,7 +466,7 @@
     "secret": true
   },
   {
-    "id": "casualtiescraft_electricmachete",
+    "id": "electricmachete",
     "art": "electric_machete.png",
     "category": "custom",
     "weight": 1.5,
@@ -491,7 +491,7 @@
     }
   },
   {
-    "id": "casualtiescraft_antigravcoil",
+    "id": "antigravcoil",
     "art": "antigrav_coil.png",
     "category": "utility",
     "weight": 0.5,
@@ -508,7 +508,7 @@
     }
   },
   {
-    "id": "casualtiescraft_mindrebootdevice",
+    "id": "mindrebootdevice",
     "art": "mind_reboot_device.png",
     "category": "utility",
     "weight": 0.1,
@@ -523,7 +523,7 @@
     },
     "wearable": {
       "limb": "Head",
-      "slot": "casualtiescraft_mindrebootdevice",
+      "slot": "casualties_craft:mindrebootdevice",
       "hold": false,
       "offset": 5,
       "armor": 0,
@@ -535,7 +535,7 @@
     "offsetY": -0.2
   },
   {
-    "id": "casualtiescraft_rechargebelt",
+    "id": "rechargebelt",
     "art": "recharge_belt.png",
     "category": "container",
     "weight": 0.7,
@@ -566,7 +566,7 @@
     }
   },
   {
-    "id": "casualtiescraft_brainsurgerychecklist",
+    "id": "brainsurgerychecklist",
     "art": "brain_surgery_checklist.png",
     "category": "unobtainable",
     "weight": 0.1,
@@ -577,7 +577,7 @@
     "secret": true
   },
   {
-    "id": "casualtiescraft_brainsurgerykit",
+    "id": "brainsurgerykit",
     "art": "brain_surgery_kit.png",
     "category": "unobtainable",
     "weight": 1,
@@ -587,7 +587,7 @@
     "secret": true
   },
   {
-    "id": "casualtiescraft_asepticoperatingtable",
+    "id": "asepticoperatingtable",
     "art": "aseptic_operating_table.png",
     "category": "unobtainable",
     "weight": 6,
@@ -601,7 +601,7 @@
     "decay": 4
   },
   {
-    "id": "casualtiescraft_extracorporealcirculationdevice",
+    "id": "extracorporealcirculationdevice",
     "art": "extracorporeal_circulation_device.png",
     "category": "unobtainable",
     "weight": 1.5,
@@ -624,7 +624,7 @@
     }
   },
   {
-    "id": "casualtiescraft_nutrientsupplydevice",
+    "id": "nutrientsupplydevice",
     "art": "nutrient_supply_device.png",
     "category": "unobtainable",
     "weight": 0.5,
@@ -647,7 +647,7 @@
     }
   },
   {
-    "id": "casualtiescraft_chipjammer",
+    "id": "chipjammer",
     "art": "chip_jammer.png",
     "category": "unobtainable",
     "weight": 0.8,
@@ -670,7 +670,7 @@
     }
   },
   {
-    "id": "casualtiescraft_brain_chip",
+    "id": "brain_chip",
     "art": "chip.png",
     "category": "unobtainable",
     "weight": 0.1,

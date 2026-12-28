@@ -17,7 +17,7 @@ public sealed class HealingRecipe : IModRecipeDefinition
     public string Id => "healing.recipe";
     public string Kind => ModContentKind.Recipe;
     public int SchemaVersion => 2;
-    public string ResultItemId => "bandage";
+    public string ResultItemId => "casualties_unknown:bandage";
     public bool ResultIsLiquid => false;
     public int ResultAmount => 1;
     public float ResultCondition => 1f;
@@ -25,7 +25,7 @@ public sealed class HealingRecipe : IModRecipeDefinition
     public int Intelligence => 0;
     public string Category => ModRecipeCategory.Medicine;
     public bool IsRepair => false;
-    public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+    public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 }
 
 // 也可以用代码注册 —— 批量生成的内容走这条路。
@@ -48,8 +48,8 @@ if (context.Content.CanRegister)
     {
         Id = "healing.recipe",
         SchemaVersion = 2,
-        ResultItemId = "bandage",
-        Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }]
+        ResultItemId = "casualties_unknown:bandage",
+        Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }]
     });
 }
 var itemDefs = context.Content.Definitions; // the registered instances, not copies
@@ -90,9 +90,21 @@ context.Content.TryUnregister("wooden.sword");
 
 **null 就是「没有」。** 上述每份定义里的集合成员 —— 列表或字典 —— 为 null 时都表示「没有」，而这条规则由读取的那一端负责：往数据类成员赋 null，读出来就是空集合；自己实现类别接口的类，若某个它并不携带的成员返回 null，读到的同样是「没有」（消费者统一问 `ModDeclarationCollections`，所以两种形状都不会在提供者里抛异常）。整条规则现在只剩这一半：登记表留的是那个有类型对象，没有任何东西会去序列化一份定义，所以既没有需要解码步骤去修补的载荷，也没有第二处能决定这条规则的地方。真正必需的成员并不是例外：空集合会流进那个提供者自己的校验，由它带原因拒收 —— 没有帧路径的物品精灵动画、没有材料的配方、网格里一行都没有的结构。同一条规则也覆盖模组在代码里构造的那些集合（`CuoModAttribute.Dependencies`、`ModConsoleCommand.ArgumentKinds`、`ModManifest.Dependencies`、`ModPacket.Handlers`）；`ModNullCollectionRuleTests` 这份普查会枚举程序集里公开类上的每一个集合成员 —— 模组要填的那些声明，加上只能通过带参构造函数构建的那四个 —— 对每个成员都验证一次 null 写入，新增一个都绕不过这条规则。声明里那种「值模型」成员不算集合：`ModValue` 的 items 与 fields 是只读视图，普查把它们点名列出，而不是计成行。
 
-**制作品质标签。** 品质 id 是一枚*标签*：要么是游戏自带的（一个全小写的裸词，例如 `rippable` —— 模组用它表示「这份内容提供游戏自带的这个标签」），要么是模组自己写的、按内容 id 文法加命名空间的（`mymod:material`），后者把两个模组的词汇表分开。游戏比对标签用的是序数字符串比较，并且要求数量不低于材料声明的数量，所以模组写下什么，比的就是什么：声明的标签既不是规范形式的带命名空间 id、也不是裸的原版风格词时，绑定期就带警告拒收，而不是把它存成一枚永远匹配不上的标签。`IModItemDefinition.Qualities` 与 `IModLiquidDefinition.Qualities` 分别写进各自类别的游戏自带品质列表，于是一张按品质匹配的配方命中模组物品或液体，和命中游戏自带内容完全一样。
+**配方引用。** 配方的 `Id` 只写本地路径。产物 `ResultItemId` 和材料的 `ItemId` 或 `Quality` 都要填写
+规范的小写 `namespace:path` 地址。每张配方至少需要一种材料，每种材料只能指定具体内容或品质标签中的一项。
+液体产物设置 `ResultIsLiquid`，液体材料设置 `IsLiquid`。CUO 依次注入液体、物品和配方。适配层确认目标表中
+实际条目的归属后，才把本地键交给游戏。遇到重名、缺失或类型不符时，不会改用其他来源的同名条目。
+要让配方能引用模组中的物品或液体，模组必须声明命名空间。
 
-同一条规则也堵住引用的另一头，而且只在材料自己的方向上：游戏拿物品材料去比物品的品质、拿液体材料去比液体的品质，而两套原版词汇表并不重叠，所以只有另一个方向携带的标签不算数。材料的品质要求，若同方向上没有任何提供者能达到它要求的数量（无论游戏自带还是模组所写），加载期就带警告拒收，并写明是哪张配方、哪枚标签、哪个方向 —— 而不是把它注入成一张永远做不出来的配方。两处够不到的地方仍然保留：液体标签的数量不校验，因为它的数量随容器里的体积缩放；而 id 与游戏表里已有条目冲突的定义根本不会被注入，只由它声明的标签于是让它的配方做不出来 —— 该冲突在跳过这份定义时会上报。
+**制作品质。** 物品和液体可以提供原版标签（如 `cutting`）或自定义标签（如 `mymod:material`）。配方分别写
+`casualties_unknown:cutting` 和 `mymod:material`。适配层将原版地址还原为游戏标签，保留自定义标签的全名。
+物品提供的数值必须达到配方要求。液体的数值随体积变化，因此只检查是否有液体提供该标签。因冲突而未注入的
+声明不能提供标签。
+
+**盛液容器。** 在 `ModItemDefinition` 上通过 `LiquidCapacity` 按毫升设置容量，也可以让物品实现
+`IModLiquidVessel`。容量为零表示普通物品。`AutoFill` 允许浸入液体时自动灌装。新容器若需预装液体，
+将 `InitialLiquidId` 设为液体完整地址，`InitialLiquidAmount` 设为不超过容量的正数。空容器保留两者默认值。
+读档时以存档中的内容为准。
 
 **声明了行为、却没有函数可用。** 有两处声明会走到游戏自己的委托，框架对两处都给出答案，而不是让游戏去调用一个空的函数。`IModItemDefinition.Usable`／`UsableWithLmb` 通向 `ItemInfo.useAction`，游戏自己的 `Body.UseItem` 与 `Body.UseItemInHand` 只凭物品自己的 `usable` 标志就调用它（手持使用还要 `usableWithLMB`）：一份声明了「可使用」、却没有 `Tool` 或 `Gun` 行为的定义，注册时会拿到一个「点名这份内容、什么也不改」的使用动作，而这条声明会在加载期上报。`IModLiquidDefinition.HealthUsable`／`Injectable` 通向液体的 `onHealthUse`（`WaterContainerItem.ApplyToLimb` 与 `Inject`），而每一种模组液体的 `onDrink` 都能被 `WaterContainerItem.Drink` 走到 —— 那处调用前面没有任何标志拦着：所以提供者构建的每一种液体都同时带着这两个委托。于是模组液体照常能喝、能抹、能注射，该消耗的照常消耗 —— 而这两个委托真正**跑**的，要么是液体归属者按内容 id 在代码里登记的那个函数（见[模组自写液体效果](mod-api-behavior.md#模组自写液体效果)），要么在没有登记时，是一个点名这份内容、什么也不改的空操作。声明了效果标志却没有登记函数的定义，会在液体注入游戏注册表时上报；而效果永远跑在拥有这份状态的那个客户端上。
 

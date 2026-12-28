@@ -57,6 +57,12 @@ internal sealed class ModContentAdapter(ModManifest manifest, ModContentStore st
 			return false;
 		}
 
+		if (!ModContentPolicy.ValidateReferences(definition, out var field))
+		{
+			log.LogWarning("[Mods] {ModId}/{Id} has invalid {Field}. Use canonical namespace:path references.", manifest.Id, id, field);
+			return false;
+		}
+
 		if (store.IsRegistered(manifest.Id, id))
 		{
 			log.LogWarning("[Mods] {ModId}/{Id} is already registered as content — the duplicate is refused.",

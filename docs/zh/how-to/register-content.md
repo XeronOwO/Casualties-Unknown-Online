@@ -23,6 +23,12 @@ public sealed class ExampleMod : ICuoMod
 
 声明了 `Namespace = "example"`，你的物品地址就是 `example:wooden.sword`；游戏为内置内容保留了 `casualties_unknown` 命名空间，例如 `casualties_unknown:fentanyl`。命名空间的语法是 `[a-z][a-z0-9_]{0,31}`，路径段（bare id）的语法是 `[a-z0-9][a-z0-9_.-]{0,94}` —— 首字符加最多 94 个后续字符，合计最长 95。`ContentId` 负责解析与格式化，并在解析外部输入时规范大小写；注册这一步要求你给的已经是规范小写形式。没有声明命名空间的模组继续用裸 id，作用域仍限自己；但裸 id 同时也是游戏表里的键，所以两个模组为同一类别注册同一个裸 id 就是冲突 —— 两个规范地址都能解析，游戏表里却只能存在一条；控制台的资源 id 补全会把这类歧义裸 id 整条略过，不给出游戏兑现不了的地址。
 
+声明配方时，`Id` 只写本地路径，例如 `recipe.dressing`。引用内容时，即使在同一个模组内也要写全归属。
+`ResultItemId` 填产物的完整地址，例如 `example:field.dressing`。每种材料在 `ItemId` 和 `Quality` 中
+二选一，例如指定物品 `casualties_unknown:rippeddressing`，或要求工具具备 `casualties_unknown:cutting`。
+液体产物要设置 `ResultIsLiquid`，液体材料要设置 `IsLiquid`。地址不完整会导致注册失败。实际条目的归属或
+类型不符时，CUO 会跳过整张配方。
+
 ## 写在模组旁边就行
 
 最省事的做法是给自己的一个类挂上 `[ModContent]`：特性本身不带数据，id、类别和结构版本都在类里，一行注册调用都不用写。
@@ -51,7 +57,7 @@ public sealed class ExampleMod : ICuoMod
 		public string Id => "healing.recipe";
 		public string Kind => ModContentKind.Recipe;
 		public int SchemaVersion => 2;
-		public string ResultItemId => "bandage";
+		public string ResultItemId => "casualties_unknown:bandage";
 		public bool ResultIsLiquid => false;
 		public int ResultAmount => 1;
 		public float ResultCondition => 1f;
@@ -59,7 +65,7 @@ public sealed class ExampleMod : ICuoMod
 		public int Intelligence => 0;
 		public string Category => ModRecipeCategory.Medicine;
 		public bool IsRepair => false;
-		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 	}
 }
 ```
@@ -97,8 +103,8 @@ if (context.Content.CanRegister)
 	{
 		Id = "healing.recipe",
 		SchemaVersion = 2,
-		ResultItemId = "bandage",
-		Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }]
+		ResultItemId = "casualties_unknown:bandage",
+		Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }]
 	});
 }
 ```

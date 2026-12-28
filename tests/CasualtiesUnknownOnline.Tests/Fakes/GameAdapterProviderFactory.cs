@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CasualtiesUnknownOnline.Tests.Fakes;
 
@@ -49,5 +50,7 @@ internal static class GameAdapterProviderFactory
 		parameterType == typeof(ModLiquidEffectStore) ? new ModLiquidEffectStore()
 		: parameterType == typeof(ModItemEffectStore) ? new ModItemEffectStore()
 		: parameterType == typeof(ISessionControl) ? new FakeSessionControl()
+		: parameterType.Name == "GameAdapterLiquidContentProvider"
+			? Create(parameterType, Activator.CreateInstance(typeof(NullLogger<>).MakeGenericType(parameterType))!)
 		: null;
 }

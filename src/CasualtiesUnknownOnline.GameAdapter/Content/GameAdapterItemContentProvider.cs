@@ -45,7 +45,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 public sealed class GameAdapterItemContentProvider(
 	ILogger<GameAdapterItemContentProvider> log,
 	ModItemEffectStore itemEffectStore,
-	ISessionControl session) : IContentBindingProvider, ICuoService, ICraftingQualitySource, IInjectedItemQuery
+	ISessionControl session,
+	GameAdapterLiquidContentProvider liquids) : IContentBindingProvider, ICuoService, ICraftingQualitySource, IInjectedItemQuery
 {
 	private readonly ContentSprites _sprites = new(log);
 	private readonly ILogger<GameAdapterItemContentProvider> _log = log;
@@ -57,7 +58,7 @@ public sealed class GameAdapterItemContentProvider(
 	private readonly HashSet<string> _lootPoolIds = [];
 	private readonly Dictionary<string, ItemInfo> _injected = [];
 	private readonly HashSet<string> _collisions = [];
-	private readonly CraftingQualityDeclarations _qualities = new();
+	private readonly Dictionary<string, string?> _namespaces = [];
 	private readonly Dictionary<ModItemDropSource, HashSet<string>> _dropSourceSeeded = [];
 	private Dictionary<string, List<string>>? _lastLootPool;
 
@@ -129,7 +130,7 @@ public sealed class GameAdapterItemContentProvider(
 
 		_definitions.Add(id, definition);
 		_sprites.Bind(registration);
-		_qualities.Accept(qualities);
+		_namespaces.Add(id, registration.Namespace);
 		if (qualities.Count > 0)
 		{
 			_log.LogInformation(
@@ -168,8 +169,18 @@ public sealed class GameAdapterItemContentProvider(
 	}
 
 	/// <inheritdoc />
+	public bool TryGetInjectedNamespace(string path, out string? contentNamespace)
+	{
+		contentNamespace = null;
+		return IsInjected(path)
+			&& _namespaces.TryGetValue(path, out contentNamespace);
+	}
+
+	/// <inheritdoc />
 	public bool ProvidesQuality(string qualityId, float requiredAmount) =>
-		_qualities.Provides(qualityId, requiredAmount);
+		_definitions.Any(pair => !Item.GlobalItems.ContainsKey(pair.Key)
+			&& ModDeclarationCollections.OrEmpty(pair.Value.Qualities).Any(label =>
+				label.Id == qualityId && CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
 
 	/// <summary>
 	/// Names a declared behaviour this mod copy has no function for, at the moment the
@@ -220,11 +231,30 @@ public sealed class GameAdapterItemContentProvider(
 			return;
 		}
 
-		foreach (var pair in _definitions.ToArray())
+		foreach (var pair in _definitions)
 		{
 			if (!Item.GlobalItems.ContainsKey(pair.Key))
 			{
-				var info = ModItemInfoFactory.Build(pair.Key, pair.Value, _actionInvoker);
+				var initialLiquid = string.Empty;
+				if (pair.Value is IModLiquidVessel { InitialLiquidAmount: > 0f } vessel)
+				{
+					if (Liquids.Registry is null)
+					{
+						continue;
+					}
+
+					if (!CraftingReference.TryResolve(vessel.InitialLiquidId, true, liquids, out initialLiquid))
+					{
+						if (_collisions.Add(pair.Key))
+						{
+							_log.LogWarning("[ItemContent] {Id} cannot resolve initial liquid {Liquid}.", pair.Key, vessel.InitialLiquidId);
+						}
+
+						continue;
+					}
+				}
+
+				var info = ModItemInfoFactory.Build(pair.Key, pair.Value, _actionInvoker, initialLiquid);
 				Item.GlobalItems.Add(pair.Key, info);
 				_injected[pair.Key] = info;
 				_collisions.Remove(pair.Key);

@@ -155,7 +155,7 @@ public sealed class TestDeclaredContentMod : ICuoMod
 
 		public int SchemaVersion => 1;
 
-		public string ResultItemId => ItemId;
+		public string ResultItemId => "testdeclared:" + ItemId;
 
 		public bool ResultIsLiquid => false;
 
@@ -171,7 +171,7 @@ public sealed class TestDeclaredContentMod : ICuoMod
 
 		public bool IsRepair => false;
 
-		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 	}
 
 	/// <summary>The declaration the scan refuses by name: reading its members throws, and its sibling above still binds.</summary>

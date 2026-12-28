@@ -40,7 +40,7 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// which content asked for a function nobody supplied.
 /// </summary>
 [CuoModText("zh", "CUO 扩展示例", "试用示例物品、状态效果和联机命令。")]
-[CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
+[CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized, Namespace = "cuo_example",
 	Icon = "cuo.example.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
 	Description = "Try custom items, status effects and multiplayer commands.",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
@@ -538,7 +538,7 @@ public sealed class ExampleMod : ICuoMod
 
 		public int SchemaVersion => 1;
 
-		public string ResultItemId => "example.dressing";
+		public string ResultItemId => "cuo_example:example.dressing";
 
 		public bool ResultIsLiquid => false;
 
@@ -555,6 +555,6 @@ public sealed class ExampleMod : ICuoMod
 		public bool IsRepair => false;
 
 		/// <summary>Any condition is accepted: what the player finds is not this declaration's business.</summary>
-		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "rippeddressing", MinimumCondition = 0f }];
+		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing", MinimumCondition = 0f }];
 	}
 }

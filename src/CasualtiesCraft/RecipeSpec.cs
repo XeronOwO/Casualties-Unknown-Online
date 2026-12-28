@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using CasualtiesUnknownOnline.Abstractions;
 
 namespace CasualtiesCraft;
@@ -21,7 +23,7 @@ internal sealed class RecipeSpec
 
 	internal ModRecipeDefinition Build() => new()
 	{
-		Id = Catalog.Domain + "recipe." + Key,
+		Id = RegistrationPath(),
 		ResultItemId = Result,
 		ResultAmount = Amount,
 		ResultCondition = Condition,
@@ -31,6 +33,18 @@ internal sealed class RecipeSpec
 		Intelligence = Intelligence,
 		Ingredients = Expand()
 	};
+
+	private string RegistrationPath()
+	{
+		if (!ContentId.TryParse(Key, out var id) || id.ToString() != Key || id.Namespace != Catalog.ModId
+			|| !id.Path.StartsWith("recipe.", StringComparison.Ordinal)
+			|| !ContentId.IsValidPath(id.Path.Substring("recipe.".Length)))
+		{
+			throw new InvalidDataException($"Invalid CasualtiesCraft recipe key '{Key}'.");
+		}
+
+		return id.Path;
+	}
 
 	private List<IModRecipeIngredient> Expand()
 	{
@@ -59,7 +73,7 @@ internal sealed class RecipeSpec
 		public int Count { get; set; } = 1;
 		public string Id { get; set; } = "";
 		public string Quality { get; set; } = "";
-		public float Minimum { get; set; } = 0.9f;
+		public float Minimum { get; set; }
 		public float Amount { get; set; } = 1f;
 		public bool Liquid { get; set; }
 		public bool Retain { get; set; }

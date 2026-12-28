@@ -502,6 +502,10 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.Visu
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.VisualLiquidByte|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.VisualMode|property|-> ModLiquidTileVisualMode { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.WetnessPerSecond|property|-> float { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.AutoFill|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.InitialLiquidAmount|property|-> float { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.InitialLiquidId|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel.LiquidCapacity|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.Format(string key, params object?[] args)|method|-> string
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.RegisterCatalog(string language, string json)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleAnimation.FramePaths|property|-> List<string> { get; }
@@ -861,6 +865,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDecayCondition.OnlyWhe
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDecayCondition.OnlyWhenWorn|enumvalue|= 2
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDecayCondition.OnlyWithContents|enumvalue|= 1
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.AutoAttack|property|-> bool { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.AutoFill|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Battery|property|-> IModItemBattery? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Category|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Combineable|property|-> bool { get; set; }
@@ -875,9 +880,12 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.DropSources
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Gun|property|-> IModItemGun? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Id|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.IgnoreDepression|property|-> bool { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.InitialLiquidAmount|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.InitialLiquidId|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.JumpHeightMultiplierChange|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Kind|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Light|property|-> IModItemLight? { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.LiquidCapacity|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.OnlyHoldInHands|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Qualities|property|-> List<IModCraftingQuality> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.RecognitionMinimum|property|-> int { get; set; }
@@ -1365,6 +1373,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidEffectContext|i
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidEffects|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidPlacement|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition|interface|IModContentDefinition
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidVessel|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleAnimation|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleDefinition|interface|IModContentDefinition
@@ -1421,7 +1430,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemAction|delegate|->
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemBattery|sealed class|IModItemBattery
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemContainer|sealed class|IModItemContainer
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDecayCondition|enum|-
-type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition|sealed class|IModItemDefinition, IModItemFlags
+type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition|sealed class|IModItemDefinition, IModItemFlags, IModLiquidVessel
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDropSource|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemGun|sealed class|IModItemGun
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemLight|sealed class|IModItemLight

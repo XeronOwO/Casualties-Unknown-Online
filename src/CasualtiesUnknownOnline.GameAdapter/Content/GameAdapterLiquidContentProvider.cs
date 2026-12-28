@@ -46,8 +46,8 @@ public sealed class GameAdapterLiquidContentProvider(
 	private readonly ModLiquidEffectStore _effectStore = effectStore;
 	private readonly LiquidEffectInvoker _effectInvoker = new(effectStore, session, log);
 	private readonly Dictionary<string, IModLiquidDefinition> _definitions = [];
-	private readonly HashSet<string> _injectedIds = [];
-	private readonly CraftingQualityDeclarations _qualities = new();
+	private readonly Dictionary<string, LiquidType?> _injected = [];
+	private readonly Dictionary<string, string?> _namespaces = [];
 	private Dictionary<string, LiquidType>? _lastRegistry;
 
 	/// <inheritdoc />
@@ -90,7 +90,7 @@ public sealed class GameAdapterLiquidContentProvider(
 		}
 
 		_definitions.Add(id, definition);
-		_qualities.Accept(qualities);
+		_namespaces.Add(id, registration.Namespace);
 		if (qualities.Count > 0)
 		{
 			_log.LogInformation(
@@ -106,8 +106,19 @@ public sealed class GameAdapterLiquidContentProvider(
 	}
 
 	/// <inheritdoc />
+	public bool TryGetInjectedNamespace(string path, out string? contentNamespace)
+	{
+		contentNamespace = null;
+		return _injected.TryGetValue(path, out var liquid) && liquid != null
+			&& Liquids.Registry.TryGetValue(path, out var current) && ReferenceEquals(current, liquid)
+			&& _namespaces.TryGetValue(path, out contentNamespace);
+	}
+
+	/// <inheritdoc />
 	public bool ProvidesQuality(string qualityId, float requiredAmount) =>
-		_qualities.Provides(qualityId, requiredAmount);
+		_definitions.Any(pair => !Liquids.Registry.ContainsKey(pair.Key)
+			&& ModDeclarationCollections.OrEmpty(pair.Value.Qualities).Any(label =>
+				label.Id == qualityId && CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
 
 	public void Initialize()
 	{
@@ -128,12 +139,12 @@ public sealed class GameAdapterLiquidContentProvider(
 		if (!ReferenceEquals(_lastRegistry, Liquids.Registry))
 		{
 			_lastRegistry = Liquids.Registry;
-			_injectedIds.Clear(); // a rebuilt registry gets the same definitions re-injected
+			_injected.Clear(); // a rebuilt registry gets the same definitions re-injected
 		}
 
-		foreach (var pair in _definitions.ToArray())
+		foreach (var pair in _definitions)
 		{
-			if (_injectedIds.Contains(pair.Key))
+			if (_injected.ContainsKey(pair.Key))
 			{
 				continue;
 			}
@@ -141,8 +152,8 @@ public sealed class GameAdapterLiquidContentProvider(
 			var qualities = ModDeclarationCollections.OrEmpty(pair.Value.Qualities);
 			if (Liquids.Registry.ContainsKey(pair.Key))
 			{
-				_injectedIds.Add(pair.Key);
-				_log.LogDebug("[LiquidContent] {Id} is already present in the vanilla liquid registry; no duplicate injected.", pair.Key);
+				_injected.Add(pair.Key, null);
+				_log.LogWarning("[LiquidContent] {Id} is already present in the vanilla liquid registry; no duplicate injected.", pair.Key);
 				if (qualities.Count > 0)
 				{
 					// Nothing materialized this definition, so a label it declared
@@ -159,7 +170,7 @@ public sealed class GameAdapterLiquidContentProvider(
 			var liquid = BuildLiquid(pair.Key, pair.Value);
 			Liquids.Registry.Add(pair.Key, liquid);
 			ApplyLocale(pair.Key, pair.Value);
-			_injectedIds.Add(pair.Key);
+			_injected.Add(pair.Key, liquid);
 			_log.LogInformation(
 				"[LiquidContent] injected {Id} (value {Value:F1}, qualities {QualityCount}) into Liquids.Registry.",
 				pair.Key, pair.Value.ValuePerLiter, qualities.Count);

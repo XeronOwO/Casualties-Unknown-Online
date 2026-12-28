@@ -39,6 +39,13 @@ different namespaces — the canonical addresses both resolve, but only one game
 the console's resource-id completion skips such an ambiguous bare id entirely rather than offer an
 address the game cannot honour.
 
+Give a recipe its own local `Id`, such as `recipe.dressing`. Always spell out the owner when
+referring to another definition, even inside the same mod. Set `ResultItemId` to a full address
+such as `example:field.dressing`. Each ingredient needs exactly one of `ItemId` or `Quality`, for
+example `casualties_unknown:rippeddressing` or `casualties_unknown:cutting`. Mark liquids with
+`ResultIsLiquid` or `IsLiquid`. CUO rejects incomplete addresses and skips recipes that would
+use a different owner's entry or the wrong kind of content.
+
 ## Declare it next to the mod
 
 The shortest path is a class of your own carrying `[ModContent]`: the attribute holds no data, the class
@@ -68,7 +75,7 @@ public sealed class ExampleMod : ICuoMod
 		public string Id => "healing.recipe";
 		public string Kind => ModContentKind.Recipe;
 		public int SchemaVersion => 2;
-		public string ResultItemId => "bandage";
+		public string ResultItemId => "casualties_unknown:bandage";
 		public bool ResultIsLiquid => false;
 		public int ResultAmount => 1;
 		public float ResultCondition => 1f;
@@ -76,7 +83,7 @@ public sealed class ExampleMod : ICuoMod
 		public int Intelligence => 0;
 		public string Category => ModRecipeCategory.Medicine;
 		public bool IsRepair => false;
-		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+		public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }];
 	}
 }
 ```
@@ -125,8 +132,8 @@ if (context.Content.CanRegister)
 	{
 		Id = "healing.recipe",
 		SchemaVersion = 2,
-		ResultItemId = "bandage",
-		Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }]
+		ResultItemId = "casualties_unknown:bandage",
+		Ingredients = [new ModRecipeIngredient { ItemId = "casualties_unknown:rippeddressing" }]
 	});
 }
 ```

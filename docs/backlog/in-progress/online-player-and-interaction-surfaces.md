@@ -139,6 +139,35 @@ two each on Steam startup. The earlier third-client timeout did not recur. Its c
 is unresolved. These runs use in-process gestures and do not establish physical mouse,
 controller or Steam transport behavior.
 
+### Receipt and backpack checks
+
+Both direct IP clients loaded `0.1.0+1e197cee9bab3fde4b553c82146c05e97d4e9a5c` after
+verification of 58 files and reported 377 installed targets. Three scenarios passed.
+
+- In `spectator-rules`, tear off the paper using the exposed edge, then click the localized
+  Watch action on the paper. The guest followed the host without exiting the session and
+  returned on revival. The receipt search now stays within the paper and protects the
+  localized action from a native caption refresh. The guest could leave observation
+  without waking, wake while following, watch while unconscious, move in free view
+  without borrowed effects and return to following when free view was revoked. The host
+  could watch, override ordinary restrictions with the explicit mode, release that
+  override and stop automatically on target loss.
+- In `remote-backpack-nested`, right-click a visible teammate and open the backpack
+  from each side. Open the inner bag and return to the outer bag at normal zoom and near
+  the top edge. Both clients retained the contents. The guest could browse in read-only
+  mode. Denial closed the current view and removed the backpack action from the next menu.
+  The setup closes competing tasks and uses a clear torso point if an item covers the
+  head. The earlier missed click does not establish that an item caused the miss.
+- `merc-lifecycle` passed again with the narrower receipt scope, including the held
+  paper, Return, Continue and reconnect.
+
+Screens at 1280 by 770 confirmed the readable Watch label, separate sleep and observation
+areas, top-edge container access and closed inventory after denial. The Chinese Return
+button wrapped with space left on the canvas. Use measured control widths to keep the
+actions in one row when they fit. The host logged eight warnings, the guest seven.
+They covered test content, custody, disconnects, a stale stream and offline Steam. Only the
+guest logged errors, both from Steam initialization.
+
 ## Previous implementation evidence
 
 The initial five roster and authority regressions failed against the old surfaces. After integration,

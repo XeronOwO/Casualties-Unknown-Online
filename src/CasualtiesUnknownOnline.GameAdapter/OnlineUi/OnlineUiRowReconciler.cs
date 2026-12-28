@@ -17,6 +17,8 @@ internal sealed class OnlineUiRowReconciler(
 {
 	private readonly List<OnlineUiWindowRowView> _rows = [];
 
+	internal float ButtonRowWidth { get; private set; }
+
 	internal float NameWidth(int rowIndex, int index, OnlineUiElementModel element) =>
 		rowIndex < _rows.Count && index < _rows[rowIndex].Elements.Count
 			? _rows[rowIndex].Elements[index].NameWidthOf(element)
@@ -68,6 +70,11 @@ internal sealed class OnlineUiRowReconciler(
 			row.Elements[index].Apply(elements[index], fillsItsLine: false);
 			widths[index] = row.Elements[index].EffectiveWidth(elements[index]);
 			breaks[index] = elements[index].NewLine;
+		}
+
+		if (!packInline && _rows.Count == 1)
+		{
+			ButtonRowWidth = OnlineUiRowLayout.ButtonRowWidth(widths, lineSpacing, width);
 		}
 
 		var wrapWidths = packInline ? row.WrapWidths(model, widths) : widths;

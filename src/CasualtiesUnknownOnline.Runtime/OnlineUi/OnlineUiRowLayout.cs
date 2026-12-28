@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
@@ -34,6 +35,17 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public static class OnlineUiRowLayout
 {
+	/// <summary>Size a button row from the same intrinsic widths and gaps used to place its controls.</summary>
+	internal static float ButtonRowWidth(IReadOnlyList<float> widths, float spacing, float available)
+	{
+		var width = 0f;
+		for (var index = 0; index < widths.Count; index++)
+		{
+			width += (index == 0 ? 0f : spacing) + widths[index];
+		}
+		return Math.Min(available, width);
+	}
+
 	/// <summary>
 	/// The visual line each element lands on, given the elements' width hints, the content width and the
 	/// gap the consumer's layout puts between two elements of one line. The line indices start at 0 and

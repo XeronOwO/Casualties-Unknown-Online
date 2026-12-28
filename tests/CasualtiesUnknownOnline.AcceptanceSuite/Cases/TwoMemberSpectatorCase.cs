@@ -28,6 +28,13 @@ internal sealed class TwoMemberSpectatorCase : TwoMemberCase
 			await Watch(first, "first teammate");
 			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Next", "下一位", token);
 			await Watch(alt, "second teammate");
+			context.Read("spectator row", await UntilAsync(() => fixture.ReadAsync(host, "spectator-read", token), row =>
+			{
+				var controls = row.GetProperty("controls").EnumerateObject()
+					.Where(k => k.Name is "Previous" or "上一位" or "Next" or "下一位" or "Return" or "返回自身")
+					.Select(k => k.Value[1].GetSingle()).ToArray();
+				return controls.Length == 3 && controls.Max() - controls.Min() < 1f;
+			}, "spectator actions share a line on the game canvas", token));
 			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Previous", "上一位", token);
 			await Watch(first, "previous teammate");
 			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Next", "下一位", token);

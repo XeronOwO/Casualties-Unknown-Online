@@ -19,7 +19,6 @@ internal static class OnlineUiSpectatorHudDrawer
 		}
 
 		var buttons = new List<OnlineUiElementModel>();
-		var width = 16f;
 		if (ctx.WatchingSteamId == 0)
 		{
 			Add("spectator.watch", 158f, () => ctx.CycleWatch?.Invoke(1), ctx.T("spectator.watch"));
@@ -41,11 +40,10 @@ internal static class OnlineUiSpectatorHudDrawer
 		}
 
 		var anchor = riding ? OnlineUiPanelAnchor.AboveBottomCenter : OnlineUiPanelAnchor.BottomCenter;
-		return new OnlineUiPanelModel("", "", anchor, 0f, 0f, width, [OnlineUiRowModel.Of([.. buttons])]);
+		return new OnlineUiPanelModel("", "", anchor, 0f, 0f, 0f, [OnlineUiRowModel.Of([.. buttons])]);
 
 		void Add(string id, float size, Func<bool?> invoke, string label)
 		{
-			width += size + 4f;
 			buttons.Add(OnlineUiElementModel.Button(id, label, size));
 			actions[id] = _ =>
 			{

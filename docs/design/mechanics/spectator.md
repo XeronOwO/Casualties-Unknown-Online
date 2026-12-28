@@ -15,6 +15,7 @@ can see. Each client moves only its own camera.
 - Sleep and voluntary waking remain available under the usual rules. Watching
   cannot turn a forced sleep into a voluntary nap. The followed player keeps
   full control of their own body and receives start and stop notices.
+- Size the observation bar to the localized buttons. Wrap only when they exceed the available canvas.
 - Use **Previous** or **Next** on the spectator HUD when another living teammate is available.
   **Return** restores the local
   view, including a death screen or personal ending if present. Recovery,

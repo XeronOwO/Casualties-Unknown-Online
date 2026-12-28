@@ -11,6 +11,18 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// </summary>
 public sealed class OnlineUiRowLayoutTests
 {
+	[Theory]
+	[InlineData(1100f, 376f, 0)]
+	[InlineData(376f, 376f, 0)]
+	[InlineData(320f, 320f, 1)]
+	public void SpectatorButtonsFitTheirLocalizedCaptionsBeforeWrapping(float available, float expectedWidth, int returnLine)
+	{
+		float[] widths = [116f, 116f, 136f];
+		var width = OnlineUiRowLayout.ButtonRowWidth(widths, 4f, available);
+		Assert.Equal(expectedWidth, width);
+		Assert.Equal([0, 0, returnLine], OnlineUiRowLayout.LineOf(widths, width, 4f));
+	}
+
 	[Fact]
 	public void AnEmptyRowHasNoLines() => Assert.Empty(OnlineUiRowLayout.LineOf([], 400f));
 

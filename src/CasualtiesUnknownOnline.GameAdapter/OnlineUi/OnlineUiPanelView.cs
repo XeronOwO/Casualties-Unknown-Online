@@ -240,7 +240,6 @@ internal sealed class OnlineUiPanelView
 		}
 
 		ApplyClose(model.CloseId);
-		ApplyWidth(TitleFitWidth(model));
 
 		// A panel with NO title text and no close control has nothing to put in the bar, so the bar is hidden rather than drawn as an empty
 		// grey strip (the user's report: "the first line is a grey rectangle I do not think needs to stay"). The context menu keeps its name
@@ -251,13 +250,21 @@ internal sealed class OnlineUiPanelView
 			_titleBar.gameObject.SetActive(hasBar);
 		}
 
-		var rowsChanged = _rows.Apply(model.Rows, ContentWidth, packInline: false);
+		bool rowsChanged;
+		if (model.Width == 0f && model.Rows.Count == 1 && _rect.parent is RectTransform parent)
+		{
+			// Wrap only when the actual captions exceed the available canvas, then hug the measured row.
+			var available = Mathf.Max(1f, parent.rect.width - 4f * ContentPadding);
+			rowsChanged = _rows.Apply(model.Rows, available, packInline: false);
+			ApplyWidth(_rows.ButtonRowWidth + 2f * ContentPadding);
+		}
+		else
+		{
+			ApplyWidth(TitleFitWidth(model));
+			rowsChanged = _rows.Apply(model.Rows, ContentWidth, packInline: false);
+			ApplyWidth(ContentFitWidth(model));
+		}
 
-		// The panel is as wide as its WIDEST ROW needs, not only as wide as its title does: the context menu carries the member's name as a SECTION row,
-		// so a long display name plus the dead suffix was clipped at the model's fixed width (user direction
-		// 2026-11-01: the panel grows rather than the name being elided). The measurement is the same `NameWidthOf` reading the window's pages take, which is
-		// why this happens here and not in the model: the font lives in this layer.
-		ApplyWidth(ContentFitWidth(model));
 		if (rowsChanged)
 		{
 			// Only the ORDER is repaired here, for the same reason the window's page repairs nothing else:

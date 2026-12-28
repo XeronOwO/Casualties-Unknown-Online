@@ -21,7 +21,8 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// surface's own canvas lives in; they are read only for <see cref="OnlineUiPanelAnchor.Point"/>, and the
 /// plugin has already clamped the corner into the screen by then
 /// (<see cref="OnlineUiPanelPlacement"/>), because where a panel may sit is a rule and not a pixel fact.
-/// <see cref="Width"/> is the panel's fixed width in the canvas's own units; its height is the content's.
+/// <see cref="Width"/> uses canvas units. Zero requests one row fitted to its buttons, bounded
+/// by the available screen width. Content sets the height.
 /// A <see cref="CloseId"/> of "" means the panel has no close control of its own (the context menu closes
 /// on a pick, on a click away and never had one).
 /// </para>

@@ -261,6 +261,7 @@ internal sealed class ModLifecycle(
 				_log.LogError(e, "[Mods] {Id} failed to load — skipped, the other mods continue.", d.Manifest.Id);
 			}
 		}
+		_registry.CompleteLoad(loadedIds);
 	}
 
 	/// <summary>

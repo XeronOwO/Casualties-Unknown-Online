@@ -36,6 +36,7 @@ public sealed class PinyinSearchMod : ICuoMod
 	/// </summary>
 	public void Bind(IModContext context)
 	{
+		PinyinSearchConfig.Activate?.Invoke();
 		_context = context;
 		if (PinyinSearchConfig.Entry is { } entry)
 		{

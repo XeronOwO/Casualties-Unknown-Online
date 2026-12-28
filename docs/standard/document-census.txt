@@ -1118,7 +1118,7 @@ docs/backlog/done/world-backdrop-colour.md | keep | index | docs/backlog/README.
 docs/backlog/done/pinyin-crafting-search-freezes-and-crashes.md | keep | index | docs/backlog/README.md
 docs/backlog/done/blueprint-sharing.md | keep | index | docs/backlog/README.md
 docs/backlog/done/native-challenges.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/mod-startup-toggle.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/mod-startup-toggle.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/casualtiescraft-integration.md | keep | index | docs/backlog/README.md
 docs/backlog/done/pixel-art-location-pings.md | keep | index | docs/backlog/README.md
 docs/backlog/done/online-player-and-interaction-surfaces.md | keep | index | docs/backlog/README.md

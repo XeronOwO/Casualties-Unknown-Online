@@ -1,5 +1,6 @@
 using System;
 using BepInEx;
+using BepInEx.Bootstrap;
 using CasualtiesUnknownOnline.PinyinSearch.Core;
 using HarmonyLib;
 using UnityEngine;
@@ -7,14 +8,12 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.PinyinSearch;
 
 /// <summary>
-/// The plug-in shell: it exists so BepInEx loads this assembly, and with CUO
-/// uninstalled it is the whole mod — the crafting search box is extended from
-/// here. Its Awake touches BepInEx, Unity and the game only, never a CUO API
-/// (the CUO-facing types live in the Core assembly and are driven by CUO's own
-/// lifecycle, "How a mod is loaded" in <c>docs/en/reference/mod-api.md</c>), so it may run before or after the
-/// CUO plug-in's Awake.
+/// CUO activates this shell through the selected mod entry. Without CUO, BepInEx
+/// starts the original crafting extension on its own. Neither path requires the
+/// shell to resolve any CUO types.
 /// </summary>
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+[BepInDependency("CasualtiesUnknownOnline", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class PinyinSearchPlugin : BaseUnityPlugin
 {
 	/// <summary>The Harmony owner id, so this mod's patch set is identifiable in the log.</summary>
@@ -29,6 +28,16 @@ public sealed class PinyinSearchPlugin : BaseUnityPlugin
 	private static bool DefaultEnabled => Application.systemLanguage == SystemLanguage.ChineseSimplified;
 
 	private void Awake()
+	{
+		if (Chainloader.PluginInfos.ContainsKey("CasualtiesUnknownOnline"))
+		{
+			PinyinSearchConfig.Activate = Activate;
+			return;
+		}
+		Activate();
+	}
+
+	private void Activate()
 	{
 		PinyinSearchConfig.Bind(Config, DefaultEnabled);
 		PinyinSearchGate.Bind(Logger);

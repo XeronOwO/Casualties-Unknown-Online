@@ -86,7 +86,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 123 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 18 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Items` | 71 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 99 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 100 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Persistence` | 47 | read |

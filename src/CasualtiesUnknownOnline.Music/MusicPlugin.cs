@@ -6,5 +6,5 @@ namespace CasualtiesUnknownOnline.Music;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public sealed class MusicPlugin : BaseUnityPlugin
 {
-	private void Awake() => Logger.LogInfo("[Music] MP3 player integration loaded.");
+	// MusicMod installs the player integration only after startup selection.
 }

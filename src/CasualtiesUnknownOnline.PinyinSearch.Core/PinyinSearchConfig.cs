@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.PinyinSearch.Core;
 /// <summary>
 /// The mod's ONE switch, owned by the mod: BepInEx writes it into
 /// <c>BepInEx/config/CasualtiesUnknownOnline.PinyinSearch.cfg</c> and the
-/// plug-in shell creates the entry in its Awake. Both surfaces read it LIVE —
+/// selected plug-in creates the entry on activation. Both surfaces read it LIVE —
 /// the crafting patch's decision and the console's completion stage — so an edit
 /// applies to the next search without a restart, and one entry covers both.
 ///
@@ -30,6 +30,7 @@ internal static class PinyinSearchConfig
 		+ "让合成搜索框（以及装了 CUO 时的控制台资源 id 补全）按拼音匹配中文名称——全拼、首字母、"
 		+ "单音节或中英混合。改动立即生效，无需重启。";
 
+	internal static Action? Activate { get; set; }
 	private static ConfigEntry<bool>? _enabled;
 	internal static ConfigEntry<bool>? Entry => _enabled;
 	internal static event Action<ConfigEntry<bool>>? Bound;

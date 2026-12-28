@@ -11,6 +11,7 @@ using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -108,6 +109,7 @@ internal sealed class PluginHost : MonoBehaviour
 			_log.LogInformation("World archive root: {Root}", ResolveSavesRoot());
 			_steam = _services.GetRequiredService<SteamService>();
 			_services.GetRequiredService<CuoNetworkRouter>().ConfigureIdentities(configRoot);
+			_services.GetRequiredService<ModRegistry>().Startup.Configure(_config);
 			_lifecycle = _services.GetService<IGameIntegrationLifecycle>();
 			_carryPump = _services.GetService<ICarryPresentationPump>();
 			_layerPanelPump = _services.GetService<ILayerPanelVisibilityPump>();

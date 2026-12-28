@@ -29,6 +29,7 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 {
 	private readonly ILogger<ModRegistry> _log = log;
 	private readonly List<DiscoveredMod> _discovered = [];
+	internal ModStartup Startup { get; } = new();
 	internal bool IsDiscoveryComplete { get; set; }
 	bool IModListProvider.IsReady => IsDiscoveryComplete;
 
@@ -130,7 +131,11 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 				id, manifest.Version, manifest.NetworkMode, manifest.Permissions, @namespace ?? "-", nativeBinding ?? "-", manifest.DisplayName);
 		}
 
-		_discovered.AddRange(ClaimNamespaces(OrderByDependencies(candidates)));
+		_discovered.AddRange(ClaimNamespaces(OrderByDependencies(Startup.Select(candidates))));
+		foreach (var mod in _discovered)
+		{
+			Startup.SelectProvider(mod);
+		}
 
 		if (_discovered.Count == 0)
 		{
@@ -140,7 +145,10 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 		return _discovered;
 	}
 
-	/// <summary>The discovered mods as handshake infos (empty before discovery ran).</summary>
+	// A declared mod can still fail in construction, Bind, Initialize or Start.
+	internal void CompleteLoad(HashSet<string> loaded) => _discovered.RemoveAll(d => !loaded.Contains(d.Manifest.Id));
+
+	/// <summary>Handshake declarations. Only successfully started mods survive the discovery frame.</summary>
 	public List<ModInfoMsg> CurrentModInfos() =>
 		[.. _discovered.Select(d => new ModInfoMsg
 		{

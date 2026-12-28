@@ -7,13 +7,17 @@ namespace CasualtiesCraft;
 
 [CuoModText("zh", "CasualtiesCraft", "制作工作台、弓箭和医疗设备，探索新的手术路线。")]
 [CuoMod(Catalog.ModId, "CasualtiesCraft", "1.4.0", Namespace = Catalog.ModId,
-	NetworkMode = NetworkMode.RequiresAllPlayers, Permissions = ModPermission.RegisterContent | ModPermission.AccessNativeApi,
+	NetworkMode = NetworkMode.RequiresAllPlayers, Permissions = ModPermission.RegisterContent
+		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
+		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
-	NativeBinding = "Locale, CraftingQuality and PlayerCamera.UpdateWearables",
+	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat and Body.talker",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
 public sealed class CasualtiesCraftMod : ICuoMod
 {
-	private GameBindings? Game { get; set; }
+	internal GameBindings? Game { get; private set; }
+	internal BloodReserve Blood { get; } = new();
+	internal BloodSession BloodSync { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
 	internal IModSetting<bool> UnrestrictedLoading { get; private set; } = null!;
@@ -44,6 +48,9 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		{
 			Register(liquid);
 		}
+		LiquidEffects.Register(this);
+		Blood.Bind(this);
+		BloodSync = new BloodSession(context, Blood);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, showBelt.Value));
@@ -103,9 +110,17 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	{
 	}
 
-	public void Update() => Game?.Update(this);
+	public void Update()
+	{
+		BloodSync.Update(Environment.TickCount);
+		Game?.Update(this);
+	}
 
-	public void Stop() => Game?.Deactivate(this);
+	public void Stop()
+	{
+		BloodSync?.Reset();
+		Game?.Deactivate(this);
+	}
 
 	public void Dispose() => Stop();
 }

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.Abstractions;
+using UnityEngine;
 using HarmonyLib;
 
 namespace CasualtiesCraft;
@@ -42,6 +44,48 @@ internal sealed class GameBindings
 		if (_active == mod)
 		{
 			_active = null;
+		}
+	}
+
+	internal void Taste(IModLiquidEffectContext dose)
+	{
+		if (dose.NativeObject != null && dose.NativeObject.TryGetComponent<Body>(out var body) && body.talker != null)
+		{
+			body.talker.EatBad();
+		}
+	}
+
+	internal void EatNeutral(IModLiquidEffectContext dose, float food, float weight)
+	{
+		// The two-argument overload treats food as type 1 and penalizes one character.
+		if (dose.NativeObject != null && dose.NativeObject.TryGetComponent<Body>(out var body))
+		{
+			body.Eat(food, weight, 0);
+		}
+	}
+
+	[HarmonyPatch(typeof(Body), "Update")]
+	private static class BloodSupply
+	{
+		private static void Prefix(Body __instance)
+		{
+			if (_active == null || PlayerCamera.main == null || PlayerCamera.main.body != __instance || !__instance.alive)
+			{
+				return;
+			}
+
+			var reserve = _active.Blood;
+			if (!reserve.Active)
+			{
+				return;
+			}
+			var canBreathe = __instance.breathing && (!__instance.inWater || __instance.hasScubaGear);
+			reserve.Advance(Time.deltaTime, __instance.bloodScale, canBreathe, __instance.respiratoryRate,
+				__instance.bloodOxygen, out var boost, out var transfer);
+			__instance.respiratoryRate += boost;
+			__instance.stamina += boost;
+			__instance.fibrillationProgress -= 0.3f * boost;
+			__instance.bloodOxygen += transfer;
 		}
 	}
 

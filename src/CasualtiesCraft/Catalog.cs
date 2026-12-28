@@ -51,7 +51,6 @@ internal static class Catalog
 				ValuePerLiter = value,
 				InjectionSickness = sickness,
 				Injectable = injectable,
-				HealthUsable = injectable,
 				Qualities = blood ? [new ModCraftingQuality { Id = "casualties_unknown:blood" }] : []
 			};
 	}

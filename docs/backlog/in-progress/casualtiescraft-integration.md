@@ -154,6 +154,48 @@ accidental Harmony patching in a headless loopback test host.
 The simulated peers and TCP loopback host now discover only their installed
 assemblies. The full solution format check passed with a workspace load warning.
 
+## Liquid effects and recovery
+
+Someone receiving an injection gains its effects on their own body, including
+when another player operates the syringe. Drinking the same liquid has a
+different cost. Topical use cannot deliver a transfusion or intravenous food.
+A concentrated drink uses the neutral food type, while injection raises
+viscosity over time. Fuel tastes bad even in a small dose.
+
+A transfusion increases blood volume and stores oxygen. During normal play the
+recipient sees a reserve indicator while oxygen remains and a second indicator
+once the transfusion reaches the lasting threshold for that character. A
+breathing character can replenish the store. When breathing stops it can
+supply a deficit until depleted. Another player's body must never draw from it.
+Verify the four transplant stages, depletion, later joins, layer changes and
+reopening the same world. A new character in a different world starts empty.
+
+The mod registers five liquid handlers and five HUD indicators. The patient
+simulates their own reserve. The host stores each patient's volume and oxygen
+in that world's mod data. The sender determines the save row and the run id
+must match. A dose is reported immediately after initialization. During play,
+changed balances are sampled every half second. Other members receive volume
+for rendering. The host sends the saved oxygen balance only to the returning
+patient. The world-state readiness query no longer reports a denied write
+when no operation was attempted. Unauthorized operations still log a refusal.
+
+The focused tests first caught two injectable liquids incorrectly marked for
+topical use. A two-node test then caught a missing host update when only one
+guest was present. The peer list excludes the local member. The corrected test
+restored 750 ml and 100 units of oxygen on the host and 375 ml and 50 units on
+the guest. A 75 ml dose before the host finished loading yielded 450 ml and
+60 units on the guest. A report naming another member was refused. An empty
+world carried over neither balance. The tests exercise archive rows via the
+world store, with simulated resets. They do not cover real save timing,
+a native level change, the appearance of the indicators, or wounds and
+particles. Check those in game. A save can only include the last balance
+accepted by the host.
+
+Run `CasualtiesCraftMedicalTests` for the dose, indicator, supply and recovery
+cases. On the changes based on `552bb1bbe`, 125 focused cases passed. The
+Release build had no warnings or errors, 8,583 functional tests and 950
+repository checks passed, and the changed files passed the format check.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

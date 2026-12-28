@@ -388,7 +388,10 @@ public sealed class ModWorldStateStore
 	{
 		private readonly IModWorldItemData _items = new ModWorldItemDataAdapter(store, manifest, session, itemFacts, log);
 
-		public bool CanWrite => CanAccess("write");
+		// A mod can check readiness during a scene change without attempting a write.
+		// Actual reads and writes still report every denied operation through CanAccess.
+		private bool HasActiveWorld => session.Role == SessionRole.Host && session.LocalInWorld && store.HasWorld;
+		public bool CanWrite => HasActiveWorld && ModPermissionGate.HasPermission(manifest, ModPermission.WriteGameState);
 
 		public int SchemaVersion => store.GetSchemaVersion(manifest.Id);
 
@@ -436,7 +439,7 @@ public sealed class ModWorldStateStore
 
 		private bool CanAccess(string action)
 		{
-			if (session.Role != SessionRole.Host || !session.LocalInWorld || !store.HasWorld)
+			if (!HasActiveWorld)
 			{
 				log.LogWarning("[Mods] {ModId} cannot {Action} its world state: only a host with an active CUO world can access it.", manifest.Id, action);
 				return false;

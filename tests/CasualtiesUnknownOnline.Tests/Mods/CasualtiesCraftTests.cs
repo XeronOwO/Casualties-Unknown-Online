@@ -32,7 +32,8 @@ public sealed class CasualtiesCraftTests
 		{
 			var hostContent = host.Services.GetRequiredService<ModService>().Entries;
 			var guestContent = guest.Services.GetRequiredService<ModService>().Entries;
-			Assert.Equal(183, hostContent.Count);
+			Assert.Equal(188, hostContent.Count);
+			Assert.Equal(5, hostContent.Count(row => row.Definition is IModMoodleDefinition));
 			Assert.All(hostContent, row => Assert.Equal(Catalog.ModId, row.ModId));
 			Assert.Equal(hostContent.Select(e => e.Definition.Id), guestContent.Select(e => e.Definition.Id));
 			var recipes = guestContent.Select(e => e.Definition).OfType<IModRecipeAccess>().ToArray();

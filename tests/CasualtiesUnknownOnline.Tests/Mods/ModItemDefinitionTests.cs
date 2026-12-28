@@ -159,7 +159,7 @@ public class ModItemDefinitionTests
 		// The declared 1 is what a quality-based recipe asks for when the author
 		// leaves the amount out; the Game Adapter normalises a non-positive
 		// amount, not this DTO.
-		var quality = new ModCraftingQuality { Id = "rippable" };
+		var quality = new ModCraftingQuality { Id = "casualties_unknown:rippable" };
 
 		Assert.Equal(1f, quality.Amount);
 	}

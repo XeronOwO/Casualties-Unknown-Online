@@ -15,12 +15,9 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// data class, which stays <c>sealed</c>.
 ///
 /// <para>
-/// The id is either a vanilla label (a bare lower-case token such as
-/// <c>rippable</c>, which says the content provides that vanilla label) or a
-/// mod-authored label namespaced with the content-id grammar
-/// (<c>mymod:material</c>), which is what keeps two mods' vocabularies apart.
-/// The game matches qualities with an ordinal string comparison, so the id is
-/// used verbatim and a derived id is refused rather than normalised.
+/// Use canonical content addresses on both the provider and the ingredient,
+/// for example <c>casualties_unknown:rippable</c> or <c>mymod:material</c>.
+/// Only the adapter translates a built-in address into a native label.
 /// </para>
 /// </summary>
 public interface IModCraftingQuality

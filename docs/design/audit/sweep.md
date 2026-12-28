@@ -19,7 +19,7 @@ cannot drift away from the tree.
 
 | Block | Files | Status |
 |---|---|---|
-| `CasualtiesCraft` | 4 | read |
+| `CasualtiesCraft` | 8 | read |
 | `CasualtiesUnknownOnline.Abstractions` | 175 | read |
 | `CasualtiesUnknownOnline.Application` | 1 | read |
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |

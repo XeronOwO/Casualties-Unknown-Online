@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime;
@@ -7,11 +8,13 @@ using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Tests.Fakes;
 
@@ -25,6 +28,12 @@ namespace CasualtiesUnknownOnline.Tests.Fakes;
 /// </summary>
 internal sealed class TestNode : IDisposable
 {
+	// Model the assemblies installed on this peer. Loading an optional satellite
+	// elsewhere in the test process must not install it on every subsequent node.
+	internal static void UseMods(IServiceCollection services, params Assembly[] assemblies) =>
+		services.Replace(ServiceDescriptor.Singleton(provider =>
+			new ModRegistry(provider.GetRequiredService<ILogger<ModRegistry>>()) { AssemblySource = () => assemblies }));
+
 	private TestNode(ulong steamId, FakeSteamService steam, FakeTransport transport, FakeClock clock, ServiceProvider services)
 	{
 		SteamId = steamId;
@@ -121,6 +130,7 @@ internal sealed class TestNode : IDisposable
 											   // tests rely on. A test that needs a refusal, a substitution or no answer at all replaces this
 											   // registration in its own extraRegistrations (they run after this one and win).
 				s.AddSingleton<IRemotePlacementResolver>(PermissivePlacementResolver.Instance);
+				UseMods(s, typeof(TestNode).Assembly);
 				extraRegistrations?.Invoke(s); // the test's overrides (e.g. stub mod control surfaces) — last, so they win
 			});
 

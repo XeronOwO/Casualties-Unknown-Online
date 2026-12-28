@@ -29,6 +29,7 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 {
 	private readonly ILogger<ModRegistry> _log = log;
 	private readonly List<DiscoveredMod> _discovered = [];
+	internal Func<Assembly[]> AssemblySource { get; init; } = AppDomain.CurrentDomain.GetAssemblies;
 	internal ModStartup Startup { get; } = new();
 	internal bool Running(string id) => IsDiscoveryComplete && _discovered.Any(d => d.Manifest.Id == id);
 	internal bool IsDiscoveryComplete { get; set; }

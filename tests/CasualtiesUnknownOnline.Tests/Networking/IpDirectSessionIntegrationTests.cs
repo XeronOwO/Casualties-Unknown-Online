@@ -120,7 +120,11 @@ public class IpDirectSessionIntegrationTests : IDisposable
 		return CuoBootstrap.BuildServiceProvider(
 			new ManualLogSource("test"),
 			logDirectory,
-			extraRegistrations: TestLogging.RemoveFileSink);
+			extraRegistrations: services =>
+			{
+				TestLogging.RemoveFileSink(services);
+				TestNode.UseMods(services, typeof(TestNode).Assembly);
+			});
 	}
 
 	private static void InitializeServices(ServiceProvider services)

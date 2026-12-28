@@ -138,7 +138,7 @@
       "loss": 0
     },
     "qualities": {
-      "rippable": 1
+      "casualties_unknown:rippable": 1
     }
   },
   {
@@ -221,7 +221,7 @@
     "destroyAtZeroCondition": true,
     "secret": true,
     "qualities": {
-      "heatsource": 50
+      "casualties_unknown:heatsource": 50
     }
   },
   {
@@ -406,7 +406,7 @@
       "loss": 0
     },
     "qualities": {
-      "rippable": 2
+      "casualties_unknown:rippable": 2
     }
   },
   {
@@ -485,9 +485,9 @@
       "inserted": false
     },
     "qualities": {
-      "cutting": 800,
-      "hammering": 50,
-      "firestarter": 500
+      "casualties_unknown:cutting": 800,
+      "casualties_unknown:hammering": 50,
+      "casualties_unknown:firestarter": 500
     }
   },
   {

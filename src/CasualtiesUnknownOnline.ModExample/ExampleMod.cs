@@ -521,7 +521,7 @@ public sealed class ExampleMod : ICuoMod
 		};
 
 		/// <summary>The vanilla label the dressing provides, so a vanilla recipe that asks for a dressing matches this item.</summary>
-		public List<IModCraftingQuality> Qualities => [new ModCraftingQuality { Id = "dressing" }];
+		public List<IModCraftingQuality> Qualities => [new ModCraftingQuality { Id = "casualties_unknown:dressing" }];
 	}
 
 	/// <summary>

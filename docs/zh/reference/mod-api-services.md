@@ -59,7 +59,7 @@ context.Ui.Unregister("status");
 - 默认每个模组使用[独立的 BepInEx 文件](configuration.md)。如果模组也能作为独立的 BepInEx 插件运行，可在注册首项前通过 `context.Configuration` 上的 `IModConfigurationFile<ConfigFile>.UseFile` 传入已有的 `Config`，沿用相同分区、键名和类型。只有使用这项可选功能时才需要引入 `BepInEx.Configuration`。
 - 模组 ID 和键名长度为 1 至 96 个字符，允许英文字母、数字、下划线、连字符和点。点不能出现在首尾或连续出现。同一范围内的键名忽略大小写后也不能重复。每局最多 96 条模组规则，每条序列化后最多 512 个字符。
 - `Toggle` 保存布尔值。`Slider` 使用有限的浮点数，包含两端边界。`Dropdown` 保存稳定的选项键。`Text` 的字数上限必须为正。字符串只能有一行，首尾不能留空，也不能包含控制字符。用函数提供标签和可选的悬浮说明，切换语言后下次绘制即可更新。
-- `Custom<T>` 支持 `bool`、`int`、`float` 和 `string`，需要提供校验函数和绘制回调。某个编辑器绘制失败时，其他编辑器仍可使用。[编辑器示例](../how-to/add-a-ui-panel.md)展示了如何提交修改。
+- `Custom<T>` 支持 `bool`、`int`、`float` 和 `string`，需要提供校验函数和绘制回调。自定义规则可通过 `valueLabel` 向客机展示本地化说明，避免直接显示编码后的值。某个编辑器绘制失败时，其他编辑器仍可使用。[编辑器示例](../how-to/add-a-ui-panel.md)展示了如何提交修改。
 
 ## 读取游戏状态
 

@@ -123,7 +123,7 @@ public sealed class GameAdapterItemContentProvider(
 		if (!CraftingQualityDeclarations.IsValid(qualities, out var rejectedQuality))
 		{
 			_log.LogWarning(
-				"[ItemContent] {ModId}/{Id} declares crafting quality '{Quality}' that is not a vanilla label or a canonical namespace:label id — refused.",
+				"[ItemContent] {ModId}/{Id} declares crafting quality '{Quality}' without a canonical namespace:label id — refused.",
 				registration.ModId, id, rejectedQuality);
 			return false;
 		}
@@ -178,9 +178,10 @@ public sealed class GameAdapterItemContentProvider(
 
 	/// <inheritdoc />
 	public bool ProvidesQuality(string qualityId, float requiredAmount) =>
-		_definitions.Any(pair => !Item.GlobalItems.ContainsKey(pair.Key)
+		_definitions.Any(pair => !_collisions.Contains(pair.Key) && !Item.GlobalItems.ContainsKey(pair.Key)
 			&& ModDeclarationCollections.OrEmpty(pair.Value.Qualities).Any(label =>
-				label.Id == qualityId && CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
+				CraftingQualityDeclarations.GameLabel(label.Id) == qualityId
+				&& CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
 
 	/// <summary>
 	/// Names a declared behaviour this mod copy has no function for, at the moment the

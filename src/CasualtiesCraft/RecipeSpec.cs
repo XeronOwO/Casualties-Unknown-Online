@@ -21,6 +21,8 @@ internal sealed class RecipeSpec
 	public bool Disabled { get; set; }
 	public Ingredient[] Ingredients { get; set; } = [];
 
+	internal string ShortName => RegistrationPath().Substring("recipe.".Length);
+
 	internal ModRecipeDefinition Build() => new()
 	{
 		Id = RegistrationPath(),

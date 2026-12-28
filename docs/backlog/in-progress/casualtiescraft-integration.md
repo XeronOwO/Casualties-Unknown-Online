@@ -116,6 +116,43 @@ guests. Closing a category or changing the game language must not reset a rule.
 Guests leaving the session recover their own hosting choices. Changing a recipe
 rule never bypasses a character unlock or removes a learned blueprint.
 
+## Runtime registration and recipe checks
+
+CasualtiesCraft now requires the same active mod on every peer. It registers 39
+items, three liquids, three buildings and 138 recipes in a stable order. The game
+adapter keeps the original recipe minimums and resolves both provided and required
+qualities through the same canonical names. The five native quality labels on
+items and the blood label on liquids now name their owner. The two custom workbench
+labels keep the mod namespace in game. The fixed corpse and trader pools preserve
+the two relative loot weights as five and two entries. No claim about absolute
+drop rates follows from that ratio.
+
+The two local preferences and three shared arrow settings use the mod's BepInEx
+file. Five additional rules store all recipe choices by category. Each stores the
+shorter list of allowed or disabled names in that category under this mod only.
+This avoids a positional dependency on table order. The guest display describes
+the result in the player's language. Only inventory rendering reorders worn items.
+The belt display is part of the template built on startup. The arrow mechanics
+and the event that grants surgery access still need their own bindings.
+
+Two simulated peers loaded the same 183 declarations. Disabling scrap recovery
+propagated from the host and leaving restored the guest's value. A second test
+changed all 138 settings through their controls, checked packet bounds and reopened
+the configuration. Native table tests built the item and recipe lists from the
+game assembly, with a snapshot of the original liquid registry. All 138 rows
+were injected in order and a second update added no duplicates. Reading those
+tables through the recursive crafting add-on confirmed that the scrap loop
+cannot start with only fluid and that one cube cannot supply full-condition metal.
+The test explicitly omits Unity prefab creation. These results do not establish
+in-game visuals, effects, network play or save behavior.
+
+The Release build had no warnings or errors. The 228 focused checks, all 8,573
+functional cases and 950 repository checks passed. Run MusicShareTests and the
+remaining functional tests separately as above. Loading the real chain reader
+initially exposed accidental Harmony patching in a headless loopback test host.
+The simulated peers and TCP loopback host now discover only their installed
+assemblies. The full solution format check passed with a workspace load warning.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

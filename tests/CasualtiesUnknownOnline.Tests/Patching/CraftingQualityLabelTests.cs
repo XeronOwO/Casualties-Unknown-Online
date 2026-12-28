@@ -3,8 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using ModelRecipe = CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting.CraftRecipe;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -25,7 +28,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// </summary>
 [Collection(GameAssemblyCollection.Name)]
 [Trait("Category", "Integration")]
-public class CraftingQualityLabelTests
+public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 {
 	private const string ItemProviderType = "CasualtiesUnknownOnline.GameAdapter.Content.GameAdapterItemContentProvider";
 	private const string RecipeProviderType = "CasualtiesUnknownOnline.GameAdapter.Content.GameAdapterRecipeContentProvider";
@@ -207,7 +210,7 @@ public class CraftingQualityLabelTests
 	public void ItemQualities_SatisfyTheVanillaRecipeMatcher()
 	{
 		var provider = CreateItemProvider();
-		Assert.True(TryBind(provider, ItemWithQuality("custom_weave", "dressing", 2f)));
+		Assert.True(TryBind(provider, ItemWithQuality("custom_weave", "casualties_unknown:dressing", 2f)));
 		Assert.True(TryBind(provider, ItemWithQuality("custom_bundle", "mymod:material", 0f)));
 
 		PrepareGameTables();
@@ -235,11 +238,10 @@ public class CraftingQualityLabelTests
 	{
 		var provider = CreateItemProvider();
 
-		// The two accepted forms: a vanilla-style bare label, and a canonical
-		// namespaced content id.
-		Assert.True(TryBind(provider, ItemWithQuality("bare", "rippable", 1f)));
+		Assert.False(TryBind(provider, ItemWithQuality("bare", "rippable", 1f)));
+		Assert.True(TryBind(provider, ItemWithQuality("native", "casualties_unknown:rippable", 1f)));
 		Assert.True(TryBind(provider, ItemWithQuality("namespaced", "mymod:material", 1f)));
-		Assert.True(TryBind(provider, ItemWithQuality("underscored", "a1_b2", 1f)));
+		Assert.False(TryBind(provider, ItemWithQuality("underscored", "a1_b2", 1f)));
 
 		// Everything the game's ordinal comparison could never match.
 		Assert.False(TryBind(provider, ItemWithQuality("empty", string.Empty, 1f)));
@@ -256,6 +258,11 @@ public class CraftingQualityLabelTests
 	public void LiquidQualities_AreValidatedAndMaterialized()
 	{
 		var provider = CreateLiquidProvider();
+		Assert.False(TryBind(provider, new ModLiquidDefinition
+		{
+			Id = "bad_native",
+			Qualities = [new ModCraftingQuality { Id = "blood" }]
+		}));
 		Assert.True(TryBind(provider, new ModLiquidDefinition
 		{
 			Id = "custom_solvent",
@@ -306,6 +313,81 @@ public class CraftingQualityLabelTests
 			ResultItemId = "casualties_unknown:log",
 			Ingredients = null!
 		}));
+	}
+
+	[Fact]
+	public void CasualtiesCraftBindsEveryRecipeAgainstTheNativeItemLiquidAndRecipeTables()
+	{
+		var fields = new[] { ("Item", "GlobalItems"), ("Liquids", "Registry"), ("Recipes", "recipes"),
+			("Locale", "currentLang"), ("ItemLootPool", "pool") };
+		var saved = fields.Select(pair => GetStaticField(pair.Item1, pair.Item2)).ToArray();
+		try
+		{
+			PrepareGameTables();
+			nativeLiquids.Populate((IDictionary)GetStaticField("Liquids", "Registry"));
+			GameType("Item").GetMethod("SetupItems")!.Invoke(null, null);
+			GameType("Recipes").GetMethod("SetUpRecipes")!.Invoke(null, null);
+			var native = GetInjectedRecipes().Count;
+			Assert.True(((IDictionary)GetStaticField("Liquids", "Registry")).Contains("biochem"), "Missing native biochemical fluid.");
+			Assert.True(((IDictionary)GetStaticField("Item", "GlobalItems")).Contains("dryfoliage"), "Missing native dry foliage.");
+			var liquidProvider = CreateLiquidProvider();
+			var itemProvider = CreateProvider(ItemProviderType, [new ModItemEffectStore(), new FakeSessionControl(), liquidProvider]);
+			var recipeProvider = CreateRecipeProvider(itemProvider, liquidProvider);
+
+			foreach (var liquid in Catalog.Liquids(key => key))
+			{
+				Assert.True(TryBind(liquidProvider, liquid, Catalog.ModId), liquid.Id);
+			}
+			InvokeUpdate(liquidProvider);
+			foreach (var row in Catalog.Rows<ItemSpec>("items.json"))
+			{
+				var item = row.Build(key => key, true);
+				item.TemplateId = ""; // No Unity resource loader in the test host.
+				Assert.True(TryBind(itemProvider, item, Catalog.ModId), row.Id);
+			}
+			InvokeUpdate(itemProvider);
+			var recipes = Catalog.Rows<RecipeSpec>("recipes.json");
+			foreach (var spec in recipes)
+			{
+				Assert.True(TryBind(recipeProvider, spec.Build(), Catalog.ModId), spec.Key);
+			}
+			InvokeUpdate(recipeProvider);
+			var results = GetInjectedResultIds().Skip(native).ToArray();
+			Assert.Equal(recipes.Select(spec => spec.Result.Split(':')[1]), results);
+			InvokeUpdate(recipeProvider);
+			Assert.Equal(native + 138, GetInjectedRecipes().Count);
+			Assert.NotNull(MatchQuality("casualties_craft:precisioncrafting", 40f, GetItemQualities("precisionworkbench")));
+			Assert.NotNull(MatchQuality("blood", 1f, GetLiquidQualities("blueblood")));
+			AssertScrapLoop();
+		}
+		finally
+		{
+			for (var i = 0; i < fields.Length; i++)
+			{
+				SetStaticField(fields[i].Item1, fields[i].Item2, saved[i]);
+			}
+		}
+	}
+
+	private static void AssertScrapLoop()
+	{
+		const string assemblyName = "CasualtiesUnknownOnline.RecursiveCrafting";
+		var type = Assembly.Load(assemblyName).GetType(assemblyName + ".GameCraftingTable", throwOnError: true)!;
+		var rows = (IEnumerable)type.GetMethod("ReadRecipes", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!;
+		var recipes = rows.Cast<object>().Select(row => row.GetType()
+			.GetProperty("Recipe", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(row))
+			.OfType<ModelRecipe>().ToArray();
+		var pack = Assert.Single(recipes, recipe => recipe.ResultItemId == "scrapcube");
+		var unpack = Assert.Single(recipes, recipe => recipe.ResultItemId == "scrapmetal");
+		Assert.Equal(0.9f, unpack.ResultCondition);
+		var fluid = new CraftStack("bottle", 1, 1, [], false, new Dictionary<string, float> { ["biochem"] = 10 });
+		var cube = new CraftStack("scrapcube", 1, 1);
+		Assert.Equal(CraftReachability.Unreachable, CraftChainResolver.Resolve(pack, recipes, [fluid]).Reachability);
+		Assert.Equal(CraftReachability.Unreachable, CraftChainResolver.Resolve(unpack, recipes, [fluid]).Reachability);
+		Assert.Equal(CraftReachability.Now, CraftChainResolver.Resolve(unpack, recipes, [cube]).Reachability);
+		Assert.Equal(CraftReachability.Now, CraftChainResolver.Resolve(pack, recipes, [new CraftStack("scrapmetal", 1, 0.9f), fluid]).Reachability);
+		var full = new ModelRecipe("test.full", "test", [new CraftIngredient("scrapmetal", totalCondition: 1)]);
+		Assert.Equal(CraftReachability.Unreachable, CraftChainResolver.Resolve(full, recipes, [cube, fluid]).Reachability);
 	}
 
 	private sealed class ControlledRecipe : IModRecipeDefinition, IModRecipeAccess

@@ -1,3 +1,4 @@
+using System.Collections;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -20,7 +21,30 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// </para>
 /// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class GameAssemblyCollection
+public sealed class GameAssemblyCollection : ICollectionFixture<NativeLiquids>
 {
 	public const string Name = "GameAssembly";
+}
+
+/// <summary>Snapshot the native liquid table before any test replaces it. Its only builder
+/// is the game type initializer, which runs once per process.</summary>
+public sealed class NativeLiquids
+{
+	private readonly DictionaryEntry[] _entries;
+
+	public NativeLiquids()
+	{
+		var type = GameAssemblyHost.Game.GetType("Liquids", throwOnError: true)!;
+		var registry = (IDictionary)type.GetField("Registry")!.GetValue(null)!;
+		_entries = new DictionaryEntry[registry.Count];
+		registry.CopyTo(_entries, 0);
+	}
+
+	internal void Populate(IDictionary target)
+	{
+		foreach (var pair in _entries)
+		{
+			target.Add(pair.Key, pair.Value);
+		}
+	}
 }

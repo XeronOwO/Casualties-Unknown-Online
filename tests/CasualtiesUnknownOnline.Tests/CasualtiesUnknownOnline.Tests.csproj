@@ -146,6 +146,7 @@
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Music.Core\CasualtiesUnknownOnline.Music.Core.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.PinyinSearch.Core\CasualtiesUnknownOnline.PinyinSearch.Core.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.RecursiveCrafting.Core\CasualtiesUnknownOnline.RecursiveCrafting.Core.csproj" />
+    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.RecursiveCrafting\CasualtiesUnknownOnline.RecursiveCrafting.csproj" ExcludeAssets="compile" Private="true" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.PinyinSearch\CasualtiesUnknownOnline.PinyinSearch.csproj" ExcludeAssets="compile" Private="true" />
     <!-- The game-update contract toolchain (tools/): its ContractTool tests drive
          both the tool's types and its built executable. The tool references no

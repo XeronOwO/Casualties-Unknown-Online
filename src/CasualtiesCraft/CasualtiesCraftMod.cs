@@ -1,0 +1,111 @@
+using System;
+using System.IO;
+using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
+
+namespace CasualtiesCraft;
+
+[CuoModText("zh", "CasualtiesCraft", "制作工作台、弓箭和医疗设备，探索新的手术路线。")]
+[CuoMod(Catalog.ModId, "CasualtiesCraft", "1.4.0", Namespace = Catalog.ModId,
+	NetworkMode = NetworkMode.RequiresAllPlayers, Permissions = ModPermission.RegisterContent | ModPermission.AccessNativeApi,
+	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
+	NativeBinding = "Locale, CraftingQuality and PlayerCamera.UpdateWearables",
+	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
+public sealed class CasualtiesCraftMod : ICuoMod
+{
+	private GameBindings? Game { get; set; }
+	internal IModContext Context { get; private set; } = null!;
+	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
+	internal IModSetting<bool> UnrestrictedLoading { get; private set; } = null!;
+	internal IModSetting<bool> ArrowSelfHarm { get; private set; } = null!;
+	internal IModSetting<bool> ArrowPvp { get; private set; } = null!;
+	internal bool SurgeryUnlocked { get; set; }
+
+	public void Bind(IModContext context)
+	{
+		Context = context;
+		foreach (var language in new[] { "en", "zh" })
+		{
+			if (!context.Localisation.RegisterCatalog(language, Catalog.Read(language + ".json")))
+			{
+				throw new InvalidDataException($"Cannot load CasualtiesCraft language {language}.");
+			}
+		}
+
+		var config = context.Configuration;
+		ReorderWearables = config.Toggle("ReorderWearables", true, () => Label("reorder"));
+		var showBelt = config.Toggle("BeltContents", true, () => Label("belt"), () => Label("belt.help"));
+		UnrestrictedLoading = config.Toggle("UnrestrictedLoading", false, () => Label("closed"), scope: ModSettingScope.Rule);
+		ArrowSelfHarm = config.Toggle("ArrowSelfHarm", false, () => Label("self"), scope: ModSettingScope.Rule);
+		ArrowPvp = config.Toggle("ArrowPvp", false, () => Label("pvp"), scope: ModSettingScope.Rule);
+
+		string Text(string key) => context.Localisation.Format(key);
+		foreach (var liquid in Catalog.Liquids(Text))
+		{
+			Register(liquid);
+		}
+		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
+		{
+			Register(item.Build(Text, showBelt.Value));
+		}
+		foreach (var building in Catalog.Buildings(Text))
+		{
+			Register(building);
+		}
+
+		var rows = Catalog.Rows<RecipeSpec>("recipes.json");
+		var categories = rows.GroupBy(row => row.Category)
+			.ToDictionary(group => group.Key, group => new RecipeRules(this, group.Key, group.ToArray()));
+		foreach (var row in rows)
+		{
+			Register(new CraftRecipe(row.Build(), row, categories[row.Category], this));
+		}
+
+		void Register(IModContentDefinition definition)
+		{
+			if (!context.Content.TryRegister(definition))
+			{
+				throw new InvalidOperationException($"Cannot register {definition.Kind} {Catalog.ModId}:{definition.Id}.");
+			}
+		}
+	}
+
+	internal string Translate(string group, string id, params object[] args) =>
+		Context.Localisation.Format(Catalog.Key(group, id), args);
+
+	internal string Label(string id, params object[] args) => Translate("settings", id, args);
+
+	internal string Name(RecipeSpec row)
+	{
+		if (row.Result == Catalog.ModId + ":fuel")
+		{
+			return Label(row.ShortName);
+		}
+		ContentId.TryParse(row.Result, out var id);
+		var name = id.IsBuiltIn
+			? Game?.ItemName(id.Path, row.Liquid) ?? id.Path
+			: Translate(row.Liquid ? "other" : "item", id.Path);
+		return row.Repair ? Label("repair", name) : name;
+	}
+
+	public void Initialize()
+	{
+		// A session can load content without an installed game adapter. Only
+		// the actual game host has the native body binding and a Harmony runtime.
+		if (Context.NativeApi.CanInvoke(ModNativeApiOperations.LocalPlayerState))
+		{
+			Game = new GameBindings();
+			Game.Activate(this);
+		}
+	}
+
+	public void Start()
+	{
+	}
+
+	public void Update() => Game?.Update(this);
+
+	public void Stop() => Game?.Deactivate(this);
+
+	public void Dispose() => Stop();
+}

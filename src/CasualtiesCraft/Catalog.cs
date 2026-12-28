@@ -52,7 +52,7 @@ internal static class Catalog
 				InjectionSickness = sickness,
 				Injectable = injectable,
 				HealthUsable = injectable,
-				Qualities = blood ? [new ModCraftingQuality { Id = "blood" }] : []
+				Qualities = blood ? [new ModCraftingQuality { Id = "casualties_unknown:blood" }] : []
 			};
 	}
 

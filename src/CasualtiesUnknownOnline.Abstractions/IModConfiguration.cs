@@ -27,8 +27,8 @@ public interface IModConfiguration
 	IModSetting<string> Text(string key, string defaultValue, int maxLength, Func<string> label,
 		Func<string>? description = null, ModSettingScope scope = ModSettingScope.Local);
 
-	/// <summary>Draw a custom editor for a bool, int, float or string. Commit through the supplied handle.</summary>
+	/// <summary>Draw a custom editor for a bool, int, float or string. Commit through the supplied handle. Use valueLabel to describe the effective rule to guests.</summary>
 	IModSetting<T> Custom<T>(string key, T defaultValue, Predicate<T> validate,
 		Action<IModUiLayout, IModSetting<T>> draw, Func<string> label, Func<string>? description = null,
-		ModSettingScope scope = ModSettingScope.Local);
+		ModSettingScope scope = ModSettingScope.Local, Func<T, string>? valueLabel = null);
 }

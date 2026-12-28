@@ -159,7 +159,7 @@ public class ItemDeclarationParityTests
 				HitDurabilityLossMultiplier = 0.5f,
 				VisualOffset = 7
 			},
-			Qualities = [new ModCraftingQuality { Id = "dressing" }]
+			Qualities = [new ModCraftingQuality { Id = "casualties_unknown:dressing" }]
 		}));
 		Assert.True(TryBind(provider, new ModItemDefinition
 		{

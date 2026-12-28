@@ -29,6 +29,24 @@ internal static class ModContentPolicy
 	// namespace and must be unambiguous before any game table exists.
 	internal static bool ValidateReferences(IModContentDefinition definition, out string field)
 	{
+		var qualities = definition switch
+		{
+			IModItemDefinition item => item.Qualities,
+			IModLiquidDefinition liquid => liquid.Qualities,
+			_ => null
+		};
+		if (qualities != null)
+		{
+			for (var index = 0; index < qualities.Count; index++)
+			{
+				if (!TryReference(qualities[index]?.Id, out _))
+				{
+					field = $"Qualities[{index}].Id";
+					return false;
+				}
+			}
+		}
+
 		if (definition is IModLiquidVessel vessel && !string.IsNullOrEmpty(vessel.InitialLiquidId)
 			&& !TryReference(vessel.InitialLiquidId, out _))
 		{

@@ -68,6 +68,9 @@ internal sealed class ItemSpec
 			Secret = Secret,
 			AutoAttack = AutoAttack,
 			Tags = Tags,
+			// Fixed source pools draw by entry count. Both source weights are exact
+			// tenths, so the relative frequency remains 5:2 without extra rolls.
+			SpawnFrequency = (int)Math.Round(LootWeight * 10),
 			DropSources = LootWeight > 0 ? ModItemDropSource.Corpse | ModItemDropSource.AllTraders : ModItemDropSource.None,
 			DecayMinutes = DecayMinutes,
 			DecayConditions = (ModItemDecayCondition)Decay & ModItemDecayCondition.All,

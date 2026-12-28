@@ -168,7 +168,7 @@ internal sealed class ModLifecycle(
 
 	private void DiscoverAndLoad()
 	{
-		var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+		var assemblies = _registry.AssemblySource();
 		var discovered = _registry.Discover(assemblies);
 
 		// The content census runs before the load loop, so the [ModContent] classes

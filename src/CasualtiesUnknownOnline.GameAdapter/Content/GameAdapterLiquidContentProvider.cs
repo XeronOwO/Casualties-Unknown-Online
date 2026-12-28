@@ -84,7 +84,7 @@ public sealed class GameAdapterLiquidContentProvider(
 		if (!CraftingQualityDeclarations.IsValid(qualities, out var rejectedQuality))
 		{
 			_log.LogWarning(
-				"[LiquidContent] {ModId}/{Id} declares crafting quality '{Quality}' that is not a vanilla label or a canonical namespace:label id — refused.",
+				"[LiquidContent] {ModId}/{Id} declares crafting quality '{Quality}' without a canonical namespace:label id — refused.",
 				registration.ModId, id, rejectedQuality);
 			return false;
 		}
@@ -118,7 +118,8 @@ public sealed class GameAdapterLiquidContentProvider(
 	public bool ProvidesQuality(string qualityId, float requiredAmount) =>
 		_definitions.Any(pair => !Liquids.Registry.ContainsKey(pair.Key)
 			&& ModDeclarationCollections.OrEmpty(pair.Value.Qualities).Any(label =>
-				label.Id == qualityId && CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
+				CraftingQualityDeclarations.GameLabel(label.Id) == qualityId
+				&& CraftingQualityDeclarations.ReachableAmount(label.Amount) >= requiredAmount));
 
 	public void Initialize()
 	{

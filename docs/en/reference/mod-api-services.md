@@ -108,7 +108,8 @@ rules under `[Mod.<id>]`. Only mods in `HostOnly`, `Synchronized`,
   or surrounding whitespace. Supply labels and optional hover help as
   functions so a language change updates the next draw.
 - `Custom<T>` accepts a predicate and a layout callback for `bool`, `int`,
-  `float` or `string`. A failing editor is isolated. See the
+  `float` or `string`. Pass a localized `valueLabel` for a custom rule so guests
+  see its meaning instead of an encoded value. A failing editor is isolated. See the
   [editor example](../how-to/add-a-ui-panel.md) for the write path.
 
 ## Read game state

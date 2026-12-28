@@ -220,8 +220,8 @@ checks the actual owner in the requested table before giving the game its local 
 missing entry or wrong kind cannot redirect a reference to another owner's content. A mod must
 declare a namespace for its items and liquids to be addressable by recipes.
 
-**Crafting qualities.** Items and liquids can provide a native label such as `cutting` or a custom
-label such as `mymod:material`. A recipe requests `casualties_unknown:cutting` or `mymod:material`.
+**Crafting qualities.** Use the same fully qualified name on an item or liquid and in recipes
+that use its quality. Examples include `casualties_unknown:cutting` and `mymod:material`.
 The adapter translates the built-in address to the native label and keeps a custom label intact.
 An item has to provide at least the requested amount. Liquid strength scales with volume, so CUO
 checks that the label exists on a liquid. A rejected or shadowed declaration cannot supply a label.

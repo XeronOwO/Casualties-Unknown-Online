@@ -78,7 +78,7 @@ internal sealed class ModConfigurationAdapter(
 
 	public IModSetting<T> Custom<T>(string key, T defaultValue, Predicate<T> validate,
 		Action<IModUiLayout, IModSetting<T>> draw, Func<string> label, Func<string>? description = null,
-		ModSettingScope scope = ModSettingScope.Local)
+		ModSettingScope scope = ModSettingScope.Local, Func<T, string>? valueLabel = null)
 	{
 		if (draw == null)
 		{
@@ -89,7 +89,7 @@ internal sealed class ModConfigurationAdapter(
 			{
 				ui.Label(title);
 				draw(ui, setting);
-			});
+			}, valueLabel);
 	}
 
 	internal static bool IsSupported<T>(T value, ModSettingScope scope)

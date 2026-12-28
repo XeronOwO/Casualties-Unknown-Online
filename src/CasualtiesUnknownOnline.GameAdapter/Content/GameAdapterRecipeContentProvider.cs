@@ -255,12 +255,7 @@ public sealed class GameAdapterRecipeContentProvider(
 			CraftingQuality? quality = null;
 			if (!specific)
 			{
-				if (!ModContentPolicy.TryReference(ingredient.Quality, out var label))
-				{
-					return null;
-				}
-
-				var name = label.IsBuiltIn ? label.Path : label.ToString();
+				var name = CraftingQualityDeclarations.GameLabel(ingredient.Quality);
 				var amount = CraftingQualityDeclarations.ReachableAmount(ingredient.QualityAmount);
 				if (!CanSatisfyQuality(name, ingredient.IsLiquid, amount))
 				{

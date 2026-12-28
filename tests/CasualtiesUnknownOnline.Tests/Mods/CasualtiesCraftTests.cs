@@ -5,13 +5,127 @@ using System.Linq;
 using System.Text.Json;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Mods;
 
 public sealed class CasualtiesCraftTests
 {
+	internal static void Install(IServiceCollection services)
+	{
+		TestNode.UseMods(services, typeof(Catalog).Assembly);
+		var root = Path.Combine(TestScratch.Root, $"craft-{Guid.NewGuid():N}");
+		services.AddSingleton(new ModConfigurationStore(root, NullLogger<ModConfigurationStore>.Instance));
+	}
+
+	[Fact]
+	public void InstalledPeersDiscoverEveryRowAndOnlyShareHostChoices()
+	{
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, Install);
+		using (host)
+		using (guest)
+		{
+			var hostContent = host.Services.GetRequiredService<ModService>().Entries;
+			var guestContent = guest.Services.GetRequiredService<ModService>().Entries;
+			Assert.Equal(183, hostContent.Count);
+			Assert.All(hostContent, row => Assert.Equal(Catalog.ModId, row.ModId));
+			Assert.Equal(hostContent.Select(e => e.Definition.Id), guestContent.Select(e => e.Definition.Id));
+			var recipes = guestContent.Select(e => e.Definition).OfType<IModRecipeAccess>().ToArray();
+			Assert.Equal(138, recipes.Length);
+			Assert.Equal(7, recipes.Count(recipe => !recipe.Enabled));
+			Assert.Equal(11, recipes.Count(recipe => recipe.ExcludeFromRandomBlueprints));
+			Assert.Equal(25, recipes.Count(recipe => recipe.StartsCrafted));
+			var hostStore = host.Services.GetRequiredService<ModConfigurationStore>();
+			var guestStore = guest.Services.GetRequiredService<ModConfigurationStore>();
+			var owner = Assert.Single(hostStore.Mods);
+			var member = Assert.Single(guestStore.Mods);
+			Assert.Equal(2, owner.Render(ModSettingScope.Local).Count());
+			Assert.Equal(8, hostStore.Snapshot().Count);
+			Assert.All(member.Render(ModSettingScope.Rule), view => Assert.Empty(view.Actions));
+			var rowId = "recipe.scrapmetal";
+			var scrap = (IModRecipeAccess)guestContent.Single(row => row.Definition.Id == rowId).Definition;
+			Assert.True(scrap.Enabled);
+			var category = owner.Render(ModSettingScope.Rule).Single(view => view.Actions.Keys.Any(k => k.EndsWith(".materials", StringComparison.Ordinal)));
+			var expand = Assert.Single(category.Actions);
+			expand.Value(new OnlineUiIntent(OnlineUiIntentKind.ControlInvoked, expand.Key));
+			var click = owner.Render(ModSettingScope.Rule).SelectMany(view => view.Actions)
+				.Single(pair => pair.Key.EndsWith("casualties_craft:" + rowId, StringComparison.Ordinal));
+			click.Value(new OnlineUiIntent(OnlineUiIntentKind.ControlToggled, click.Key, Flag: false));
+			host.Update();
+			Assert.False(scrap.Enabled);
+			Assert.Equal(8, recipes.Count(recipe => !recipe.Enabled));
+			Assert.DoesNotContain(member.Render(ModSettingScope.Rule).SelectMany(view => view.Rows).SelectMany(row => row.Elements),
+				element => element.Text.Contains("-scrapmetal", StringComparison.Ordinal));
+			guest.Steam.FireLobbyLeft(9001);
+			Assert.True(scrap.Enabled);
+		}
+	}
+
+	[Fact]
+	public void AllRecipeSwitchesStayIndependentAcrossRestartsAndSurgeryAccessIsPersonal()
+	{
+		var root = Path.Combine(TestScratch.Root, $"rules-{Guid.NewGuid():N}");
+		TestNode Open() => TestNode.Create(1001, new FakeNetwork(), new FakeSteamService(1001), pumpFirstFrame: true,
+			extraRegistrations: services =>
+			{
+				TestNode.UseMods(services, typeof(Catalog).Assembly);
+				services.AddSingleton(new ModConfigurationStore(root, NullLogger<ModConfigurationStore>.Instance));
+			});
+
+		using (var node = Open())
+		{
+			var service = node.Services.GetRequiredService<ModService>();
+			var mod = Assert.IsType<CasualtiesCraftMod>(Assert.Single(service.LoadedMods));
+			var rules = node.Services.GetRequiredService<ModConfigurationStore>();
+			var options = Assert.Single(rules.Mods);
+			var definitions = service.Entries.Select(entry => entry.Definition).OfType<IModRecipeAccess>().ToArray();
+			Assert.False(mod.ArrowPvp.Value);
+			Assert.False(mod.ArrowSelfHarm.Value);
+			Assert.False(mod.UnrestrictedLoading.Value);
+			Assert.True(mod.ReorderWearables.Value);
+			Assert.True(mod.ReorderWearables.TrySet(false));
+			mod.SurgeryUnlocked = true;
+			Assert.Equal(137, definitions.Count(recipe => recipe.Enabled));
+			var switches = 0;
+			foreach (var view in options.Render(ModSettingScope.Rule).Where(v => v.Rows.Count == 2))
+			{
+				var expand = Assert.Single(view.Actions);
+				expand.Value(new OnlineUiIntent(OnlineUiIntentKind.ControlInvoked, expand.Key));
+			}
+			foreach (var pair in options.Render(ModSettingScope.Rule).SelectMany(v => v.Actions)
+				.Where(pair => pair.Key.Contains(Catalog.ModId + ":recipe.", StringComparison.Ordinal)))
+			{
+				var enabled = switches++ % 2 == 0;
+				pair.Value(new OnlineUiIntent(OnlineUiIntentKind.ControlToggled, pair.Key, Flag: enabled));
+				var key = pair.Key.Substring(pair.Key.LastIndexOf(':') + 1);
+				var changed = service.Entries.Single(row => row.Definition.Id == key);
+				Assert.Equal(enabled, ((IModRecipeAccess)changed.Definition).Enabled);
+				Assert.All(rules.Snapshot(), rule => Assert.InRange(rule.Value.Length, 1, 512));
+			}
+			Assert.Equal(138, switches);
+			Assert.Equal(69, definitions.Count(recipe => recipe.Enabled));
+			var materials = (IModSetting<string>)options.Entries.Single(e => e.Key == "Recipes.materials");
+			foreach (var invalid in new[] { "", "-scrapmetal,scrapmetal", "+arrow", "-not_a_recipe", "scrapmetal" })
+			{
+				Assert.False(materials.TrySet(invalid));
+			}
+		}
+
+		using var reopened = Open();
+		var restored = reopened.Services.GetRequiredService<ModService>();
+		var current = Assert.IsType<CasualtiesCraftMod>(Assert.Single(restored.LoadedMods));
+		Assert.False(current.ReorderWearables.Value);
+		Assert.False(current.SurgeryUnlocked);
+		current.SurgeryUnlocked = true;
+		Assert.Equal(69, restored.Entries.Count(entry => entry.Definition is IModRecipeAccess { Enabled: true }));
+		Assert.Single(Directory.GetFiles(root, "*.cfg", SearchOption.AllDirectories));
+	}
+
 	private static Dictionary<string, string> Language(string code) =>
 		JsonSerializer.Deserialize<Dictionary<string, string>>(Catalog.Read(code + ".json"))!;
 
@@ -81,6 +195,9 @@ public sealed class CasualtiesCraftTests
 		Assert.Equal(5, items.Count(item => item.Container != null));
 		Assert.Equal(7, items.Count(item => item.Battery != null));
 		Assert.Equal(11, items.Count(item => item.DropSources != ModItemDropSource.None));
+		Assert.Equal(2, items.Count(item => item.SpawnFrequency == 5));
+		Assert.Equal(9, items.Count(item => item.SpawnFrequency == 2));
+		Assert.All(items.SelectMany(item => item.Qualities), q => Assert.True(ModContentPolicy.TryReference(q.Id, out _)));
 		foreach (var item in items)
 		{
 			var visual = Assert.IsType<ModItemVisual>(item.Visual);
@@ -95,6 +212,7 @@ public sealed class CasualtiesCraftTests
 		var liquids = Catalog.Liquids(k => text[k]).ToArray();
 		var buildings = Catalog.Buildings(k => text[k]).ToArray();
 		Assert.Equal(3, liquids.Length);
+		Assert.All(liquids.SelectMany(liquid => liquid.Qualities), q => Assert.True(ModContentPolicy.TryReference(q.Id, out _)));
 		Assert.Equal(3, buildings.Length);
 		var ids = new HashSet<string>();
 		foreach (var entry in items.Cast<IModContentDefinition>().Concat(liquids).Concat(buildings)

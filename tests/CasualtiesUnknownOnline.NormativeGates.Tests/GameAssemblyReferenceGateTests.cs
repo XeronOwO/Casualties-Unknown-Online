@@ -46,6 +46,7 @@ public class GameAssemblyReferenceGateTests
 	{
 		["CasualtiesUnknownOnline.GameAdapter"] = "the framework's only game-binding layer (architecture.md §4)",
 		["CasualtiesUnknownOnline.PinyinSearch"] = "the satellite mod's game-binding half (docs/en/contributing/repository-map-and-pitfalls.md, Where a new system belongs)",
+		["CasualtiesCraft"] = "the optional content mod binds native item names, crafting qualities and wearable display order",
 		["CasualtiesUnknownOnline.Music"] = "the MP3 satellite mod binds MP3Menu, item use and MusicManager for personal tracks",
 		["CasualtiesUnknownOnline.RecursiveCrafting"] = "the recursive-crafting satellite mod's game-binding half (reads the recipe table and the local body's items; the resolver stays game-free in its Core)",
 		// The batch-only channel binds the game's input types on purpose (it answers the game's own input queries from

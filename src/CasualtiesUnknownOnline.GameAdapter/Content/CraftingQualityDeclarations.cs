@@ -1,27 +1,13 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>
-/// The crafting-quality labels one content provider accepted, and the label rule
-/// it applies while binding. A label is either a vanilla one — a bare lower-case
-/// token such as <c>rippable</c>, which is how a mod says "this content provides
-/// the vanilla label", and all 18 of the game's own labels satisfy the content-id
-/// NAMESPACE grammar — or a mod-authored one namespaced with the content-id
-/// grammar (<c>mymod:material</c>), which is what keeps two mods' vocabularies
-/// apart.
-///
-/// <para>
-/// Canonical means the text IS what reaches the comparison: the game matches
-/// qualities with <c>q.id == target.id</c> (an ordinal string comparison in
-/// <c>Item.GetQualityThatMeetsCriteria</c> and <c>HasCommonQuality</c>), so a
-/// mixed-case or padded label would be stored verbatim and match nothing —
-/// refused here rather than normalised, because normalising would hide the
-/// author's typo instead of reporting it.
-/// </para>
+/// Use the same canonical addresses on providers and consumers. Only the game
+/// table uses a bare token for a built-in quality. Custom labels stay qualified.
 ///
 /// <para>
 /// A declaration carries its AMOUNT as well as its id, because the matcher asks
@@ -45,7 +31,7 @@ internal static class CraftingQualityDeclarations
 	{
 		foreach (var quality in qualities)
 		{
-			if (quality is not null && IsCanonical(quality.Id))
+			if (quality is not null && ModContentPolicy.TryReference(quality.Id, out _))
 			{
 				continue;
 			}
@@ -66,7 +52,7 @@ internal static class CraftingQualityDeclarations
 	/// least 1.
 	/// </summary>
 	internal static List<CraftingQuality> ToGameQualities(List<IModCraftingQuality> qualities) =>
-		[.. qualities.Select(quality => new CraftingQuality(quality.Id, ReachableAmount(quality.Amount)))];
+		[.. qualities.Select(quality => new CraftingQuality(GameLabel(quality.Id), ReachableAmount(quality.Amount)))];
 
 	/// <summary>
 	/// The amount a declaration and a recipe requirement normalise to: the
@@ -74,15 +60,6 @@ internal static class CraftingQualityDeclarations
 	/// </summary>
 	internal static float ReachableAmount(float declared) => declared <= 0f ? 1f : declared;
 
-	private static bool IsCanonical(string? id)
-	{
-		if (string.IsNullOrWhiteSpace(id))
-		{
-			return false;
-		}
-
-		return ContentId.IsValidNamespace(id)
-			|| (ContentId.TryParse(id, out var parsed)
-				&& string.Equals(parsed.ToString(), id, StringComparison.Ordinal));
-	}
+	internal static string GameLabel(string id) =>
+		ModContentPolicy.TryReference(id, out var address) && address.IsBuiltIn ? address.Path : id;
 }

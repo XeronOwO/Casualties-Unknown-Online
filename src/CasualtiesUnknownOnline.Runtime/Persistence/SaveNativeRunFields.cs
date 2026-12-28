@@ -42,6 +42,8 @@ public sealed class SaveNativeRunFields
 	/// </summary>
 	public List<SaveRecipeUnlockRow> Recipes { get; init; } = [];
 
+	public SaveRecipeProgress RecipeProgress { get; init; } = new();
+
 	/// <summary>
 	/// The layer's own radiation-timer accounting at the cut instant
 	/// (<c>WorldGeneration.world.layerTimeSpent</c>, seconds), null when the reader could

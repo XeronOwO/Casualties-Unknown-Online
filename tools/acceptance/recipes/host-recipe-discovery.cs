@@ -1,8 +1,8 @@
 // recipe: host-recipe-discovery
 // args: index=n
 // requires: host-recipe-discovery
-// serves: shared-skill-gated-recipe-discovery — drive the host-side native Intelligence transition without changing the game through OS input
-// returns: ok, mode, index, intelligenceBefore, intelligenceAfter, recipeIntelligence, visibleBefore, visibleAfter, detectorCalled, error
+// serves: blueprint-sharing — drive the host-side native Intelligence transition without changing the game through OS input
+// returns: ok, mode, index, intelligenceBefore, intelligenceAfter, recipeIntelligence, visibleBefore, visibleAfter, refreshed, error
 ((System.Func<string>)(() => {
     var requestedIndex = (int)({{n:index}});
     var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();

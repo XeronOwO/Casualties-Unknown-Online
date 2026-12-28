@@ -1117,7 +1117,7 @@ docs/backlog/done/contextual-help.md | keep | index | docs/backlog/README.md
 docs/backlog/done/desolate-preset-tooltip.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-backdrop-colour.md | keep | index | docs/backlog/README.md
 docs/backlog/done/pinyin-crafting-search-freezes-and-crashes.md | keep | index | docs/backlog/README.md
-docs/backlog/done/shared-skill-gated-recipe-discovery.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/blueprint-sharing.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/native-challenges.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/online-player-and-interaction-surfaces.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sonic-cannon-direction-cue-leaks-authenticity.md | keep | index | docs/backlog/README.md

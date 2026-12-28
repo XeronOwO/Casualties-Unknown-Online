@@ -149,5 +149,7 @@ internal sealed class WorldCharacterBinder(
 	private static bool Admitted(MemberPresenceTable.MemberPresence member) =>
 		member.Handshaken || member.SentHandshakeAck is not null;
 
+	internal string[] LocalOwners => transport.CharacterOwners(LocalPeerId);
+
 	private ulong LocalPeerId => session.LocalSteamId != 0 ? session.LocalSteamId : transport.LocalPeerId;
 }

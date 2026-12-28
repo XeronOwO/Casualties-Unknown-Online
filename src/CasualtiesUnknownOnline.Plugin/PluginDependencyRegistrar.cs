@@ -131,6 +131,8 @@ internal static class PluginDependencyRegistrar
 				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
 		var allowVoluntaryWake = config.Bind("HostRules", "AllowVoluntaryWake", false,
 			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));
+		var shareBlueprintUnlocks = config.Bind("HostRules", "ShareBlueprintUnlocks", true,
+			"Teach future blueprint recipes to everyone in this run, including later arrivals. Existing unlocks are unchanged.");
 		var allowSleepWhileRiding = config.Bind("HostRules", "AllowSleepWhileRiding", false,
 			new ConfigDescription("Allow riders to start a nap on a teammate. Forced sleep and early waking follow their own rules."));
 		var allowSpectating = config.Bind("HostRules", "AllowSpectating", true,
@@ -158,6 +160,7 @@ internal static class PluginDependencyRegistrar
 					EnergyRecoveryRate = float.IsNaN(energyRecoveryRate.Value) ? 1f : energyRecoveryRate.Value,
 					AllowVoluntaryWake = allowVoluntaryWake.Value,
 					AllowSleepWhileRiding = allowSleepWhileRiding.Value,
+					ShareBlueprintUnlocks = shareBlueprintUnlocks.Value,
 					AllowSpectating = allowSpectating.Value,
 					AllowSpectatorFreeCamera = allowSpectatorFreeCamera.Value,
 					SpectatorMirrorEffects = spectatorMirrorEffects.Value,
@@ -174,6 +177,7 @@ internal static class PluginDependencyRegistrar
 				energyRecoveryRate.Definition,
 				allowVoluntaryWake.Definition,
 				allowSleepWhileRiding.Definition,
+				shareBlueprintUnlocks.Definition,
 				allowSpectating.Definition,
 				allowSpectatorFreeCamera.Definition,
 				spectatorMirrorEffects.Definition,
@@ -261,6 +265,7 @@ internal static class PluginDependencyRegistrar
 			energyRecoveryRate,
 			allowVoluntaryWake,
 			allowSleepWhileRiding,
+			shareBlueprintUnlocks,
 			allowSpectating,
 			allowSpectatorFreeCamera,
 			spectatorMirrorEffects));

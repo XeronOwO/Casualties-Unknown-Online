@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -22,17 +21,63 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// </summary>
 internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnlockApply> log)
 {
+	private List<Recipe>? _table;
+	private int _rowCount;
 	private readonly ICraftControl _craft = craft;
 	private readonly ILogger<RecipeUnlockApply> _log = log;
 
+	// Native setup replaces the list and mod registration can append rows in a later frame.
+	internal void ObserveTable()
+	{
+		var recipes = Recipes.recipes;
+		if (recipes is null || (ReferenceEquals(_table, recipes) && _rowCount == recipes.Count))
+		{
+			return;
+		}
+
+		_table = recipes;
+		_rowCount = recipes.Count;
+		_craft.ReapplyRecipeProgress();
+	}
+
+	internal static int RestoreFirstCrafts(IReadOnlyList<Recipe>? recipes, IReadOnlyList<int> indexes)
+	{
+		if (recipes is null)
+		{
+			return 0;
+		}
+
+		var changed = 0;
+		foreach (var index in indexes)
+		{
+			if (index >= 0 && index < recipes.Count && recipes[index] is { hasMadeBefore: false } recipe)
+			{
+				recipe.hasMadeBefore = true;
+				changed++;
+			}
+		}
+		return changed;
+	}
+
+	private static void OnMadeBefore(IReadOnlyList<int> indexes)
+	{
+		if (RestoreFirstCrafts(Recipes.recipes, indexes) > 0)
+		{
+			RefreshCraftingList();
+		}
+	}
+
 	internal void BindToSession()
 	{
+		_craft.MadeBeforeReceived += OnMadeBefore;
 		_craft.RecipeUnlockReceived += OnRecipeUnlockReceived;
 		_craft.RecipeUnlockSetReceived += OnRecipeUnlockSetReceived;
 	}
 
 	internal void Unbind()
 	{
+		_table = null;
+		_craft.MadeBeforeReceived -= OnMadeBefore;
 		_craft.RecipeUnlockReceived -= OnRecipeUnlockReceived;
 		_craft.RecipeUnlockSetReceived -= OnRecipeUnlockSetReceived;
 	}
@@ -47,7 +92,6 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 	/// </summary>
 	private void OnRecipeUnlockReceived(int recipeIndex)
 	{
-		RecipeUnlockTable.MarkUnlocked(recipeIndex);
 		if (Recipes.recipes == null || recipeIndex < 0 || recipeIndex >= Recipes.recipes.Count)
 		{
 			_log.LogWarning("[Crafting] recipe unlock index {Index} out of range — ignored.", recipeIndex);
@@ -76,10 +120,9 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 	/// </summary>
 	private void OnRecipeUnlockSetReceived(IReadOnlyList<int> recipeIndexes)
 	{
-		RecipeUnlockTable.MarkUnlocked(recipeIndexes);
 		if (Recipes.recipes == null)
 		{
-			_log.LogWarning("[Crafting] {Count} unlocked recipe(s) arrived before the recipe table exists — the set is ignored.", recipeIndexes.Count);
+			_log.LogWarning("[Crafting] {Count} unlocked recipe(s) arrived before the recipe table exists — deferred until table creation.", recipeIndexes.Count);
 			return;
 		}
 
@@ -94,11 +137,19 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 				continue;
 			}
 
+			if (Recipes.recipes[recipeIndex].INT == 0)
+			{
+				continue;
+			}
+
 			Recipes.recipes[recipeIndex].INT = 0;
 			applied++;
 		}
 
-		RefreshCraftingList();
+		if (applied > 0)
+		{
+			RefreshCraftingList();
+		}
 		_log.LogInformation("[Crafting] applied the recipe-unlock set: {Applied} recipe(s), {Refused} refused.", applied, refused);
 	}
 

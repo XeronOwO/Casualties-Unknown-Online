@@ -2286,7 +2286,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/NetMsg.cs",
 
-      "quote": "RecipeUnlock = 77, // bidirectional: guest → host report of a blueprint unlock; host → guest broadcast relay (source excluded)"
+      "quote": "RecipeUnlock = 77, // guest blueprint or first craft report, host public blueprint relay"
 
     },
 
@@ -2322,7 +2322,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.RecipeUnlock, new RecipeUnlockMsg { RecipeIndex = recipeIndex });"
+      "quote": "sender.Send(session.HostSteamId, NetMsg.RecipeUnlock, report);"
 
     },
 
@@ -2334,7 +2334,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "RecipeUnlockReceived?.Invoke(recipeIndex); // every side applies its own static"
+      "quote": "RecipeUnlockReceived?.Invoke(index);"
 
     },
 
@@ -11443,7 +11443,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/NetMsg.cs",
 
-      "quote": "RecipeUnlockSnapshot = 139, // bidirectional: guest → host report of this guest's unlocked recipe-index set; host → guest this host's authoritative set (world entry / 60 s repair / the answer that ends the guest's re-report)"
+      "quote": "RecipeUnlockSnapshot = 139, // guest pending operations or the host’s per-recipient recipe history"
 
     },
 
@@ -11503,7 +11503,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "_recipeFallback.Pump(nowMs, PendingRecipeReportCount, ResendOwnRecipeUnlockSet);"
+      "quote": "_fallback.Pump(nowMs, _pending.Count, Retry);"
 
     },
 
@@ -11515,7 +11515,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "TryApplyReportedUnlock(sender, index)"
+      "quote": "Accept(peer, report);"
 
     },
 
@@ -11525,9 +11525,9 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/INativeWorldFacts.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeProgress.cs",
 
-      "quote": "IReadOnlyList<int>? CaptureUnlockedRecipeIndexes();"
+      "quote": "internal RecipeUnlockSnapshotMsg ForRecipient(ulong epoch, string[] keys)"
 
     },
 
@@ -11585,21 +11585,9 @@
 
       "row": "I6",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/RecipeUnlockTable.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "internal static IReadOnlyList<int>? CaptureUnlockedIndexes()"
-
-    },
-
-    {
-
-      "cluster": "inline",
-
-      "row": "I6",
-
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/NativeWorldFacts.cs",
-
-      "quote": "public IReadOnlyList<int>? CaptureUnlockedRecipeIndexes()"
+      "quote": "if (!kernel.Recipes.Shared.Add(index))"
 
     },
 
@@ -11611,7 +11599,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "private const int MaxRecipeSetReports = 3;"
+      "quote": "var personal = kernel.Recipes.Personal(identity.CharacterOwners(peer), true);"
 
     },
 
@@ -11623,7 +11611,19 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
 
-      "quote": "private void ResendOwnRecipeUnlockSet()"
+      "quote": "private const int MaxReports = 3;"
+
+    },
+
+    {
+
+      "cluster": "inline",
+
+      "row": "I6",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/RecipeKnowledgeSyncService.cs",
+
+      "quote": "private void Retry()"
 
     },
 
@@ -12103,7 +12103,7 @@
 
       "file": "docs/evidence/sync-cadence-measurements.md",
 
-      "quote": "| One entry answer, measured in the simulation world | 228 bytes"
+      "quote": "| One entry answer, measured in the simulation world | 231 bytes"
 
     },
 
@@ -12163,7 +12163,7 @@
 
       "file": "tests/CasualtiesUnknownOnline.Tests/Session/EntryRepairConvergenceTests.cs",
 
-      "quote": "var expectedBytes = checkpointId < 128 ? 227L : 228L;"
+      "quote": "var expectedBytes = checkpointId < 128 ? 230L : 231L;"
 
     },
 

@@ -370,7 +370,6 @@ public sealed class WorldRunFieldTests
 		Assert.Equal(2, restored.Index);
 		Assert.True(restored.MadeBefore);
 		Assert.True(restored.SpecialKnown);
-		Assert.True(restored.SharedKnown);
 
 		// And the multipliers came back through the run baseline, which is what a
 		// peer that generates the layer from this snapshot would be handed.
@@ -426,10 +425,69 @@ public sealed class WorldRunFieldTests
 		Assert.Contains("1 recipe unlock row(s)", outcome.Summary, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void Continue_RetainsOfflineRecipesAndFirstCraftAcrossAnotherCut()
+	{
+		var native = new FakeNativeWorldFacts();
+		native.SeedRunFields(1f, 1f, 1f, Recipe(2, true, 0), Recipe(7, false, 18));
+		using var original = WorldSaveFixture.Create("blueprints", nativeWorldFacts: native);
+		Assert.True(original.Service.TryBeginRun(isTutorial: false));
+		Assert.True(original.Kernel.TryStartRun(HostId, Run(0), out _, out _));
+		var book = original.Kernel.Recipes;
+		var guestKeys = original.Identity.CharacterOwners(2002);
+		book.Shared.Add(1);
+		book.Personal(original.Identity.CharacterOwners(HostId), true)!.Blueprints.Add(2);
+		var personal = book.Personal(guestKeys, true)!;
+		personal.Blueprints.Add(7);
+		personal.MadeBefore.Add(3);
+		Assert.True(Cut(original).Captured);
+		Assert.True(original.Repository.Repository.SetLastOpenedWorld(original.WorldId));
+
+		using var solo = WorldSaveFixture.Create("blueprint-offline", repository: original.Repository, nativeWorldFacts: new FakeNativeWorldFacts());
+		Assert.True(solo.Service.TryContinue(out var restored), restored.Summary);
+		solo.Kernel.Recipes.Shared.Add(4);
+		Assert.True(Cut(solo).Captured);
+
+		using var restart = WorldSaveFixture.Create("blueprint-rejoin", repository: original.Repository, nativeWorldFacts: new FakeNativeWorldFacts());
+		Assert.True(restart.Service.TryContinue(out var continued), continued.Summary);
+		restart.Identity.Owners[3003] = guestKeys;
+		var returned = restart.Kernel.Recipes.ForRecipient(1, restart.Identity.CharacterOwners(3003));
+		Assert.Equal<int>([1, 4], returned.RecipeIndexes);
+		Assert.Equal<int>([7], returned.PrivateRecipeIndexes);
+		Assert.Equal<int>([3], returned.MadeBeforeIndexes);
+		var fresh = restart.Kernel.Recipes.ForRecipient(1, restart.Identity.CharacterOwners(4004));
+		Assert.Equal<int>([1, 4], fresh.RecipeIndexes);
+		Assert.Empty(fresh.PrivateRecipeIndexes);
+		Assert.Empty(fresh.MadeBeforeIndexes);
+	}
+
+	[Fact]
+	public void DifferentHost_CannotInheritAnotherReadersNativeTable()
+	{
+		var book = new RecipeProgress();
+		string[] first = [PlayerKey.ForSteam(1001)];
+		string[] second = [PlayerKey.ForSteam(2002)];
+		book.Personal(first, true)!.Blueprints.Add(2);
+		book.Personal(second, true)!.Blueprints.Add(3);
+		book.Personal(second, true)!.MadeBefore.Add(4);
+		var fields = new SaveNativeRunFields
+		{
+			RecipeProgress = book.Capture(first),
+			Recipes = [Recipe(2, true, 0), Recipe(3, false, 18), Recipe(4, false, 8)],
+		};
+		book.BindNativeTable(fields, second);
+		Assert.Null(fields.Recipes[0].IntValue);
+		Assert.False(fields.Recipes[0].MadeBefore);
+		Assert.Equal(0, fields.Recipes[1].IntValue);
+		Assert.True(fields.Recipes[2].MadeBefore);
+		Assert.Null(book.Personal([first[0], second[0]], true));
+		Assert.Null(book.Personal([], true));
+	}
+
 	// ---- helpers ----
 
 	private static SaveRecipeUnlockRow Recipe(int index, bool madeBefore, int intValue, bool specialKnown = false) =>
-		new() { Index = index, MadeBefore = madeBefore, IntValue = intValue, SpecialKnown = specialKnown, SharedKnown = specialKnown };
+		new() { Index = index, MadeBefore = madeBefore, IntValue = intValue, SpecialKnown = specialKnown };
 
 	private static RunState Run(int layerIndex, float loot = RunRarityMultipliers.Neutral, float trap = RunRarityMultipliers.Neutral) =>
 		new(7UL, [1, 2, 3, 4], 0, 2, 10, false, [new RunSetting("speed", RunSettingKind.Float, FloatValue: 1.5f)], layerIndex, loot, trap);

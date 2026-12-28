@@ -336,7 +336,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7,\"specialKnown\":true,\"sharedKnown\":true}]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7,\"specialKnown\":true}]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
@@ -346,7 +346,6 @@ public class WorldSnapshotCodecTests
 		Assert.True(recipe.MadeBefore);
 		Assert.Equal(7, recipe.IntValue);
 		Assert.True(recipe.SpecialKnown);
-		Assert.True(recipe.SharedKnown);
 	}
 
 	[Fact]

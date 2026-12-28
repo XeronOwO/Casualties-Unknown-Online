@@ -32,16 +32,15 @@ materials from the crafting body's items and hands the product over.
 
 - A first successful craft can grant Intelligence experience. The native `TryCraft` entry refreshes
   the list after `Recipe.TryMake`, so a level-up can reveal recipes in the panel already open. A
-  synchronized blueprint unlock applies to every peer and refreshes that peer's open list. Its run
-  fact is re-applied after a native recipe-table rebuild, and the next panel open rebuilds the list
-  when it was closed at the time of the unlock.
-
-- When a member's Intelligence makes additional recipes visible, CUO shares those recipe identities with the run
-  automatically. Every member's list updates, including an open panel. The shared state uses a separate `SharedKnown`
-  fact in the save and network layers, then projects through `specialKnown`; it does not lower `Recipe.INT`, grant another
-  member's first-craft reward, or replace the local crafter's warning and result calculation. The set is keyed to the run,
-  reapplied after the native recipe table is rebuilt, and stored with the saved recipe rows. Native `specialKnown` facts
-  owned by other systems remain outside this shared set.
+  level-up changes only that character's list. First-craft history stays with the verified owner.
+- **Share blueprint unlocks** defaults to on. While enabled, a read teaches that recipe to all
+  current and future members of this run. Otherwise only the reader learns it. The host records
+  the scope of the read. Switching the rule preserves both sets. Another copy can be read under
+  the new rule. Reading a blueprint can also increase the reader's Intelligence. Additional recipes
+  made visible by that increase remain personal.
+- Joining combines the world's blueprints with the recipient's private set, even after disabling
+  sharing. The host retains offline owners across saves. A native table rebuild reapplies this
+  player's unlocks and first-craft history. An open list updates in place and a closed one stays closed.
 
 - An ingredient that destroys a solid object skips any candidate holding liquid, a battery or other
   items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
@@ -92,12 +91,18 @@ applies the same removals and the same product.
 inventory root with its slot and contents. The host also refreshes a pouch that lost its last ingredient
 when the product landed elsewhere. Products on the floor use the world-item path.
 
+`RecipeUnlockMsg` reports an actual read or first craft with its run and operation identity. The
+host relays only public reads. `RecipeUnlockSnapshotMsg` carries a recipient's public, private
+and made-before indexes on entry and repair. Guests retry only their pending actions.
+
 ## What the player sees and hears
 
 The materials disappear, the item appears, and the other players' view of the crafter's inventory agrees — with the game's
 own craft presentation.
 
 ## Records
+
+[Blueprint sharing](../../backlog/in-progress/blueprint-sharing.md) covers the rule and save checks.
 
 Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch reading quoted above).
 

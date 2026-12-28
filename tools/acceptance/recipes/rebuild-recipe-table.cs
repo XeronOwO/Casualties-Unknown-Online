@@ -1,6 +1,6 @@
 // recipe: rebuild-recipe-table
 // args: none
-// serves: shared-skill-gated-recipe-discovery — force the native recipe table to be rebuilt so the CUO shared-knowledge reapply path can be observed
+// serves: blueprint-sharing — force the native recipe table to be rebuilt so the CUO blueprint reapply path can be observed
 // returns: ok, mode, beforeCount, afterCount, error
 ((System.Func<string>)(() => {
     var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();

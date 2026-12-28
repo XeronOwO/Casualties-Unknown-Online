@@ -336,6 +336,7 @@ public class HostRuleReplicationTests
 			AllowSpectating = false,
 			AllowSpectatorFreeCamera = true,
 			SpectatorMirrorEffects = false,
+			ShareBlueprintUnlocks = false,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
@@ -354,6 +355,7 @@ public class HostRuleReplicationTests
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().ShareBlueprintUnlocks);
 
 		// A reconnect drops from the host's roster while the guest process stays in
 		// the lobby. The presence check removes the old member, so the next
@@ -386,6 +388,7 @@ public class HostRuleReplicationTests
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().ShareBlueprintUnlocks);
 	}
 
 	[Fact]

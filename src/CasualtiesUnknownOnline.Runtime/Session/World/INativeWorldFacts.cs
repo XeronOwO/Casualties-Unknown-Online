@@ -86,33 +86,6 @@ public interface INativeWorldFacts
 	/// </summary>
 	float? LiveBuildingHealthAt(EntityPosition position);
 
-
-
-	/// <summary>
-	/// The live recipe table's UNLOCKED indices — every recipe that currently
-	/// draws no INT requirement (<c>Recipe.INT == 0</c>, the state the game's OWN
-	/// blueprint use writes, <c>Item.cs:4284</c>). This is the recipe-unlock
-	/// backfill's read (sync-coverage audit I6), and both halves of it are the
-	/// same fact: the host's world-entry / 60 s repair set and a guest's
-	/// re-reported set are read from the same table at send time.
-	///
-	/// Deliberately narrower than <see cref="CaptureRunFields"/>: no
-	/// <c>hasMadeBefore</c> (a per-player crafting history, not a run fact) and no
-	/// clock. Null = the table could not be read (no live world, or a slot this
-	/// build cannot describe); an EMPTY list is a real "nothing is unlocked"
-	/// table, which is why a caller must never send one as if it were a refusal —
-	/// the set is unlock-only, so an empty one asks for no write at all.
-	/// </summary>
-	IReadOnlyList<int>? CaptureUnlockedRecipeIndexes();
-
-	/// <summary>
-	/// The live table's CUO-owned shared Intelligence discoveries. They are
-	/// projected through <c>Recipe.specialKnown</c> on each client, but remain
-	/// separate from native special-known facts such as the mercenary scarf and
-	/// from blueprint unlocks. Null means the table cannot be read.
-	/// </summary>
-	IReadOnlyList<int>? CaptureSharedRecipeVisibilityIndexes();
-
 	/// <summary>
 	/// Capture the live rarity multipliers, run clock, recipe unlocks and layer timer together.
 	///

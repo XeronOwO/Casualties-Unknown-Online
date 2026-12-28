@@ -846,6 +846,8 @@
   "admin.rule_energy_recovery_rate": "精力与心情恢复倍率",
   "admin.recovery_help": "睡眠和昏迷时，精力按这个倍率恢复。只有睡着时，低落的心情才会按同一倍率额外恢复，最多回到平静。平时的心情变化不受影响。",
   "admin.rule_allow_voluntary_wake": "允许提前醒来",
+  "admin.rule_share_blueprints": "共享蓝图解锁",
+  "admin.blueprints_help": "开启后，读蓝图学到的配方对本局所有人开放，之后加入的玩家也能学会。关闭后，只有阅读者学会。切换开关不影响已学会的配方。",
   "admin.rule_allow_sleep_while_riding": "允许骑在队友背上小睡",
   "admin.watch_help": "睡眠、昏迷、死亡或达成个人结局后可观战队友，无需作弊权限。关闭后，普通观战立即结束。",
   "admin.camera_help": "允许观战者离开队友视野，自由查看地图。关闭后镜头回到队友身上。用命令进入观战模式时仍可自由移动。",

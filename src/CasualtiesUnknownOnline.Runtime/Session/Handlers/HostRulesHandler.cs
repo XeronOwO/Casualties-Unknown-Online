@@ -57,7 +57,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHand
 			return;
 		}
 
-		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects}.",
+		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects} shareBlueprints={ShareBlueprints}.",
 			sender,
 			set.AllowLateJoin,
 			set.RemoteBackpackAccess,
@@ -75,6 +75,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHand
 			set.AllowSleepWhileRiding,
 			set.AllowSpectating,
 			set.AllowSpectatorFreeCamera,
-			set.SpectatorMirrorEffects);
+			set.SpectatorMirrorEffects,
+			set.ShareBlueprintUnlocks);
 	}
 }

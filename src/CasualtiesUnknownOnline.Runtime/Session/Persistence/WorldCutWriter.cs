@@ -42,7 +42,8 @@ internal sealed class WorldCutWriter(
 	Func<DateTime> utcNow,
 	EnemyRosterPersistence? enemyRoster = null,
 	ModWorldStateStore? modWorldState = null,
-	IHostCheatPermissionService? cheatPermissions = null)
+	IHostCheatPermissionService? cheatPermissions = null,
+	WorldCharacterBinder? binder = null)
 {
 	private static readonly bool TimingEnabled = Environment.GetEnvironmentVariable("CUO_SAVE_TIMING") == "1";
 
@@ -282,7 +283,7 @@ internal sealed class WorldCutWriter(
 			return (null, capture.Failure);
 		}
 
-		return (capture, null);
+		return (capture with { RecipeProgress = _kernel.Recipes.Capture(binder?.LocalOwners) }, null);
 	}
 
 	/// <summary>

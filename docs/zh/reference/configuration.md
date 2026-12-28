@@ -68,6 +68,7 @@
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 房主修改后立即对全员生效。睡眠或昏迷时，精力按此倍率恢复。睡眠期间，低落的心情也按同一倍率额外恢复，最多回到平静。日常心情变化、清醒时的精力消耗、体力、睡眠质量和世界流速不受影响。也可通过 `/gamerule energyRecoveryRate` 调整。 |
 | `AllowVoluntaryWake` | `false` | `true`、`false` | 房主可允许玩家在睡眠面板上提前结束普通小睡。有人睡觉时，面板保留睡眠人数，可以反复展开或收起名单。房主禁用提前醒来或角色因药物等效果强制入睡时，面板会说明原因。也可通过 `/gamerule allowVoluntaryWake` 调整。 |
+| `ShareBlueprintUnlocks` | `true` | `true`、`false` | 开启时，阅读蓝图解锁的配方对本局所有玩家开放，包括之后加入的人。关闭时只有阅读者学会。切换不影响此前学会的配方。智力成长和首次制作奖励始终归个人。可用 `/gamerule shareBlueprintUnlocks` 调整。 |
 | `AllowSleepWhileRiding` | `false` | `true`、`false` | 开启后，玩家可以在队友背上主动小睡。关闭时药物等效果仍能使人入睡。能否提前醒来由另一项规则决定。也可通过 `/gamerule allowSleepWhileRiding` 调整。 |
 | `AllowSpectating` | `true` | `true`、`false` | 允许玩家在睡眠、昏迷、死亡或达成个人结局后观战队友。关闭时普通观战立即结束。作弊命令 `/gamemode spectator` 的优先级更高。 |
 | `AllowSpectatorFreeCamera` | `false` | `true`、`false` | 允许观战者切换到自由镜头，用方向键移动。关闭时普通观战者的镜头会回到队友身上。通过命令进入观战模式的玩家仍可使用自由镜头。 |

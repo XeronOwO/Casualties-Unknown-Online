@@ -1,6 +1,6 @@
 // eval declaration: shared-recipe-visibility
 // declares: AcceptanceSharedRecipeVisibility
-// serves: shared-skill-gated-recipe-discovery — inspect a recipient's open native crafting row through reflection when the evaluator does not reference Assembly-CSharp directly
+// serves: blueprint-sharing — inspect a recipient's open native crafting row through reflection when the evaluator does not reference Assembly-CSharp directly
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -119,7 +119,7 @@ public static class AcceptanceSharedRecipeVisibility
                 rowBound = true;
             }
         }
-        var ok = specialKnown && rowBound && matchingRows == 1 && !nativeVisible;
-        return Result(requestedIndex, localIntelligence, recipeIntelligence, nativeVisible, specialKnown, rowBound, matchingRows, panelOpen, ok, ok ? "" : "shared-visibility-not-observed");
+        var ok = !specialKnown && !rowBound && matchingRows == 0 && !nativeVisible;
+        return Result(requestedIndex, localIntelligence, recipeIntelligence, nativeVisible, specialKnown, rowBound, matchingRows, panelOpen, ok, ok ? "" : "unexpected-skill-visibility");
     }
 }

@@ -1,7 +1,7 @@
 // recipe: blueprint-recipe-visibility
 // args: index=n
 // requires: blueprint-recipe-visibility
-// serves: shared-skill-gated-recipe-discovery — verify a blueprint-unlocked row on an already-open recipient panel
+// serves: blueprint-sharing — verify a blueprint-unlocked row on an already-open recipient panel
 // returns: ok, mode, index, localIntelligence, recipeIntelligence, rowBound, matchingRows, panelOpen, error
 ((System.Func<string>)(() => {
     var requestedIndex = (int)({{n:index}});

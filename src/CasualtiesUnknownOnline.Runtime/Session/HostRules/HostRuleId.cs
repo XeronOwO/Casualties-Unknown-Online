@@ -70,4 +70,7 @@ public enum HostRuleId
 
 	/// <summary>Show screen effects and play critical sounds from the followed teammate. Free camera always disables both.</summary>
 	SpectatorMirrorEffects,
+
+	/// <summary>Share future blueprint reads with everyone in this run.</summary>
+	ShareBlueprintUnlocks,
 }

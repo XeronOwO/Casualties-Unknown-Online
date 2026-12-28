@@ -103,6 +103,11 @@ internal sealed class CraftingSync(
 
 		try
 		{
+			if (!state.MadeBefore && state.Recipe.hasMadeBefore)
+			{
+				_craft.RecordFirstCraft(Recipes.recipes.IndexOf(state.Recipe));
+			}
+
 			// Materials: the consumption disposition comes from the RECIPE data
 			// (destroyItem && !isLiquid — RecipeItem.UseItem's destroy branch,
 			// RecipeItem.cs:175-184), never from scene inference at the postfix
@@ -458,6 +463,7 @@ internal sealed class CraftingSync(
 		internal IDisposable Scope { get; } = scope;
 
 		internal Recipe Recipe { get; } = recipe;
+		internal bool MadeBefore { get; } = recipe.hasMadeBefore;
 
 		internal List<Item> Materials { get; } = materials;
 

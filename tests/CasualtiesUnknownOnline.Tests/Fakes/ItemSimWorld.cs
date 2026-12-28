@@ -265,7 +265,7 @@ internal sealed class ItemSimWorld : IDisposable
 
 	/// <summary>A blueprint use unlocked a recipe.</summary>
 	internal void Unlock(TestNode guest, int recipeIndex) =>
-		Send(guest, NetMsg.RecipeUnlock, new RecipeUnlockMsg { RecipeIndex = recipeIndex });
+		guest.Services.GetRequiredService<ICraftControl>().SendRecipeUnlock(recipeIndex);
 
 	private void Send(TestNode guest, NetMsg msg, object payload)
 	{

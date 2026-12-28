@@ -165,6 +165,7 @@ internal static class OnlineUiAdminDrawer
 		HostRuleId.ManualWorldSpeedPermission => ctx.T("admin.speed_help"),
 		HostRuleId.AllowVoluntaryWake => ctx.T("admin.wake_help"),
 		HostRuleId.AllowSleepWhileRiding => ctx.T("admin.ride_help"),
+		HostRuleId.ShareBlueprintUnlocks => ctx.T("admin.blueprints_help"),
 		HostRuleId.NativeBindingParity => ctx.T("admin.parity_help"),
 		HostRuleId.EnergyRecoveryRate => ctx.T("admin.recovery_help"),
 		HostRuleId.AllowSpectating => ctx.T("admin.watch_help"),

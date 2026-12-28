@@ -139,37 +139,6 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 
 	internal void ClearUnlockedRecipes() => _unlockedRecipes.Clear();
 
-	public IReadOnlyList<int>? CaptureUnlockedRecipeIndexes()
-	{
-		Calls.Add("capture-unlocked-recipes");
-		return CaptureFailure is null ? [.. _unlockedRecipes] : null; // CaptureFailure doubles as "no live world" / "the table is not built"
-	}
-
-	internal void SeedSharedRecipe(int recipeIndex)
-	{
-		var rowIndex = _recipes.FindIndex(row => row.Index == recipeIndex);
-		if (rowIndex < 0)
-		{
-			return;
-		}
-
-		var row = _recipes[rowIndex];
-		_recipes[rowIndex] = new SaveRecipeUnlockRow
-		{
-			Index = row.Index,
-			MadeBefore = row.MadeBefore,
-			IntValue = row.IntValue,
-			SpecialKnown = true,
-			SharedKnown = true,
-		};
-	}
-
-	public IReadOnlyList<int>? CaptureSharedRecipeVisibilityIndexes()
-	{
-		Calls.Add("capture-shared-recipe-visibility");
-		return CaptureFailure is null ? [.. _recipes.Where(row => row.SharedKnown).Select(row => row.Index)] : null;
-	}
-
 	/// <summary>The native run fields as the "live world" holds them (seeded, or written back by a restore).</summary>
 	internal NativeRunFields RunFields => new(
 		_lootRarityMultiplier, _trapRarityMultiplier, _savedRunTime, [.. _recipes], CaptureRunFieldsFailure, _layerTimeSpent);

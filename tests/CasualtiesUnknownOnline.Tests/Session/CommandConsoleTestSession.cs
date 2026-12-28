@@ -221,6 +221,9 @@ internal static class CommandConsoleTestSession
 				case HostRuleId.AllowVoluntaryWake:
 					host.AllowVoluntaryWake = bool.Parse(value);
 					break;
+				case HostRuleId.ShareBlueprintUnlocks:
+					host.ShareBlueprintUnlocks = bool.Parse(value);
+					break;
 				case HostRuleId.AllowSleepWhileRiding:
 					host.AllowSleepWhileRiding = bool.Parse(value);
 					break;
@@ -257,6 +260,7 @@ internal static class CommandConsoleTestSession
 			EnergyRecoveryRate = source.EnergyRecoveryRate,
 			AllowVoluntaryWake = source.AllowVoluntaryWake,
 			AllowSleepWhileRiding = source.AllowSleepWhileRiding,
+			ShareBlueprintUnlocks = source.ShareBlueprintUnlocks,
 			AllowSpectating = source.AllowSpectating,
 			AllowSpectatorFreeCamera = source.AllowSpectatorFreeCamera,
 			SpectatorMirrorEffects = source.SpectatorMirrorEffects,

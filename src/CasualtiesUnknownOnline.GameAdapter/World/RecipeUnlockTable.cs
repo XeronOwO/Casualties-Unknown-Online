@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -22,64 +21,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class RecipeUnlockTable
 {
-	private static readonly HashSet<int> SharedKnownIndexes = [];
-	private static readonly HashSet<int> UnlockedIndexes = [];
-
-	internal static void MarkSharedKnown(IEnumerable<int> indexes)
-	{
-		foreach (var index in indexes)
-		{
-			if (index >= 0)
-			{
-				SharedKnownIndexes.Add(index);
-			}
-		}
-	}
-
-	internal static void ClearSharedKnown() => SharedKnownIndexes.Clear();
-
-	internal static void MarkUnlocked(int index)
-	{
-		if (index >= 0)
-		{
-			UnlockedIndexes.Add(index);
-		}
-	}
-
-	internal static void MarkUnlocked(IEnumerable<int> indexes)
-	{
-		foreach (var index in indexes)
-		{
-			MarkUnlocked(index);
-		}
-	}
-
-	internal static void ClearUnlocked() => UnlockedIndexes.Clear();
-
-	internal static IReadOnlyList<int> CaptureSharedKnownIndexes() => [.. SharedKnownIndexes.OrderBy(index => index)];
-
-	/// <summary>
-	/// Reapplies the run's known blueprint unlocks after the native game replaces
-	/// <c>Recipes.recipes</c> during a layer change or Continue. Native setup
-	/// recreates each row with its original INT requirement, so the fact must be
-	/// written back by index before the open panel is refreshed.
-	/// </summary>
-	internal static int ReapplyUnlocked(IReadOnlyList<Recipe> recipes)
-	{
-		var reapplied = 0;
-		foreach (var index in UnlockedIndexes)
-		{
-			if (index < 0 || index >= recipes.Count || recipes[index] is not { } recipe || recipe.INT == 0)
-			{
-				continue;
-			}
-
-			recipe.INT = 0;
-			reapplied++;
-		}
-
-		return reapplied;
-	}
 	/// <summary>
 	/// Every entry of the live recipe table, or null when the table is not built
 	/// yet (a caller must treat null as "could not read", never as "nothing is
@@ -111,51 +52,10 @@ internal static class RecipeUnlockTable
 				MadeBefore = recipe.hasMadeBefore,
 				IntValue = recipe.INT,
 				SpecialKnown = recipe.specialKnown,
-				SharedKnown = SharedKnownIndexes.Contains(i),
 			});
 		}
 
 		return rows;
-	}
-
-	/// <summary>
-	/// The live table's UNLOCKED indices — every recipe whose <c>INT</c> is 0,
-	/// which is both what the game's own blueprint use writes
-	/// (<c>Item.cs:4284</c>) and the state that makes a recipe draw no INT
-	/// requirement at all (<c>Recipe.visible</c>, <c>Recipe.cs:98-104</c>). A few
-	/// recipes are set up at 0 by the game itself (<c>Recipes.cs</c>), so the set
-	/// means "recipes that need no skill" — exactly the fact the crafting list
-	/// shows; sending such an index writes to a peer the 0 its own table already
-	/// holds.
-	///
-	/// Null = the table cannot be read (see <see cref="Capture"/>), never an empty
-	/// set standing in for it: the caller's empty set means "nothing is unlocked",
-	/// which asks for no write at all.
-	/// </summary>
-	internal static IReadOnlyList<int>? CaptureUnlockedIndexes()
-	{
-		var rows = Capture();
-		if (rows is null)
-		{
-			return null;
-		}
-
-		var indices = new List<int>();
-		foreach (var row in rows)
-		{
-			if (row.IntValue == 0)
-			{
-				indices.Add(row.Index);
-			}
-		}
-
-		return indices;
-	}
-
-	internal static IReadOnlyList<int>? CaptureSharedKnownRecipeIndexes()
-	{
-		var rows = Capture();
-		return rows is null ? null : [.. rows.Where(row => row.SharedKnown).Select(row => row.Index)];
 	}
 
 	/// <summary>
@@ -174,8 +74,6 @@ internal static class RecipeUnlockTable
 	/// </summary>
 	internal static RecipeUnlockApplyResult Apply(IReadOnlyList<SaveRecipeUnlockRow> rows, ILogger log)
 	{
-		SharedKnownIndexes.Clear();
-		UnlockedIndexes.Clear();
 		var recipes = Recipes.recipes;
 		if (recipes is null)
 		{
@@ -196,16 +94,8 @@ internal static class RecipeUnlockTable
 
 				var recipe = recipes[row.Index];
 				recipe.hasMadeBefore = row.MadeBefore;
-				recipe.INT = row.IntValue;
+				recipe.INT = row.IntValue ?? recipe.INT;
 				recipe.specialKnown = row.SpecialKnown;
-				if (row.IntValue == 0)
-				{
-					UnlockedIndexes.Add(row.Index);
-				}
-				if (row.SharedKnown)
-				{
-					SharedKnownIndexes.Add(row.Index);
-				}
 				applied++;
 			},
 			row => $"index {row.Index}",

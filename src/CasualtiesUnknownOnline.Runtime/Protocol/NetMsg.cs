@@ -81,7 +81,7 @@ public enum NetMsg : byte
 	// The host applies per entry and relays the WHOLE report — never decomposed
 	// into per-entry broadcasts, so one-operation-one-report holds end-to-end)
 	CraftReport = 76, // bidirectional: guest → host report; host → guest broadcast relay (source excluded)
-	RecipeUnlock = 77, // bidirectional: guest → host report of a blueprint unlock; host → guest broadcast relay (source excluded)
+	RecipeUnlock = 77, // guest blueprint or first craft report, host public blueprint relay
 
 	// The host's authoritative trap layout (the generated trap entities'
 	// positions — the game's entity distribution runs physics queries the
@@ -297,7 +297,7 @@ public enum NetMsg : byte
 	// MONOTONIC (INT = 0 is what a blueprint's use writes and nothing writes it
 	// back) and applying it is idempotent, so a repeat never re-locks a recipe
 	// and an index this side already holds costs one suppressed write.
-	RecipeUnlockSnapshot = 139, // bidirectional: guest → host report of this guest's unlocked recipe-index set; host → guest this host's authoritative set (world entry / 60 s repair / the answer that ends the guest's re-report)
+	RecipeUnlockSnapshot = 139, // guest pending operations or the host’s per-recipient recipe history
 
 	// The run/layer clocks the kernel baseline does not hold (the run clock is
 	// game state no CUO domain owns: SaveSystem.savedRunTime is a per-process

@@ -845,6 +845,8 @@
   "admin.rule_energy_recovery_rate": "Energy and mood recovery",
   "admin.recovery_help": "Sleep and unconsciousness restore energy at this rate. While asleep, the extra boost to low mood uses the same multiplier until mood reaches neutral. Everyday mood changes stay the same.",
   "admin.rule_allow_voluntary_wake": "Allow waking up early",
+  "admin.rule_share_blueprints": "Share blueprint unlocks",
+  "admin.blueprints_help": "When on, reading a blueprint teaches everyone in this run, including players who join later. When off, only the reader learns it. Changing this rule leaves previous unlocks unchanged.",
   "admin.rule_allow_sleep_while_riding": "Allow naps while riding",
   "admin.watch_help": "Players can watch teammates while asleep, unconscious or dead, and after a personal ending. No cheats required. Turning this off ends ordinary observation immediately.",
   "admin.camera_help": "Let spectators explore beyond a teammate’s view. Turning this off returns them to their teammate. An explicit spectator game mode can still use free camera.",

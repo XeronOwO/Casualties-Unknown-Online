@@ -161,7 +161,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 				clock,
 				enemyRoster,
 				modWorldState,
-				cheatPermissions);
+				cheatPermissions,
+				binder);
 		_trigger = new WorldCutTrigger(
 			session,
 			writer,

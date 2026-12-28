@@ -26,6 +26,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 {
 	private readonly ILogger<ItemKernelAuthority> _log = log;
 	private GameStateKernel _kernel = new(new RunEpoch(1));
+	internal RecipeProgress Recipes { get; } = new();
 
 	/// <summary>The kernel store owns the run epoch; a restored checkpoint re-identifies the run.</summary>
 	private RunEpoch _runEpoch => _kernel.RunEpoch;
@@ -35,6 +36,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	/// <summary>Start a fresh authority epoch after a session/run reset.</summary>
 	public void ResetSessionState()
 	{
+		Recipes.Restore(null);
 		_kernel = new GameStateKernel(new RunEpoch(_kernel.RunEpoch.Value + 1));
 		_nextOperation = 1;
 	}

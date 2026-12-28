@@ -23,11 +23,8 @@ public sealed class SaveRecipeUnlockRow
 	/// (<c>RecipeUnlockApply</c> writes 0 to make an unlocked recipe draw its
 	/// normal icon instead of the locked sprite).
 	/// </summary>
-	public int IntValue { get; init; }
+	public int? IntValue { get; init; }
 
 	/// <summary><c>Recipe.specialKnown</c> — makes the recipe visible without changing its Intelligence requirement.</summary>
 	public bool SpecialKnown { get; init; }
-
-	/// <summary>Whether CUO shared this visibility fact with the current run. This is separate from native special-known uses such as the mercenary scarf.</summary>
-	public bool SharedKnown { get; init; }
 }

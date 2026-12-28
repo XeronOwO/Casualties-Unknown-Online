@@ -104,6 +104,9 @@ public sealed class HostRulesMsg
 	[ProtoMember(23)]
 	public bool SpectatorMirrorEffects { get; set; }
 
+	[ProtoMember(24)]
+	public bool ShareBlueprintUnlocks { get; set; }
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -128,6 +131,7 @@ public sealed class HostRulesMsg
 		AllowSpectating = set.AllowSpectating,
 		AllowSpectatorFreeCamera = set.AllowSpectatorFreeCamera,
 		SpectatorMirrorEffects = set.SpectatorMirrorEffects,
+		ShareBlueprintUnlocks = set.ShareBlueprintUnlocks,
 	};
 
 	/// <summary>The rule set this message carries (the receiver's mapping).</summary>
@@ -152,7 +156,8 @@ public sealed class HostRulesMsg
 		AllowSleepWhileRiding,
 		AllowSpectating,
 		AllowSpectatorFreeCamera,
-		SpectatorMirrorEffects);
+		SpectatorMirrorEffects,
+		ShareBlueprintUnlocks);
 
 	/// <summary>
 	/// Why this announcement cannot be applied, or null when it is well formed. The

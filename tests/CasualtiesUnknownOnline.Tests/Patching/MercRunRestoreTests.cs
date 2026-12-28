@@ -1,5 +1,7 @@
 extern alias GameRef;
 
+using CasualtiesUnknownOnline.GameAdapter.Items;
+
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -83,15 +85,12 @@ public sealed class MercRunRestoreTests
 	public void RecipeRowCaptureAndRestore_PreserveSpecialKnownWithoutChangingIntelligenceRequirement()
 	{
 		var original = NativeRecipes.recipes;
-		RecipeUnlockTable.ClearSharedKnown();
-		RecipeUnlockTable.ClearUnlocked();
 		try
 		{
 			var recipe = new Recipe { INT = 17, specialKnown = true };
 			NativeRecipes.recipes = [recipe];
 			var captured = Assert.Single(RecipeUnlockTable.Capture()!);
 			Assert.True(captured.SpecialKnown);
-			Assert.False(captured.SharedKnown);
 			Assert.Equal(17, captured.IntValue);
 
 			recipe.specialKnown = false;
@@ -104,36 +103,18 @@ public sealed class MercRunRestoreTests
 		}
 		finally
 		{
-			RecipeUnlockTable.ClearSharedKnown();
-			RecipeUnlockTable.ClearUnlocked();
 			NativeRecipes.recipes = original;
 		}
 	}
 
 	[Fact]
-	public void BlueprintUnlock_ReappliesAfterNativeRecipeTableReplacement()
+	public void FirstCraft_ReappliesOnlyTheOwnersHistoryWithoutTeachingTheRecipe()
 	{
-		var original = NativeRecipes.recipes;
-		RecipeUnlockTable.ClearSharedKnown();
-		RecipeUnlockTable.ClearUnlocked();
-		try
-		{
-			NativeRecipes.recipes = [new Recipe { INT = 0, hasMadeBefore = true }];
-			var captured = Assert.Single(RecipeUnlockTable.Capture()!);
-			RecipeUnlockTable.Apply([captured], NullLogger.Instance);
-
-			var replacement = new Recipe { INT = 18, hasMadeBefore = false };
-			NativeRecipes.recipes = [replacement];
-
-			Assert.Equal(1, RecipeUnlockTable.ReapplyUnlocked(NativeRecipes.recipes));
-			Assert.Equal(0, replacement.INT);
-		}
-		finally
-		{
-			RecipeUnlockTable.ClearSharedKnown();
-			RecipeUnlockTable.ClearUnlocked();
-			NativeRecipes.recipes = original;
-		}
+		var recipe = new Recipe { INT = 18 };
+		Assert.Equal(1, RecipeUnlockApply.RestoreFirstCrafts([recipe], [0, 0, -1, 2]));
+		Assert.True(recipe.hasMadeBefore);
+		Assert.Equal(18, recipe.INT);
+		Assert.False(recipe.specialKnown);
 	}
 
 	private static bool Apply(NativeWorld world, List<Recipe> recipes, bool active) =>

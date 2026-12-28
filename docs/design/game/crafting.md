@@ -12,13 +12,10 @@ a percentage (`Recipe.cs:36`, `:41`); a recipe the player has never made carries
 - The INT gate is a comparison, not a list: a recipe is visible when the player's Intelligence exceeds the recipe's
   requirement by up to three points (`PlayerCamera.main.body.skills.INT - this.INT >= -3`, `Recipe.cs:102`), unless the
   recipe is flagged known.
-- In a multiplayer run, recipes newly visible through any member's Intelligence are shared automatically. CUO records the
-  run knowledge separately as `SharedKnown` in the save/snapshot layer and projects it through the recipe's native
-  `specialKnown` flag, leaving `Recipe.INT` unchanged so each local crafter keeps the native warning and result calculation
-  for their own Intelligence. Other native uses of `specialKnown`, such as the mercenary scarf, remain local to their own
-  rules and are not treated as shared Intelligence discoveries.
-- Blueprint unlocks remain the native `Recipe.INT = 0` fact. CUO keeps the run's known blueprint indexes so a native recipe-table
-  rebuild cannot relock a recipe that the session already unlocked.
+- On the installed build, the reader gains experience and one recipe receives `INT = 0`
+  (`Item.cs:4773-4790`). CUO's [blueprint rule](../../backlog/in-progress/blueprint-sharing.md) controls
+  who else learns that recipe. Visibility from Intelligence, first crafts and native `specialKnown`
+  flags have separate sources. A recipe with no skill requirement does not prove anyone read a blueprint.
 - Craftability is a lookup, not a state: the panel asks every visible recipe for `GetItemsForRecipe()` and treats a
   non-null answer as "craftable now" (`PlayerCamera.cs:284-287`). The method walks the inventory for the ingredients and
   returns null when any is missing (`Recipe.cs:107-136`); a "thorough" variant also looks inside containers

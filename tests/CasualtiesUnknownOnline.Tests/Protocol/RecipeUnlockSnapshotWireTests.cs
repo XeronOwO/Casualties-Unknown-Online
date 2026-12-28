@@ -7,18 +7,26 @@ namespace CasualtiesUnknownOnline.Tests.Protocol;
 public sealed class RecipeUnlockSnapshotWireTests
 {
 	[Fact]
-	public void RecipeSnapshot_CarriesTheRunAndSeparateVisibilitySet()
+	public void RecipeSnapshot_SeparatesSharedAndPersonalProgressFromPendingReads()
 	{
 		var decoded = RoundTrip(new RecipeUnlockSnapshotMsg
 		{
 			RunEpoch = 42,
 			RecipeIndexes = [2, 5],
-			SharedRecipeIndexes = [7, 11],
+			PrivateRecipeIndexes = [7, 11],
+			MadeBeforeIndexes = [0, 8],
+			Pending = [new RecipeUnlockMsg { RunEpoch = 42, RecipeIndex = 0, Personal = true, ReadId = "read" }],
 		});
 
+		var report = Assert.Single(decoded.Pending);
+		Assert.Equal(42UL, report.RunEpoch);
+		Assert.Equal("read", report.ReadId);
+		Assert.True(report.Personal);
+		Assert.Equal(0, report.RecipeIndex);
+		Assert.Equal<int>([0, 8], decoded.MadeBeforeIndexes);
 		Assert.Equal(42UL, decoded.RunEpoch);
 		Assert.Equal<int>([2, 5], decoded.RecipeIndexes);
-		Assert.Equal<int>([7, 11], decoded.SharedRecipeIndexes);
+		Assert.Equal<int>([7, 11], decoded.PrivateRecipeIndexes);
 	}
 
 	private static T RoundTrip<T>(T message)

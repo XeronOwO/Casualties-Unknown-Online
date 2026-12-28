@@ -1,6 +1,6 @@
 // eval declaration: blueprint-recipe-visibility
 // declares: AcceptanceBlueprintRecipeVisibility
-// serves: shared-skill-gated-recipe-discovery — inspect a recipient's open native crafting row after a blueprint unlock
+// serves: blueprint-sharing — inspect a recipient's open native crafting row after a blueprint unlock
 using System;
 using System.Collections;
 using System.Reflection;

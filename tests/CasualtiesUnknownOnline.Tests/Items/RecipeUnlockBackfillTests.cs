@@ -1,3 +1,7 @@
+using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Networking;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,29 +16,7 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Items;
 
-/// <summary>
-/// Recipe-unlock backfill (sync-coverage audit I6). The unlock is a per-process
-/// static write (<c>Recipes.recipes[idx].INT = 0</c>) and its report/relay is
-/// one-shot, so a swallowed send or a member that joined later used to leave a
-/// crafting list short with nothing to heal it. The absolute SET is the fact:
-/// the host sends its live table's unlocked indices on the world-entry and 60 s
-/// repair groups, a guest reports its own on the shared fallback cadence until
-/// the host's set carries it, and the host merges a guest's set through the
-/// ordinary unlock path (apply + relay), so the host stays the authority.
-/// <para>
-/// The live recipe table is faked at the <see cref="INativeWorldFacts"/> seam —
-/// one fake per NODE, because the real table is a per-process static and the
-/// host's set and a guest's set are therefore different tables — and the
-/// adapter's own write is mirrored onto it (<see cref="BindNativeTableWrites"/>),
-/// because the port reads the very table that write touches. What this suite does
-/// NOT execute is the rest of the adapter's half: the <c>INT == 0</c> read of the
-/// real <c>Recipes.recipes</c>, the silent set write and the crafting-list
-/// refresh of <c>RecipeUnlockApply</c> (all game types), the real host's 60 s
-/// cycle (<c>WorldEventSync.Update</c>) that calls the repair group, and the
-/// protobuf round trip of the new message. Those rest on code review plus the
-/// unified dual-client acceptance pass, and the ticket says so.
-/// </para>
-/// </summary>
+/// <summary>Exercise actual reports, per-recipient snapshots and loss recovery over simulated links.</summary>
 [Trait("Category", "Integration")]
 public class RecipeUnlockBackfillTests
 {
@@ -102,21 +84,28 @@ public class RecipeUnlockBackfillTests
 					table.SeedUnlockedRecipe(index);
 				}
 			};
-			craft.SharedRecipeVisibilityReceived += (_, set) =>
-			{
-				foreach (var index in set)
-				{
-					table.SeedSharedRecipe(index);
-				}
-			};
 		}
 	}
 
-	/// <summary>
-	/// A guest's blueprint use through the REAL path. <c>ItemSimWorld.Unlock</c>
-	/// puts the raw frame on the wire and never reaches
-	/// <c>CraftSyncService.SendRecipeUnlock</c>, which is what arms the fallback.
-	/// </summary>
+	private static RecipeProgress Progress(TestNode host) => host.Services.GetRequiredService<ItemKernelAuthority>().Recipes;
+
+	private static string[] Owners(TestNode host, TestNode node) =>
+		host.Services.GetRequiredService<ITransportIdentity>().CharacterOwners(node.SteamId);
+
+	private static RecipeUnlockSnapshotMsg Pending(ulong epoch, params int[] indexes) => new()
+	{
+		RunEpoch = epoch,
+		Pending = [.. indexes.Select(index => new RecipeUnlockMsg
+		{
+			RunEpoch = epoch,
+			RecipeIndex = index,
+			ReadId = Guid.NewGuid().ToString("N"),
+		})],
+	};
+
+	private static void Share(TestNode node, bool enabled) =>
+		node.Services.GetRequiredService<IOptionsMonitor<HostRulesOptions>>().CurrentValue.ShareBlueprintUnlocks = enabled;
+
 	private static void GuestUnlocks(TestNode guest, int recipeIndex) =>
 		guest.Services.GetRequiredService<ICraftControl>().SendRecipeUnlock(recipeIndex);
 
@@ -147,10 +136,9 @@ public class RecipeUnlockBackfillTests
 		using var w = Create(tables);
 		tables.Table(w.G1.SteamId).SeedUnlockedRecipe(9);
 		var hostSets = HostReceives(w, NetMsg.RecipeUnlockSnapshot);
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "table not ready";
 
-		// The unlock is armed and its live report swallowed, and this host never
-		// sends a set back (the test never calls the repair group), so the index can
-		// never be confirmed: the budget is the only thing that ends the loop.
+		// No verified index can be acknowledged while the host has no native table.
 		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
 		GuestUnlocks(w.G1, 9);
 		w.Driver.Tick(33);
@@ -173,8 +161,8 @@ public class RecipeUnlockBackfillTests
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
 		tables.Table(w.G1.SteamId).SeedUnlockedRecipe(9);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(9); // held here, so the later set has nothing to relay
 		var hostSets = HostReceives(w, NetMsg.RecipeUnlockSnapshot);
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "table not ready";
 
 		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
 		GuestUnlocks(w.G1, 9);
@@ -187,6 +175,7 @@ public class RecipeUnlockBackfillTests
 
 		Assert.Equal(3, hostSets());
 
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = null;
 		// A later unlock is a new fact with its own budget: it arms a fresh window.
 		tables.Table(w.G1.SteamId).SeedUnlockedRecipe(12);
 		GuestUnlocks(w.G1, 12);
@@ -201,8 +190,8 @@ public class RecipeUnlockBackfillTests
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(3);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(7);
+		Progress(w.Host).Shared.Add(3);
+		Progress(w.Host).Shared.Add(7);
 
 		var applied = new List<IReadOnlyList<int>>();
 		var alerts = 0;
@@ -246,7 +235,7 @@ public class RecipeUnlockBackfillTests
 		w.Driver.Tick(33);
 		Assert.Empty(applied);
 
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(11);
+		Progress(w.Host).Shared.Add(11);
 		w.Host.Services.GetRequiredService<WorldEntryFanout>().SendInSessionRepair(w.G1.SteamId);
 		w.Driver.Tick(33);
 
@@ -254,17 +243,17 @@ public class RecipeUnlockBackfillTests
 	}
 
 	[Fact]
-	public void HostWithoutALiveRecipeTable_SendsNoSnapshot()
+	public void VerifiedHistory_IsIndependentOfTableAvailability()
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(3);
-		tables.Table(w.Host.SteamId).CaptureFailure = "no live world is present";
+		Progress(w.Host).Shared.Add(3);
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "no live world is present";
 
 		EnterWorld(w);
 		w.Driver.Tick(33);
 
-		Assert.Equal(0, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot));
+		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot));
 	}
 
 	[Fact]
@@ -301,7 +290,7 @@ public class RecipeUnlockBackfillTests
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
 		tables.Table(w.G1.SteamId).SeedUnlockedRecipe(4);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(4); // this host already holds it
+		Progress(w.Host).Shared.Add(4); // this host already holds it
 		var hostSets = HostReceives(w, NetMsg.RecipeUnlockSnapshot);
 
 		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
@@ -326,20 +315,20 @@ public class RecipeUnlockBackfillTests
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(2);
+		Progress(w.Host).Shared.Add(2);
 		var hostLearned = new List<int>();
 		w.Host.Services.GetRequiredService<ICraftControl>().RecipeUnlockReceived += index => hostLearned.Add(index);
 
 		// A guest reports its whole set: 2 is one this host already holds, 5 is new.
 		var hostCraft = w.Host.Services.GetRequiredService<ICraftControl>();
-		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [2, 5], []);
+		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, Pending(RunEpoch(w.Host), 2, 5));
 		w.Driver.Tick(33);
 
 		Assert.Equal<int>([5], hostLearned);
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlock));
 
 		// The same set again costs one comparison and nothing else.
-		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [2, 5], []);
+		hostCraft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, Pending(RunEpoch(w.Host), 2, 5));
 		w.Driver.Tick(33);
 
 		Assert.Equal<int>([5], hostLearned);
@@ -351,11 +340,11 @@ public class RecipeUnlockBackfillTests
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		tables.Table(w.Host.SteamId).CaptureFailure = "no live world is present";
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "no live world is present";
 		var hostLearned = new List<int>();
 		w.Host.Services.GetRequiredService<ICraftControl>().RecipeUnlockReceived += index => hostLearned.Add(index);
 
-		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(w.G1.SteamId, RunEpoch(w.Host), [5], []);
+		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(w.G1.SteamId, Pending(RunEpoch(w.Host), 5));
 		w.Driver.Tick(33);
 
 		// No table to compare against means no judgment: nothing is applied and
@@ -406,101 +395,107 @@ public class RecipeUnlockBackfillTests
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlock));
 	}
 
-	/// <summary>
-	/// The other half of the bound, and the reason it is written as a guard rather than a
-	/// blanket refusal: a read that FAILED is not a refusal. A composition whose reader
-	/// reports no live world (or registers no reader at all — <c>ItemSimWorld.Create()</c>'s
-	/// default) keeps applying and relaying a member's unlock, and says why, because one
-	/// failed read must not cost every member its unlock.
-	/// </summary>
 	[Fact]
-	public void AFailedTableRead_AppliesTheReportRatherThanRefusingIt()
+	public void UnreadableTable_DefersValidationUntilRetry()
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "no live world is present";
-		var hostLearned = new List<int>();
-		w.Host.Services.GetRequiredService<ICraftControl>().RecipeUnlockReceived += index => hostLearned.Add(index);
-
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = "no live world";
 		GuestUnlocks(w.G1, 11);
 		w.Driver.Tick(33);
-
-		Assert.Equal<int>([11], hostLearned);
-		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlock));
-	}
-
-	[Fact]
-	public void IntelligenceVisibleRecipe_ReachesHostAndEveryGuest_WithoutChangingNativeRequirement()
-	{
-		var tables = new NodeRecipeTables();
-		using var w = Create(tables);
-
-		w.G1.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([8]);
-		w.Driver.Tick(33);
-
-		foreach (var node in new[] { w.Host, w.G1, w.G2 })
-		{
-			var row = tables.Table(node.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 8);
-			Assert.True(row.SpecialKnown);
-			Assert.Equal(5, row.IntValue);
-		}
-
-		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot)); // host's set acknowledges the guest report
-		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlockSnapshot));
-		Assert.Empty(tables.Table(w.Host.SteamId).UnlockedRecipes);
-	}
-
-	[Fact]
-	public void HostIntelligenceDiscovery_IsSharedWithAllCurrentGuests()
-	{
-		var tables = new NodeRecipeTables();
-		using var w = Create(tables);
-
-		w.Host.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([12]);
-		w.Driver.Tick(33);
-
-		foreach (var node in new[] { w.Host, w.G1, w.G2 })
-		{
-			var row = tables.Table(node.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 12);
-			Assert.True(row.SpecialKnown);
-			Assert.Equal(5, row.IntValue);
-		}
-
-		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.RecipeUnlockSnapshot));
-		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RecipeUnlockSnapshot));
-	}
-
-	[Fact]
-	public void GuestSharedVisibility_RecoversAfterTheFirstSnapshotIsLost()
-	{
-		var tables = new NodeRecipeTables();
-		using var w = Create(tables);
-		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
-
-		w.G1.Services.GetRequiredService<ICraftControl>().ReportSharedRecipeVisibility([15]);
-		w.Driver.Tick(33);
-		w.Driver.Network.ClearFaults(w.G1.SteamId, w.Host.SteamId);
-		Assert.False(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
-
+		Assert.Empty(Progress(w.Host).Shared);
+		tables.Table(w.Host.SteamId).CaptureRunFieldsFailure = null;
 		w.Driver.Tick(61_000);
-
-		Assert.True(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
-		Assert.True(tables.Table(w.G2.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
-		Assert.True(tables.Table(w.G1.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 15).SpecialKnown);
+		Assert.Contains(11, Progress(w.Host).Shared);
 	}
 
 	[Fact]
-	public void SnapshotFromAnotherRun_IsRefused()
+	public void PersonalRead_StaysPrivateOnRetry_AnotherCopyCanTeachTheParty()
 	{
 		var tables = new NodeRecipeTables();
 		using var w = Create(tables);
-		var currentEpoch = RunEpoch(w.Host);
-		Assert.True(currentEpoch > 0);
-
-		w.Host.Services.GetRequiredService<ICraftControl>().FireRecipeUnlockSnapshotReceived(
-			w.G1.SteamId, currentEpoch - 1, [3], [4]);
-
+		var progress = Progress(w.Host);
+		Share(w.Host, false);
+		GuestUnlocks(w.G1, 7);
+		w.Driver.Tick(33);
+		Assert.Contains(7, progress.Personal(Owners(w.Host, w.G1), false)!.Blueprints);
+		Assert.Empty(progress.Shared);
 		Assert.Empty(tables.Table(w.Host.SteamId).UnlockedRecipes);
-		Assert.False(tables.Table(w.Host.SteamId).RunFields.Recipes.Single(recipe => recipe.Index == 4).SpecialKnown);
+		Share(w.Host, true);
+		w.G1.Services.GetRequiredService<ICraftControl>().SendRecipeUnlockSetToHost();
+		w.Driver.Tick(33);
+		Assert.Empty(progress.Shared);
+		Assert.Empty(tables.Table(w.G2.SteamId).UnlockedRecipes);
+		GuestUnlocks(w.G1, 7);
+		w.Driver.Tick(33);
+		Assert.Contains(7, progress.Shared);
+		Assert.Contains(7, tables.Table(w.G2.SteamId).UnlockedRecipes);
+	}
+
+	[Fact]
+	public void OffOnOff_EntryReturnsSharedAndOnlyTheRecipientsPersonalHistory()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+		Share(w.Host, false);
+		GuestUnlocks(w.Host, 2);
+		GuestUnlocks(w.G1, 9);
+		w.G1.Services.GetRequiredService<ICraftControl>().RecordFirstCraft(6);
+		w.Driver.Tick(33);
+		Share(w.Host, true);
+		GuestUnlocks(w.Host, 3);
+		w.Driver.Tick(33);
+		Share(w.Host, false);
+		var progress = Progress(w.Host);
+		var view = progress.ForRecipient(RunEpoch(w.Host), Owners(w.Host, w.G1));
+		Assert.Equal<int>([3], view.RecipeIndexes);
+		Assert.Equal<int>([9], view.PrivateRecipeIndexes);
+		Assert.Equal<int>([6], view.MadeBeforeIndexes);
+		var host = progress.ForRecipient(RunEpoch(w.Host), Owners(w.Host, w.Host));
+		Assert.Equal<int>([2], host.PrivateRecipeIndexes);
+		Assert.Empty(host.MadeBeforeIndexes);
+		var late = progress.ForRecipient(RunEpoch(w.Host), Owners(w.Host, w.G2));
+		Assert.Equal<int>([3], late.RecipeIndexes);
+		Assert.Empty(late.PrivateRecipeIndexes);
+		Assert.Empty(late.MadeBeforeIndexes);
+	}
+
+	[Fact]
+	public void HostDoesNotPublishNativeZeroCostsOrAcceptInjectedSnapshotSets()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+		tables.Table(w.Host.SteamId).SeedUnlockedRecipe(3);
+		var craft = w.Host.Services.GetRequiredService<ICraftControl>();
+		craft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, new RecipeUnlockSnapshotMsg
+		{
+			RunEpoch = RunEpoch(w.Host),
+			RecipeIndexes = [6],
+			PrivateRecipeIndexes = [5],
+			MadeBeforeIndexes = [4],
+		});
+		EnterWorld(w);
+		w.Driver.Tick(33);
+		Assert.Empty(Progress(w.Host).Shared);
+		Assert.Empty(Progress(w.Host).Capture().Players);
+		Assert.Empty(tables.Table(w.G1.SteamId).UnlockedRecipes);
+	}
+
+	[Fact]
+	public void NewRunClearsBothScopesAndRejectsPriorRunReports()
+	{
+		var tables = new NodeRecipeTables();
+		using var w = Create(tables);
+		var epoch = RunEpoch(w.Host);
+		var progress = Progress(w.Host);
+		progress.Shared.Add(3);
+		progress.Personal(Owners(w.Host, w.G1), true)!.Blueprints.Add(5);
+		w.Host.Services.GetRequiredService<ItemKernelAuthority>().ResetSessionState();
+		var craft = w.Host.Services.GetRequiredService<ICraftControl>();
+		var old = Pending(epoch, 9);
+		craft.FireRecipeUnlockReceived(w.G1.SteamId, old.Pending[0]);
+		craft.FireRecipeUnlockSnapshotReceived(w.G1.SteamId, old);
+		Assert.Empty(progress.Shared);
+		Assert.Empty(progress.Capture().Players);
 	}
 }

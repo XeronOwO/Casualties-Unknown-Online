@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Networking;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -23,21 +25,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// own craft retires its kernel row). Guests project world items from the
 /// committed kernel batch, independently of the report's arrival order.
 ///
-/// The recipe-unlock SET is this domain's absolute fact (sync-coverage audit
-/// I6). The unlock is irreversible on the side that spent the blueprint and the
-/// recipe table is a per-process static, so a swallowed report/relay or a member
-/// that joined later left a crafting list short with nothing to heal it. The set
-/// is read from the GAME's own table through <see cref="INativeWorldFacts"/> at
-/// send time — never mirrored into a table of our own, which is what would
-/// drift — and both halves use the same read: the host sends it on the
-/// world-entry and 60 s repair groups, a guest reports its own on the shared
-/// fallback cadence until the host's set carries it, and the host merges a
-/// guest's set through the ordinary unlock path (apply + relay), so the host
-/// stays the authority and there is still exactly one apply path.
+/// RecipeKnowledgeSyncService tracks actual reads and first crafts separately from inventory changes.
 /// </summary>
 public sealed class CraftSyncService(
 	ISessionControl session, PacketSender sender, ItemService items, ItemKernelAuthority kernelAuthority, ItemArbitration arbitration,
-	ILogger<CraftSyncService> log, INativeWorldFacts? nativeWorldFacts = null) : ICraftControl, IDisposable
+	ILogger<CraftSyncService> log, ITransportIdentity identity, IHostRules rules, INativeWorldFacts? nativeWorldFacts = null) : ICraftControl, IDisposable
 {
 	private readonly ISessionControl _session = session;
 	private readonly PacketSender _sender = sender;
@@ -49,7 +41,7 @@ public sealed class CraftSyncService(
 	/// <summary>The destroyed rows' attribution and the host's own-row retirement (the rule lives in one place).</summary>
 	private readonly CraftCarriedRowRetirement _carriedRows = new(session, kernelAuthority, log);
 
-	private readonly RecipeKnowledgeSyncService _recipeKnowledge = new(session, sender, kernelAuthority, log, nativeWorldFacts);
+	private readonly RecipeKnowledgeSyncService _recipeKnowledge = new(session, sender, kernelAuthority, log, identity, rules, nativeWorldFacts);
 
 	public event Action<int>? RecipeUnlockReceived
 	{
@@ -63,10 +55,10 @@ public sealed class CraftSyncService(
 		remove => _recipeKnowledge.RecipeUnlockSetReceived -= value;
 	}
 
-	public event Action<ulong, IReadOnlyList<int>>? SharedRecipeVisibilityReceived
+	public event Action<IReadOnlyList<int>>? MadeBeforeReceived
 	{
-		add => _recipeKnowledge.SharedRecipeVisibilityReceived += value;
-		remove => _recipeKnowledge.SharedRecipeVisibilityReceived -= value;
+		add => _recipeKnowledge.MadeBeforeReceived += value;
+		remove => _recipeKnowledge.MadeBeforeReceived -= value;
 	}
 
 	public void ReportCraft(CraftReportMsg msg)
@@ -261,9 +253,11 @@ public sealed class CraftSyncService(
 
 	public void SendRecipeUnlock(int recipeIndex) => _recipeKnowledge.SendRecipeUnlock(recipeIndex);
 
-	public void ReportSharedRecipeVisibility(IReadOnlyList<int> recipeIndexes) => _recipeKnowledge.ReportSharedRecipeVisibility(recipeIndexes);
+	public void RecordFirstCraft(int recipeIndex) => _recipeKnowledge.RecordFirstCraft(recipeIndex);
 
-	public void FireRecipeUnlockReceived(ulong sender, int recipeIndex) => _recipeKnowledge.FireRecipeUnlockReceived(sender, recipeIndex);
+	public void ReapplyRecipeProgress() => _recipeKnowledge.ReapplyRecipeProgress();
+
+	public void FireRecipeUnlockReceived(ulong sender, RecipeUnlockMsg msg) => _recipeKnowledge.FireRecipeUnlockReceived(sender, msg);
 
 	public void SendRecipeUnlockSnapshot(ulong targetSteamId) => _recipeKnowledge.SendRecipeUnlockSnapshot(targetSteamId);
 
@@ -271,8 +265,8 @@ public sealed class CraftSyncService(
 
 	public void PumpRecipeUnlockFallback(long nowMs) => _recipeKnowledge.PumpRecipeUnlockFallback(nowMs);
 
-	public void FireRecipeUnlockSnapshotReceived(ulong sender, ulong runEpoch, IReadOnlyList<int> recipeIndexes, IReadOnlyList<int> sharedRecipeIndexes) =>
-		_recipeKnowledge.FireRecipeUnlockSnapshotReceived(sender, runEpoch, recipeIndexes, sharedRecipeIndexes);
+	public void FireRecipeUnlockSnapshotReceived(ulong sender, RecipeUnlockSnapshotMsg msg) =>
+		_recipeKnowledge.FireRecipeUnlockSnapshotReceived(sender, msg);
 
 	public void Dispose() => _recipeKnowledge.Dispose();
 }

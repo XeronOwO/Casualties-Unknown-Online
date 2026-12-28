@@ -168,6 +168,7 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 			{
 				SavedRunTime = captured.SavedRunTime,
 				Recipes = [.. captured.Recipes],
+				RecipeProgress = captured.RecipeProgress ?? new(),
 				// A layer-end cut records no layer timer: the layer it names is regenerated,
 				// so the pair would describe the layer being replaced (the encoder drops
 				// every other in-layer fact for the same reason).

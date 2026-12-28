@@ -701,6 +701,7 @@ member|HostRulesMsg|20|bool|single
 member|HostRulesMsg|21|bool|single
 member|HostRulesMsg|22|bool|single
 member|HostRulesMsg|23|bool|single
+member|HostRulesMsg|24|bool|single
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single
@@ -999,9 +1000,15 @@ member|RadiationLineStateMsg|3|float|single
 member|RadiationLineStateMsg|4|float|single
 member|RadiationLineStateMsg|5|float|single
 member|RecipeUnlockMsg|1|int32|single
+member|RecipeUnlockMsg|2|uint64|single
+member|RecipeUnlockMsg|3|bool|single
+member|RecipeUnlockMsg|4|bool|single
+member|RecipeUnlockMsg|5|string|single
 member|RecipeUnlockSnapshotMsg|1|int32|repeated
 member|RecipeUnlockSnapshotMsg|2|uint64|single
 member|RecipeUnlockSnapshotMsg|3|int32|repeated
+member|RecipeUnlockSnapshotMsg|4|int32|repeated
+member|RecipeUnlockSnapshotMsg|5|RecipeUnlockMsg|repeated
 member|RemoteInventoryIntentMsg|1|RemoteInventoryIntentKind|single
 member|RemoteInventoryIntentMsg|2|uint64|single
 member|RemoteInventoryIntentMsg|3|uint64|single

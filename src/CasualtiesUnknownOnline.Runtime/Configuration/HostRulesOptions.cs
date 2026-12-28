@@ -122,6 +122,9 @@ public sealed class HostRulesOptions
 
 	public bool AllowSleepWhileRiding { get; set; }
 
+	/// <summary>Future blueprint reads teach all current and future members of this run.</summary>
+	public bool ShareBlueprintUnlocks { get; set; } = true;
+
 	/// <summary>Allow players to follow teammates while dead, unconscious, asleep or out of play.</summary>
 	public bool AllowSpectating { get; set; } = true;
 

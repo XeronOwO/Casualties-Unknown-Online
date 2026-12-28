@@ -1,6 +1,6 @@
 // eval declaration: host-recipe-discovery
 // declares: AcceptanceHostRecipeDiscovery
-// serves: shared-skill-gated-recipe-discovery — raise the host's native Intelligence across one visibility threshold and run the live detector
+// serves: blueprint-sharing — raise the host's native Intelligence across one visibility threshold and refresh the native panel
 using System;
 using System.Collections;
 using System.Reflection;
@@ -53,16 +53,16 @@ public static class AcceptanceHostRecipeDiscovery
         throw new InvalidOperationException("member-unavailable:" + name);
     }
 
-    static string Result(int index, int before, int after, int recipeInt, bool visibleBefore, bool visibleAfter, bool detectorCalled, string error)
+    static string Result(int index, int before, int after, int recipeInt, bool visibleBefore, bool visibleAfter, bool refreshed, string error)
     {
-        return "{\"ok\":" + (error.Length == 0 && visibleAfter && detectorCalled ? "true" : "false")
+        return "{\"ok\":" + (error.Length == 0 && !visibleBefore && visibleAfter && refreshed ? "true" : "false")
             + ",\"mode\":\"host-discovery\",\"index\":" + index
             + ",\"intelligenceBefore\":" + before
             + ",\"intelligenceAfter\":" + after
             + ",\"recipeIntelligence\":" + recipeInt
             + ",\"visibleBefore\":" + (visibleBefore ? "true" : "false")
             + ",\"visibleAfter\":" + (visibleAfter ? "true" : "false")
-            + ",\"detectorCalled\":" + (detectorCalled ? "true" : "false")
+            + ",\"refreshed\":" + (refreshed ? "true" : "false")
             + ",\"error\":\"" + error + "\"}";
     }
 
@@ -100,19 +100,8 @@ public static class AcceptanceHostRecipeDiscovery
             SetMember(skills, "INT", baseline + 1);
             if (updateBoundaries != null) updateBoundaries.Invoke(skills, null);
             var visibleAfter = Convert.ToBoolean(Member(target, "visible"), System.Globalization.CultureInfo.InvariantCulture);
-            var bridge = Find("CasualtiesUnknownOnline.GameAdapter.PatchBridge");
-            var impl = StaticMember(bridge, "Impl");
-            var domains = (object)null;
-            if (impl != null)
-            {
-                var fields = impl.GetType().GetFields(Any);
-                for (var i = 0; i < fields.Length; i++) if (fields[i].FieldType.Name == "GameAdapterDomains") { domains = fields[i].GetValue(impl); break; }
-            }
-            var sync = Member(domains, "SharedRecipeVisibility");
-            var update = sync == null ? null : sync.GetType().GetMethod("Update", Any);
-            if (update == null) return Result(index, baseline, baseline + 1, recipeInt, visibleBefore, visibleAfter, false, "shared-detector-unavailable");
-            update.Invoke(sync, null);
-            return Result(index, baseline, baseline + 1, recipeInt, visibleBefore, visibleAfter, true, "");
+            if (refresh != null) refresh.Invoke(camera, null);
+            return Result(index, baseline, baseline + 1, recipeInt, visibleBefore, visibleAfter, refresh != null, "");
         }
         catch (Exception exception)
         {

@@ -177,7 +177,6 @@ internal sealed class GameAdapterDomains
 	internal readonly SpeechSync SpeechSync;
 	internal readonly CraftingSync CraftingSync;
 	internal readonly RecipeUnlockApply RecipeUnlockApply;
-	internal readonly SharedRecipeVisibilitySync SharedRecipeVisibility;
 	internal readonly EnemySyncCoordinator EnemySync;
 	internal readonly EnemyCombatDirector EnemyCombat;
 	internal readonly EnemyProximitySync EnemyProximity;
@@ -481,7 +480,6 @@ internal sealed class GameAdapterDomains
 		WorldParams = new WorldParamsService(world, NativeWorldFacts, RunClockFacts, loggerFactory.CreateLogger<WorldParamsService>());
 		MenuReturn = new RunMenuReturnCoordinator(loggerFactory.CreateLogger<RunMenuReturnCoordinator>());
 		Run = new RunCoordinator(session, world, entities, CharacterDataSync, GuestMenu, WorldParams, arbitration, playerInteraction, worldSaves, items, restoreAudit, StartingSupplies, MenuReturn, LayerAdvance, DescentBody, loggerFactory.CreateLogger<RunCoordinator>());
-		SharedRecipeVisibility = new SharedRecipeVisibilitySync(craft, session, world, Run, loggerFactory.CreateLogger<SharedRecipeVisibilitySync>());
 		Story = new StoryPlayback(session, world, entities, playerInteraction, world.Story, localization, loggerFactory.CreateLogger<StoryPlayback>());
 		EndingPlayback = new RunEndingPlayback(session, world, Story, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone

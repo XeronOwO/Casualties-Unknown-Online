@@ -54,7 +54,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.PinyinSearch.Core` | 5 | read |
 | `CasualtiesUnknownOnline.PinyinSearch.Core/Search` | 6 | read |
 | `CasualtiesUnknownOnline.PinyinSearch/Patches` | 2 | read |
-| `CasualtiesUnknownOnline.Plugin` | 48 | read |
+| `CasualtiesUnknownOnline.Plugin` | 49 | read |
 | `CasualtiesUnknownOnline.Protocol/Codecs` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Versioning` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Wire` | 58 | read |
@@ -93,7 +93,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 149 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/World` | 143 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/World` | 144 | read |
 | `CasualtiesUnknownOnline.Runtime/Steam` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Time` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/World` | 1 | read |

@@ -37,15 +37,15 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(INativeInputBlocker), ["IsTheGamesOwnTextInputFocused", "SetOnlineUiEscapeSurfaceVisible", "SetOnlineUiModal"]),
 		(typeof(IRemoteInventoryPresentation), ["OpenRemoteBackpack"]),
 		(typeof(IRemoteMedicalPresentation), ["OpenRemoteMedical"]),
-		(typeof(IPlayerAnchorQuery), ["HasLeftPlay", "TryGetRemoteHeadPosition"]),
+		(typeof(IPlayerAnchorQuery), ["HasLeftPlay", "TryGetRemoteBodyBounds", "TryGetRemoteHeadPosition"]),
 		(typeof(IJoinFlowPresentation), ["PrepareForDirectJoin", "ConfigureIntroCoverPreference"]),
 		(typeof(ICarryPresentationPump), ["PinCarriedPresentation"]),
 		(typeof(IOnlineUiNativeFactsQuery), ["Capture"]),
-		(typeof(IOnlineUiSurface), ["LowerLeftHudHeight", "MemberAtScreenPoint", "NativeTaskVisible", "Push", "Tick", "TryDequeueIntent", "TryDismissOpenDropdown"]),
+		(typeof(IOnlineUiSurface), ["LowerLeftHudHeight", "NativeTaskVisible", "Push", "Tick", "TryDequeueIntent", "TryDismissOpenDropdown"]),
 		(typeof(ILocalBodyReset), ["Reset"]),
 	(typeof(ILocalBodyKill), ["Kill"]),
 		(typeof(ILocalVoluntaryWake), ["Readiness", "TryWake"]),
-		(typeof(ISpectatorControl), ["CanFreeFly", "CanWatch", "EnterSpectatorMode", "ExitSpectatorMode", "IsCommandSpectator", "IsFreeFly", "IsSpectator", "IsWatching", "StopWatching", "TrySetFreeFly", "TryToggleIndependentCamera", "TryWatch", "WatchingSteamId"]),
+		(typeof(ISpectatorControl), ["CanCycleWatch", "CanFreeFly", "CanWatch", "EnterSpectatorMode", "ExitSpectatorMode", "IsCommandSpectator", "IsFreeFly", "IsSpectator", "IsWatching", "OffersWatchFromReceipt", "StopWatching", "TrySetFreeFly", "TryToggleIndependentCamera", "TryWatch", "WatchingSteamId"]),
 	];
 
 	/// <summary>Where the ports must be registered from the one adapter singleton (checked as source, because the tests load the adapter reflectively and cannot resolve its container).</summary>
@@ -88,7 +88,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(51, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(53, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

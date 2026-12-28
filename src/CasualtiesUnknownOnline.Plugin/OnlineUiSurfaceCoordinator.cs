@@ -101,6 +101,12 @@ internal sealed class OnlineUiSurfaceCoordinator
 				case OnlineUiIntentKind.RidingHudHoverLeft:
 					_onlineUi.SetPointerOverRidingHud(false);
 					break;
+				case OnlineUiIntentKind.SpectatorHudHoverEntered:
+					_onlineUi.SetPointerOverSpectatorHud(true);
+					break;
+				case OnlineUiIntentKind.SpectatorHudHoverLeft:
+					_onlineUi.SetPointerOverSpectatorHud(false);
+					break;
 				case OnlineUiIntentKind.ControlInvoked:
 				case OnlineUiIntentKind.ControlToggled:
 				case OnlineUiIntentKind.ControlSelected:
@@ -144,7 +150,8 @@ internal sealed class OnlineUiSurfaceCoordinator
 			surfaces.ContextMenu,
 			world,
 			surfaces.SleepHud,
-			surfaces.RidingHud));
+			surfaces.RidingHud,
+			surfaces.SpectatorHud));
 	}
 
 	private void ApplyControlIntent(OnlineUiIntent intent)

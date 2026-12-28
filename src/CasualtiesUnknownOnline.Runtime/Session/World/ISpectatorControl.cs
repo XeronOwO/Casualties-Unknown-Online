@@ -12,6 +12,12 @@ public interface ISpectatorControl
 
 	bool CanWatch { get; }
 
+	/// <summary>A second living subject can be followed from here.</summary>
+	bool CanCycleWatch { get; }
+
+	/// <summary>The native end screen already offers the way into observation.</summary>
+	bool OffersWatchFromReceipt { get; }
+
 	bool CanFreeFly { get; }
 
 	/// <summary>Apply the explicit override after the command has checked cheat permissions.</summary>

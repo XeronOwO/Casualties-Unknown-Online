@@ -1,16 +1,18 @@
+using System;
+
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
-/// <summary>
-/// A remote player's projected screen position plus its stable SteamId. The
-/// values are in GUI coordinates (y grows down), the same representation used
-/// by <see cref="OffScreenArrowGeometry"/>. This is deliberately free of Unity
-/// types so the overlap hit-test can be unit tested.
-/// </summary>
-public readonly struct RemoteScreenTarget(ulong steamId, float x, float y)
+/// <summary>Bounds of a teammate's visible body in top-left screen coordinates.</summary>
+public readonly record struct RemoteScreenTarget(ulong SteamId, float Left, float Top, float Right, float Bottom)
 {
-	public ulong SteamId { get; } = steamId;
+	public float X => (Left + Right) * 0.5f;
+	public float Y => (Top + Bottom) * 0.5f;
 
-	public float X { get; } = x;
+	public bool TryClip(float width, float height, out RemoteScreenTarget visible)
+	{
+		visible = new RemoteScreenTarget(SteamId, Math.Max(0, Left), Math.Max(0, Top), Math.Min(width, Right), Math.Min(height, Bottom));
+		return visible.Left < visible.Right && visible.Top < visible.Bottom;
+	}
 
-	public float Y { get; } = y;
+	internal bool Contains(float x, float y) => x >= Left && x < Right && y >= Top && y < Bottom;
 }

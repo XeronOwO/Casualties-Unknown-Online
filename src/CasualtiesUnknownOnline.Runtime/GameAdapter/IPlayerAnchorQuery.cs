@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
+
 namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 /// <summary>
@@ -8,6 +10,9 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public interface IPlayerAnchorQuery
 {
+	/// <summary>Bounds of the rendered player on screen. Names, arrows and carried items are excluded.</summary>
+	bool TryGetRemoteBodyBounds(ulong steamId, out RemoteScreenTarget target);
+
 	/// <summary>True after leaving play, when even fallback markers should be hidden.</summary>
 	bool HasLeftPlay(ulong steamId);
 

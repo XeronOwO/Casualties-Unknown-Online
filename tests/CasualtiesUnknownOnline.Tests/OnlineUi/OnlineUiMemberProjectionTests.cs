@@ -1,4 +1,3 @@
-using System.Linq;
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
@@ -681,113 +680,6 @@ public sealed class OnlineUiMemberProjectionTests
 		Assert.False(menuRows[1].CanViewMedical);
 	}
 
-	[Fact]
-	public void WatchingIsOfferedOnlyWhereTheCameraWouldAllowIt()
-	{
-		// The button's rule is the MODE and nothing else (the ruling: no distance, no reachability, no dead-body
-		// condition): off in normal play, on for every remote living member in the world while spectating.
-		var playing = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true);
-		Assert.False(playing.Single(r => r.SteamId == Remote).CanSpectate);
-
-		var spectating = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true,
-			spectatorMode: true);
-		Assert.False(spectating.Single(r => r.SteamId == Local).CanSpectate);
-		Assert.True(spectating.Single(r => r.SteamId == Remote).CanSpectate);
-	}
-
-	[Fact]
-	public void ATeammateWhoFinishedTheirOwnStoryIsNoLongerAWatchTarget()
-	{
-		var rows = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true,
-			spectatorMode: true,
-			hasLeftPlay: id => id == Remote);
-
-		Assert.False(rows.Single(r => r.SteamId == Remote).CanSpectate);
-	}
-
-	[Fact]
-	public void WatchingIsOfferedToASpectatorWhoseBodyIsStillAlive()
-	{
-		// The spectator's body stays in the world (the ruling), so being alive is not a refusal — the mode is the
-		// whole rule, and normal play never offers it.
-		var spectating = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true,
-			spectatorMode: true);
-		Assert.True(spectating.Single(r => r.SteamId == Remote).CanSpectate);
-
-		var playing = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true);
-		Assert.False(playing.Single(r => r.SteamId == Remote).CanSpectate);
-	}
-
-	[Fact]
-	public void TheWatchedRowIsTheOnlyOneMarked()
-	{
-		var rows = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true,
-			watchingSteamId: Remote);
-
-		Assert.True(rows.Single(r => r.SteamId == Remote).IsWatched);
-		Assert.False(rows.Single(r => r.SteamId == Local).IsWatched);
-	}
-
-	[Fact]
-	public void NothingIsMarkedWhenNothingIsBeingWatched()
-	{
-		var rows = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true);
-		Assert.DoesNotContain(rows, r => r.IsWatched);
-	}
-
-	[Fact]
-	public void ADeadMemberIsNotOfferedAsAWatchTarget()
-	{
-		var rows = Build(
-			[Local, Remote],
-			[Presence(Local, true, true), Presence(Remote, true, true)],
-			interaction: null,
-			localInWorld: true,
-			sessionActive: true,
-			getVitals: id => id == Remote ? DeadVitals() : null);
-
-		Assert.False(rows.Single(r => r.SteamId == Remote).CanSpectate);
-	}
-
-	/// <summary>The vitals of a member whose brain is gone: what the wire publishes for a dead teammate.</summary>
-	private static RemoteVitalsSnapshot DeadVitals() =>
-		RemoteVitalsSnapshot.From(new CharacterHealthMsg { Alive = false, Conscious = false })!;
-
 	private static IReadOnlyList<OnlineUiMemberRow> Build(
 		IReadOnlyList<ulong> lobbyMembers,
 		IReadOnlyList<MemberPresenceTable.MemberPresence> members,
@@ -803,10 +695,7 @@ public sealed class OnlineUiMemberProjectionTests
 		Func<ulong, bool>? hasLineOfSight = null,
 		Func<ulong, string>? displayName = null,
 		Func<ulong, PlayerColorValue>? getColor = null,
-		bool sessionActive = false,
-		ulong watchingSteamId = 0,
-		bool spectatorMode = false,
-		Func<ulong, bool>? hasLeftPlay = null)
+		bool sessionActive = false)
 	{
 		return OnlineUiMemberProjection.Build(
 			Local,
@@ -825,10 +714,7 @@ public sealed class OnlineUiMemberProjectionTests
 			permadeath: permadeath,
 			hasLineOfSight: hasLineOfSight,
 			getColor: getColor,
-			sessionActive: sessionActive,
-			watchingSteamId: watchingSteamId,
-			spectatorMode: spectatorMode,
-			hasLeftPlay: hasLeftPlay);
+			sessionActive: sessionActive);
 	}
 
 	private static MemberPresenceTable.MemberPresence Presence(ulong steamId, bool handshaken, bool inWorld) =>

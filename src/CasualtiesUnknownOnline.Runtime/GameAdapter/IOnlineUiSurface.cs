@@ -25,9 +25,6 @@ public interface IOnlineUiSurface
 	/// <summary>Height in screen pixels occupied by the native controls in the lower left.</summary>
 	float LowerLeftHudHeight { get; }
 
-	/// <summary>The visible teammate label or edge arrow at a Unity screen point. Zero for empty space or pings.</summary>
-	ulong MemberAtScreenPoint(float x, float y);
-
 	/// <summary>Whether the game's current panel or activity occupies the world view.</summary>
 	bool NativeTaskVisible { get; }
 

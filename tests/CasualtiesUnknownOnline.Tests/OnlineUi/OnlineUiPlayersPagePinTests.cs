@@ -22,7 +22,7 @@ public sealed class OnlineUiPlayersPagePinTests
 	}
 
 	[Fact]
-	public void GameplayStaysOnTheNamedWorldTargetEvenWhenOffScreen()
+	public void GameplayRequiresARenderedBodyAndLeavesLocationMarkersPassive()
 	{
 		var players = PluginSource("OnlineUiPlayersDrawer.cs");
 		var menu = PluginSource("OnlineUiPlayerContextMenu.cs");
@@ -30,10 +30,30 @@ public sealed class OnlineUiPlayersPagePinTests
 		Assert.Contains("OnlineUiMemberListDrawer.InteractionActions(ctx, row)", menu, StringComparison.Ordinal);
 		Assert.Contains("row is null || row.IsLocal || !row.InWorld", menu, StringComparison.Ordinal);
 		Assert.Contains("page.Button(action.Id", menu, StringComparison.Ordinal);
-		Assert.Contains("ctx.Session.IsRemoteInWorld(marker)", menu, StringComparison.Ordinal);
-		Assert.True(menu.IndexOf("IsWorldItemUnderPointer(", StringComparison.Ordinal) < menu.IndexOf("MemberAtScreenPoint(", StringComparison.Ordinal));
+		Assert.Contains("TryGetRemoteBodyBounds(", menu, StringComparison.Ordinal);
+		Assert.DoesNotContain("MemberAtScreenPoint", menu, StringComparison.Ordinal);
+		Assert.True(menu.IndexOf("IsWorldItemUnderPointer(", StringComparison.Ordinal) < menu.IndexOf("FindRemoteTargetsAt(", StringComparison.Ordinal));
+		Assert.Contains("RemoteTargetPicker.Find(", menu, StringComparison.Ordinal);
+		Assert.Contains("if (_hits.Count > 1)", menu, StringComparison.Ordinal);
+		Assert.DoesNotContain("member.watch", PluginSource("OnlineUiMemberListDrawer.cs"), StringComparison.Ordinal);
+		Assert.DoesNotContain("CycleWatch", PluginSource("OnlineUiSleepHudDrawer.cs"), StringComparison.Ordinal);
 		Assert.DoesNotContain("InteractionPanelKey", PluginSource("PluginHost.cs"), StringComparison.Ordinal);
 		Assert.DoesNotContain("QuickPanel", PluginSource("OnlineUiOverlay.cs"), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void WatchingHasItsOwnControlsWithoutAWorldOrSleepTarget()
+	{
+		var spectating = PluginSource("OnlineUiSpectatorHudDrawer.cs");
+		Assert.Contains("ctx.CanWatch", spectating, StringComparison.Ordinal);
+		Assert.Contains("ctx.CanFreeFly", spectating, StringComparison.Ordinal);
+		Assert.Contains("ctx.CanCycleWatch", spectating, StringComparison.Ordinal);
+		foreach (var action in new[] { "watch", "previous", "next", "free", "stop" })
+		{
+			Assert.Contains($"spectator.{action}", spectating, StringComparison.Ordinal);
+		}
+		Assert.Contains("OnlineUiSpectatorHudDrawer.Build(", PluginSource("OnlineUiOverlay.cs"), StringComparison.Ordinal);
+		Assert.DoesNotContain("WatchMember", PluginSource("OnlineUiContext.cs"), StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -41,7 +61,7 @@ public sealed class OnlineUiPlayersPagePinTests
 	{
 		Assert.Contains("riding.get_down", PluginSource("OnlineUiRidingHudDrawer.cs"), StringComparison.Ordinal);
 		Assert.Contains("sleep.wake", PluginSource("OnlineUiSleepHudDrawer.cs"), StringComparison.Ordinal);
-		Assert.Contains("DrawTargetSelector(ctx, page, rows, target)", PluginSource("OnlineUiPlayerContextMenu.cs"), StringComparison.Ordinal);
+		Assert.Contains("DrawOverlappingBodies", PluginSource("OnlineUiPlayerContextMenu.cs"), StringComparison.Ordinal);
 	}
 
 	[Fact]

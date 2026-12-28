@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
@@ -34,12 +33,6 @@ internal sealed class OnlineUiActions(
 	private readonly ITraderRecruitRequest? _traderRecruit = traderRecruit;
 	private readonly ISpectatorControl? _spectator = spectator;
 
-	/// <summary>The member this client is following, straight from the camera — the one owner of that fact.</summary>
-	public ulong WatchingSteamId => _spectator?.WatchingSteamId ?? 0;
-
-	public bool WatchMemberFromUi(ulong targetSteamId) =>
-		_spectator is { } spectator && spectator.TryWatch(targetSteamId);
-
 	public bool StopWatchingFromUi()
 	{
 		if (_spectator is not { } spectator || !spectator.IsWatching)
@@ -53,47 +46,10 @@ internal sealed class OnlineUiActions(
 		return true;
 	}
 
-	/// <summary>
-	/// Steps the watch to the previous (-1) or next (+1) watchable member. The order is the session's own member
-	/// order, skipping this client and every member the camera refuses (no body on this client), and it wraps: a
-	/// one-member session has nothing to step to and answers false so the card can say nothing happened.
-	/// </summary>
-	public bool CycleWatchFromUi(int direction)
-	{
-		if (_spectator is not { CanWatch: true } spectator || direction == 0)
-		{
-			return false;
-		}
-
-		var ids = new List<ulong>();
-		foreach (var member in _session.Members)
-		{
-			if (member.SteamId != _session.LocalSteamId)
-			{
-				ids.Add(member.SteamId);
-			}
-		}
-
-		if (ids.Count == 0)
-		{
-			return false;
-		}
-
-		var step = direction < 0 ? -1 : 1;
-		var start = ids.IndexOf(spectator.WatchingSteamId);
-		for (var offset = 1; offset <= ids.Count; offset++)
-		{
-			var index = start < 0
-				? (step > 0 ? offset - 1 : ids.Count - offset)
-				: ((start + (step * offset)) % ids.Count + ids.Count) % ids.Count;
-			if (spectator.TryWatch(ids[index]))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
+	public bool CycleWatchFromUi(int direction) =>
+		_spectator is { CanWatch: true } spectator
+		&& SpectatorTargets.TryCycle(((ISessionControl)_session).InWorldRemoteSteamIds(),
+			spectator.WatchingSteamId, direction, spectator.TryWatch);
 
 	/// <summary>Toggle the current view through the same checks as the hotkey and console.</summary>
 	public bool ToggleFreeFlyFromUi() =>

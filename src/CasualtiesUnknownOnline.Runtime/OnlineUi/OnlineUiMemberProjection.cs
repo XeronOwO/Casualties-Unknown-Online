@@ -36,10 +36,7 @@ public static class OnlineUiMemberProjection
 		bool permadeath = false,
 		Func<ulong, bool>? hasLineOfSight = null,
 		Func<ulong, PlayerColorValue>? getColor = null,
-		bool sessionActive = false,
-		ulong watchingSteamId = 0,
-		bool spectatorMode = false,
-		Func<ulong, bool>? hasLeftPlay = null)
+		bool sessionActive = false)
 	{
 		var memberMap = members.ToDictionary(m => m.SteamId, m => m);
 		var rows = new List<OnlineUiMemberRow>();
@@ -176,11 +173,6 @@ public static class OnlineUiMemberProjection
 				IsCheatWhitelisted = hostCheat?.IsWhitelisted(memberId) ?? false,
 				CanViewMedical = canViewMedical,
 				IsDead = vitals is not null && !vitals.Alive,
-				IsWatched = memberId == watchingSteamId,
-				// The observer supplies eligibility. Only living teammates still in play are targets.
-				CanSpectate = spectatorMode
-					&& !isLocal && member is { InWorld: true } && (vitals is null || vitals.Alive)
-					&& hasLeftPlay?.Invoke(memberId) != true,
 				IsUnconscious = vitals is not null && vitals.Alive && !vitals.Conscious,
 				IsCarryingSomeone = isCarryingSomeone,
 				IsCarried = isAlreadyCarried,

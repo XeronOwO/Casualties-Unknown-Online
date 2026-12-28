@@ -93,6 +93,10 @@ internal sealed class SpectatorCameraService(
 
 	public bool CanWatch => Access.CanWatch && (IsWatching || FirstTarget() != 0);
 
+	public bool CanCycleWatch => IsWatching && Access.CanWatch && FirstTarget(WatchingSteamId) != 0;
+
+	public bool OffersWatchFromReceipt => _receiptMenu.OffersWatch;
+
 	public bool CanFreeFly => Access.CanFreeFly;
 
 	public bool TryToggleIndependentCamera(out bool enabled)
@@ -376,11 +380,11 @@ internal sealed class SpectatorCameraService(
 		? localization.T(story.CanSpectate && CanWatch ? "story.watch_again" : "story.no_target")
 		: null;
 
-	private ulong FirstTarget()
+	private ulong FirstTarget(ulong except = 0)
 	{
 		foreach (var peer in session.InWorldRemoteSteamIds())
 		{
-			if (TryResolveAnyBody(peer, out _))
+			if (peer != except && TryResolveAnyBody(peer, out _))
 			{
 				return peer;
 			}

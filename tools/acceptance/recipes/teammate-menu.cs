@@ -1,8 +1,8 @@
 // recipe: teammate-menu
 // args: mode=s peer=s
-// returns: ok, mode, edge, targetMatched, open, error
+// returns: ok, mode, edge, onScreen, x, y, targetMatched, open, error
 //
-// Send a Unity mouse event through the normal menu handler at an actual displayed name or arrow.
+// Send a Unity mouse event through the normal menu handler at the rendered head. Check passive labels and arrows separately.
 // No operating system cursor or window focus changes. An item at the same point still takes precedence.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -27,24 +27,49 @@
 	var ctx = field(host, "_context");
 	var overlay = field(host, "_onlineUi");
 	var menu = field(overlay, "_contextMenu");
-	var surface = (CasualtiesUnknownOnline.Runtime.GameAdapter.IOnlineUiSurface)field(host, "_surface");
+	var anchors = (CasualtiesUnknownOnline.Runtime.GameAdapter.IPlayerAnchorQuery)field(ctx, "AnchorQuery");
 	var point = new UnityEngine.Vector2(0f, 0f);
-	var edge = false;
-	var found = false;
-	if (mode == "open" || mode == "arrow")
+	var edge = mode == "arrow";
+	var onScreen = anchors.TryGetRemoteBodyBounds(peer, out var primary);
+	if (mode == "overlap")
 	{
-		foreach (var graphic in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Graphic>())
+		var session = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
+		var found = false;
+		foreach (var other in session.InWorldRemoteSteamIds())
 		{
-			if (!graphic.isActiveAndEnabled || graphic.name != (mode == "arrow" ? "Marker Shape" : "Marker Label")) { continue; }
-			var canvas = graphic.canvas.rootCanvas;
-			var camera = canvas.renderMode == UnityEngine.RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-			point = UnityEngine.RectTransformUtility.WorldToScreenPoint(camera, graphic.rectTransform.position);
-			if (surface.MemberAtScreenPoint(point.x, point.y) != peer) { continue; }
-			edge = mode == "arrow";
+			if (!onScreen || other == peer || !anchors.TryGetRemoteBodyBounds(other, out var secondary)) { continue; }
+			var left = UnityEngine.Mathf.Max(primary.Left, secondary.Left);
+			var right = UnityEngine.Mathf.Min(primary.Right, secondary.Right);
+			var top = UnityEngine.Mathf.Max(primary.Top, secondary.Top);
+			var bottom = UnityEngine.Mathf.Min(primary.Bottom, secondary.Bottom);
+			if (left >= right || top >= bottom) { continue; }
+			point = new UnityEngine.Vector2((left + right) / 2f, UnityEngine.Screen.height - (top + bottom) / 2f);
 			found = true;
 			break;
 		}
-		if (!found) { return "{\"ok\":false,\"error\":\"missing-visible-member-marker\"}"; }
+		if (!found) return "{\"ok\":true,\"open\":false,\"ready\":false}";
+	}
+	else if (mode == "open" || mode == "blocked")
+	{
+		float x = 0f, y = 0f;
+		if (!onScreen || !anchors.TryGetRemoteHeadPosition(peer, out x, out y))
+			return "{\"ok\":false,\"error\":\"no-visible-body\"}";
+		point = UnityEngine.Camera.main.WorldToScreenPoint(new UnityEngine.Vector3(x, y, 0f));
+	}
+	else if (mode == "label" || edge)
+	{
+		var found = false;
+		foreach (var graphic in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Graphic>())
+		{
+			if (!graphic.isActiveAndEnabled || graphic.name != (edge ? "Marker Shape" : "Marker Label")) { continue; }
+			var canvas = graphic.canvas.rootCanvas;
+			var camera = canvas.renderMode == UnityEngine.RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+			point = UnityEngine.RectTransformUtility.WorldToScreenPoint(camera, graphic.rectTransform.position);
+			if (edge && onScreen) continue;
+			found = true;
+			break;
+		}
+		if (!found) { return "{\"ok\":false,\"error\":\"missing-marker\"}"; }
 	}
 	if (mode != "read")
 	{
@@ -56,6 +81,6 @@
 	var selected = field(menu, "_targetSteamId");
 	var open = selected != null;
 	var targetMatched = open && (ulong)selected == peer;
-	var ok = mode == "read" || (mode == "dismiss" ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, targetMatched, open, error = ok ? "" : "gesture-did-not-reach-target" });
+	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, x = point.x, y = point.y, targetMatched, open, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

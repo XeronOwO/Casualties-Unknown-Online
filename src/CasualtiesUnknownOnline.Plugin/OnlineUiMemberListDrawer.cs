@@ -45,9 +45,6 @@ internal static class OnlineUiMemberListDrawer
 			canAdmin: ctx.Session.Role == SessionRole.Host && ctx.Session.SessionActive,
 			localInWorld: ctx.Session.LocalInWorld,
 			sessionActive: ctx.Session.SessionActive,
-			watchingSteamId: ctx.WatchingSteamId,
-			spectatorMode: ctx.CanWatch,
-			hasLeftPlay: id => ctx.AnchorQuery?.HasLeftPlay(id) == true,
 			// The card is a presentation of the rule in force: the host's own config on a host, and on
 			// a member ONLY the announced set — no announcement means no local refusal (decision 263).
 			remoteBackpackDenied: ctx.Session.Role == SessionRole.Host
@@ -253,42 +250,6 @@ internal static class OnlineUiMemberListDrawer
 				ctx.T("member.open_backpack"),
 				BackpackButtonWidth,
 				() => open(steamId, ctx.DisplayName(steamId))));
-		}
-
-		// Offer only the targets admitted by the current observation policy.
-		if (row.IsWatched)
-		{
-			// The watched row carries the KrokMP-aligned controls: step to the neighbour, and the free camera's
-			// toggle, beside the way out. Cycling walks the lobby order the host resolved for this client.
-			actions.Add(new OnlineUiMemberAction(
-				$"member.watch.prev.{steamId:X}", ctx.T("member.watch.prev"), 92f, () => ctx.CycleWatch?.Invoke(-1)));
-			actions.Add(new OnlineUiMemberAction(
-				$"member.watch.next.{steamId:X}", ctx.T("member.watch.next"), 91f, () => ctx.CycleWatch?.Invoke(1)));
-			if (ctx.CanFreeFly)
-			{
-				actions.Add(new OnlineUiMemberAction(
-					$"member.freefly.{steamId:X}",
-					ctx.T(ctx.IsFreeFly ? "member.freefly.off" : "member.freefly.on"),
-					89f,
-					() => ctx.ToggleFreeFly?.Invoke()));
-			}
-			actions.Add(new OnlineUiMemberAction($"member.watch.stop.{steamId:X}", ctx.T("member.watch.stop"), 90f, () => ctx.StopWatching?.Invoke()));
-		}
-		else if (row.CanSpectate)
-		{
-			actions.Add(new OnlineUiMemberAction(
-				$"member.watch.{steamId:X}",
-				ctx.T("member.watch"),
-				70f,
-				() =>
-				{
-					// The camera checks one thing this card cannot (whether that member's body exists on THIS
-					// client), so a refusal is possible and has to be said rather than swallowed.
-					if (ctx.WatchMember?.Invoke(steamId) != true)
-					{
-						ctx.Notify?.Invoke(ctx.T("member.watch.refused"));
-					}
-				}));
 		}
 
 		if (row.CanCarry)

@@ -39,6 +39,8 @@ public sealed class OnlineUiPointerCensus
 	/// <summary>True while the pointer is over the local riding action HUD.</summary>
 	public bool OverRidingHud { get; set; }
 
+	public bool OverSpectatorHud { get; set; }
+
 	/// <summary>
 	/// True while a CUO surface that covers the screen owns the input: the command console overlay, or
 	/// the window the player opened. The game's own keyboard and mouse input is suppressed while one is
@@ -60,5 +62,5 @@ public sealed class OnlineUiPointerCensus
 	/// behaviour the IMGUI window had, kept.
 	/// </summary>
 	public bool BlocksWorldMenu() =>
-		OverLauncher || OverWindow || OverContextMenu || OverSleepHud || OverRidingHud;
+		OverLauncher || OverWindow || OverContextMenu || OverSleepHud || OverRidingHud || OverSpectatorHud;
 }

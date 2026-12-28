@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -26,6 +27,43 @@ public sealed class SpectatorAccessTests
 		var open = Defaults with { AllowSpectatorFreeCamera = true };
 		Assert.Equal(new SpectatorAccess(true, true, false), Read(open, free: true));
 		Assert.Equal(new SpectatorAccess(true, true, true), Read(open));
+	}
+
+	[Theory]
+	[InlineData(1, 1, 3)]
+	[InlineData(1, -1, 4)]
+	[InlineData(4, 1, 1)]
+	[InlineData(3, -1, 1)]
+	[InlineData(0, 1, 1)]
+	[InlineData(9, -1, 4)]
+	public void SwitchingWrapsAndSkipsUnavailableBodies(ulong current, int direction, ulong expected)
+	{
+		var attempted = new List<ulong>();
+		Assert.True(SpectatorTargets.TryCycle([1, 2, 3, 4], current, direction, id =>
+		{
+			attempted.Add(id);
+			return id != 2;
+		}));
+		Assert.DoesNotContain(current, attempted);
+		Assert.Equal(expected, attempted[^1]);
+	}
+
+	[Fact]
+	public void LosingTheOtherTargetDoesNotResetTheCurrentView()
+	{
+		var attempted = new List<ulong>();
+		bool Reject(ulong id)
+		{
+			attempted.Add(id);
+			return false;
+		}
+
+		Assert.False(SpectatorTargets.TryCycle([], 1, 1, Reject));
+		Assert.False(SpectatorTargets.TryCycle([1], 1, -1, Reject));
+		Assert.False(SpectatorTargets.TryCycle([1, 2], 1, 0, Reject));
+		Assert.Empty(attempted);
+		Assert.False(SpectatorTargets.TryCycle([1, 2, 3], 1, -1, Reject));
+		Assert.Equal(new ulong[] { 3, 2 }, attempted);
 	}
 
 	[Theory]

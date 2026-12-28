@@ -41,6 +41,7 @@ public sealed class OnlineUiPointerCensusTests
 			("the context menu", census => census.OverContextMenu = true),
 			("the sleep HUD", census => census.OverSleepHud = true),
 			("the riding HUD", census => census.OverRidingHud = true),
+			("the spectator HUD", census => census.OverSpectatorHud = true),
 		};
 
 		foreach (var (fact, set) in cases)
@@ -89,6 +90,9 @@ public sealed class OnlineUiPointerCensusTests
 		census.OverRidingHud = true;
 		Assert.True(census.BlocksWorldMenu());
 		census.OverRidingHud = false;
+		census.OverSpectatorHud = true;
+		Assert.True(census.BlocksWorldMenu());
+		census.OverSpectatorHud = false;
 		census.ModalSurfaceOpen = true;
 		Assert.True(census.BlocksWorldPing());
 		Assert.False(census.BlocksWorldMenu());

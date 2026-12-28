@@ -44,6 +44,10 @@ public enum OnlineUiIntentKind
 	/// <summary>The pointer left the local riding action HUD.</summary>
 	RidingHudHoverLeft,
 
+	SpectatorHudHoverEntered,
+
+	SpectatorHudHoverLeft,
+
 	/// <summary>A button was clicked — a page control or a tab (<see cref="OnlineUiIntent.ControlId"/>).</summary>
 	ControlInvoked,
 

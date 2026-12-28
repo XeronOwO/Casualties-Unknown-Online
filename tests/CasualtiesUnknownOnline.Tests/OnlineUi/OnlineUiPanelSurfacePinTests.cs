@@ -202,9 +202,11 @@ public sealed class OnlineUiPanelSurfacePinTests
 		return flat.Contains("_contextMenu = OnlineUiPanelView.Create( ContextMenuName,", StringComparison.Ordinal)
 			&& flat.Contains("_sleepHud = OnlineUiPanelView.Create( SleepHudName,", StringComparison.Ordinal)
 			&& flat.Contains("_ridingHud = OnlineUiPanelView.Create( RidingHudName,", StringComparison.Ordinal)
+			&& flat.Contains("_spectatorHud = OnlineUiPanelView.Create( SpectatorHudName,", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_contextMenu, frame.ContextMenu); _contextMenu?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_sleepHud, frame.SleepHud); _sleepHud?.PollPointer(_intents);", StringComparison.Ordinal)
-			&& flat.Contains("ApplyPanel(_ridingHud, frame.RidingHud); _ridingHud?.PollPointer(_intents);", StringComparison.Ordinal);
+			&& flat.Contains("ApplyPanel(_ridingHud, frame.RidingHud); _ridingHud?.PollPointer(_intents);", StringComparison.Ordinal)
+			&& flat.Contains("ApplyPanel(_spectatorHud, frame.SpectatorHud); _spectatorHud?.PollPointer(_intents);", StringComparison.Ordinal);
 	}
 
 	/// <summary>One panel view for two panels: the same control view, the same row view, the same wrapping

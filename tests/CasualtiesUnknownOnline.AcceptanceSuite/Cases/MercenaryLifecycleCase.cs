@@ -89,7 +89,8 @@ internal sealed class MercenaryLifecycleCase : AcceptanceCase
 			state => Flag(state, "watchOffered") && Flag(state, "menuReady"), token).ConfigureAwait(false);
 		await Recipe(context, member, "surface-ending", token, ("mode", "menu")).ConfigureAwait(false);
 		await UntilAsync(context, member, "receipt follows the other player", state => Following(state, target), token).ConfigureAwait(false);
-		await Recipe(context, member, "surface-ending", token, ("mode", "stop")).ConfigureAwait(false);
+		var side = member ? context.Session.MemberUrl : context.Session.HostUrl;
+		await SpectatorRulesCase.ClickHudAsync(new RemoteInventoryFixture(context), side, "Return", "返回自身", token);
 		await UntilAsync(context, member, "Stop restores the paper and watch action",
 			state => !Flag(state, "attached") && Flag(state, "watchOffered") && Flag(state, "menuReady"), token).ConfigureAwait(false);
 	}

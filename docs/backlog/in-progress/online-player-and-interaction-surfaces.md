@@ -13,7 +13,9 @@ Players should be able to find the roster, manage session membership when they a
 
 Review the complete related path across the Players page, the current Management surface, the ban list, the F6 interaction panel, the in-world teammate context menu, and any shared controls or settings that expose those tasks.
 
-Independently establish what each surface enables during ordinary play. Decide whether the F6 panel still serves a distinct task alongside in-world interactions and the full Online window. Retain it only if that task remains useful and its purpose and behavior are clear. If it has no distinct job, retire its controls, setting, documentation and obsolete routes together.
+Retire the F6 panel, binding, preference and associated routes. Right-clicking overlapping
+players already offers the names of the players under the pointer. That choice stays in
+the menu. It gives no reason to keep a separate panel or a second hotkey.
 
 Give member actions, bans, and read-only player information clear and non-duplicated ownership. Preserve host-only authorization, access to every necessary operation, and useful teammate interactions with a player in view. Do not assume that all actions belong on the Players page or move controls merely to reuse an existing surface.
 
@@ -59,9 +61,20 @@ management, including existing bans. The rules page describes the session.
 
 Keep the menu on the visible player. Preserve item pickup priority, sight checks and host
 validation. Bind actions to the named member and dismiss them on departure. Riding, sleep and
-observation each have their own HUD. Do not restore the target picker or extra key binding.
+observation each have their own HUD. Keep the name buttons inside the right-click menu. Retire the separate picker and its binding.
 
 The current design reference is [docs/design/surfaces/member-menu.md](../../design/surfaces/member-menu.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
+### Interaction boundaries
+
+Removing the shortcut does not remove the choice between two people physically under
+the pointer. Selecting the closest body by default keeps a single click sufficient.
+When bodies coincide exactly, a tie break alone would make one teammate unreachable.
+Offer just those overlapping bodies in the same menu, never a list of off-screen players.
+Keep the existing entry from the [death screen](../done/dead-player-spectating.md)
+and personal ending. Suppress the duplicate Watch action while that screen owns entry.
+After entry only the independent spectator HUD changes targets. Check these tasks
+against their own requirements before removing related controls.
 
 ## Acceptance
 
@@ -71,6 +84,17 @@ The current design reference is [docs/design/surfaces/member-menu.md](../../desi
 4. A player can still complete each retained teammate interaction through its natural context, with unavailable or off-screen bodies excluded. Spectator controls work without a world target.
 5. Exercise entry, use, exit, and return for each changed surface in representative live UI contexts. Verify host-only operations remain unavailable to other members.
 6. Remove any retired hotkey, setting, localization, documentation and registration routes, and add regressions for the selected ownership boundaries.
+
+## Implementation and checks, 2026-12-28
+
+The context menu now takes candidates from the visible part of the current pose and checks
+line of sight. It repeats those checks before dispatch. Names in that menu only refer to
+bodies under the original click. A member outside the view can still be followed from the
+spectator HUD when the host allows it. Previous and Next disappear without a second target.
+The sleep HUD handles sleep and waking. The native receipt still offers entry after death.
+The initial ownership regressions failed against marker targeting and shared observation
+controls. The focused tests now pass, including cycling both ways past missing targets.
+Live checks of gestures, focus and camera transitions are pending.
 
 ## Previous implementation evidence
 

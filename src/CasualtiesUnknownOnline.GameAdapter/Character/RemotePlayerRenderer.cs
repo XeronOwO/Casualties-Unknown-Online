@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -123,23 +124,69 @@ internal sealed class RemotePlayerRenderer(
 		return false;
 	}
 
+	// Remote bodies have no pickup collider. Use their rendered limbs, including
+	// the current pose and zoom, without extending the area to equipment or a nameplate.
+	internal bool TryGetRemoteBodyBounds(ulong steamId, out RemoteScreenTarget target)
+	{
+		target = default;
+		if (HasLeftPlay(steamId) || !TryGetRemoteBody(steamId, out var body) || !body.gameObject.activeInHierarchy)
+		{
+			return false;
+		}
+
+		var camera = Camera.main;
+		if (camera == null)
+		{
+			return false;
+		}
+
+		Bounds? bounds = null;
+		foreach (var limb in body.limbs)
+		{
+			if (limb == null || limb.dismembered || !limb.gameObject.activeInHierarchy
+				|| !limb.TryGetComponent<SpriteRenderer>(out var sprite) || !sprite.enabled || sprite.forceRenderingOff || sprite.sprite == null
+				|| sprite.color.a <= 0f || (camera.cullingMask & (1 << limb.gameObject.layer)) == 0)
+			{
+				continue;
+			}
+
+			var current = bounds ?? sprite.bounds;
+			current.Encapsulate(sprite.bounds);
+			bounds = current;
+		}
+
+		if (bounds is not { } visible)
+		{
+			return false;
+		}
+
+		var min = camera.WorldToScreenPoint(visible.min);
+		var max = camera.WorldToScreenPoint(visible.max);
+		var area = new RemoteScreenTarget(steamId, min.x, Screen.height - max.y, max.x, Screen.height - min.y);
+		return max.z >= camera.nearClipPlane && min.z <= camera.farClipPlane
+			&& area.TryClip(Screen.width, Screen.height, out target);
+	}
+
 	/// <summary>
 	/// Gets the current world-space head position of one remote render clone
 	/// (Body.limbs[0] is the head — see NetBody.GetHeadPos). Used by the Online
 	/// UI so nameplates and off-screen arrows point at the visible head rather
 	/// than the body-root/center.
 	/// </summary>
-	internal bool TryGetRemoteHeadPosition(ulong steamId, out Vector2 headPosition)
+	internal bool TryGetRemoteHeadPosition(ulong steamId, out float x, out float y)
 	{
 		if (_remoteClones.TryGetValue(steamId, out var clone) && clone != null // Unity object — ==
 			&& clone.limbs.Length > 0
 			&& clone.limbs[0] != null) // Unity object — ==
 		{
-			headPosition = clone.limbs[0].transform.position;
+			var head = clone.limbs[0].transform.position;
+			x = head.x;
+			y = head.y;
 			return true;
 		}
 
-		headPosition = default;
+		x = 0f;
+		y = 0f;
 		return false;
 	}
 

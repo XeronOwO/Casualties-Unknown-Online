@@ -88,7 +88,6 @@ internal sealed class OnlineUiContext
 
 	/// <summary>The game's own pointer question: is a world item under the pointer (the press belongs to the game's pickup, not to CUO's menu)?</summary>
 	internal IWorldItemPointer? WorldItemPointer;
-	internal IOnlineUiSurface? Surface;
 
 	/// <summary>The world library the Worlds page manages worlds and backups through (decision 198); null when the composition has none.</summary>
 	internal IWorldLibrary? WorldLibrary;
@@ -147,21 +146,20 @@ internal sealed class OnlineUiContext
 
 	internal Func<ulong, bool>? KickMember;
 
-	/// <summary>Starts watching a member's body (the death-screen chooser). False when this client may not watch or the member has no body here.</summary>
-	internal Func<ulong, bool>? WatchMember;
-
 	/// <summary>Stops watching and returns to the game's death screen.</summary>
 	internal Func<bool>? StopWatching;
 
 	/// <summary>One line the player reads, for an action that was refused: the card cannot answer every term the camera checks, so it has to say when it was wrong.</summary>
 	internal Action<string>? Notify;
 
-	/// <summary>The member this client is watching right now, or 0. The member list renders it as the stop button.</summary>
+	/// <summary>The member this client is watching, or zero while the camera is local.</summary>
 	internal ulong WatchingSteamId;
 
 	internal bool IsSpectator;
 
 	internal bool CanWatch;
+
+	internal bool CanCycleWatch;
 
 	internal bool CanFreeFly;
 

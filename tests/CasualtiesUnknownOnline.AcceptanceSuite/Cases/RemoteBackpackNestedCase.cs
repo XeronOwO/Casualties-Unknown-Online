@@ -23,6 +23,8 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(Name, cancellationToken,
 			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
 
+		await TeammateBackpack.CheckMarkersAsync(context, member, hostId, cancellationToken);
+
 		var original = Text(await RecipeAsync(host, "host-rules-read", cancellationToken).ConfigureAwait(false), "remoteBackpackAccess");
 		Require(original is "allow" or "unconscious_or_dead" or "deny", "the host did not report a backpack rule to restore");
 		try

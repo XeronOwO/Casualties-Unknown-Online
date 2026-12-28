@@ -238,6 +238,10 @@ public class CommandConsoleGamemodeTests
 
 		public bool CanWatch => true;
 
+		public bool CanCycleWatch => IsWatching;
+
+		public bool OffersWatchFromReceipt => false;
+
 		public bool CanFreeFly { get; init; } = true;
 
 		public bool TryToggleIndependentCamera(out bool enabled)

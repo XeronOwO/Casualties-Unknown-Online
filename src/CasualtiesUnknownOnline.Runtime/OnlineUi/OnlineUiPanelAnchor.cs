@@ -13,6 +13,9 @@ public enum OnlineUiPanelAnchor
 	/// <summary>A compact status/action panel centred above the canvas's bottom edge.</summary>
 	BottomCenter,
 
+	/// <summary>Clear the single row of riding controls below.</summary>
+	AboveBottomCenter,
+
 	/// <summary>The panel's top-left corner is placed from the model's own screen point (the player context
 	/// menu, which opens where the player right-clicked).</summary>
 	Point,

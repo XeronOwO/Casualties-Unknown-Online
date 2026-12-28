@@ -421,12 +421,13 @@ internal sealed class OnlineUiPanelView
 			return;
 		}
 
-		if (model.Anchor == OnlineUiPanelAnchor.BottomCenter)
+		if (model.Anchor is OnlineUiPanelAnchor.BottomCenter or OnlineUiPanelAnchor.AboveBottomCenter)
 		{
 			_rect.anchorMin = new Vector2(0.5f, 0f);
 			_rect.anchorMax = new Vector2(0.5f, 0f);
 			_rect.pivot = new Vector2(0.5f, 0f);
-			_rect.anchoredPosition = new Vector2(0f, BottomCenterMargin);
+			var offset = model.Anchor == OnlineUiPanelAnchor.AboveBottomCenter ? 48f : 0f;
+			_rect.anchoredPosition = new Vector2(0f, BottomCenterMargin + offset);
 			return;
 		}
 

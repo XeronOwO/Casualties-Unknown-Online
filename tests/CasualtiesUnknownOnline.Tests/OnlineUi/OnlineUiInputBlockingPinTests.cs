@@ -114,9 +114,11 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverContextMenu(true);", "// the context menu's pointer fact is dropped", "a context menu hover that never reaches the census" },
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverSleepHud(true);", "// the sleep HUD's pointer fact is dropped", "a sleep HUD hover that never reaches the census" },
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverRidingHud(true);", "// the riding HUD's pointer fact is dropped", "a riding HUD hover that never reaches the census" },
+		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverSpectatorHud(true);", "// the spectator HUD's pointer fact is dropped", "a spectator HUD hover that never reaches the census" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_contextMenu?.PollPointer(_intents);", "// the context menu's pointer is never polled", "a menu whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_sleepHud?.PollPointer(_intents);", "// the sleep HUD's pointer is never polled", "a sleep HUD whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_ridingHud?.PollPointer(_intents);", "// the riding HUD's pointer is never polled", "a riding HUD whose pointer fact never reaches the plugin" },
+		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_spectatorHud?.PollPointer(_intents);", "// the spectator HUD's pointer is never polled", "a spectator HUD whose pointer fact never reaches the plugin" },
 		{ nameof(TheRetiredRectangleApiIsGoneFromTheSource), "adapter-root/OnlineMenuInputGuard.cs", "private static bool IsBlockable(Canvas canvas)", "internal void SetOnlineUiScopedBlocks() { }\n\n\tprivate static bool IsBlockable(Canvas canvas)", "the retired rectangle-list API regrown on the guard" },
 		{ nameof(BothWorldInputPathsAskTheCensus), "plugin/OnlineUiOverlay.cs", "return _pointerCensus.BlocksWorldPing();", "return IsCommandConsoleOpen || IsWindowVisible;", "a ping path that only knows the modal flag again" },
 		{ nameof(BothWorldInputPathsAskTheCensus), "plugin/OnlineUiOverlay.cs", "return _pointerCensus.BlocksWorldMenu();", "return _contextMenu.IsOpen;", "a right-click path that keeps its own list of surfaces" },
@@ -236,6 +238,12 @@ public sealed class OnlineUiInputBlockingPinTests
 				StringComparison.Ordinal)
 			&& flat.Contains(
 				"case OnlineUiIntentKind.RidingHudHoverLeft: _onlineUi.SetPointerOverRidingHud(false); break;",
+				StringComparison.Ordinal)
+			&& flat.Contains(
+				"case OnlineUiIntentKind.SpectatorHudHoverEntered: _onlineUi.SetPointerOverSpectatorHud(true); break;",
+				StringComparison.Ordinal)
+			&& flat.Contains(
+				"case OnlineUiIntentKind.SpectatorHudHoverLeft: _onlineUi.SetPointerOverSpectatorHud(false); break;",
 				StringComparison.Ordinal);
 	}
 
@@ -250,6 +258,7 @@ public sealed class OnlineUiInputBlockingPinTests
 		return flat.Contains("ApplyPanel(_contextMenu, frame.ContextMenu); _contextMenu?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_sleepHud, frame.SleepHud); _sleepHud?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_ridingHud, frame.RidingHud); _ridingHud?.PollPointer(_intents);", StringComparison.Ordinal)
+			&& flat.Contains("ApplyPanel(_spectatorHud, frame.SpectatorHud); _spectatorHud?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& Flatten(Adapter("OnlineUiPanelView.cs"))
 				.Contains("RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)", StringComparison.Ordinal);
 	}

@@ -55,13 +55,16 @@
 	var totalSounds = totalSoundsProperty != null ? (int)totalSoundsProperty.GetValue(null) : -1;
 	var wound = view.body;
 	var controls = new System.Collections.Generic.Dictionary<string, float[]>();
-	var panel = UnityEngine.GameObject.Find("CUO Sleep Status HUD");
-	if (panel != null) {
+	foreach (var panel in new [] { UnityEngine.GameObject.Find("CUO Sleep Status HUD"), UnityEngine.GameObject.Find("CUO Spectator HUD"),
+		control.OffersWatchFromReceipt && camera.endScreen != null ? camera.endScreen.transform.root.gameObject : null }) {
+		if (panel == null) continue;
 		foreach (var button in panel.GetComponentsInChildren<UnityEngine.UI.Button>(false)) {
 			var caption = button.GetComponentInChildren<TMPro.TextMeshProUGUI>();
 			if (caption == null || !button.interactable) continue;
 			var rect = (UnityEngine.RectTransform)button.transform;
-			var centre = rect.TransformPoint(rect.rect.center);
+			var canvas = button.GetComponentInParent<UnityEngine.Canvas>().rootCanvas;
+			var uiCamera = canvas.renderMode == UnityEngine.RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+			var centre = UnityEngine.RectTransformUtility.WorldToScreenPoint(uiCamera, rect.TransformPoint(rect.rect.center));
 			controls[caption.text] = new [] { centre.x, centre.y };
 		}
 	}

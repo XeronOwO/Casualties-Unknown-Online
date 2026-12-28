@@ -47,6 +47,7 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	internal const string SleepHudName = "CUO Sleep Status HUD";
 
 	internal const string RidingHudName = "CUO Riding Action HUD";
+	internal const string SpectatorHudName = "CUO Spectator HUD";
 
 	/// <summary>Where CUO's canvas sorts: above the game's own UI.</summary>
 	internal const int SortingOrder = 30_000;
@@ -63,9 +64,9 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	private OnlineUiPanelView? _contextMenu;
 	private OnlineUiPanelView? _sleepHud;
 	private OnlineUiPanelView? _ridingHud;
+	private OnlineUiPanelView? _spectatorHud;
 	private OnlineUiWorldOverlayView? _worldOverlay;
 
-	internal ulong MemberAtScreenPoint(float x, float y) => _worldOverlay?.MemberAtScreenPoint(x, y) ?? 0;
 	private bool _reportedMissingCanvas;
 
 	internal OnlineUiSurfaceHost(ILogger log)
@@ -124,6 +125,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		_sleepHud?.PollPointer(_intents);
 		ApplyPanel(_ridingHud, frame.RidingHud);
 		_ridingHud?.PollPointer(_intents);
+		ApplyPanel(_spectatorHud, frame.SpectatorHud);
+		_spectatorHud?.PollPointer(_intents);
 	}
 
 	/// <summary>
@@ -270,6 +273,13 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 			ReportIntent,
 			OnlineUiIntentKind.RidingHudHoverEntered,
 			OnlineUiIntentKind.RidingHudHoverLeft);
+		_spectatorHud = OnlineUiPanelView.Create(
+			SpectatorHudName,
+			root.transform,
+			_log,
+			ReportIntent,
+			OnlineUiIntentKind.SpectatorHudHoverEntered,
+			OnlineUiIntentKind.SpectatorHudHoverLeft);
 		// The world-space overlays are the LAST view built and the FIRST child drawn: the layer puts itself
 		// behind the launcher, the window and the panel surfaces, because a nameplate belongs over the world and
 		// not over the window the player has open (S6).
@@ -353,6 +363,7 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.ContextMenuHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.SleepHudHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.RidingHudHoverLeft));
+			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.SpectatorHudHoverLeft));
 			Object.Destroy(_root);
 		}
 
@@ -362,6 +373,7 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		_contextMenu = null;
 		_sleepHud = null;
 		_ridingHud = null;
+		_spectatorHud = null;
 		_worldOverlay = null;
 	}
 }

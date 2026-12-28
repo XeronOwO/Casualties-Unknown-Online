@@ -331,6 +331,10 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool ISpectatorControl.CanWatch => _domains.Spectator.CanWatch;
 
+	bool ISpectatorControl.CanCycleWatch => _domains.Spectator.CanCycleWatch;
+
+	bool ISpectatorControl.OffersWatchFromReceipt => _domains.Spectator.OffersWatchFromReceipt;
+
 	bool ISpectatorControl.CanFreeFly => _domains.Spectator.CanFreeFly;
 
 	bool ISpectatorControl.EnterSpectatorMode() => _domains.Spectator.EnterSpectatorMode();
@@ -356,20 +360,13 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	bool IRemoteMedicalPresentation.OpenRemoteMedical(ulong targetSteamId, string displayName) =>
 		_domains.RemoteMedical.Open(targetSteamId, displayName);
 
-	bool IPlayerAnchorQuery.HasLeftPlay(ulong steamId) => _domains.Renderer.HasLeftPlay(steamId);
-	bool IPlayerAnchorQuery.TryGetRemoteHeadPosition(ulong steamId, out float x, out float y)
-	{
-		if (_domains.Renderer.TryGetRemoteHeadPosition(steamId, out var head))
-		{
-			x = head.x;
-			y = head.y;
-			return true;
-		}
+	bool IPlayerAnchorQuery.TryGetRemoteBodyBounds(ulong steamId, out RemoteScreenTarget target) =>
+		_domains.Renderer.TryGetRemoteBodyBounds(steamId, out target);
 
-		x = 0f;
-		y = 0f;
-		return false;
-	}
+	bool IPlayerAnchorQuery.HasLeftPlay(ulong steamId) => _domains.Renderer.HasLeftPlay(steamId);
+
+	bool IPlayerAnchorQuery.TryGetRemoteHeadPosition(ulong steamId, out float x, out float y) =>
+		_domains.Renderer.TryGetRemoteHeadPosition(steamId, out x, out y);
 
 	void IJoinFlowPresentation.PrepareForDirectJoin() => IntroCoverDecision.NoteDirectJoinLaunch();
 
@@ -391,7 +388,6 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	void IOnlineUiSurface.Tick() => _onlineUiSurface.Tick();
 	bool IOnlineUiSurface.TryDismissOpenDropdown() => _onlineUiSurface.TryDismissOpenDropdown();
 	float IOnlineUiSurface.LowerLeftHudHeight => NativeHudLayout.LowerLeftHeight();
-	ulong IOnlineUiSurface.MemberAtScreenPoint(float x, float y) => _onlineUiSurface.MemberAtScreenPoint(x, y);
 	bool IOnlineUiSurface.NativeTaskVisible => NativeWorldUi.CoversWorld(PlayerCamera.main);
 
 	bool IOnlineUiSurface.TryDequeueIntent(out OnlineUiIntent intent) => _onlineUiSurface.TryDequeueIntent(out intent);

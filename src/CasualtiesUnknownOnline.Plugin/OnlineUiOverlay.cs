@@ -79,8 +79,6 @@ internal sealed class OnlineUiOverlay
 	/// <summary>Invoked when the user clicks Drop on the currently carried remote player.</summary>
 	internal Func<ulong, bool>? DropCarried;
 
-	internal Func<ulong, bool>? WatchMember;
-
 	internal Func<bool>? StopWatching;
 
 	internal ulong WatchingSteamId;
@@ -91,7 +89,7 @@ internal sealed class OnlineUiOverlay
 	/// <summary>True while the free camera is wanted, refreshed from the camera each frame (the toggle's label).</summary>
 	internal bool IsFreeFly;
 
-	/// <summary>The host's cycle step and free-camera toggle; the member card's watched row offers them.</summary>
+	/// <summary>The spectator HUD cycles available targets and toggles free flight.</summary>
 	internal Func<int, bool>? CycleWatch;
 
 	internal Func<bool>? ToggleFreeFly;
@@ -195,6 +193,8 @@ internal sealed class OnlineUiOverlay
 
 	internal void SetPointerOverRidingHud(bool over) => _pointerCensus.OverRidingHud = over;
 
+	internal void SetPointerOverSpectatorHud(bool over) => _pointerCensus.OverSpectatorHud = over;
+
 	internal bool IsCommandConsoleOpen => _commandOverlay.IsOpen;
 
 	internal bool TryClaimChatEnter() => _commandOverlay.TryClaimEnter();
@@ -256,10 +256,8 @@ internal sealed class OnlineUiOverlay
 	}
 
 	/// <summary>
-	/// This frame's four surfaces, built from ONE action table: the window, the in-world
-	/// player menu, and the two independent status/action HUDs. Null means "that surface is not
-	/// shown" for each of them. <see cref="OnlineUiHost"/> pushes the result as the surface's frame, and
-	/// the controls' clicks come back through <see cref="Apply"/>.
+	/// The window, teammate menu and independent HUDs share the action table for this frame.
+	/// <see cref="OnlineUiHost"/> displays the models and returns clicks through <see cref="Apply"/>.
 	/// </summary>
 	internal OnlineUiSurfaceModels BuildSurfaces(OnlineUiContext ctx, bool nativeKeyboardOwned)
 	{
@@ -271,11 +269,13 @@ internal sealed class OnlineUiOverlay
 			nativeKeyboardOwned);
 		var sleepHud = OnlineUiSleepHudDrawer.Build(ctx, _actions, canShowAmbientHud, _sleepRosterDisclosure);
 
+		var ridingHud = OnlineUiRidingHudDrawer.Build(ctx, _actions, canShowAmbientHud);
 		return new OnlineUiSurfaceModels(
 			_window.Build(ctx, _actions),
 			_contextMenu.Build(ctx, _actions),
 			sleepHud,
-			OnlineUiRidingHudDrawer.Build(ctx, _actions, canShowAmbientHud));
+			ridingHud,
+			OnlineUiSpectatorHudDrawer.Build(ctx, _actions, canShowAmbientHud, ridingHud is not null));
 	}
 
 	/// <summary>
@@ -470,7 +470,7 @@ internal sealed class OnlineUiOverlay
 				y,
 				ctx.DisplayName(remote.SteamId),
 				ctx.F("hud.distance", Mathf.RoundToInt(WorldUnits.ToMeters(distance))),
-				ToRgba(ctx.PlayerColor(remote.SteamId)), remote.SteamId));
+				ToRgba(ctx.PlayerColor(remote.SteamId))));
 		}
 	}
 

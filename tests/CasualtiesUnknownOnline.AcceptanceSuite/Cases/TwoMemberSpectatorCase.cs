@@ -22,15 +22,26 @@ internal sealed class TwoMemberSpectatorCase : TwoMemberCase
 		{
 			await session.CloseWindowAsync(host, token);
 			await fixture.ReadAsync(host, "console-close", token);
+			await TeammateBackpack.CheckOverlapAsync(context, first, alt, token);
 			await fixture.ReadAsync(host, "sleep-wake-probe", token, ("mode", "forced"));
 			await fixture.ReadAsync(host, "console-run", token, ("line", "/spectate @a[id=" + first + "]"));
 			await Watch(first, "first teammate");
-			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Switch", "切换队友", token);
+			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Next", "下一位", token);
 			await Watch(alt, "second teammate");
+			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Previous", "上一位", token);
+			await Watch(first, "previous teammate");
+			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Next", "下一位", token);
+			await Watch(alt, "before departure");
 			await session.ClearMemberSessionAsync(token, session.AltUrl);
 			await Watch("0", "left the room");
 			await SpectatorRulesCase.ClickHudAsync(fixture, host, "Watch teammate", "观战队友", token);
 			await Watch(first, "remaining teammate");
+			context.Read("single target controls", await UntilAsync(() => fixture.ReadAsync(host, "spectator-read", token), row =>
+			{
+				var controls = row.GetProperty("controls").EnumerateObject().Select(k => k.Name).ToArray();
+				return controls.Any(c => c is "Return" or "返回自身")
+					&& !controls.Any(c => c is "Next" or "下一位" or "Previous" or "上一位");
+			}, "one remaining target", token));
 		}
 		finally
 		{

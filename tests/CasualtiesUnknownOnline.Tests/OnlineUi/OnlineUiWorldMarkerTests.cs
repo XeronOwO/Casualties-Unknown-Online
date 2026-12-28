@@ -11,10 +11,9 @@ public sealed class OnlineUiWorldMarkerTests
 	[Fact]
 	public void OnlyTheOffScreenNameplateAddsDistance()
 	{
-		var marker = OnlineUiWorldMarker.Nameplate(12f, -3f, "Ana", "42 m", Color, memberId: 24);
+		var marker = OnlineUiWorldMarker.Nameplate(12f, -3f, "Ana", "42 m", Color);
 
 		Assert.Equal(OnlineUiWorldMarkerKind.Nameplate, marker.Kind);
-		Assert.Equal(24UL, marker.MemberId);
 		Assert.Equal(12f, marker.X);
 		Assert.Equal(-3f, marker.Y);
 		Assert.Equal("Ana", marker.OnScreenText);
@@ -32,7 +31,6 @@ public sealed class OnlineUiWorldMarkerTests
 		var marker = OnlineUiWorldMarker.Ping(5f, 6f, "Bo", kind, period / 2, Color);
 
 		Assert.Equal(OnlineUiWorldMarkerKind.LocationPing, marker.Kind);
-		Assert.Equal(0UL, marker.MemberId);
 		Assert.Equal(5f, marker.X);
 		Assert.Equal(6f, marker.Y);
 		Assert.Equal(urgent, marker.Urgent);

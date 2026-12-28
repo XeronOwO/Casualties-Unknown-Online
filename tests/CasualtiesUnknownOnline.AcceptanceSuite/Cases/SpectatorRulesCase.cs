@@ -88,7 +88,7 @@ internal sealed class SpectatorRulesCase : AcceptanceCase
 
 			await Command(host, "/kill " + subject);
 			await View(guest, x => Flag(x, "deathScreen") && !Flag(x, "alive"), "death screen");
-			await ClickHudAsync(fixture, guest, "Watch teammate", "观战队友", token);
+			await ClickHudAsync(fixture, guest, "Watch the others (spectator mode)", "观看其他人（观察者模式）", token);
 			await View(guest, x => Following(x) && !Flag(x, "deathScreen"), "dead member following");
 			await Command(host, "/heal @a");
 			await View(guest, x => Released(x) && Flag(x, "alive") && !Flag(x, "deathScreen"), "revived");

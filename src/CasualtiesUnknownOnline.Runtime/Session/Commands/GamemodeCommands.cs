@@ -51,7 +51,7 @@ internal sealed class GamemodeCommands(
 			}
 
 			_log.LogInformation("[Command] /gamemode spectator: the local client is now a spectator.");
-			return ConsoleAnswer.Ok("Spectator mode on. Right-click a member to watch them; /gamemode survivor returns to play.", "gamemode.answer.spectator");
+			return ConsoleAnswer.Ok("Spectator mode on. Select Watch teammate to follow someone. Use /gamemode survivor to return to play.", "gamemode.answer.spectator");
 		}
 
 		if (string.Equals(args[1], "survivor", StringComparison.OrdinalIgnoreCase))

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using Xunit;
@@ -8,61 +7,37 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class RemoteTargetPickerTests
 {
 	[Fact]
-	public void ReturnsAllCandidatesInsideRadiusOrderedByDistance()
+	public void OverlapResolvesToNearestBodyWithStableIdentityTieBreak()
 	{
-		var candidates = new List<RemoteScreenTarget>
-		{
-			new(200, 120f, 120f),
-			new(100, 100f, 100f),
-			new(300, 110f, 100f),
-			new(400, 200f, 200f),
-		};
+		var matches = RemoteTargetPicker.Find([
+			new(9, 70f, 80f, 108f, 120f),
+			new(6, 90f, 70f, 110f, 130f),
+			new(3, 90f, 70f, 110f, 130f),
+			new(7, 101f, 90f, 115f, 110f),
+		], 100f, 100f);
+		Assert.Equal([3UL, 6UL, 9UL], matches.Select(match => match.SteamId));
+	}
 
-		var matches = RemoteTargetPicker.Find(candidates, mouseX: 100f, mouseY: 100f, radius: 30f);
-
-		Assert.Equal([100UL, 300UL, 200UL], matches.Select(m => m.SteamId).ToArray());
+	[Theory]
+	[InlineData(-20, 30, 0, 80)]
+	[InlineData(100, 30, 104, 80)]
+	[InlineData(20, -20, 50, -1)]
+	[InlineData(20, 100, 50, 150)]
+	[InlineData(40, 40, 40, 60)]
+	public void OffScreenBodiesCannotBeSelectedAtAnEdge(float left, float top, float right, float bottom)
+	{
+		Assert.False(new RemoteScreenTarget(1, left, top, right, bottom).TryClip(100, 100, out _));
 	}
 
 	[Fact]
-	public void Ties_AreBrokenBySteamId()
+	public void OnlyTheVisiblePartOfAPartiallyClippedBodyCanBeClicked()
 	{
-		var candidates = new List<RemoteScreenTarget>
-		{
-			new(300, 110f, 100f),
-			new(100, 100f, 110f),
-		};
-
-		var matches = RemoteTargetPicker.Find(candidates, mouseX: 100f, mouseY: 100f, radius: 20f);
-
-		Assert.Equal([100UL, 300UL], matches.Select(m => m.SteamId).ToArray());
-	}
-
-	[Fact]
-	public void EmptyInput_ReturnsEmpty()
-	{
-		var matches = RemoteTargetPicker.Find([], mouseX: 0f, mouseY: 0f, radius: 10f);
-
-		Assert.Empty(matches);
-	}
-
-	[Fact]
-	public void NegativeRadius_ReturnsEmpty()
-	{
-		var candidates = new List<RemoteScreenTarget> { new(1, 0f, 0f) };
-
-		var matches = RemoteTargetPicker.Find(candidates, mouseX: 0f, mouseY: 0f, radius: -1f);
-
-		Assert.Empty(matches);
-	}
-
-	[Fact]
-	public void ExactMousePosition_IsIncludedAtZeroRadius()
-	{
-		var candidates = new List<RemoteScreenTarget> { new(1, 5f, 5f) };
-
-		var matches = RemoteTargetPicker.Find(candidates, mouseX: 5f, mouseY: 5f, radius: 0f);
-
-		Assert.Single(matches);
-		Assert.Equal(1UL, matches[0].SteamId);
+		Assert.True(new RemoteScreenTarget(1, -5, 82, 12, 113).TryClip(100, 100, out var target));
+		Assert.Equal(new RemoteScreenTarget(1, 0, 82, 12, 100), target);
+		var selected = Assert.Single(RemoteTargetPicker.Find([target], 0f, 98f));
+		Assert.Equal(target.SteamId, selected.SteamId);
+		Assert.Empty(RemoteTargetPicker.Find([target], 12f, 90f));
+		Assert.Empty(RemoteTargetPicker.Find([target], 1f, 81f));
+		Assert.Empty(RemoteTargetPicker.Find([], 2f, 86f));
 	}
 }

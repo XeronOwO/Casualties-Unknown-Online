@@ -4,11 +4,11 @@ The menu a player opens on a teammate, and the actions it offers.
 
 ## What the player does
 
-Right-click a teammate, their name above their head or their arrow or label at the edge of the
-screen. The same menu opens at the pointer and names the selected teammate. For overlapping
-bodies select the intended player from the candidate rows. Duplicate names include a peer ID.
-Select an action to use it and close the menu. Click outside to cancel. The Online window's
-Players page lists people and permissions. It has no gameplay buttons.
+Right-click a visible teammate to open the menu at the pointer. The title names the selected
+person. Duplicate names include a peer ID. When bodies overlap, actions are immediately
+available for the closest one. Select another name in the same menu if needed.
+Using an action closes the menu. Click outside to cancel. The Online window's Players page
+lists people and permissions. It has no gameplay buttons.
 
 ## What it is
 
@@ -19,19 +19,18 @@ CUO draws this menu on the game's canvas. It shares item priority with native pi
 
 - Online controls and native tasks keep their inputs. When a pickup or an item label owns a
   right-click, even a teammate standing behind it cannot open the menu.
-- A displayed teammate label or edge arrow identifies its owner directly. The view checks the
-  final positions after scaling and edge collision avoidance. Pings and hidden markers carry no
-  selectable target. Labels remain transparent to ordinary pointer events.
-- Otherwise the body picker ranks candidates within 48 screen pixels by distance, breaking ties
-  by peer ID. Changing the selected row is explicit. The current target leaving closes the menu.
-  A different teammate cannot inherit the old action even when the roster or available actions
-  change between a press and a release.
-- A marker only identifies a player. Medical care, backpack access, carrying, pushing and taking
-  items still require their ordinary visibility and gameplay checks. Recruiting and spectating
-  use their own eligibility. A teammate with no available action gets an explanation.
-- Watching, switching targets, leaving observation and permitted free flight remain available
-  during play. A rider can get down from the riding HUD. Sleep and wake controls stay on the
-  sleep HUD. None of these tasks requires opening the Online window.
+- Nameplates and edge arrows are location hints. They carry no actions.
+- The hit test uses the on-screen bounds of rendered limbs from the current pose and zoom. It
+  clips those bounds to the viewport. Overlap resolves to the body whose bounds center is nearest
+  the click, with peer ID breaking ties. Only players under the original click can be selected.
+  The menu closes when the selected player leaves. A different teammate cannot inherit the old
+  action even when the roster or available actions change between a press and a release.
+- Check the visible body and line of sight before opening, while the menu remains open
+  and on selection. Physical actions retain their access checks. Spectating never goes
+  through the teammate menu. A teammate with no available action gets an explanation.
+- The [spectator HUD](../mechanics/spectator.md) offers watching, switching targets,
+  leaving observation and permitted free flight during play. A rider can get down from the
+  riding HUD. Sleep and wake controls stay on the sleep HUD. None of these tasks requires opening the Online window.
 
 ## Refusals
 
@@ -61,5 +60,4 @@ and [medical visibility](../../backlog/done/remote-context-menu-medical-visible-
 
 ## Gaps
 
-Input here describes mouse interaction. Controller support for selecting an edge marker has
-not been verified.
+These checks cover mouse interaction. Controller input remains unverified.

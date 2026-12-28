@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using HarmonyLib;
@@ -27,6 +28,8 @@ public sealed class RecipeAvailabilityFrameTests
 		var original = PatchProcessor.GetOriginalInstructions(method, generator);
 		var code = CraftingPatches.RecipeFramePatch.Transpiler(original, generator).ToList();
 
+		Assert.Single(code, op => op.Calls(AccessTools.Method(typeof(PatchBridge), nameof(PatchBridge.UseRecipeColors))));
+		Assert.DoesNotContain(code, op => op.LoadsField(AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.clearerRecipes))));
 		var index = code.FindIndex(op => op.LoadsField(AccessTools.Field(typeof(Recipe), nameof(Recipe.index))));
 		var add = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add))));
 		var create = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(RecipeRowPool), nameof(RecipeRowPool.CreateOrReuse))));

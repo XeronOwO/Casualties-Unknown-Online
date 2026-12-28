@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.Configuration;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -20,6 +21,9 @@ internal static class PatchBridge
 	private static IPatchBridge? _bound;
 	private static PatchPortsBridge? _ports;
 	private static ISleepPatchPort? _sleep;
+	private static RecipeColorPreference? _recipeColors;
+
+	internal static bool UseRecipeColors() => _recipeColors?.Current ?? RecipeColorPreference.Default;
 
 	public static IPatchBridge? Impl => _bound;
 
@@ -79,11 +83,12 @@ internal static class PatchBridge
 	/// <summary>The world-generation patch port (the generation passes and the cell-keyed block writes). The aggregate does not declare it, so this accessor is the only way a patch reaches those hooks.</summary>
 	public static IWorldGenPatchBridge? WorldGen => _bound?.WorldGen;
 
-	public static void Bind(IPatchBridge impl, PatchPortsBridge ports, ISleepPatchPort sleep)
+	public static void Bind(IPatchBridge impl, PatchPortsBridge ports, ISleepPatchPort sleep, RecipeColorPreference recipeColors)
 	{
 		_bound = impl;
 		_ports = ports;
 		_sleep = sleep;
+		_recipeColors = recipeColors;
 	}
 
 	public static void Unbind(IPatchBridge impl)
@@ -93,6 +98,7 @@ internal static class PatchBridge
 			_bound = null;
 			_ports = null;
 			_sleep = null;
+			_recipeColors = null;
 		}
 	}
 }

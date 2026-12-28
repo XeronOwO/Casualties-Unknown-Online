@@ -13,7 +13,7 @@
 | 设置文件 | `BepInEx/config/CasualtiesUnknownOnline.cfg` —— BepInEx 按插件 GUID 命名，也就是 `CasualtiesUnknownOnline` |
 | 跨世界模组状态（`IModState`） | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | 主机的封禁名单 | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
-| [规则模板](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.rules` |
+| [规则模板](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.cfg` |
 
 - 插件在启动时绑定全部配置项并保存文件，所以某个更新新加的段（比如 `[UI]`）会出现在老安装里，而不是悄悄藏着。
 - 下表的默认值、取值范围与合法取值都是精确的；文字说明是本页对 BepInEx 写在配置文件里那一行旁白的转述。声明本身在 `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs` 和 `src/CasualtiesUnknownOnline.Plugin/PluginHost.cs`。
@@ -112,6 +112,7 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 
 | 键 | 默认值 | 合法范围 | 作用 |
 |---|---|---|---|
+| `RecipeColors` | `true` | `true`, `false` | 按身上和附近的材料为配方边框和名称着色。 |
 | `Language` | `en` | `en`、`zh` | CUO 界面语言。本地化服务把以 `zh` 开头的值归一到中文，其余一律归到英文。 |
 | `PlayerColor` | （空） | （空）、`#RRGGBB`、`#RRGGBBAA` | 玩家标记颜色。留空 = 按 SteamId 稳定的自动配色；其余情况直接写颜色本身，用游戏自己的十六进制写法（`#RRGGBB`，半透明就再加两位 `#RRGGBBAA`）。这项个人偏好通过握手和花名册消息共享，不受规则模板影响。 |
 
@@ -145,7 +146,7 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 
 ## 配方颜色
 
-在原版设置的“游戏”分类里，`clearerrecipes` 控制配方边框和名称的颜色。新配置默认开启，已有配置沿用你保存的选择。亮绿表示身上或附近够得着的材料已齐，暗红表示还缺材料。关掉后恢复白色和灰色。浏览配方时，其他人拿走附近的材料，屏幕上的颜色也会随之更新。材料齐全时仍有可能因智力不足而失败，风险看原有的智力提示。
+在 CUO 偏好里切换配方着色，也可以修改 `BepInEx/config/CasualtiesUnknownOnline.cfg` 的 `[UI]` 段下的 `RecipeColors`。默认为 `true`，重置原版设置不会改变这项偏好。亮绿表示身上或附近够得着的材料已齐，暗红表示还缺材料。关掉后恢复白色和灰色。浏览配方时，其他人拿走附近的材料，屏幕上的颜色也会随之更新。材料齐全时仍有可能因智力不足而失败，风险看原有的智力提示。
 
 ## 哪些不是配置项
 

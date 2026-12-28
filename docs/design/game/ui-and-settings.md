@@ -2,6 +2,14 @@
 
 Cited from the 1.0 decompile (`reversing/release-1.0/Assembly-CSharp/`).
 
+## Configuration ownership
+
+CUO and its mods persist local preferences and host defaults only in BepInEx
+`.cfg` files. Native menus and game rendering can present these choices without
+reading or updating the game's saved options. For example, the [recipe list](../mechanics/crafting.md)
+uses the same CUO preference during construction and refresh. Game progress,
+such as the deepest layer reached or an unlocked character, remains game state.
+
 ## Run settings
 
 A run's settings are a dictionary of named values, seeded from a preset:

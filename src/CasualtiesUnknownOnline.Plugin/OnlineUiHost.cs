@@ -64,6 +64,7 @@ internal sealed class OnlineUiHost
 	private readonly LoggingConfigEditor _loggingEditor;
 	private readonly LocalizationConfigEditor _languageEditor;
 	private readonly WorldPalettePreference _worldPalette;
+	private readonly RecipeColorPreference _recipeColors;
 	private readonly ConfigurationProfileStore _profiles;
 	private readonly INativeInputBlocker? _inputBlocker;
 	private readonly IPlayerAnchorQuery? _anchorQuery;
@@ -144,6 +145,7 @@ internal sealed class OnlineUiHost
 		_loggingEditor = services.GetRequiredService<LoggingConfigEditor>();
 		_languageEditor = services.GetRequiredService<LocalizationConfigEditor>();
 		_worldPalette = services.GetRequiredService<WorldPalettePreference>();
+		_recipeColors = services.GetRequiredService<RecipeColorPreference>();
 		_profiles = services.GetRequiredService<ConfigurationProfileStore>();
 		// The capability ports are optional here exactly as they are in the
 		// container: a composition without an adapter draws the UI without them.
@@ -419,6 +421,7 @@ internal sealed class OnlineUiHost
 		CanCycleWatch = _spectator?.CanCycleWatch == true,
 		CanFreeFly = _spectator?.CanFreeFly == true,
 		WorldPalette = _worldPalette,
+		RecipeColors = _recipeColors,
 		IsFreeFly = _onlineUi.IsFreeFly,
 		CycleWatch = _onlineUi.CycleWatch,
 		ToggleFreeFly = _onlineUi.ToggleFreeFly,

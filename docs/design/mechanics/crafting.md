@@ -14,8 +14,9 @@ materials from the crafting body's items and hands the product over.
 
 ## Rules and states
 
-- The local recipe list uses `clearerrecipes` from the game's Game settings. CUO enables it for
-  new profiles. Saved choices take priority. The native list draws each row initially.
+- CUO reads `[UI] RecipeColors` (default on) from its local BepInEx configuration for
+  both the initial draw and subsequent updates. The game's menu omits the redundant
+  option in the displayed list only. Its saved profile stays independent.
   `RecipeAvailabilityFrame` follows the recipe captured at its button's index read, checking
   visible rows and the selected row at quarter-second intervals while open. It uses
   `Recipe.GetItemsForRecipe` as `TryMake` does, including nearby materials. A change in

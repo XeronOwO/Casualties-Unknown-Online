@@ -7,7 +7,6 @@ using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Tests.Session;
 using Microsoft.Extensions.Logging.Abstractions;
-using ProtoBuf;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Configuration;
@@ -72,14 +71,19 @@ public sealed class ConfigurationProfileStoreTests
 			level.Value = "Debug";
 			hz.Value = 5;
 			grant.Value = "other-list";
-			var file = ReadDocument(root);
-			Assert.Equal(HostRuleCensus.Rows.Select(row => row.Name), file.Entries.Select(entry => entry.Name));
+			var path = Path.Combine(root, "coop.cfg");
+			var contents = File.ReadAllText(path);
+			var file = new ConfigFile(path, false) { SaveOnConfigSet = false };
+			Assert.Equal(1, file.Bind("Template", "Version", 0).Value);
+			Assert.DoesNotContain("[UI]", contents);
+			Assert.DoesNotContain("private-list", contents);
 			Assert.Equal(OnlineUiHostRules.Groups(true).SelectMany(group => group.Rows).OrderBy(row => row.Id),
 				HostRuleCensus.Rows.OrderBy(row => row.Id));
-			foreach (var entry in file.Entries)
+			foreach (var rule in HostRuleCensus.Rows)
 			{
-				Assert.Equal(HostRuleValueText.Describe(wanted, HostRuleCensus.Find(entry.Name)!), entry.Value);
+				Assert.Equal(HostRuleValueText.Describe(wanted, rule), file.Bind("Rules", rule.Name, "").Value);
 			}
+			Assert.Equal(contents, File.ReadAllText(path));
 
 			var reopened = CreateStore(root);
 			Assert.True(reopened.TryRead("coop", out var preview, out error), error.ToString());
@@ -156,6 +160,8 @@ public sealed class ConfigurationProfileStoreTests
 	[InlineData("repeated")]
 	[InlineData("invalid")]
 	[InlineData("corrupt")]
+	[InlineData("extra")]
+	[InlineData("empty")]
 	[InlineData("version")]
 	[InlineData("changed")]
 	public void CannotApplyAnIncompleteOrChangedPreview(string fault)
@@ -167,46 +173,31 @@ public sealed class ConfigurationProfileStoreTests
 			var current = OnlineUiHostRules.Defaults;
 			Assert.True(store.TrySave("coop", current with { AllowSleepWhileRiding = true }, false, out _));
 			Assert.True(store.TryRead("coop", out var preview, out _));
-			var file = ReadDocument(root);
-			var last = file.Entries[^1];
-			switch (fault)
+			var path = Path.Combine(root, "coop.cfg");
+			var original = File.ReadAllText(path);
+			var rule = HostRuleCensus.Rows.First(row => row.Id == HostRuleId.AllowSleepWhileRiding);
+			var line = rule.Name + " = true";
+			Assert.Contains(line, original);
+			var bad = fault switch
 			{
-				case "missing":
-					file.Entries.Remove(last);
-					break;
-				case "repeated":
-					last.Name = file.Entries[0].Name;
-					break;
-				case "unrelated":
-					last.Name = "Language";
-					break;
-				case "invalid":
-					last.Value = "-99";
-					break;
-				case "version":
-					file.Version++;
-					break;
-				case "changed":
-					file.Entries[0].Value = file.Entries[0].Value == "true" ? "false" : "true";
-					break;
-			}
-
-			using (var stream = File.Create(Path.Combine(root, "coop.rules")))
-			{
-				if (fault == "corrupt")
-				{
-					stream.WriteByte(0xff);
-				}
-				else
-				{
-					Serializer.Serialize(stream, file);
-				}
-			}
+				"missing" => original.Replace(line, ""),
+				"repeated" => original.Replace(line, line + "\n" + line),
+				"unrelated" => original.Replace(line, "Language = zh"),
+				"invalid" => original.Replace(line, rule.Name + " = -99"),
+				"version" => original.Replace("Version = 1", "Version = 2"),
+				"changed" => original.Replace(line, rule.Name + " = false"),
+				"corrupt" => "malformed",
+				"extra" => original + "\n[UI]\nRecipeColors = false",
+				"empty" => original.Replace(line, rule.Name + " = "),
+				_ => throw new InvalidOperationException(),
+			};
+			File.WriteAllText(path, bad);
 
 			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
 			Assert.False(store.TryApply("coop", preview, current, editor, () => Assert.Fail("unexpected save"), out var error));
 			Assert.NotEqual(ConfigurationProfileStore.Result.None, error);
 			Assert.Empty(editor.Applied);
+			Assert.Equal(bad, File.ReadAllText(path));
 		}
 		finally
 		{
@@ -275,12 +266,6 @@ public sealed class ConfigurationProfileStoreTests
 		{
 			Cleanup(root);
 		}
-	}
-
-	private static ConfigurationProfileDocument ReadDocument(string root)
-	{
-		using var stream = File.OpenRead(Path.Combine(root, "coop.rules"));
-		return Serializer.Deserialize<ConfigurationProfileDocument>(stream);
 	}
 
 	private static ConfigurationProfileStore CreateStore(string root) =>

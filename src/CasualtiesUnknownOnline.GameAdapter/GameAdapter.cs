@@ -136,7 +136,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		SteamService steam,
 		TrapStateRegistry trapState,
 		GuestCommandReconciliation guestCommands,
-		ItemKernelAuthority itemKernel)
+		ItemKernelAuthority itemKernel,
+		RecipeColorPreference recipeColors)
 	{
 		_patches = new PatchInstallLifecycle(log, localization);
 		_onlineUiSurface = new OnlineUiSurfaceHost(log);
@@ -175,7 +176,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		_sessionBinding = new GameAdapterSessionBinding(_domains, _playerInteraction, _remoteInventoryApply, pushApply, medicalOperationApply, itemKernel);
 		_frameTick = new FrameTick(_domains, _playerInteraction, latency);
 
-		PatchBridge.Bind(_bridge, _bridge.Ports, this); // Harmony patches receive only the narrow sleep port.
+		PatchBridge.Bind(_bridge, _bridge.Ports, this, recipeColors);
 	}
 
 	public string CapabilityReport { get; private set; } = "Not probed";

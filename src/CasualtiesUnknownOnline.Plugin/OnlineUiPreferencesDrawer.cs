@@ -86,6 +86,12 @@ internal static class OnlineUiPreferencesDrawer
 
 		BuildWorldPalette(ctx, page);
 
+		if (ctx.RecipeColors is { } colors)
+		{
+			page.Toggle("prefs.recipe_colors", ctx.T("prefs.recipe_colors"), colors.Current,
+				value => colors.Current = value, hoverText: ctx.T("prefs.recipe_colors_hint"));
+		}
+
 		BuildLogLevel(ctx, page);
 
 		BuildColor(ctx, page);

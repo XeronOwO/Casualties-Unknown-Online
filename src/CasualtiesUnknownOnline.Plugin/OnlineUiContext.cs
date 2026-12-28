@@ -173,6 +173,7 @@ internal sealed class OnlineUiContext
 	internal Func<bool>? ToggleFreeFly;
 
 	internal WorldPalettePreference? WorldPalette;
+	internal RecipeColorPreference? RecipeColors;
 
 	internal Func<ulong, bool>? BanMember;
 

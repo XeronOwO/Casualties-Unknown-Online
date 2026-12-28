@@ -14,6 +14,12 @@
 
 ## Review new or changed settings and actions
 
+- Trace each CUO and mod preference and hosting default from its control to its
+  BepInEx `.cfg` entry and back to every consumer. This is the only source of
+  persisted configuration. Reusing a game menu or renderer does not authorize
+  reading, writing or importing game options for mods. Test conflicting values
+  and a native reset when a game option could affect the same feature.
+
 - Read the visible label and value or button text on its own. Can a player tell what
   will change? Replace jargon or an unclear name before adding help.
 - Consider who is affected, prerequisites, timing and how long the change lasts.

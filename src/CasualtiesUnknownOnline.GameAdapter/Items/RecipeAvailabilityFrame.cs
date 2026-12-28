@@ -27,7 +27,7 @@ internal sealed class RecipeAvailabilityFrame : MonoBehaviour
 		view._recipe = recipe;
 		view._frame = frame;
 		view._name = name;
-		view._ready = frame.color == Tint(PlayerCamera.clearerRecipes, true);
+		view._ready = frame.color == Tint(PatchBridge.UseRecipeColors(), true);
 		// Spread native inventory and nearby ground queries across the interval.
 		view._nextCheck = Time.unscaledTime + (1 + recipe.index % 8) * (CheckInterval / 8);
 	}
@@ -53,7 +53,7 @@ internal sealed class RecipeAvailabilityFrame : MonoBehaviour
 		}
 
 		var ready = _recipe.GetItemsForRecipe() != null;
-		var tint = Tint(PlayerCamera.clearerRecipes, ready);
+		var tint = Tint(PatchBridge.UseRecipeColors(), ready);
 		if (_frame.color != tint || _name.color != tint)
 		{
 			_frame.color = tint;

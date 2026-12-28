@@ -659,6 +659,8 @@
   "prefs.title": "MULTIPLAYER PREFERENCES",
   "prefs.local_note": "Preferences are saved here. Teammates can see your marker color.",
   "prefs.vision": "COLOUR VISION",
+  "prefs.recipe_colors": "Show ingredient availability in color",
+  "prefs.recipe_colors_hint": "Green means all ingredients are within reach. Dark red means some are missing. Turn this off for white and gray. Colors do not indicate the chance of success.",
   "prefs.world_palette": "Game view colours",
   "prefs.palette_original": "Original (off)",
   "prefs.palette_violet": "Red to violet",

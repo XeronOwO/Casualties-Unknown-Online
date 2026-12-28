@@ -230,6 +230,7 @@ internal static class PluginDependencyRegistrar
 				language.Definition)));
 		services.AddSingleton(new LocalizationConfigEditor(config, language));
 
+		services.AddSingleton(new RecipeColorPreference(config));
 		services.AddSingleton(new WorldPalettePreference(config.Bind(
 			"UI", "WorldPalette", WorldPalette.Original,
 			"Local game view colour scheme. Original disables filtering. Violet shifts reds toward violet, Teal shifts greens toward cyan.")));

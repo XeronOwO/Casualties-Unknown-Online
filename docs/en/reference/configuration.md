@@ -16,7 +16,7 @@ in [Logs](logs.md).
 | The settings file | `BepInEx/config/CasualtiesUnknownOnline.cfg` — BepInEx names it after the plugin GUID, `CasualtiesUnknownOnline` |
 | Cross-world Mod state (`IModState`) | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | The host's ban list | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
-| [Rule templates](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.rules` |
+| [Rule templates](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.cfg` |
 
 - The plugin binds every entry at startup and saves the file, so a section added by an update (for
   example `[UI]`) appears in an existing install instead of staying invisible.
@@ -179,6 +179,7 @@ World-archive policy. The host owns it, and the runtime reads it at each decisio
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
+| `RecipeColors` | `true` | `true`, `false` | Color the recipe frame and name based on ingredients in your inventory and within reach. |
 | `Language` | `en` | `en`, `zh` | CUO interface language. The localization service normalizes anything starting with `zh` to Chinese and everything else to English. |
 | `PlayerColor` | *(empty)* | *(empty)*, `#RRGGBB`, `#RRGGBBAA` | Player marker colour. Empty = an automatic, stable per-SteamId palette colour; otherwise the colour itself, in the game's own hex idiom (`#RRGGBB`, or `#RRGGBBAA` for a translucent marker). This local preference travels in the handshake and roster messages. Rule templates leave it alone. |
 
@@ -213,8 +214,9 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 
 ## Recipe colors
 
-In the game's **Game** settings, the local `clearerrecipes` option controls the recipe frame and
-name. CUO enables it for new profiles and respects your saved choice. Bright green means the game
+Use the recipe color toggle in CUO preferences or set `RecipeColors` under `[UI]` in
+`BepInEx/config/CasualtiesUnknownOnline.cfg`. The default is `true`. Resetting the game's
+options leaves this preference alone. Bright green means the game
 can find the ingredients in your inventory or within reach. Dark red means something is missing.
 Turn it off for white and gray. Visible rows update while you browse, even when another player
 takes a nearby item. The intelligence indicator still shows the separate risk of a failed craft.

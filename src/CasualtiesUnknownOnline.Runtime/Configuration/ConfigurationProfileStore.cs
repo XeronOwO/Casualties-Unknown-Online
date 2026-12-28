@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
+using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using Microsoft.Extensions.Logging;
-using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Configuration;
 
@@ -28,7 +29,7 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 	}
 
 	public const int NameLimit = 32;
-	public const string ProfileFileExtension = ".rules";
+	public const string ProfileFileExtension = ".cfg";
 	private const int SchemaVersion = 1;
 
 	public bool TrySave(string name, HostRuleSet current, bool replace, out Result error)
@@ -43,18 +44,14 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 		var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 		try
 		{
-			var document = new ConfigurationProfileDocument { Version = SchemaVersion };
+			Directory.CreateDirectory(directory);
+			var template = new ConfigFile(temporary, saveOnInit: false) { SaveOnConfigSet = false };
+			template.Bind("Template", "Version", SchemaVersion);
 			foreach (var rule in HostRuleCensus.Rows)
 			{
-				document.Entries.Add(new ConfigurationProfileEntry { Name = rule.Name, Value = HostRuleValueText.Describe(current, rule) });
+				template.Bind("Rules", rule.Name, HostRuleValueText.Describe(current, rule));
 			}
-
-			Directory.CreateDirectory(directory);
-			using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-			{
-				Serializer.Serialize(stream, document);
-				stream.Flush(true);
-			}
+			template.Save();
 
 			if (replace)
 			{
@@ -66,7 +63,7 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			}
 
 			error = Result.None;
-			log.LogInformation("Saved a template with {Count} multiplayer rules.", document.Entries.Count);
+			log.LogInformation("Saved a template with {Count} multiplayer rules.", HostRuleCensus.Rows.Count);
 			return true;
 		}
 		catch (Exception ex) when (IsFileFailure(ex))
@@ -101,22 +98,26 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 		error = Result.Incompatible;
 		try
 		{
-			using var stream = File.OpenRead(PathFor(name));
-			var document = Serializer.Deserialize<ConfigurationProfileDocument>(stream);
-			if (document is not { Version: SchemaVersion } || document.Entries.Count != HostRuleCensus.Rows.Count)
+			var path = PathFor(name);
+			using var stream = File.OpenRead(path);
+			if (!HasCompleteKeySet(stream))
+			{
+				return false;
+			}
+			var template = new ConfigFile(path, saveOnInit: false) { SaveOnConfigSet = false };
+			if (template.Bind("Template", "Version", 0).Value != SchemaVersion)
 			{
 				return false;
 			}
 
 			var parsed = new Dictionary<HostRuleId, string>();
-			foreach (var entry in document.Entries)
+			foreach (var rule in HostRuleCensus.Rows)
 			{
-				if (HostRuleCensus.Find(entry.Name) is not { } rule || parsed.ContainsKey(rule.Id)
-					|| !HostRuleValueText.TryParse(rule, entry.Value, out var canonical, out _) || canonical != entry.Value)
+				var value = template.Bind("Rules", rule.Name, "").Value;
+				if (!HostRuleValueText.TryParse(rule, value, out var canonical, out _) || canonical != value)
 				{
 					return false;
 				}
-
 				parsed.Add(rule.Id, canonical);
 			}
 
@@ -134,6 +135,44 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 
 			return false;
 		}
+	}
+
+	// ConfigFile normally accepts unknown keys, merges duplicates and supplies missing
+	// defaults. A template must account for every rule exactly once before preview.
+	private static bool HasCompleteKeySet(Stream stream)
+	{
+		var pending = new HashSet<string>(HostRuleCensus.Rows.Select(row => row.Name), StringComparer.Ordinal);
+		var version = false;
+		var section = "";
+		using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, leaveOpen: true);
+		while (reader.ReadLine() is { } raw)
+		{
+			var line = raw.Trim();
+			if (line.Length == 0 || line[0] == '#')
+			{
+				continue;
+			}
+			if (line is "[Template]" or "[Rules]")
+			{
+				section = line;
+				continue;
+			}
+			var split = line.IndexOf('=');
+			if (split < 1 || split == line.Length - 1)
+			{
+				return false;
+			}
+			var key = line.Substring(0, split).Trim();
+			if (section == "[Template]" && key == "Version" && !version)
+			{
+				version = true;
+			}
+			else if (section != "[Rules]" || !pending.Remove(key))
+			{
+				return false;
+			}
+		}
+		return version && pending.Count == 0;
 	}
 
 	/// <summary>Apply exactly the reviewed values in one host update. A changed file needs a fresh preview.</summary>

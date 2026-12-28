@@ -11,6 +11,16 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal sealed class RemoteBodyDriver : MonoBehaviour
 {
+	internal SpriteRenderer? Pursuer;
+
+	private void OnDestroy()
+	{
+		if (Pursuer != null)
+		{
+			Destroy(Pursuer.gameObject);
+		}
+	}
+
 	/// <summary>Last applied sitting pose — sit clips play only on transitions.</summary>
 	public bool PrevSitting;
 

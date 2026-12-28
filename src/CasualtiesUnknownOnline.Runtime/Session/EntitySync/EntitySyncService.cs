@@ -137,7 +137,8 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		byte workoutType = 0, byte napVariant = 0, float dogShakeIntensity = 0f,
 		bool slidingLeft = false, bool slidingRight = false,
 		List<PlayerLimbPose>? limbPoses = null,
-		bool inWater = false, bool moving = false, bool exercising = false, bool drillRunning = false)
+		bool inWater = false, bool moving = false, bool exercising = false, bool drillRunning = false,
+		NetVector2? pursuer = null)
 	{
 		_localPlayer.Position = position;
 		_localPlayer.LookPos = lookPos;
@@ -164,7 +165,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		_localPlayer.InWater = inWater;
 		_localPlayer.Moving = moving;
 		_localPlayer.Exercising = exercising;
-		_playerStream.PublishMotor(drillRunning, (int)_time.NowMs);
+		_playerStream.PublishPresentation(drillRunning, pursuer, (int)_time.NowMs);
 		_localPlayer.IsAttacking = _attackSwing.IsAttacking;
 		_localPlayer.SwingSeq = _swingSeq;
 		if (_session.Role == SessionRole.Host)
@@ -444,7 +445,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		}
 
 		var nowMs = _time.NowMs;
-		_playerStream.ExpireMotors((int)nowMs);
+		_playerStream.ExpirePresentation((int)nowMs);
 		if (_session.Role == SessionRole.Host && EntitySyncActive)
 		{
 			SendDueStates(nowMs);

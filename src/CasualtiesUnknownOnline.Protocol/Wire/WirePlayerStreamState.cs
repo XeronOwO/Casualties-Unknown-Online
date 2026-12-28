@@ -75,4 +75,8 @@ public sealed class WirePlayerStreamState
 	/// </summary>
 	[ProtoMember(16)]
 	public List<WirePlayerLimbPose>? LimbPoses { get; set; }
+
+	/// <summary>Visible native pursuer in world space. Omitted for ordinary observers and hidden phases.</summary>
+	[ProtoMember(17)]
+	public WireVector2? Pursuer { get; set; }
 }

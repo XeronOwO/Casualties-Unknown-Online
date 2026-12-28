@@ -16,6 +16,7 @@ public static class PlayerStreamWireMapper
 			EntityId = ToWireEntityId(entity.EntityId),
 			Position = ToWireVector2(entity.Position),
 			LookPos = ToWireVector2(entity.LookPos),
+			Pursuer = entity.Pursuer is { } pursuer ? ToWireVector2(pursuer) : null,
 			LookOverridePos = entity.LookOverridePos is { } look ? ToWireVector2(look) : null,
 			LookOverrideTime = entity.LookOverrideTime,
 			EyeScareTime = entity.EyeScareTime,
@@ -53,6 +54,10 @@ public static class PlayerStreamWireMapper
 		{
 			target.Position = ToNetVector2(wire.Position);
 			target.LookPos = ToNetVector2(wire.LookPos);
+			target.PreviousPursuer = target.Pursuer;
+			target.Pursuer = wire.Pursuer is { } pursuer && float.IsFinite(pursuer.X) && float.IsFinite(pursuer.Y)
+				? ToNetVector2(pursuer)
+				: null;
 			target.LookOverridePos = wire.LookOverridePos is { } look ? ToNetVector2(look) : null;
 			target.LookOverrideTime = wire.LookOverrideTime;
 			target.EyeScareTime = wire.EyeScareTime;

@@ -141,7 +141,7 @@ public class EntityStateRoundtripTests
 		player.Sleeping = sleeping;
 		player.DrillRunning = true;
 		const int received = int.MaxValue - 50;
-		player.ExpireDrill(unchecked(received + elapsed), received);
+		player.ExpirePresentation(unchecked(received + elapsed), received);
 		Assert.Equal(running, player.DrillRunning);
 		Assert.Equal(running ? 0x40u : 0u, player.ToWirePlayerStreamState().ExtendedFlags);
 	}
@@ -368,6 +368,27 @@ public class EntityStateRoundtripTests
 		wire.ApplyTo(entity);
 
 		Assert.Null(entity.LimbPoses);
+	}
+
+	[Fact]
+	public void PursuitIsTransientAndNeverForwardsInvalidCoordinates()
+	{
+		var owner = NewEntity();
+		var target = NewEntity();
+		owner.Pursuer = new NetVector2(10, -6);
+		var wire = owner.ToWirePlayerStreamState();
+		wire.ApplyTo(target);
+		Assert.Equal(owner.Pursuer, target.Pursuer);
+		Assert.Null(target.PreviousPursuer);
+		owner.Pursuer = new NetVector2(11, -6);
+		owner.ToWirePlayerStreamState().ApplyTo(target);
+		Assert.Equal(10f, target.PreviousPursuer!.Value.X);
+		wire.Pursuer!.X = float.NaN;
+		wire.ApplyTo(target);
+		Assert.Null(target.Pursuer);
+		Assert.Null(target.ToWirePlayerStreamState().Pursuer);
+		owner.ClearBodyState();
+		Assert.Null(owner.ToWirePlayerStreamState().Pursuer);
 	}
 
 	[Fact]

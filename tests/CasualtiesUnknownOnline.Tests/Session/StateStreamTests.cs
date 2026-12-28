@@ -135,6 +135,42 @@ public class StateStreamTests
 	}
 
 	[Fact]
+	public void PursuitBelongsToItsTargetAndExpiresEvenWhileTheHostKeepsBroadcasting()
+	{
+		using var w = ItemSimWorld.Create();
+		foreach (var node in w.Driver.Nodes)
+		{
+			node.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene", default);
+		}
+
+		w.Driver.Tick(33);
+		var owner = w.G1.Services.GetRequiredService<IEntitySyncControl>();
+		var host = w.Host.Services.GetRequiredService<IEntitySyncControl>();
+		var viewer = w.G2.Services.GetRequiredService<IEntitySyncControl>();
+		void Publish(NetVector2? position) => owner.PublishLocalState(default, default, default, isRight: true,
+			standing: false, alive: true, conscious: false, crouching: false, pursuer: position);
+		NetVector2? Visible() => viewer.GetRemotePlayer(w.G1.SteamId)?.Pursuer;
+
+		var paused = new NetVector2(4, -8);
+		Publish(paused);
+		w.Driver.TickUntil(() => Visible().HasValue, maxMs: 450);
+		Assert.Equal(paused, host.GetRemotePlayer(w.G1.SteamId)!.Pursuer);
+		Assert.Equal(paused, Visible());
+		Assert.Null(viewer.LocalPlayer.Pursuer);
+		Assert.Null(host.LocalPlayer.Pursuer);
+		Assert.False(viewer.GetRemotePlayer(w.G1.SteamId)!.Conscious);
+
+		Publish(null);
+		w.Driver.TickUntil(() => !Visible().HasValue, maxMs: 450);
+		Publish(paused);
+		w.Driver.TickUntil(() => Visible().HasValue, maxMs: 450);
+		w.Driver.Network.Advance(1050);
+		w.Host.Update();
+		Assert.Null(host.GetRemotePlayer(w.G1.SteamId)!.Pursuer);
+		Assert.Null(Visible());
+	}
+
+	[Fact]
 	public void DrillUseReachesAnotherListenerAndExpiresWhenTheOperatorStopsReporting()
 	{
 		using var w = ItemSimWorld.Create();

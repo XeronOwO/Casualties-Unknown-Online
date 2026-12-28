@@ -122,6 +122,8 @@ internal sealed class CharacterRestoreApplier(
 			if (applyComponents)
 			{
 				CharacterComponentSync.Apply(body, health);
+				RemoteCharacterDisplayProjection.ApplyFaceDetails(body, health.DisfiguredIndex,
+					health.DisfiguredTimeFullSkin, health.EyeTimeHealed);
 			}
 		}
 

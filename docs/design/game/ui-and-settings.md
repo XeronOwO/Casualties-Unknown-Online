@@ -25,6 +25,21 @@ A run's settings are a dictionary of named values, seeded from a preset:
   (`Body.cs:3130`), `timebetweenearthquakes` (`WorldGeneration.cs:1003`), `lockpickprecision` (`Openable.cs:30`),
   `nosleeprestrictions` (`Body.cs:39`).
 
+### Native challenges
+
+The host selects the six switches in the game's challenge section (`RunSettings.cs:206-214`).
+A new character gets the native permanent addiction and dose, mind wipe, zero skills, blindness
+or peg limbs selected for the run, even when first joining below the opening layer
+(`WorldGeneration.cs:258-302`). On return, the character's current skills, eyes, limbs and medication
+take precedence. A revive uses the same character and respects the host's skill and inventory rules.
+
+Each player has one local pursuer when the immortal snail is enabled. The native Observer
+(`Observer.cs:39-108`) judges pursuit, distance, vision, sound and contact on the target's own client.
+The host records the resulting injuries through the usual player reports. Visible positions travel
+with each player's movement. On other screens the pursuer is a translucent sprite behind the
+local one. It cannot interact or trigger effects. Hidden, stale and departed targets leave no marker.
+See [native challenges](../../backlog/in-progress/native-challenges.md).
+
 ### Extra challenges in CUO (1.1.0)
 
 The [difficulty decision](../../backlog/done/retail-difficulty-options.md) makes changes that ease

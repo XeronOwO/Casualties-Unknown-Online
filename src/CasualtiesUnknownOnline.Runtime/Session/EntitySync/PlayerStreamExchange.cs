@@ -39,19 +39,20 @@ public sealed class PlayerStreamExchange(
 	private uint _nextReportSeq;
 	private int _publishedMs;
 
-	internal void PublishMotor(bool running, int nowMs)
+	internal void PublishPresentation(bool running, NetVector2? pursuer, int nowMs)
 	{
 		entities.LocalPlayer.DrillRunning = running;
+		entities.LocalPlayer.Pursuer = pursuer;
 		_publishedMs = nowMs;
 	}
 
-	internal void ExpireMotors(int nowMs)
+	internal void ExpirePresentation(int nowMs)
 	{
 		// A fresh host broadcast must not extend a stopped member's last active report.
-		entities.LocalPlayer.ExpireDrill(nowMs, _publishedMs);
+		entities.LocalPlayer.ExpirePresentation(nowMs, _publishedMs);
 		foreach (var player in entities.RemotePlayers)
 		{
-			player.ExpireDrill(nowMs, player.StateReceivedMs);
+			player.ExpirePresentation(nowMs, player.StateReceivedMs);
 		}
 	}
 

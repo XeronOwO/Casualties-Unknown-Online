@@ -99,14 +99,25 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 	/// <summary>Heavy drill drive is independent of the arm swing and of the clone's pose cooldown.</summary>
 	public bool DrillRunning { get; set; }
 
+	/// <summary>Only the target simulates a pursuer. Peers draw these samples without a gameplay object.</summary>
+	public NetVector2? Pursuer { get; set; }
+
+	public NetVector2? PreviousPursuer { get; internal set; }
+
 	internal void ClearBodyState()
 	{
 		SubjectIndex = CharacterIndex.Unknown;
 		DrillRunning = false;
+		PreviousPursuer = Pursuer = null;
 	}
 
-	internal void ExpireDrill(int nowMs, int sampleMs)
+	internal void ExpirePresentation(int nowMs, int sampleMs)
 	{
+		if (Pursuer.HasValue && unchecked((uint)(nowMs - sampleMs)) > 1000u)
+		{
+			PreviousPursuer = Pursuer = null;
+		}
+
 		// Several dropped snapshots are harmless. A lost release must not survive a stalled report stream.
 		if (DrillRunning && (!Alive || !Conscious || Sleeping || unchecked((uint)(nowMs - sampleMs)) > 500u))
 		{

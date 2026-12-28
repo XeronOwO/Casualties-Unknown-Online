@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -179,6 +180,9 @@ internal static class TraderRecruitPolicy
 				DisfiguredIndex = original.DisfiguredIndex,
 				DisfiguredTimeFullSkin = original.DisfiguredTimeFullSkin,
 				EyeTimeHealed = original.EyeTimeHealed,
+				MindwipeScriptPresent = original.MindwipeScriptPresent,
+				MindwipeScriptActive = original.MindwipeScriptActive,
+				PermanentAddiction = original.PermanentAddiction,
 				LegSpeedMult = 1f,
 			}
 			: new CharacterHealthMsg
@@ -201,62 +205,19 @@ internal static class TraderRecruitPolicy
 				LegSpeedMult = 1f,
 			};
 
-		return new CharacterDataMsg
+		if (source.Health is { PermanentAddiction: true } previous)
 		{
-			Skills = source.Skills,
-			Health = health,
-			Limbs = [.. source.Limbs.Select(CloneLimb)],
-			Items = [.. source.Items],
-			HandSlot = source.HandSlot,
-			OwnerSteamId = source.OwnerSteamId,
-			Position = source.Position,
-			SlotCount = source.SlotCount,
-			// The layer the snapshot's position belongs to rides along: a revive is not a layer change,
-			// and dropping the stamp here would turn the position into an "unknown" one for the restore.
-			Generation = source.Generation,
-			// The native character fields ride along like every other field this
-			// clone copies: a death → revive cycle is not a new run, so the
-			// happiness history, the calorie counter and the wound window's details
-			// have to survive it. Dropping them here would make the NEXT snapshot
-			// carry none — and a restore of it would silently continue with the
-			// game's defaults (S3.4b).
-			NativeFields = source.NativeFields,
-			// The death count rides along for the same reason: a revive is not a new character, and
-			// this message REPLACES the stored row (RespawnCoordinator writes it back), so dropping
-			// the count here would zero it on every death → revive cycle (2026-11-18 reading: the
-			// continue's next-level respawn turned a stored 2 into 0 and the hand-over sent zero).
-			Deaths = source.Deaths,
-			HasCargo = source.HasCargo,
-			// The local favourite marks ride along for the same reason: a death →
-			// revive cycle is not a new world, so the items this player starred in
-			// somebody else's backpack have to survive it.
-			FavouriteMarks = source.FavouriteMarks,
-		};
-	}
+			health.OpiateAmount = previous.OpiateAmount;
+			health.OpiateTolerance = previous.OpiateTolerance;
+			health.OpiateReception = previous.OpiateReception;
+			health.ActualOpiateReception = previous.ActualOpiateReception;
+			health.AntagonistAmount = previous.AntagonistAmount;
+		}
 
-	private static CharacterLimbMsg CloneLimb(CharacterLimbMsg limb) => new()
-	{
-		Index = limb.Index,
-		SkinHealth = limb.SkinHealth,
-		MuscleHealth = limb.MuscleHealth,
-		Broken = limb.Broken,
-		Dislocated = limb.Dislocated,
-		Splinted = limb.Splinted,
-		Infected = limb.Infected,
-		InfectionAmount = limb.InfectionAmount,
-		BleedAmount = limb.BleedAmount,
-		DisinfectionTime = limb.DisinfectionTime,
-		Pain = limb.Pain,
-		DislocationTimer = limb.DislocationTimer,
-		BoneHealTimer = limb.BoneHealTimer,
-		BlockedBleeding = limb.BlockedBleeding,
-		Shrapnel = limb.Shrapnel,
-		FurBloodAmount = limb.FurBloodAmount,
-		BandageSlowAmount = limb.BandageSlowAmount,
-		SkinHealAmount = limb.SkinHealAmount,
-		Dismembered = limb.Dismembered,
-		Components = [.. limb.Components],
-		IsHead = limb.IsHead,
-		IsVital = limb.IsVital,
-	};
+		// Revive the same character, including the exact prosthesis on each limb.
+		var revived = CharacterDataClone.Of(source);
+		revived.Health = health;
+		revived.Respawn = false;
+		return revived;
+	}
 }

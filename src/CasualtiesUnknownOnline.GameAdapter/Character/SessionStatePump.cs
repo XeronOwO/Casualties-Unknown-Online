@@ -71,6 +71,11 @@ internal static class SessionStatePump
 		var lookPos = Vector2.Lerp(ToVector2(entity.PrevLookPos), ToVector2(entity.LookPos), alpha);
 		var velocity = Vector2.Lerp(ToVector2(entity.PrevVelocity), ToVector2(entity.Velocity), alpha);
 
+		if (driver != null)
+		{
+			PursuerVisual.Present(driver, entity, position, alpha);
+		}
+
 		body.transform.position = position;
 		body.targetLookPos = lookPos;
 		// LookTarget/CorpseScript override gaze: write the owner's override

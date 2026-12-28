@@ -38,6 +38,51 @@ public class RespawnPolicyTests
 		Position = new NetVector2Msg(10f, 20f),
 	};
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ReviveKeepsTheSameCharactersChallengeProgress(bool nextLayer)
+	{
+		var source = DeadSnapshot();
+		source.Character = 2;
+		var before = source.Health!;
+		before.PermanentAddiction = true;
+		before.OpiateTolerance = 49;
+		before.OpiateAmount = 32;
+		before.MindwipeScriptPresent = true;
+		before.MindwipeScriptActive = true;
+		before.EyeGone = true;
+		before.EyeTimeHealed = 504;
+		source.Limbs.Add(new CharacterLimbMsg
+		{
+			Index = 6,
+			HasProsthetic = true,
+			ProstheticItemId = "peglimb",
+			ProstheticR = 0.45f,
+		});
+
+		var revived = nextLayer
+			? RespawnPolicy.PrepareRespawn(source, keepInventory: false, keepSkills: true)
+			: TraderRecruitPolicy.PrepareRevive(source);
+
+		Assert.True(revived.Health!.PermanentAddiction);
+		Assert.Equal(49, revived.Health.OpiateTolerance);
+		Assert.Equal(32, revived.Health.OpiateAmount);
+		Assert.True(revived.Health.MindwipeScriptPresent);
+		Assert.True(revived.Health.MindwipeScriptActive);
+		Assert.True(revived.Health.EyeGone);
+		Assert.False(revived.Health.BothEyesGone);
+		Assert.Equal(504, revived.Health.EyeTimeHealed);
+		Assert.Equal(3, revived.Skills!.Intelligence);
+		Assert.Equal(source.Character, revived.Character);
+		Assert.True(revived.Limbs[1].HasProsthetic);
+		Assert.Equal("peglimb", revived.Limbs[1].ProstheticItemId);
+		Assert.Equal(0.45f, revived.Limbs[1].ProstheticR);
+		Assert.NotSame(source.Limbs[1], revived.Limbs[1]);
+		Assert.False(before.Alive);
+		Assert.True(revived.Health.Alive);
+	}
+
 	[Fact]
 	public void CanUseTraderRecruit_DisabledByPermadeath()
 	{

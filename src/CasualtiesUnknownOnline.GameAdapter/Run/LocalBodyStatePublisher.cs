@@ -112,6 +112,7 @@ internal sealed class LocalBodyStatePublisher(
 			sitting, body.sleeping, body.currentClimbable != null, // Unity object — ==
 			workoutType, napVariant, dogShakeIntensity,
 			slidingLeft, slidingRight,
-			limbPoses, vitals.InWater, vitals.Moving, vitals.Exercising, DrillMotor.Running(body));
+			limbPoses, vitals.InWater, vitals.Moving, vitals.Exercising, DrillMotor.Running(body),
+			PursuerVisual.Capture());
 	}
 }

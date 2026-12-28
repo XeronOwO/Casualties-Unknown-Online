@@ -76,20 +76,25 @@ internal static class RemoteCharacterDisplayProjection
 		// FacialExpression.Update remains the sprite authority.
 		ApplyFaceVitals(clone, faceState.Vitals);
 
-		var face = clone.GetComponentInChildren<FacialExpression>();
-		if (face != null) // Unity object — ==
-		{
-			var count = face.disfiguredHead?.Length ?? 0;
-			face.disfiguredIndex = count > 0 ? Mathf.Clamp(faceState.DisfiguredIndex, 0, count - 1) : 0;
-			face.disfiguredTimeFullSkin = faceState.DisfiguredTimeFullSkin;
-			face.eyeTimeHealed = faceState.EyeTimeHealed;
-		}
+		ApplyFaceDetails(clone, faceState.DisfiguredIndex, faceState.DisfiguredTimeFullSkin, faceState.EyeTimeHealed);
 
 		var driver = clone.GetComponent<RemoteBodyDriver>();
 		if (driver != null) // Unity object — ==
 		{
 			driver.HeadMouth = faceState.HeadMouth;
 			driver.LegSpeedMult = Mathf.Clamp01(pose.LegSpeedMult);
+		}
+	}
+
+	internal static void ApplyFaceDetails(Body body, int index, float timeFullSkin, float eyeTimeHealed)
+	{
+		var face = body.GetComponentInChildren<FacialExpression>();
+		if (face != null)
+		{
+			var count = face.disfiguredHead?.Length ?? 0;
+			face.disfiguredIndex = count > 0 ? Mathf.Clamp(index, 0, count - 1) : 0;
+			face.disfiguredTimeFullSkin = timeFullSkin;
+			face.eyeTimeHealed = eyeTimeHealed;
 		}
 	}
 

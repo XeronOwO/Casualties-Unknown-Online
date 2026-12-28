@@ -9,29 +9,32 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(WorldGeneration), "Start")]
 internal static class WorldGenerationChallengePatch
 {
-	// Only this read grants a carried item before generation. The run setting itself stays intact.
+	// The depth test controls all five starting effects. Let the game perform the whole
+	// block once for a new body, never over the skills, limbs or medicine of a saved one.
 	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 	{
-		var read = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.GetRunSettingBool));
-		var challenge = false;
-		var sites = 0;
-		foreach (var instruction in instructions)
+		var code = new List<CodeInstruction>(instructions);
+		var depth = AccessTools.Field(typeof(WorldGeneration), nameof(WorldGeneration.biomeDepth));
+		var first = code.FindIndex(i => i.opcode == OpCodes.Ldstr && Equals(i.operand, "permanentaddiction"));
+		if (first < 2 || !code[first - 2].LoadsField(depth)
+			|| (code[first - 1].opcode != OpCodes.Brtrue && code[first - 1].opcode != OpCodes.Brtrue_S))
 		{
-			if (challenge && instruction.Calls(read))
-			{
-				instruction.operand = AccessTools.Method(typeof(WorldGenerationChallengePatch), nameof(GrantOnEntry));
-				sites++;
-			}
-			challenge = instruction.opcode == OpCodes.Ldstr && Equals(instruction.operand, "permanentaddiction");
-			yield return instruction;
+			throw new InvalidOperationException("The native starting challenge guard changed.");
 		}
 
-		if (sites != 1)
-		{
-			throw new InvalidOperationException($"Expected one native addiction grant, found {sites}.");
-		}
+		var guard = code[first - 2];
+		guard.opcode = OpCodes.Call;
+		guard.operand = AccessTools.Method(typeof(WorldGenerationChallengePatch), nameof(SkipStartingEffects));
+		return code;
 	}
 
-	private static bool GrantOnEntry(string name) => WorldGeneration.GetRunSettingBool(name)
-		&& PatchBridge.WorldGen?.RestoringCharacter != true;
+	private static bool SkipStartingEffects(WorldGeneration world)
+	{
+		if (PatchBridge.WorldGen?.RestoringCharacter == true)
+		{
+			return true;
+		}
+
+		return PatchBridge.Impl?.IsSessionActive != true && world.biomeDepth != 0;
+	}
 }

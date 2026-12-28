@@ -1,7 +1,7 @@
 // recipe: run-preset
 // args: preset=s enable=s traders=n
 // returns: ok, presetIndex, enabled, startingSupplies, error
-// Selects the native pre-run preset and an optional setting through its actual UI control.
+// Selects the native pre-run preset and optional settings through their actual UI controls.
 // Never changes a live world or stores a choice for a later menu. The caller starts from this menu.
 ((System.Func<string>)(() => {
 	var preset = {{s:preset}};
@@ -25,19 +25,21 @@
 		}
 		if ((float)menu.runSettings["traderchance"] != 100f) return "{\"ok\":false,\"error\":\"trader-slider\"}";
 	}
-	if (enable.Length > 0) {
+	var enabled = enable.Length > 0;
+	foreach (var key in enable.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries)) {
 		UnityEngine.UI.Toggle toggle = null;
 		foreach (var display in menu.runSettingObjects) {
-			if (display != null && display.associated.name == enable) {
+			if (display != null && display.associated.name == key) {
 				toggle = display.transform.GetChild(1).GetComponent<UnityEngine.UI.Toggle>();
 				break;
 			}
 		}
 		if (toggle == null || toggle.isOn) { return "{\"ok\":false,\"error\":\"no-toggle-change\"}"; }
 		toggle.isOn = true;
+		enabled = enabled && (bool)menu.runSettings[key];
 	}
 	var invariant = System.Globalization.CultureInfo.InvariantCulture;
 	return "{\"ok\":true,\"presetIndex\":" + menu.currentPreset.ToString(invariant)
-		+ ",\"enabled\":" + (enable.Length > 0 && (bool)menu.runSettings[enable] ? "true" : "false")
+		+ ",\"enabled\":" + (enabled ? "true" : "false")
 		+ ",\"startingSupplies\":" + ((int)menu.runSettings["startingsupplies"]).ToString(invariant) + "}";
 }))()

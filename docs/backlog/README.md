@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Native challenges](in-progress/native-challenges.md) — **High** — verify each challenge and display remote pursuers.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Native challenges](todo/native-challenges.md) — **High** — verify each challenge and display remote pursuers.
 - [Pixel-art location pings](todo/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.

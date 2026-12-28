@@ -21,6 +21,13 @@ The scan runs once per process: the first update frame sets a flag and never sca
 therefore complete before a session can start, and a guest's join is never checked against a half-built
 mod list.
 
+Settings lists validated declarations, including disabled entries. CUO stores
+the local selection by mod id in its BepInEx configuration under `Mod startup`.
+A switch changes the next launch only. Turning off a dependency leaves the
+dependent's preference intact. Disabled entries cannot reserve namespaces.
+Peers compare the set that completed `Start`. Entries that failed to start
+stay in the local list so the player can identify the problem.
+
 ## What gets accepted
 
 - The `[CuoMod]` attribute **is** the manifest source — the framework builds the `ModManifest` from it,

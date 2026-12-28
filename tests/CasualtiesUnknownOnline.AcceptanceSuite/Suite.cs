@@ -1954,6 +1954,7 @@ internal static class CaseRegistry
 		new BodyPoseOwnershipCase(),
 		// Keep the shared starting platform dry until movement and posture checks finish.
 		new DirectBodyLiquidCase(),
+		new ModStartupCase(),
 		new HostCrashRestartCase(),
 	];
 }

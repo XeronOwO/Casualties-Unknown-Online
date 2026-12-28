@@ -27,7 +27,7 @@ docs/en/internals/enemy-sync.md | 50c53566d1e02a34ea843b8676108477dd1f7ef9 | doc
 docs/en/internals/envelope-protocol.md | e0c3579f356d809ff72678e4b886e450e314bfb0 | docs/zh/internals/envelope-protocol.md | 02e5f7ce5fca62006c7c1df8e16b1df64bf50c4e
 docs/en/internals/game-internals.md | 124bea64c01589c73ba45bab8fe6119946ddd92f | docs/zh/internals/game-internals.md | eb0f0b4160577bc4aba4f2197f5b34c561228c31
 docs/en/internals/judgment-ownership.md | d4704476a574b4e8e3deaa627136c7209f0af7ee | docs/zh/internals/judgment-ownership.md | 26cadb166dfbd164843fea41106cf56c72fbf9e1
-docs/en/internals/mod-loading-lifecycle.md | c699e8a5481389b3b7b7cac5022a888f36ca6b0d | docs/zh/internals/mod-loading-lifecycle.md | f7f36db083bb9b11e05f82e02689683537c4135e
+docs/en/internals/mod-loading-lifecycle.md | 44958643463e2786c5bf8c5c30c79b102daf0c60 | docs/zh/internals/mod-loading-lifecycle.md | d01f2b0e88e651aba7586789df9d7f1cae1f4242
 docs/en/internals/permissions-and-security.md | f973e9874e5c514ebe5d10e7115c13be39b2f19e | docs/zh/internals/permissions-and-security.md | a4d888875d5dc44894913fa051dd8228d06b6887
 docs/en/internals/README.md | 920362ce1450e0e8b56db0c6b7b6213716bdecec | docs/zh/internals/README.md | d4b278d29f60892ba9abda196a54b2e02135b570
 docs/en/internals/save-archive.md | 7cb2eae244f9d363cac781e3f54119d345bc1463 | docs/zh/internals/save-archive.md | 56b20bbae074625d3de9fa388083ae575fd2bf15
@@ -43,7 +43,7 @@ docs/en/reference/mod-api-services.md | c7c2d67e8f735b0f24d9df448f81a710b4b2ca2c
 docs/en/reference/mod-api-content.md | 70bd8e72cd261c1bdcb19c6425a5356e469f2e1b | docs/zh/reference/mod-api-content.md | 2dc85fc18a2c49474c95d94f8ab43717e3fb1106
 docs/en/reference/mod-api-behavior.md | 458592d8994fafb4b93d95a5e8eacbac1d9c509f | docs/zh/reference/mod-api-behavior.md | 1b0bbb04d2f1ebc0d5f3c54b485c24a93ec884c7
 docs/en/reference/mod-api-data.md | c74deee9caae8a62f76e558e9e4da3c2e69d970c | docs/zh/reference/mod-api-data.md | b8d25a1ebfd80cb7645458c3eb5bc9e088dbbc2d
-docs/en/reference/mod-api.md | 523f52d7b284e273cb91d08997f3224583b3c8f6 | docs/zh/reference/mod-api.md | 99ea7ff1073390cbf3c88a734f4196315d12d75d
+docs/en/reference/mod-api.md | 609a95510193691841ab406634a31e860a8f1851 | docs/zh/reference/mod-api.md | 92a50ad88e4914a64098518a96fdfc5e3b987e6d
 docs/en/reference/modification-policy.md | 986533ce147c45fb178bca9d099c3ebf28f85ac5 | docs/zh/reference/modification-policy.md | b661d5072fe97e39c40e5501221aa36654b1860c
 docs/en/reference/protocol-messages.md | 2629b019d93768d555b34a1be0d961b091726ffa | docs/zh/reference/protocol-messages.md | ac99aca05fa311bca50eb435ca89bef4ffe184a6
 docs/en/reference/README.md | df38ef4c1dde64db334501df2e8c7586d7035e26 | docs/zh/reference/README.md | 248bc6d30a2d3a8ed4157c1814b8552998b1553a
@@ -51,5 +51,5 @@ docs/en/start/install-and-play.md | fe44dc2406bd21d9184ebf8b8edffc6feeb99fb8 | d
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
 docs/en/start/set-up-dev-environment.md | c5f5b430a49c68ab9c0239e399c507e5b1faf1b5 | docs/zh/start/set-up-dev-environment.md | b4b91b3503f9e5afb2bbe5590649b3e6338162cf
 docs/en/start/what-is-cuo.md | c5bdccdf4ad95881e4d80c271c9b879e981c9da8 | docs/zh/start/what-is-cuo.md | 1d223923e3f6a2845c143c2da38b4dced24d9115
-docs/en/start/your-first-mod.md | 3276f5d871e401e43901f15cae61aff3f5f13c20 | docs/zh/start/your-first-mod.md | fd85e602c66b05490711b0c9111898b853773cfc
+docs/en/start/your-first-mod.md | bc6da3d8b3d5faa31bd261fcf9d7ca7731fbed79 | docs/zh/start/your-first-mod.md | 277069e9c4b135ae1383616b6f8a6ad3f921390c
 

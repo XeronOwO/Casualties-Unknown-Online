@@ -19,6 +19,7 @@ namespace CasualtiesUnknownOnline.PinyinSearch.Core;
 /// documentation; a host's discovery log is where the claim is checked
 /// (<c>[Mods] discovered … binds …</c>).
 /// </summary>
+[CuoModText("zh", "拼音搜索", "在合成搜索和控制台补全中，用拼音或首字母查找中文名称。")]
 [CuoMod("cuo.pinyinsearch", "Pinyin Search", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
 	Icon = "cuo.pinyinsearch.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.PinyinSearch.Core",
 	NativeBinding = "PlayerCamera.RefreshRecipeList",
@@ -68,7 +69,7 @@ public sealed class PinyinSearchMod : ICuoMod
 		files.UseFile(entry.ConfigFile);
 		var text = context.Localisation;
 		text.RegisterCatalog("en", """{"cuo.pinyinsearch.label":"Search by pinyin","cuo.pinyinsearch.help":"Match Chinese names by pinyin or initials in crafting searches and console suggestions."}""");
-		text.RegisterCatalog("zh", """{"cuo.pinyinsearch.catalog.name":"拼音搜索","cuo.pinyinsearch.catalog.description":"在合成搜索和控制台补全中，用拼音或首字母查找中文名称。","cuo.pinyinsearch.label":"拼音搜索","cuo.pinyinsearch.help":"在合成搜索和控制台补全中，可用拼音或首字母查找中文名称。"}""");
+		text.RegisterCatalog("zh", """{"cuo.pinyinsearch.label":"拼音搜索","cuo.pinyinsearch.help":"在合成搜索和控制台补全中，可用拼音或首字母查找中文名称。"}""");
 		context.Configuration.Toggle(entry.Definition.Key, (bool)entry.DefaultValue,
 			Label, Help);
 	}

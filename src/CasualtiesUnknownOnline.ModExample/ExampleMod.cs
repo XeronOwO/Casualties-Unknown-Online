@@ -39,6 +39,7 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// way the gesture completes, nothing on the body changes, and the framework says
 /// which content asked for a function nobody supplied.
 /// </summary>
+[CuoModText("zh", "CUO 扩展示例", "试用示例物品、状态效果和联机命令。")]
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
 	Icon = "cuo.example.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
 	Description = "Try custom items, status effects and multiplayer commands.",

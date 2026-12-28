@@ -1,6 +1,4 @@
 {
-  "cuo.example.machine.catalog.name": "CUO 机器示例",
-  "cuo.example.machine.catalog.description": "与队友共同操作一台示例机器，观察电量变化。",
   "cuo.example.machine.cmd.machineuse.desc": "客机向房主报告示例机器增加的电量。",
   "cuo.example.machine.cmd.machineuse.usage": "/machineuse <1-10>",
   "cuo.example.machine.invalid": "增加的电量必须在 1 到 {0} 之间。",

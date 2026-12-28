@@ -20,15 +20,16 @@ compatibility promises and diagnostics.
 
 ## How a mod is loaded
 
-BepInEx 5 loads plugins one by one, load-then-`Awake`, in a single loop. Two rules follow:
+BepInEx loads each plugin and calls its `Awake`. CUO waits until the first
+update so all declarations are available. It reads the local startup choices,
+resolves dependencies among the enabled entries, then calls `Bind`, `Initialize`
+and `Start` in order. It calls `Update` each frame and shuts down in reverse order.
 
-1. **Discovery runs on the framework's first update frame**, not in its `Awake` — a scan in `Awake`
-   would miss every plugin loaded after it. `ModService` scans `AppDomain.GetAssemblies()` once, finds
-   every `[CuoMod]`-declared `ICuoMod` type, validates it, orders the accepted set topologically by
-   dependencies and binds it. The discovery frame runs `Bind` → `Initialize` → `Start` → `Update`;
-   `Update` runs every frame after that, and `Stop`/`Dispose` run in reverse load order.
-2. **A mod's BepInEx shell `Awake` stays empty** — it may run before or after the CUO plugin's `Awake`
-   and must not touch any CUO API.
+Keep a CUO mod's BepInEx shell empty. A disabled entry must remain inert even
+though BepInEx has loaded the assembly. Install patches, commands and other
+features only in the selected entry. For a dual-mode mod such as Pinyin Search,
+use a soft dependency to detect CUO. The standalone path can install patches
+when CUO is absent. With CUO present, let the mod entry activate them.
 
 Two traps the layout has to respect:
 

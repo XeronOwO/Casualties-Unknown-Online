@@ -10,6 +10,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 /// (<see cref="NetworkMode.ClientOnly"/>): nothing here changes the session, so a client and a host may run
 /// different versions without moving the wire.
 /// </summary>
+[CuoModText("zh", "连锁合成", "标出能通过中间配方合成的物品。悬停查看步骤，或用 /craftchain 查询。")]
 [CuoMod("cuo.recursivecrafting", "Recursive Crafting", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
 	Icon = "cuo.recursivecrafting.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.RecursiveCrafting",
 	Permissions = ModPermission.RegisterLocalCommand,
@@ -27,8 +28,6 @@ public sealed class RecursiveCraftingMod : ICuoMod
 		}
 		context.Localisation.RegisterCatalog("zh", """
 			{
-			  "cuo.recursivecrafting.catalog.name": "连锁合成",
-			  "cuo.recursivecrafting.catalog.description": "标出能通过中间配方合成的物品。悬停查看步骤，或用 /craftchain 查询。",
 			  "cuo.recursivecrafting.cmd.craftchain.desc": "查看物品的合成步骤，或了解无法合成的原因。",
 			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain [物品 ID]",
 			  "cuo.recursivecrafting.steps": "依次合成 {0}",

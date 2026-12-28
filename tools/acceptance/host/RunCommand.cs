@@ -309,7 +309,7 @@ internal static class RunCommand
 		var recovery = supervisor is null
 			? Task.CompletedTask
 			: AcceptanceSuite.ManagedHostCrash.ServeAsync(startInfo, supervisor.StopForCrashCase,
-				() => supervisor.RestartAfterCrashCase(stopping), lifetime.Token);
+				() => supervisor.RestartAfterCrashCase(stopping), lifetime.Token, supervisor.CloseForStartupCase);
 		try
 		{
 			return WaitForSuite(startInfo, logPath, stopping);

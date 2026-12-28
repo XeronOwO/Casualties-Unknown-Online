@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Music;
 
+[CuoModText("zh", "随身听", "用 MP3 播放器放音乐，附近的玩家也能听到。")]
 [CuoMod("cuo.music", "Music Share", "0.2.0", NetworkMode = NetworkMode.ClientOnly,
 	Icon = "cuo.music.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.Music",
 	Permissions = ModPermission.SendNetworkMessage | ModPermission.ReadGameState,
@@ -78,8 +79,6 @@ public sealed class MusicMod : ICuoMod
 	{
 		language.RegisterCatalog("zh", """
             {
-              "cuo.music.catalog.name": "随身听",
-              "cuo.music.catalog.description": "用 MP3 播放器放音乐，附近的玩家也能听到。",
               "cuo.music.unavailable": "这台 MP3 播放器暂时无法播放，请稍后再试。",
               "cuo.music.unreadable": "无法读取这首曲目，请选择其他曲目。"
             }

@@ -1,6 +1,4 @@
 {
-  "cuo.example.catalog.name": "CUO 扩展示例",
-  "cuo.example.catalog.description": "试用示例物品、状态效果和联机命令。",
   "cuo.example.session.offline": "尚未加入房间",
   "cuo.example.session.host": "你是房主（{0}）",
   "cuo.example.session.guest": "已连接到房主（{0}）",

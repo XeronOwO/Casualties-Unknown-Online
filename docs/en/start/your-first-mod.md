@@ -66,7 +66,7 @@ public sealed class Plugin : BaseUnityPlugin
 }
 ```
 
-BepInEx creates the shell. CUO creates a separate instance of each mod class in its first update, after every plugin's `Awake`. Combining both roles in one class would give you two instances with independent state.
+BepInEx creates the shell. CUO creates a separate instance of each selected mod class in its first update, after every plugin's `Awake`. Combining both roles in one class would give you two instances with independent state.
 
 **The mod class** implements `ICuoMod` and carries `[CuoMod(...)]`. The same assembly also contains a second, independently registered mod in `ExampleMachineMod.cs`.
 
@@ -81,7 +81,7 @@ BepInEx creates the shell. CUO creates a separate instance of each mod class in 
 public sealed class ExampleMod : ICuoMod
 ```
 
-The game lists each registered mod under **Settings → Mods**, even when the
+The game lists each installed CUO mod under **Settings → Mods**, even when the
 mod has no local settings. Supply a short `Description`. Point `Icon` at the
 manifest resource name of a PNG embedded in this assembly. In an SDK-style
 project, use `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`.
@@ -89,10 +89,16 @@ A missing or invalid image uses the generic icon. Keep each dimension at
 or below 512 pixels and the file at or below 1 MiB. The list uses nearest
 neighbour sampling. The included icons use a 24 × 24 grid.
 
-You can translate the listing through your mod's language catalogs. Register
-`<id>.catalog.name` and `<id>.catalog.description`, replacing `<id>` with
-your mod id. Missing translations fall back to the declaration. Players can
-still search by the declared name, translated name or id.
+Use a declaration such as `[CuoModText("zh", "星图", "查看附近的星体。")]`
+on the mod class to give the listing a translated name and description.
+Use one attribute per language. This works when a player has disabled the mod.
+Without a matching attribute CUO checks the running mod's `<id>.catalog.name`
+and `<id>.catalog.description` keys and falls back to the manifest. Players can
+search by id, original name or the name in the current language.
+
+On first installation CUO enables the entry. Players can change the switch
+and restart the game to apply it. Keep the id stable across releases so a
+player's choice survives an update. Disabled entries have no live editor.
 
 An optional absolute HTTP or HTTPS `Url` adds a link beside the entry.
 Players can open that page in their default browser. Except for HTTPS links

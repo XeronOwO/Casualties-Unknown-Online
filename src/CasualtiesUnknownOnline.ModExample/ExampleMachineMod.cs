@@ -32,6 +32,7 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// session: a guest's line reports the use to the host, the host applies and
 /// announces, and every member logs the same charge.
 /// </summary>
+[CuoModText("zh", "CUO 机器示例", "与队友共同操作一台示例机器，观察电量变化。")]
 [CuoMod("cuo.example.machine", "CUO Example Machine", "0.1.0",
 	Icon = "cuo.example.machine.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.ModExample",
 	Description = "Operate a sample machine together and watch its charge change.",

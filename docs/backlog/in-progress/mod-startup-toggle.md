@@ -14,7 +14,7 @@ A disabled mod remains easy to find, identify and turn back on.
 
 - [x] Separate the installed catalog from the set selected at startup.
 - [x] Respect the choice before registration and enforce active peer dependencies.
-- [ ] Show the choice and restart feedback in the local catalog in both languages.
+- [x] Show the choice and restart feedback in the local catalog in both languages.
 - [ ] Check restart, settings, persistence, controls and peer compatibility.
 
 ## Player journey
@@ -43,6 +43,15 @@ A dependency that is off blocks its dependents without editing their saved
 choices. Both the crafting and pinyin shells have standalone patch paths.
 With CUO installed these wait for selection. An unrelated BepInEx plugin
 is outside the CUO mod lifecycle.
+
+## Catalog
+
+The startup control sits above a row's web and settings buttons. It shows
+the requested setting in words. A pending change adds a line explaining
+what is running now and when that will change. Toggling back removes the
+line. Keep the search text, scroll offset and selected button. A disabled
+row reads its icon, links and optional translations directly from metadata.
+The framework has no switch. See [the loading contract](../../en/reference/mod-api.md#how-a-mod-is-loaded).
 
 ## First checks
 

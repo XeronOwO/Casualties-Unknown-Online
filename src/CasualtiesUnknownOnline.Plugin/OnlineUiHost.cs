@@ -141,7 +141,7 @@ internal sealed class OnlineUiHost
 		_modUiControl = services.GetRequiredService<IModUiControl>();
 		_modConfiguration = services.GetRequiredService<ModConfigurationStore>();
 		_nativeSettings = services.GetRequiredService<IModSettingsSurface>();
-		_settingsPage = new ModSettingsPage(services.GetRequiredService<ModService>(), freeFlyKey.ConfigFile);
+		_settingsPage = new ModSettingsPage(services.GetRequiredService<ModRegistry>(), freeFlyKey.ConfigFile);
 		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
 		_worldDebug = new WorldDebugReadout(services.GetRequiredService<IWorldCommandView>(), _localization);

@@ -112,6 +112,10 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Permissions|p
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Url|property|-> string? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.Version|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute.ctor(string id, string displayName, string version)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.CuoModAttribute
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute.Description|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute.DisplayName|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute.Language|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute.ctor(string language, string displayName, string description)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute
 member|Stable|CasualtiesUnknownOnline.Abstractions.DelegateCompleter.Complete(ICompletionContext context)|method|-> IReadOnlyList<CommandCompletion>
 member|Stable|CasualtiesUnknownOnline.Abstractions.DelegateCompleter.ctor(Func<ICompletionContext, IReadOnlyList<CommandCompletion>> complete)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.DelegateCompleter
 member|Stable|CasualtiesUnknownOnline.Abstractions.FixedChoiceCompleter.Complete(ICompletionContext context)|method|-> IReadOnlyList<CommandCompletion>
@@ -1309,6 +1313,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswerPart|sealed class|
 type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition|sealed class|ICommandDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.ContentId|readonly struct|IEquatable<ContentId>, IComparable<ContentId>
 type|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute|sealed class|Attribute
+type|Stable|CasualtiesUnknownOnline.Abstractions.CuoModTextAttribute|sealed class|Attribute
 type|Stable|CasualtiesUnknownOnline.Abstractions.DelegateCompleter|sealed class|IArgumentCompleter
 type|Stable|CasualtiesUnknownOnline.Abstractions.FixedChoiceCompleter|sealed class|IArgumentCompleter
 type|Stable|CasualtiesUnknownOnline.Abstractions.IArgumentCompleter|interface|-

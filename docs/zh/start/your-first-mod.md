@@ -61,7 +61,7 @@ public sealed class Plugin : BaseUnityPlugin
 }
 ```
 
-BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 会在第一次更新时分别创建各个模组类的实例。把两种职责写进同一个类，会得到两个各自持有状态的对象。
+BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 在第一次更新时为每个获准加载的模组创建实例。把两种职责写进同一个类，会得到两个各自持有状态的对象。
 
 **模组类**实现 `ICuoMod`，并标注 `[CuoMod(...)]`。同一程序集里的 `ExampleMachineMod.cs` 还单独注册了第二个模组。
 
@@ -76,9 +76,11 @@ BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 会�
 public sealed class ExampleMod : ICuoMod
 ```
 
-玩家打开「设置 → 模组」就能看到已注册的模组，即使它没有本地配置。用 `Description` 简述用途，`Icon` 填写当前程序集内嵌 PNG 的资源名。例如，在 SDK 风格的项目文件中加入 `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`。图片宽高各不超过 512 像素，文件不超过 1 MiB。图片缺失或无效时显示通用图标。列表采用最近邻缩放，随附图标以 24 × 24 像素绘制。
+玩家打开「设置 → 模组」就能看到已安装的 CUO 模组，即使它没有本地配置。用 `Description` 简述用途，`Icon` 填写当前程序集内嵌 PNG 的资源名。例如，在 SDK 风格的项目文件中加入 `<EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />`。图片宽高各不超过 512 像素，文件不超过 1 MiB。图片缺失或无效时显示通用图标。列表采用最近邻缩放，随附图标以 24 × 24 像素绘制。
 
-要翻译模组列表里的名称和简介，可以在模组语言表里注册 `<id>.catalog.name` 和 `<id>.catalog.description`，把 `<id>` 换成模组 ID。缺少译文时使用声明中的内容。玩家可以搜索原名、译名或 ID。
+在模组类上添加 `[CuoModText("zh", "星图", "查看附近的星体。")]`，即可翻译列表中的名称和简介。每种语言写一条，玩家禁用模组后仍能看到译文。没有匹配的声明时，CUO 会查找已启动模组注册的 `<id>.catalog.name` 和 `<id>.catalog.description`，找不到就使用清单里的名称和简介。玩家可以按 ID、原名或当前语言的译名搜索。
+
+新安装的模组默认启用。玩家可以在列表里切换开关，重启游戏后生效。请在更新时保留原来的 ID，以便沿用玩家的选择。已禁用的模组没有可打开的配置页。
 
 可选属性 `Url` 接受完整的 HTTP 或 HTTPS 地址。声明后，模组旁会出现用默认浏览器打开网页的按钮。GitHub 和 Nexus Mods 的主域名及 www 域名使用标准 HTTPS 端口时可以直接打开。其他网站会先展示完整地址，玩家可取消、复制地址、仅打开一次，或信任该主机和端口并打开。加载列表时不会访问网站。这些信息只在本机使用。
 

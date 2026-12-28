@@ -202,7 +202,7 @@ internal sealed class ModMenuContent : IDisposable
 		_scroll.content.anchoredPosition = new Vector2(0, entry == null ? _offset : 0);
 	}
 
-	private void Filter()
+	private void Filter(string? focus = null)
 	{
 		for (var i = _list.childCount - 1; i >= 0; i--)
 		{
@@ -210,6 +210,7 @@ internal sealed class ModMenuContent : IDisposable
 			child.SetActive(false);
 			Object.Destroy(child);
 		}
+		var offset = focus == null ? 0 : _list.anchoredPosition.y;
 		var keyword = _search.text;
 		_clear.interactable = keyword.Length != 0;
 		var y = 0f;
@@ -217,7 +218,7 @@ internal sealed class ModMenuContent : IDisposable
 		{
 			if (mod.Matches(keyword))
 			{
-				y += AddRow(mod, y);
+				y += AddRow(mod, y, focus == mod.Id);
 			}
 		}
 		if (y == 0)
@@ -226,12 +227,12 @@ internal sealed class ModMenuContent : IDisposable
 			Place(empty.rectTransform, 0, 0, _width, 150);
 		}
 		_list.sizeDelta = new Vector2(0, Mathf.Max(150, y));
-		_list.anchoredPosition = Vector2.zero;
-		_offset = 0;
+		_offset = Mathf.Clamp(offset, 0, Mathf.Max(0, y - _scroll.viewport.rect.height));
+		_list.anchoredPosition = new Vector2(0, _offset);
 		_scroll.StopMovement();
 	}
 
-	private float AddRow(ModListing mod, float y)
+	private float AddRow(ModListing mod, float y, bool focus)
 	{
 		var row = OnlineUiSurfaceParts.CreateRect("Mod " + mod.Id, _list);
 		var width = _width - 285;
@@ -243,18 +244,40 @@ internal sealed class ModMenuContent : IDisposable
 				return;
 			}
 			var text = _ui.Label(row, label, value, size, TextAlignmentOptions.TopLeft);
-			text.color = OnlineUiControlFactory.Gray(gray);
+			text.color = label == "Startup notice" ? new Color32(255, 215, 132, 255) : OnlineUiControlFactory.Gray(gray);
 			var line = Mathf.Max(size + 5, Mathf.Ceil(text.GetPreferredValues(value, width, Mathf.Infinity).y) + 4);
 			Place(text.rectTransform, 120, height, width, line);
 			height += line;
 		}
 		Line("Name", mod.Name, 24, 255);
 		Line("Id", mod.Id, 18, 169);
+		Line("Startup notice", mod.Notice, 19, 255);
 		Line("Description", mod.Description, 20, 218);
 		height = Mathf.Max(120, height + 12);
 		Place(row, 0, y, _width, height);
 		_ui.Icon(row, mod, height / 2);
 		Place(Fill(row, "Separator", OnlineUiControlFactory.Gray(79)), 0, height - 3, _width, 3);
+		var linksTop = (height - 55) / 2;
+		if (!mod.IsFramework)
+		{
+			var hasActions = mod.Website != null || mod.HasSettings;
+			var top = (height - (hasActions ? 105 : 43)) / 2;
+			var toggle = _ui.Action(row, "Startup", _page.T(mod.Enabled ? "mods.enabled" : "mods.disabled"), () =>
+			{
+				_page.SetStartup(mod.Id, !mod.Enabled);
+				_scroll.StopMovement();
+				Filter(mod.Id);
+			}, 140, 43);
+			Place((RectTransform)toggle.transform, _width - 146, top, 140, 43);
+			var state = toggle.GetComponentInChildren<TextMeshProUGUI>();
+			state.color = mod.Enabled ? new Color32(142, 236, 194, 255) : OnlineUiControlFactory.Gray(195);
+			toggle.gameObject.AddComponent<OnlineUiHoverText>().Bind(state, _page.T("mods.startup_help"));
+			if (focus)
+			{
+				toggle.Select();
+			}
+			linksTop = top + 50;
+		}
 		if (mod.Website != null)
 		{
 			Button("Website", true, _width - 146, () => _links.Request(mod.Website));
@@ -268,7 +291,7 @@ internal sealed class ModMenuContent : IDisposable
 		void Button(string name, bool external, float left, Action action)
 		{
 			var button = _ui.Action(row, name, "", action, 64, 55);
-			Place((RectTransform)button.transform, left, (height - 55) / 2, 64, 55);
+			Place((RectTransform)button.transform, left, linksTop, 64, 55);
 			_ui.Arrow(button.transform, external);
 			button.gameObject.AddComponent<OnlineUiHoverText>().Bind(button.GetComponentInChildren<TextMeshProUGUI>(),
 				external ? _page.T("mods.browser") + "\n" + mod.Website!.Site : _page.T("mods.settings"));

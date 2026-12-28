@@ -26,6 +26,26 @@ public sealed class ManagedHostCrashTests
 	}
 
 	[Fact]
+	public async Task TwoNormalRestartsLeaveTheCrashTestAvailable()
+	{
+		using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+		var start = new ProcessStartInfo();
+		var calls = new List<int>();
+		var server = ManagedHostCrash.ServeAsync(start, calls.Add, () => calls.Add(0), budget.Token, pid => calls.Add(-pid));
+		foreach (var pid in new[] { 31, 32 })
+		{
+			using var client = new ManagedHostCrash(ManagedHostCrash.NameFor(start));
+			await client.CloseAsync(pid, budget.Token);
+			await client.RestartAsync(budget.Token);
+		}
+		using var crash = new ManagedHostCrash(ManagedHostCrash.NameFor(start));
+		await crash.StopAsync(33, budget.Token);
+		await crash.RestartAsync(budget.Token);
+		await server;
+		Assert.Equal([-31, 0, -32, 0, 33, 0], calls);
+	}
+
+	[Fact]
 	public async Task AnOwnershipRefusalDoesNotLaunchAnotherHost()
 	{
 		using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8));

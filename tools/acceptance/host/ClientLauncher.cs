@@ -634,7 +634,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	}
 
 	/// <summary>Stop only the original process behind the owned endpoint.</summary>
-	internal void StopForCrashCase(int expectedPid)
+	private Process RequireLiveHost(int expectedPid)
 	{
 		var host = OwnedProcess("host");
 		if (!_options.Owned || host is null || host.HasExited || host.Id != expectedPid
@@ -643,6 +643,22 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("The requested host is not the live client this launcher started.");
 		}
 
+		return host;
+	}
+
+	internal void CloseForStartupCase(int expectedPid)
+	{
+		var host = RequireLiveHost(expectedPid);
+		if (!host.CloseMainWindow() || !host.WaitForExit(15_000))
+		{
+			throw new TimeoutException("The managed host did not close normally for the startup check.");
+		}
+		Log($"startup check closed managed host {host.Id}");
+	}
+
+	internal void StopForCrashCase(int expectedPid)
+	{
+		var host = RequireLiveHost(expectedPid);
 		host.Kill();
 		if (!host.WaitForExit(10_000))
 		{

@@ -3,7 +3,7 @@ using System.IO.Pipes;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite;
 
-/// <summary>Only the owned launcher's original handle can supply the intentional crash and its one replacement.</summary>
+/// <summary>The owning launcher verifies the live handle for each normal restart or crash test.</summary>
 internal sealed class ManagedHostCrash(string? pipeName = null) : IDisposable
 {
 	private const string Variable = "CUO_ACCEPTANCE_CRASH_PIPE";
@@ -13,12 +13,16 @@ internal sealed class ManagedHostCrash(string? pipeName = null) : IDisposable
 	private StreamReader? _reader;
 	private StreamWriter? _writer;
 
-	internal async Task StopAsync(int pid, CancellationToken token)
+	internal Task StopAsync(int pid, CancellationToken token) => ConnectAsync("stop", pid, token);
+
+	internal Task CloseAsync(int pid, CancellationToken token) => ConnectAsync("close", pid, token);
+
+	private async Task ConnectAsync(string operation, int pid, CancellationToken token)
 	{
 		await _client.ConnectAsync(5000, token).ConfigureAwait(false);
 		_reader = new StreamReader(_client, leaveOpen: true);
 		_writer = new StreamWriter(_client, leaveOpen: true) { AutoFlush = true };
-		await RequestAsync($"stop {pid}", token).ConfigureAwait(false);
+		await RequestAsync($"{operation} {pid}", token).ConfigureAwait(false);
 	}
 
 	internal Task RestartAsync(CancellationToken token) => RequestAsync("restart", token);
@@ -42,7 +46,7 @@ internal sealed class ManagedHostCrash(string? pipeName = null) : IDisposable
 
 	internal static string? NameFor(ProcessStartInfo start) => start.Environment[Variable];
 
-	internal static async Task ServeAsync(ProcessStartInfo start, Action<int> stop, Action restart, CancellationToken token)
+	internal static async Task ServeAsync(ProcessStartInfo start, Action<int> stop, Action restart, CancellationToken token, Action<int>? close = null)
 	{
 		var name = "cuo-crash-" + Guid.NewGuid().ToString("N");
 		using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
@@ -50,30 +54,16 @@ internal sealed class ManagedHostCrash(string? pipeName = null) : IDisposable
 		start.Environment[Variable] = name;
 		try
 		{
-			await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
-			using var input = new StreamReader(pipe, leaveOpen: true);
-			using var output = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
-			try
+			do
 			{
-				var command = await input.ReadLineAsync(token).ConfigureAwait(false);
-				if (command?.Split(' ') is not ["stop", var value] || !int.TryParse(value, out var pid) || pid <= 0)
+				await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+				if (!await ServeOneAsync().ConfigureAwait(false))
 				{
-					throw new InvalidOperationException("Expected the original managed host identifier.");
+					return;
 				}
-				token.ThrowIfCancellationRequested();
-				stop(pid);
-				await output.WriteLineAsync("ok").ConfigureAwait(false);
-				if (await input.ReadLineAsync(token).ConfigureAwait(false) == "restart")
-				{
-					token.ThrowIfCancellationRequested();
-					restart();
-					await output.WriteLineAsync("ok").ConfigureAwait(false);
-				}
+				pipe.Disconnect();
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
-			{
-				await output.WriteLineAsync("Managed crash failed: " + ex.Message).ConfigureAwait(false);
-			}
+			while (!token.IsCancellationRequested);
 		}
 		catch (OperationCanceledException) when (token.IsCancellationRequested)
 		{
@@ -82,6 +72,42 @@ internal sealed class ManagedHostCrash(string? pipeName = null) : IDisposable
 		catch (IOException) when (!pipe.IsConnected || token.IsCancellationRequested)
 		{
 			// A cancelled or failed case can close the channel before its reply.
+		}
+
+		async Task<bool> ServeOneAsync()
+		{
+			using var input = new StreamReader(pipe, leaveOpen: true);
+			using var output = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
+			try
+			{
+				var command = await input.ReadLineAsync(token).ConfigureAwait(false);
+				if (command?.Split(' ') is not [var operation, var value] || !int.TryParse(value, out var pid) || pid <= 0)
+				{
+					throw new InvalidOperationException("Expected the original managed host identifier.");
+				}
+				token.ThrowIfCancellationRequested();
+				var finish = operation switch
+				{
+					"stop" => stop,
+					"close" when close != null => close,
+					_ => throw new InvalidOperationException("Unsupported managed host operation."),
+				};
+				finish(pid);
+				await output.WriteLineAsync("ok").ConfigureAwait(false);
+				if (await input.ReadLineAsync(token).ConfigureAwait(false) != "restart")
+				{
+					return false;
+				}
+				token.ThrowIfCancellationRequested();
+				restart();
+				await output.WriteLineAsync("ok").ConfigureAwait(false);
+				return operation == "close";
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				await output.WriteLineAsync("Managed restart failed: " + ex.Message).ConfigureAwait(false);
+				return false;
+			}
 		}
 	}
 }

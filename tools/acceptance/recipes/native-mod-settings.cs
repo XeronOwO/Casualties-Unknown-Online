@@ -1,7 +1,7 @@
 // recipe: native-mod-settings
 // args: action=s
-// serves: settings-page
-// returns: ok, open, ready, active, tab, entries, editors, websites, icons, query, detail, empty, scroll, fits, focused, reset, warning
+// serves: settings-page, mod-startup
+// returns: startups, notices, ok, open, ready, active, tab, entries, editors, websites, icons, startups, notices, query, detail, empty, scroll, fits, focused, reset, warning
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
 	if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0)
@@ -57,7 +57,32 @@
 			{
 				if (item.name == "Empty") item.gameObject.SetActive(false);
 			}
-			pane.GetType().GetMethod("AddRow", flags).Invoke(pane, new object[] { listing, 0f });
+			pane.GetType().GetMethod("AddRow", flags).Invoke(pane, new object[] { listing, 0f, false });
+		}
+		if (action.StartsWith("switch-") || action.StartsWith("submit-"))
+		{
+			var control = list.Find("Mod " + action.Substring(7) + "/Startup");
+			if (!control || !control.gameObject.activeInHierarchy) return "{\"ok\":false,\"error\":\"no-switch\"}";
+			var button = control.GetComponent<UnityEngine.UI.Button>();
+			var type = System.Type.GetType("CasualtiesUnknownOnline.LocalizationConfigEditor, CasualtiesUnknownOnline", true);
+			var editor = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(type);
+			var config = type.GetField("_config", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(editor);
+			var path = (string)config.GetType().GetProperty("ConfigFilePath").GetValue(config, null);
+			if (!System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), ".cuo-acceptance-config.json")))
+				return "{\"ok\":false,\"error\":\"unprotected-config\"}";
+			if (action.StartsWith("switch-")) button.OnPointerClick(pointer);
+			else
+			{
+				button.Select();
+				button.OnSubmit(new UnityEngine.EventSystems.BaseEventData(UnityEngine.EventSystems.EventSystem.current));
+			}
+		}
+		if (action == "capture-startup")
+		{
+			var folder = System.Environment.GetEnvironmentVariable("CUO_SAVE_ROOT");
+			if (string.IsNullOrEmpty(folder) || !System.IO.Path.IsPathRooted(folder)) return "{\"ok\":false,\"error\":\"no-isolation\"}";
+			var file = "startup-" + System.Diagnostics.Process.GetCurrentProcess().Id + "-" + Time.frameCount + ".png";
+			ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(folder)), file));
 		}
 		if (action == "prompt" || action == "routes")
 		{
@@ -124,6 +149,8 @@
 	if (action == "close") menu.Close();
 	Canvas.ForceUpdateCanvases();
 	var entries = new System.Collections.Generic.List<string>();
+	var startups = new System.Collections.Generic.Dictionary<string,string>();
+	var notices = new System.Collections.Generic.Dictionary<string,string>();
 	var editors = new System.Collections.Generic.List<string>();
 	var websites = new System.Collections.Generic.List<string>();
 	var icons = new System.Collections.Generic.List<string>();
@@ -135,6 +162,8 @@
 			if (!row.gameObject.activeInHierarchy || !row.name.StartsWith("Mod ")) continue;
 			var id = row.name.Substring(4);
 			entries.Add(id);
+			if (row.Find("Startup")) startups[id] = row.Find("Startup").GetComponentInChildren<TMPro.TMP_Text>().text;
+			if (row.Find("Startup notice")) notices[id] = row.Find("Startup notice").GetComponent<TMPro.TMP_Text>().text;
 			if (row.Find("Configure")) editors.Add(id);
 			if (row.Find("Website")) websites.Add(id);
 			var image = row.Find("Icon")?.GetComponent<UnityEngine.UI.RawImage>();
@@ -151,7 +180,7 @@
 	var warning = panel.Find("External website");
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, open = true, ready = tab != null, active = root && root.gameObject.activeInHierarchy,
-		tab = tab ? tab.GetComponentInChildren<TMPro.TMP_Text>().text : "", entries, editors, websites, icons,
+		tab = tab ? tab.GetComponentInChildren<TMPro.TMP_Text>().text : "", entries, editors, websites, icons, startups, notices,
 		query = field ? field.text : "", detail = settings && settings.gameObject.activeInHierarchy,
 		empty = list && list.Find("Empty") && list.Find("Empty").gameObject.activeInHierarchy,
 		scroll = scroll && scroll.content ? scroll.content.anchoredPosition.y : 0, fits,

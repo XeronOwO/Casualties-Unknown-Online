@@ -235,7 +235,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		return state;
 	}
 
-	private static int HostPid(string path)
+	internal static int HostPid(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		return document.RootElement.TryGetProperty("host", out var host)

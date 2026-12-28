@@ -80,12 +80,20 @@ after joins and changes. Members display the announced values without changing
 their own hosting defaults. Acceptance protects the installed files outside
 the mod lifecycle.
 
-Open **Settings → Mods** in the main or pause menu to find a loaded mod
+Open **Settings → Mods** in the main or pause menu to find an installed mod
 by name or id. Its description, optional embedded PNG and optional web page
 come from its local declaration. CUO uses short, original equipment studies
 at 24 × 24 pixels, with cool highlights on casings and small lit displays.
 Compare new icons in the scrolling list and against the native inventory
 at play size. A genre label alone does not establish a visual match.
+
+The local switch on each add-on chooses whether it loads next time. CUO stays
+available to manage the list. New ids start enabled. The loader saves that
+choice under **Mod startup** in its BepInEx file. Each add-on still owns its
+settings. Show any restart reminder or dependency problem next to the id.
+Undo clears the reminder. The current run and the peer handshake use only
+the mods that started successfully. A disabled row keeps its declared name,
+translations, icon and link. It cannot open a live editor.
 
 A local editor opens beside the catalog in the same tab. Returning restores
 the query and scroll position. A mod without a local setting has no editor.

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
@@ -30,6 +31,7 @@ public sealed class GameAdapterRecipeContentProvider(
 	private readonly Dictionary<string, IModRecipeDefinition> _definitions = [];
 	private readonly HashSet<string> _injectedKeys = [];
 	private readonly HashSet<string> _failedKeys = [];
+	private readonly List<ModGameRecipe> _controlled = [];
 	private int _processedCount;
 	private List<Recipe>? _lastRecipeList;
 
@@ -104,15 +106,55 @@ public sealed class GameAdapterRecipeContentProvider(
 		{
 			_lastRecipeList = Recipes.recipes;
 			_processedCount = 0;
+			_controlled.Clear();
 			_injectedKeys.Clear(); // a new game/layer rebuilt the table; re-inject every accepted definition
 			_failedKeys.Clear();   // failed reference checks are retried against the new world's tables
 		}
 
-		if (_definitions.Count == _processedCount)
+		var changed = false;
+		if (_definitions.Count != _processedCount)
+		{
+			var before = Recipes.recipes.Count;
+			InjectPending();
+			changed = before != Recipes.recipes.Count;
+		}
+
+		foreach (var recipe in _controlled)
+		{
+			changed |= recipe.Refresh(_log);
+		}
+
+		if (changed && PlayerCamera.main is not null)
+		{
+			RefreshSelection();
+			RecipeUnlockApply.RefreshCraftingList();
+		}
+	}
+
+	private static void RefreshSelection()
+	{
+		var camera = PlayerCamera.main;
+		if (camera == null || camera.body == null)
 		{
 			return;
 		}
 
+		var table = Recipes.recipes;
+		bool Unavailable(int index) => (uint)index >= table.Count || table[index] is IModRecipeAccess { Enabled: false };
+		if (camera.pinnedRecipe is int pinned && Unavailable(pinned))
+		{
+			// Calling PinRecipe would change the selection and play an unsolicited click.
+			HarmonyLib.AccessTools.PropertySetter(typeof(PlayerCamera), nameof(PlayerCamera.pinnedRecipe))
+				.Invoke(camera, [null]);
+		}
+		if (Unavailable(camera.selectedRecipe))
+		{
+			camera.selectedRecipe = Math.Max(0, table.FindIndex(recipe => recipe.visible));
+		}
+	}
+
+	private void InjectPending()
+	{
 		var existingKeys = new HashSet<string>(Recipes.recipes.Select(BuildRecipeKey), StringComparer.Ordinal);
 		foreach (var pair in _definitions)
 		{
@@ -139,6 +181,10 @@ public sealed class GameAdapterRecipeContentProvider(
 
 			recipe.index = Recipes.recipes.Count;
 			Recipes.recipes.Add(recipe);
+			if (pair.Value is IModRecipeAccess)
+			{
+				_controlled.Add(recipe);
+			}
 			_injectedKeys.Add(pair.Key);
 			_log.LogInformation(
 				"[RecipeContent] injected {Id} (result {Result}, {IngredientCount} ingredients) into Recipes.recipes.",
@@ -156,7 +202,7 @@ public sealed class GameAdapterRecipeContentProvider(
 	{
 	}
 
-	private Recipe? BuildRecipe(string id, IModRecipeDefinition definition)
+	private ModGameRecipe? BuildRecipe(string id, IModRecipeDefinition definition)
 	{
 		if (!ModContentPolicy.ValidateReferences(definition, out var field))
 		{
@@ -178,7 +224,7 @@ public sealed class GameAdapterRecipeContentProvider(
 			return null;
 		}
 
-		var recipe = new Recipe
+		var recipe = new ModGameRecipe(definition as IModRecipeAccess)
 		{
 			result = new RecipeResult
 			{
@@ -238,6 +284,8 @@ public sealed class GameAdapterRecipeContentProvider(
 			});
 		}
 
+		recipe.Refresh(_log, initialize: true);
+		recipe.hasMadeBefore = recipe.StartsCrafted;
 		return recipe;
 	}
 

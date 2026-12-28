@@ -20,7 +20,7 @@ cannot drift away from the tree.
 | Block | Files | Status |
 |---|---|---|
 | `CasualtiesCraft` | 4 | read |
-| `CasualtiesUnknownOnline.Abstractions` | 174 | read |
+| `CasualtiesUnknownOnline.Abstractions` | 175 | read |
 | `CasualtiesUnknownOnline.Application` | 1 | read |
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
@@ -28,7 +28,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter` | 102 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 112 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Content` | 39 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Content` | 40 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 81 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |

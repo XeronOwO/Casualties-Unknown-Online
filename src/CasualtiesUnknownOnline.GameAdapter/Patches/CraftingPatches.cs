@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -140,11 +142,69 @@ internal static class CraftingPatches
 		private static void Postfix(RecipeItem __instance, Item item, ref bool __result) => __result = __result && !CraftingContentsGuard.ShouldExclude(__instance, item);
 	}
 
+	[HarmonyPatch(typeof(Recipe), "get_visible")]
+	internal static class RecipeVisibilityPatch
+	{
+		internal static void Postfix(Recipe __instance, ref bool __result)
+		{
+			if (__instance is IModRecipeAccess access)
+			{
+				__result = access.Enabled && (access.AlwaysVisible || __result);
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(Recipes), nameof(Recipes.RandomRecipeIndex))]
+	internal static class BlueprintPoolPatch
+	{
+		internal static bool Eligible(Recipe row) =>
+			row.result.id != "mercscarf" && row is not IModRecipeAccess { Enabled: false } and not IModRecipeAccess { ExcludeFromRandomBlueprints: true };
+
+		private static void Postfix(ref int __result)
+		{
+			var table = Recipes.recipes;
+			if (Eligible(table[__result]))
+			{
+				return;
+			}
+
+			var count = 0;
+			foreach (var row in table)
+			{
+				if (Eligible(row))
+				{
+					count++;
+				}
+			}
+
+			// The native table always has ordinary recipes. Sample once among eligible
+			// rows, even when a mod supplies many more excluded rows than native ones.
+			var choice = Random.Range(0, count);
+			for (var i = 0; i < table.Count; i++)
+			{
+				if (Eligible(table[i]) && choice-- == 0)
+				{
+					__result = i;
+					return;
+				}
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(Recipe), "TryMake")]
 	internal static class RecipeTryMakePatch
 	{
-		private static void Prefix(Recipe __instance, out object? __state) =>
+		internal static bool Prefix(Recipe __instance, out object? __state)
+		{
+			if (__instance is IModRecipeAccess { Enabled: false })
+			{
+				__state = null;
+				return false;
+			}
+
 			__state = PatchBridge.Impl?.OnCraftBegin(__instance);
+			return true;
+		}
 
 		private static void Postfix(object? __state)
 		{

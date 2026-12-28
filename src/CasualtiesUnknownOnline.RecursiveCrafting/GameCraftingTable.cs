@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
@@ -29,6 +30,7 @@ internal static class GameCraftingTable
 			return rows;
 		}
 
+		var checkVisibility = PlayerCamera.main is { body: not null };
 		var resultCounts = source
 			.Where(recipe => recipe?.result != null && !string.IsNullOrEmpty(recipe.result.id))
 			.GroupBy(recipe => recipe.result.id, StringComparer.Ordinal)
@@ -48,6 +50,12 @@ internal static class GameCraftingTable
 			var index = seen.TryGetValue(resultId, out var count) ? count + 1 : 1;
 			seen[resultId] = index;
 			var id = resultCounts[resultId] > 1 ? $"{resultId}#{index}" : resultId;
+
+			if (recipe is IModRecipeAccess { Enabled: false } || (checkVisibility && !recipe.visible))
+			{
+				rows.Add(new GameRecipeRow(null, "unavailable recipe", string.Empty));
+				continue;
+			}
 
 			var lines = new List<CraftIngredient>();
 			var skip = ReadLines(recipe, lines);

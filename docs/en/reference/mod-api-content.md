@@ -205,6 +205,13 @@ constructor with arguments — driving a null write for each of them, so a new m
 the rule. A declaration's own value model member is not a collection: a `ModValue` carries its items and
 fields as read-only views, which the census names rather than counts.
 
+**Recipe access.** Implement `IModRecipeAccess` alongside `IModRecipeDefinition` when a rule or character
+unlock controls an entry. Register the same rows in the same order on every peer. Keep the getters fast.
+CUO checks access on the game thread. Disabling a row hides it and blocks crafting without changing its
+index or learned state. Use `AlwaysVisible` only for a separate unlock that overrides intelligence.
+`ExcludeFromRandomBlueprints` removes an entry from random rolls. `StartsCrafted` sets the initial
+craft history once per table and does not grant experience.
+
 **Recipe references.** The recipe's `Id` is a local path. Its `ResultItemId` and each ingredient's
 `ItemId` or `Quality` must be canonical lowercase `namespace:path` addresses. Registration requires
 at least one ingredient and exactly one reference per ingredient. Use `ResultIsLiquid` for a liquid

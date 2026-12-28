@@ -4,9 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using HarmonyLib;
+using Microsoft.Extensions.Logging.Abstractions;
 using GameObject = GameRef::UnityEngine.GameObject;
 using UITooltip = GameRef::UITooltip;
 using Xunit;
@@ -19,6 +22,45 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 [Trait("Category", "Integration")]
 public sealed class RecipeAvailabilityFrameTests
 {
+	private sealed class Policy : IModRecipeAccess
+	{
+		public bool Enabled { get; set; }
+		public bool AlwaysVisible { get; set; }
+		public bool ExcludeFromRandomBlueprints { get; set; }
+		public bool StartsCrafted => false;
+	}
+
+	[Fact]
+	public void DisabledRecipesCannotBeSelectedFromBlueprintsOrCraftedByStaleClicks()
+	{
+		var policy = new Policy { AlwaysVisible = true };
+		var row = new ModGameRecipe(policy) { result = new GameRef::RecipeResult { id = "wire" } };
+		row.Refresh(NullLogger.Instance);
+		var visible = true;
+		CraftingPatches.RecipeVisibilityPatch.Postfix(row, ref visible);
+		Assert.False(visible);
+		Assert.False(CraftingPatches.BlueprintPoolPatch.Eligible(row));
+		Assert.False(CraftingPatches.RecipeTryMakePatch.Prefix(row, out var state));
+		Assert.Null(state);
+
+		policy.Enabled = true;
+		policy.ExcludeFromRandomBlueprints = true;
+		row.Refresh(NullLogger.Instance);
+		CraftingPatches.RecipeVisibilityPatch.Postfix(row, ref visible);
+		Assert.True(visible);
+		Assert.False(CraftingPatches.BlueprintPoolPatch.Eligible(row));
+
+		policy.AlwaysVisible = false;
+		policy.ExcludeFromRandomBlueprints = false;
+		row.Refresh(NullLogger.Instance);
+		visible = false;
+		CraftingPatches.RecipeVisibilityPatch.Postfix(row, ref visible);
+		Assert.False(visible);
+		Assert.True(CraftingPatches.BlueprintPoolPatch.Eligible(row));
+		row.result.id = "mercscarf";
+		Assert.False(CraftingPatches.BlueprintPoolPatch.Eligible(row));
+	}
+
 	[Fact]
 	public void BindsTheClickedRecipeToTheRowBeingAdded()
 	{

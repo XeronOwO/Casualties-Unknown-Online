@@ -88,6 +88,34 @@ passed, including empty cycles, a real starting cube, insufficient fluid,
 condition sums, a wide graph, repeated production and a large batch. Formatting
 passed for the edited files. The live crafting panel still needs verification.
 
+## Recipe access
+
+A host can change which recipes are allowed while another player has the list
+open. Keep learned blueprints, craft history and existing indices on both peers.
+Hide disabled entries, release stale selections and pins, reject a queued craft
+and omit unavailable intermediate steps from chain suggestions. A separate
+character unlock can bypass the intelligence threshold for that player only.
+Exclude restricted outputs from random blueprint rolls without retry loops.
+
+The game adapter now reads the optional access policy on registered recipes.
+The 218 focused checks passed, including the new reactivation, visibility,
+blueprint and stale-click cases. The Release build and 950 repository checks
+passed. The music stream watchdog expired at different sample rates during
+parallel runs. Running the 15 MusicShareTests separately and the other 8,555
+functional checks in a second invocation passed with unchanged deadlines and
+assertions. Check the panel, pins and actual rule propagation in game after the
+add-on registers its rows.
+
+## Settings journey
+
+Players change wearable order and belt display in their own mod preferences.
+Only the host decides how arrows work and which recipes are allowed. Organize
+the recipes by category. Show names in the current language, distinguish repairs
+and alternative ingredients, and keep a readable account of restrictions for
+guests. Closing a category or changing the game language must not reset a rule.
+Guests leaving the session recover their own hosting choices. Changing a recipe
+rule never bypasses a character unlock or removes a learned blueprint.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

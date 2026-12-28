@@ -308,6 +308,56 @@ public class CraftingQualityLabelTests
 		}));
 	}
 
+	private sealed class ControlledRecipe : IModRecipeDefinition, IModRecipeAccess
+	{
+		public string Kind => ModContentKind.Recipe;
+		public string Id => "recipe.controlled";
+		public int SchemaVersion => 1;
+		public string ResultItemId => "casualties_unknown:plank";
+		public bool ResultIsLiquid => false;
+		public int ResultAmount => 1;
+		public float ResultCondition => 0.9f;
+		public bool DontDrainResultLiquid => false;
+		public int Intelligence => 6;
+		public string Category => ModRecipeCategory.Materials;
+		public bool IsRepair => false;
+		public List<IModRecipeIngredient> Ingredients { get; } = [new ModRecipeIngredient { ItemId = "casualties_unknown:log" }];
+		public bool Enabled { get; set; }
+		public bool AlwaysVisible => true;
+		public bool ExcludeFromRandomBlueprints => true;
+		public bool StartsCrafted => true;
+	}
+
+	[Fact]
+	public void TogglingAccessKeepsTheRowIndexAndCraftHistoryUntilTheTableIsRebuilt()
+	{
+		var provider = CreateRecipeProvider();
+		var declaration = new ControlledRecipe();
+		Assert.True(TryBind(provider, declaration));
+		for (var generation = 0; generation < 2; generation++)
+		{
+			PrepareGameTables();
+			AddVanillaItem("log");
+			AddVanillaItem("plank");
+			InvokeUpdate(provider);
+			var recipe = Assert.Single(GetInjectedRecipes())!;
+			var access = Assert.IsAssignableFrom<IModRecipeAccess>(recipe);
+			Assert.False(access.Enabled);
+			Assert.True(access.ExcludeFromRandomBlueprints);
+			Assert.True((bool)recipe.GetType().GetField("hasMadeBefore")!.GetValue(recipe)!);
+			recipe.GetType().GetField("hasMadeBefore")!.SetValue(recipe, false);
+			foreach (var enabled in new[] { true, false })
+			{
+				declaration.Enabled = enabled;
+				InvokeUpdate(provider);
+				Assert.Equal(enabled, access.Enabled);
+				Assert.Same(recipe, Assert.Single(GetInjectedRecipes()));
+				Assert.Equal(0, recipe.GetType().GetField("index")!.GetValue(recipe));
+				Assert.False((bool)recipe.GetType().GetField("hasMadeBefore")!.GetValue(recipe)!);
+			}
+		}
+	}
+
 	[Fact]
 	public void DistinctOwnersCanDeclareTheSameRecipePathAndInvalidatedInputsAreRefused()
 	{

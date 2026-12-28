@@ -575,6 +575,10 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals.Hunger|prope
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals.Stamina|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals.Temperature|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals.Thirst|property|-> float { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRecipeAccess.AlwaysVisible|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRecipeAccess.Enabled|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRecipeAccess.ExcludeFromRandomBlueprints|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRecipeAccess.StartsCrafted|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition.Category|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition.DontDrainResultLiquid|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition.Ingredients|property|-> List<IModRecipeIngredient> { get; }
@@ -1386,6 +1390,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.IModPackets|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerInventory|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModRecipeAccess|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeIngredient|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion|interface|-

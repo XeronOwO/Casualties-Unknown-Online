@@ -90,6 +90,12 @@ context.Content.TryUnregister("wooden.sword");
 
 **null 就是「没有」。** 上述每份定义里的集合成员 —— 列表或字典 —— 为 null 时都表示「没有」，而这条规则由读取的那一端负责：往数据类成员赋 null，读出来就是空集合；自己实现类别接口的类，若某个它并不携带的成员返回 null，读到的同样是「没有」（消费者统一问 `ModDeclarationCollections`，所以两种形状都不会在提供者里抛异常）。整条规则现在只剩这一半：登记表留的是那个有类型对象，没有任何东西会去序列化一份定义，所以既没有需要解码步骤去修补的载荷，也没有第二处能决定这条规则的地方。真正必需的成员并不是例外：空集合会流进那个提供者自己的校验，由它带原因拒收 —— 没有帧路径的物品精灵动画、没有材料的配方、网格里一行都没有的结构。同一条规则也覆盖模组在代码里构造的那些集合（`CuoModAttribute.Dependencies`、`ModConsoleCommand.ArgumentKinds`、`ModManifest.Dependencies`、`ModPacket.Handlers`）；`ModNullCollectionRuleTests` 这份普查会枚举程序集里公开类上的每一个集合成员 —— 模组要填的那些声明，加上只能通过带参构造函数构建的那四个 —— 对每个成员都验证一次 null 写入，新增一个都绕不过这条规则。声明里那种「值模型」成员不算集合：`ModValue` 的 items 与 fields 是只读视图，普查把它们点名列出，而不是计成行。
 
+**配方开放条件。** 如果配方受房主规则或个人解锁进度限制，可同时实现 `IModRecipeDefinition` 和 `IModRecipeAccess`。
+每端都要按相同顺序注册全部配方。游戏主线程会定期读取开放条件，请避免在属性中执行耗时操作。
+关闭配方后，列表会隐藏它，玩家也不能再制作，但编号和已学会的进度会保留。
+只有另有解锁条件、无需再看智力时才打开 `AlwaysVisible`。`ExcludeFromRandomBlueprints` 可将配方从随机蓝图中排除。
+`StartsCrafted` 只在建表时将配方标记为已制作，不会授予经验。
+
 **配方引用。** 配方的 `Id` 只写本地路径。产物 `ResultItemId` 和材料的 `ItemId` 或 `Quality` 都要填写
 规范的小写 `namespace:path` 地址。每张配方至少需要一种材料，每种材料只能指定具体内容或品质标签中的一项。
 液体产物设置 `ResultIsLiquid`，液体材料设置 `IsLiquid`。CUO 依次注入液体、物品和配方。适配层确认目标表中

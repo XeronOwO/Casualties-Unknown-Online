@@ -27,5 +27,9 @@ materials once and both peers see the same result through the ordinary game cont
 - Use the public mod surfaces for registration, discovery and local configuration.
   Keep shared outcomes authoritative and reconcile late joins, reconnects and restores.
   Verify that the base game and other mods still work without this mod.
+- Keep this content out of the base distribution. The proposed layout is one base
+  package and independent add-ons for Pinyin Search and CasualtiesCraft. Check that
+  installing or updating one never overwrites another or the player's startup choices.
+  Pinyin is local. Peers need the same active gameplay content to share a world.
 - Build the project, exercise representative recipes and interactions on both peers,
   check persistence, activation and compatibility, and document installation and limits.

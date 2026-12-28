@@ -1,0 +1,385 @@
+[
+  {
+    "id": "casualties_unknown:lcdscreen",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:autoinjector",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:bloodbag",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 3
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:bloodbaghuman",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 3
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:boneweldingtool",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:lrd",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:peo",
+    "parts": [
+      {
+        "id": "casualties_unknown:plasticchunk",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:minifleshrebuilder",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:flashlight",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:lightbulb",
+        "condition": 0.0
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:geigercounter",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:terrainscanner",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:chestdrain",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:autozoomgoggles",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:handcrank",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:watch",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:liquidcentrifuge",
+    "parts": [
+      {
+        "id": "casualties_unknown:plasticchunk",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:cryogeniccore",
+    "parts": [
+      {
+        "id": "casualties_unknown:plasticchunk",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:manualdefibrillator",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 3
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:spacedrain",
+    "parts": [
+      {
+        "id": "casualties_unknown:plasticchunk",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:aed",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 3
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9,
+        "count": 3
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9,
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:autopump",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      },
+      {
+        "id": "casualties_unknown:bundleofwires",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:icepack",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:antiserum",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:bloodcoagulant",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_unknown:combatpen",
+    "parts": [
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  },
+  {
+    "id": "casualties_craft:quantitativeinjector",
+    "parts": [
+      {
+        "id": "casualties_unknown:flexiglass",
+        "condition": 0.5,
+        "count": 2
+      },
+      {
+        "id": "casualties_unknown:circuitboard",
+        "condition": 0.9
+      }
+    ]
+  }
+]

@@ -58,6 +58,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 			VesselActions.Register(context.ItemActions, item.Id);
 		}
 		GearActions.Register(context.ItemActions);
+		ToolActions.Register(context.ItemActions);
 		foreach (var building in Catalog.Buildings(Text))
 		{
 			Register(building);

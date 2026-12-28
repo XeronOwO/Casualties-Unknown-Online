@@ -87,6 +87,33 @@ public class ItemDeclarationParityTests
 	}
 
 	[Fact]
+	public void TaggedPlaceableItemsOnlyReplaySuccessfulUses()
+	{
+		var provider = CreateProvider(out _);
+		foreach (var id in new[] { "kit", "supply" })
+		{
+			Assert.True(TryBind(provider, new ModItemDefinition
+			{
+				Id = id,
+				Tags = id == "kit" ? "tool,placeable" : "nonplaceable",
+				Usable = true,
+				UsableWithLmb = true
+			}));
+		}
+		PrepareGameTables();
+		InvokeUpdate(provider);
+		var type = GameAssemblyHost.Adapter.GetType(
+			"CasualtiesUnknownOnline.GameAdapter.Items.DirectPlaceableArmSwingPolicy", throwOnError: true)!;
+		var report = type.GetMethod("ShouldReport", BindingFlags.NonPublic | BindingFlags.Static)!;
+		Assert.True((bool)report.Invoke(null, ["kit", 1f, 0.9f])!);
+		Assert.False((bool)report.Invoke(null, ["kit", 1f, 1f])!);
+		Assert.False((bool)report.Invoke(null, ["supply", 1f, 0.9f])!);
+		var sound = type.GetMethod("ShouldOpenPlacementSoundScope", BindingFlags.NonPublic | BindingFlags.Static)!;
+		Assert.True((bool)sound.Invoke(null, ["kit", true])!);
+		Assert.False((bool)sound.Invoke(null, ["kit", false])!);
+	}
+
+	[Fact]
 	public void LiquidVesselsHaveNativeCapacityAndIndependentStartingContents()
 	{
 		var provider = CreateProvider(out _);

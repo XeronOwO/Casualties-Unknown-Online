@@ -15,6 +15,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// the test project).
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(GameAssemblyCollection.Name)]
 public class DirectPlaceableArmSwingPatchTests
 {
 	private static readonly Type BodyItemPatches = GameAssemblyHost.Adapter.GetType(

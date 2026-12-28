@@ -43,6 +43,9 @@ public sealed class CasualtiesCraftTests
 				Check("fueldispenser", ModVesselActions.None, true, false);
 				Check("liquidmaterialpack", ModVesselActions.None, false, false);
 				Check("cleantowel", ModVesselActions.None, true, false);
+				Check("wirecutter", ModVesselActions.None, true, false);
+				Check("electricmachete", ModVesselActions.None, true, true);
+				Check("woodbuildingpack", ModVesselActions.None, true, false);
 
 				void Check(string id, ModVesselActions kind, bool inventory, bool limb)
 				{

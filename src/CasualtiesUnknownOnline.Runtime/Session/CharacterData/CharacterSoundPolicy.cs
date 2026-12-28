@@ -105,7 +105,8 @@ public static class CharacterSoundPolicy
 			Origin.Growl => CharacterSoundKind.Growl,
 			Origin.Yawn => CharacterSoundKind.Yawn,
 			Origin.LockpickPain => clip == "gore2" ? CharacterSoundKind.Pain : null,
-			Origin.ItemPlacement => clip is "scrapmetal" or "ropeplace" ? CharacterSoundKind.ItemPlacement : null,
+			Origin.ItemPlacement => clip is "scrapmetal" or "ropeplace" or "wood" or "rubber" or "steel"
+				? CharacterSoundKind.ItemPlacement : null,
 			Origin.ItemUse => IsIngestClip(clip) ? CharacterSoundKind.Consume
 				: IsMedicalClip(clip) ? CharacterSoundKind.Medical
 				: IsItemUseFeedbackClip(clip) ? CharacterSoundKind.Utility

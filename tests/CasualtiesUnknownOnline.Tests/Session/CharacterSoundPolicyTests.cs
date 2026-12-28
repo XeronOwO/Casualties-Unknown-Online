@@ -134,6 +134,11 @@ public class CharacterSoundPolicyTests
 		var placementKind = placementKindField!.GetValue(null)!;
 		Assert.Equal(placementKind, CharacterSoundPolicy.Classify((CharacterSoundPolicy.Origin)placementOrigin, "scrapmetal"));
 		Assert.Equal(placementKind, CharacterSoundPolicy.Classify((CharacterSoundPolicy.Origin)placementOrigin, "ropeplace"));
+		foreach (var clip in new[] { "wood", "rubber", "steel" })
+		{
+			Assert.Equal(placementKind, CharacterSoundPolicy.Classify((CharacterSoundPolicy.Origin)placementOrigin, clip));
+			Assert.Null(CharacterSoundPolicy.Classify(CharacterSoundPolicy.Origin.ItemUse, clip));
+		}
 		Assert.Null(CharacterSoundPolicy.Classify((CharacterSoundPolicy.Origin)placementOrigin, "BSSwing3"));
 		Assert.Null(CharacterSoundPolicy.Classify((CharacterSoundPolicy.Origin)placementOrigin, "unlock"));
 	}

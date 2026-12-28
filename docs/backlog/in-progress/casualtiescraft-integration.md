@@ -275,6 +275,35 @@ Release for build and test. Focus on `CasualtiesCraft`, `ItemDeclarationParity`,
 `ItemSnapshotSimulation`, `RestoredWorldItem` and `WorldItemCondition`.
 Native equipment, medical effects, handoffs and restores await live checks.
 
+## Salvage, cutting and placement
+
+Use the wire cutter in inventory while holding the device to dismantle.
+A protected, unsupported or inaccessible target stays in hand with no wear
+on the cutter. With at least 10 INT, recover the battery, contents and liquid
+before breaking down one device. Return the specified parts in order and
+charge one use. The electric machete swings under normal attack controls.
+On a bleeding limb a powered blade cauterizes, otherwise it follows the
+game's amputation rules. A wood pack places one board in an empty cell
+within reach, up to ten times. Check occupied cells, empty batteries,
+full hands, failed attempts and what the other peer sees.
+
+The 26 salvage recipes contain 83 parts. Comparing the catalog against
+the declarations confirmed every part, its condition and its order. Tests
+cover the skill threshold, favorites, missing owners, namespaces, final
+use and action registration. A charged machete uses the native attack and
+medical routes. A successful board placement uses the game's block writer.
+
+The placement feedback tests first reproduced a missing swing and sound
+on tagged items. Direct placement now recognizes the game's exact
+`placeable` tag on usable hand items. Only a condition cost triggers the
+swing. The placement sound scope admits wood, rubber and steel alongside
+the original clips. All 253 focused tests and 950 repository checks passed.
+The Release solution built with no warnings or errors. Format passed with a
+workspace loading warning. Repeat the root checks and focus on
+`CasualtiesCraft`, `CharacterSound`, `DirectPlaceable`, `ItemDeclarationParity`
+and `LimbTool`. Live salvage, combat, board placement and peer presentation
+remain open.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

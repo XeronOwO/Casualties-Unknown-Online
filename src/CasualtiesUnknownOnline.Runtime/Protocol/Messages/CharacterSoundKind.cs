@@ -46,10 +46,8 @@ public enum CharacterSoundKind : byte
 	/// (<c>PantSound.cs:72-80</c>).</summary>
 	Yawn = 10,
 
-	/// <summary>A direct placeable-item use played its placement sound
-	/// (<c>scrapmetal</c> / <c>climbingrope</c> / <c>scaffoldingpack</c>,
-	/// Item.cs:2203/2246/2287 — the exact one-shot <c>"scrapmetal"</c> /
-	/// <c>"ropeplace"</c> clip at the placement point).</summary>
+	/// <summary>A direct placement played a one-shot sound at the placement point.
+	/// This includes usable items with the native placeable tag.</summary>
 	ItemPlacement = 11,
 
 	/// <summary>The local body ingested something or finished a meal: an edible

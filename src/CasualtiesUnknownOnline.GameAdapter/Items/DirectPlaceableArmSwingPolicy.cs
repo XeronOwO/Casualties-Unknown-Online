@@ -3,13 +3,13 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// Pure decisions for the direct placeable-item use family. The game's
+/// The game's
 /// <c>ItemInfo.useAction</c> delegates for <c>scrapmetal</c>, <c>climbingrope</c>
 /// and <c>scaffoldingpack</c> play <c>ArmsSwing</c> directly after a successful
 /// placement (Item.cs:2165/2208/2249); the success signal is a condition
 /// reduction written by the same action, and the same family filter opens the
-/// placement-sound capture scope. This helper keeps the rules testable without
-/// Unity and lets the Harmony patches remain thin adapters.
+/// placement-sound capture scope. Usable mod items opt in with the game's
+/// placeable tag. The built-ins are known before the native table is ready.
 /// </summary>
 internal static class DirectPlaceableArmSwingPolicy
 {
@@ -18,7 +18,9 @@ internal static class DirectPlaceableArmSwingPolicy
 
 	/// <summary>True when the item id belongs to the direct placeable family whose
 	/// native use action opens the placement-sound capture scope.</summary>
-	internal static bool IsPlaceable(string itemId) => ItemIds.Contains(itemId);
+	internal static bool IsPlaceable(string itemId) => ItemIds.Contains(itemId)
+		|| (!string.IsNullOrEmpty(itemId) && Item.GlobalItems != null && Item.GlobalItems.TryGetValue(itemId, out var info)
+			&& info is { usable: true, usableWithLMB: true } && info.GetTags() != null && info.HasTag("placeable"));
 
 	/// <summary>True when a direct placeable use should open the placement-sound
 	/// capture scope: the item is one of the family and the body is conscious
@@ -33,5 +35,5 @@ internal static class DirectPlaceableArmSwingPolicy
 	/// placement cost, so the ArmsSwing clip played.
 	/// </summary>
 	internal static bool ShouldReport(string itemId, float conditionBefore, float conditionAfter) =>
-		ItemIds.Contains(itemId) && conditionBefore - conditionAfter > 0f;
+		conditionBefore > conditionAfter && IsPlaceable(itemId);
 }

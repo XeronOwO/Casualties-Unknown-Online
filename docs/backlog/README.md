@@ -25,6 +25,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
 - [Sonic cannon direction cues](todo/sonic-cannon-direction-cue-leaks-authenticity.md) — **High** — remove guidance as a real-versus-hallucinated cue.
+- [Online UI ownership](todo/online-player-and-interaction-surfaces.md) — **High** — give rosters, member controls and teammate actions clear ownership.
 - [Seasonal starting gifts](todo/per-player-seasonal-starting-gift.md) — **High** — provide one usable native gift per player.
 - [Mod configuration API](todo/mod-configuration-api-and-bepinex-storage.md) — **High** — unify `.cfg` persistence and extensible local/rule registration.
 - [Mod settings and Rules](todo/mod-settings-catalog-and-rules-surfaces.md) — **High** — add the native Mod catalog and distinct host-rules surface.
@@ -54,7 +55,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
-- [Online UI ownership](done/online-player-and-interaction-surfaces.md) — **High** — give rosters, member controls and teammate actions clear ownership.
 - [Blueprint sharing](done/blueprint-sharing.md) — **High** — share blueprint reads by rule and preserve individual progress.
 - [World backdrop](done/world-backdrop-colour.md) — **Medium** — Compare the scenery behind transparent cells across peers.
 - [Desolate tooltip](done/desolate-preset-tooltip.md) — **Medium** — Check the preset and explain extra challenges in the CUO language.

@@ -1,6 +1,6 @@
 # Online player and teammate actions have unclear ownership
 
-- Status: Done
+- Status: Todo — Rejected (2026-12-28)
 - Priority: High
 - Category: Online UI / information architecture
 - Source: Owner feedback, 2026-12-27
@@ -15,7 +15,7 @@ Review the complete related path across the Players page, the current Management
 
 Independently establish what each surface enables during ordinary play. Decide whether the F6 panel still serves a distinct task alongside in-world interactions and the full Online window. Retain it only if that task remains useful and its purpose and behavior are clear. If it has no distinct job, retire its controls, setting, documentation and obsolete routes together.
 
-Give member actions, bans, and read-only player information clear and non-duplicated ownership. Preserve host-only authorization, access to every necessary operation, and useful teammate interactions even when the target is off screen. Do not assume that all actions belong on the Players page or move controls merely to reuse an existing surface.
+Give member actions, bans, and read-only player information clear and non-duplicated ownership. Preserve host-only authorization, access to every necessary operation, and useful teammate interactions with a player in view. Do not assume that all actions belong on the Players page or move controls merely to reuse an existing surface.
 
 ## Player journeys
 
@@ -24,34 +24,39 @@ can act on that person in the same place, see the result and reverse it. A banne
 already left, so their entry must remain reachable without an online target. A guest browsing
 the same roster sees no host actions. Changes to how the whole game works belong with the rules.
 
-In play, interact with a nearby teammate without leaving the scene. Reach a teammate outside
-the view for actions that work at a distance. Keep distance and availability checks for physical
-actions. If the target leaves or the task ends, dismiss stale choices without acting on someone
-else. Closing or backing out returns control without passing the same click into the world.
+In play, right-click a visible teammate to open their backpack or use another physical action.
+A name or direction marker helps locate a teammate. It must not let someone interact with a
+player outside the view. Normal pickups retain priority. A stale click must never target someone
+else. Backing out returns control without passing the same click into the world.
+
+When eligible to watch, use dedicated spectator controls to start, change targets, enter or
+leave permitted free flight and stop. This also works when the intended subject is outside the
+camera view. Players must not need a teammate menu, a sleep panel or the roster to watch.
 
 ## Run sheet
 
-- [x] Compare every entry point with these journeys, including off-screen targets and departed members.
-- [x] Assign tasks to the appropriate UI, retain permissions and remove redundant routes.
-- [x] Update related texts, controls, documentation and regression coverage.
-- [x] Exercise the changed paths on both sides, check the scope and record results.
+- [x] Consolidate roster, grants and bans and remove F6, its preference and its binding.
+- [ ] Keep physical actions on the visible player and remove marker targeting and hidden candidates.
+- [ ] Separate spectator controls from teammate interactions and sleep. Preserve access and host policy.
+- [ ] Check both roles, overlapping bodies, off-screen projections, inputs and observation transitions.
 
-## Design
+## Design correction, 2026-12-28
 
-The previous Players and Management pages both listed the same people. Only the latter showed
-permissions. The keyboard panel repeated nearby actions but also selected teammates outside the
-camera view and offered spectator controls. Removing just the key would strand those tasks.
+The first review treated each operation found in the old panel as an independent player need.
+It introduced marker targeting, kept an extra set of observation actions and then verified that
+those paths worked. That tested the implementation choice and missed the duplicate entry points.
+The earlier closure is withdrawn. Establish the task first. Check every remaining route against
+the action's natural context and test that irrelevant routes are absent. A working shortcut
+alone does not justify a second interaction surface.
 
 The [earlier roster decision](../done/player-page-information-only.md) reserves physical actions
 for the world. A proposed expandable interaction row would have recreated that problem. Keep
 Players for identities, connection state, the guest's own announced grant and host-only access
 management, including existing bans. The rules page describes the session.
 
-Right-click a body or its displayed name or direction marker for the same teammate menu. The
-marker follows the final displayed position even when multiple labels move apart. Preserve
-item pickup priority, sight checks and host validation. Bind actions to the named member and
-dismiss them on departure. Keep the rider, sleep and spectator controls on their own HUDs.
-Retire the separate panel, automatic nearest-player fallback, key binding and startup hint.
+Keep the menu on the visible player. Preserve item pickup priority, sight checks and host
+validation. Bind actions to the named member and dismiss them on departure. Riding, sleep and
+observation each have their own HUD. Do not restore the target picker or extra key binding.
 
 The current design reference is [docs/design/surfaces/member-menu.md](../../design/surfaces/member-menu.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
 
@@ -60,11 +65,11 @@ The current design reference is [docs/design/surfaces/member-menu.md](../../desi
 1. Inventory each related entry point and map the distinct tasks, user roles, and relevant session states before changing the UI.
 2. Record the chosen task flow and why each remaining surface is needed. The decision must compare the F6 panel with the context menu and full window using the actual player tasks.
 3. A player can find the roster without confusing it with host controls. A host can manage members and bans through one clearly owned path with no repeated roster or duplicate action path lacking a distinct purpose.
-4. A player can still complete each retained teammate interaction through its natural context, including relevant off-screen and unavailable-target states.
+4. A player can still complete each retained teammate interaction through its natural context, with unavailable or off-screen bodies excluded. Spectator controls work without a world target.
 5. Exercise entry, use, exit, and return for each changed surface in representative live UI contexts. Verify host-only operations remain unavailable to other members.
 6. Remove any retired hotkey, setting, localization, documentation and registration routes, and add regressions for the selected ownership boundaries.
 
-## Verification
+## Previous implementation evidence
 
 The initial five roster and authority regressions failed against the old surfaces. After integration,
 702 focused UI and input checks passed. The full solution built with zero warnings and errors.
@@ -113,7 +118,7 @@ Steam errors. The remaining warnings were sample content and the expected ban on
 Restart persistence and label removal on disk were covered by automated tests. All 711 focused
 tests and 948 normative checks passed, along with the build and format verification of changed files.
 
-### Scope check
+### Superseded scope check
 
 Players owns the roster and host membership actions, including bans after departure. Management
 retains session settings. The in-world menu handles nearby and off-screen teammate interactions

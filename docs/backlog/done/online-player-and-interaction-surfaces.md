@@ -1,6 +1,6 @@
 # Online player and teammate actions have unclear ownership
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Online UI / information architecture
 - Source: Owner feedback, 2026-12-27
@@ -34,7 +34,7 @@ else. Closing or backing out returns control without passing the same click into
 - [x] Compare every entry point with these journeys, including off-screen targets and departed members.
 - [x] Assign tasks to the appropriate UI, retain permissions and remove redundant routes.
 - [x] Update related texts, controls, documentation and regression coverage.
-- [ ] Exercise the changed paths on both sides, check the scope and record results.
+- [x] Exercise the changed paths on both sides, check the scope and record results.
 
 ## Design
 
@@ -101,3 +101,22 @@ initialization errors. Warnings covered sample content, the controlled ban, disc
 custody and offline Steam. No menu exception occurred. The checks used the in-process handler
 at rendered marker coordinates. They do not establish controller behavior, physical pointer
 delivery or Steam transport. Permission tests cover other actions beyond the sampled gestures.
+
+### Ban label follow-up, 2026-12-28
+
+Both direct IP clients loaded `0.1.0+fd30f4c14ed7468e4cb1afe0e4b4c224c9476b93` with all
+376 targets after deployment verification of 58 files. Ban a guest from Players in the lobby.
+The guest disconnected and the host saw the guest's display name followed by one identifier
+and the unban action. Unbanning removed the entry and the guest successfully rejoined.
+The host logged two warnings and no errors. The guest logged three warnings and two offline
+Steam errors. The remaining warnings were sample content and the expected ban on each side.
+Restart persistence and label removal on disk were covered by automated tests. All 711 focused
+tests and 948 normative checks passed, along with the build and format verification of changed files.
+
+### Scope check
+
+Players owns the roster and host membership actions, including bans after departure. Management
+retains session settings. The in-world menu handles nearby and off-screen teammate interactions
+with the same eligibility checks. Spectating, sleeping and riding still have their own HUD controls.
+The extra F6 entry point, its binding and its preference have been removed. No gameplay action
+requires opening the roster. The visibility and access checks above cover both roles.

@@ -55,7 +55,7 @@ A compact menu at the pointer, titled with the player's name, with the applicabl
 
 ## Records
 
-[Player actions and membership](../../backlog/in-progress/online-player-and-interaction-surfaces.md)
+[Player actions and membership](../../backlog/done/online-player-and-interaction-surfaces.md)
 covers the shared menu and roster. See also [pickup priority](../../backlog/done/context-menu-does-not-block-the-pointer.md)
 and [medical visibility](../../backlog/done/remote-context-menu-medical-visible-when-target-not-visible.md).
 

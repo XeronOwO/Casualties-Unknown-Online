@@ -4,7 +4,6 @@ using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 
@@ -126,7 +125,7 @@ internal sealed class GeneratedItemReconcile(
 						return;
 					}
 
-					Object.Destroy(item.gameObject);
+					_itemApplication.KillRemoteItem(item);
 					destroyed++;
 				},
 				item => $"unclaimed item at ({item.transform.position.x:F1},{item.transform.position.y:F1})",

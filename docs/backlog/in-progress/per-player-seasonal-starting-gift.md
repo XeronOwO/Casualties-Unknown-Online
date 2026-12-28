@@ -65,6 +65,14 @@ retired the six as absent. Hold both forms of inventory reporting through the
 entry decision and restore, including early device registrations. Check the
 whole carried set on the returning member.
 
+On build `b59d087c6` the guest recovered all six item IDs and variant 8 on
+Continue and rejoin. The host opened their box and received variant 16. At
+late entry the first snapshot discarded an unbound local present. A subsequent
+spawn bound the new ID to that same object before Unity destroyed it. The
+client echoed its destruction and the host count fell from 363 to 362.
+Retire unbound objects immediately from both reconciliation paths so subsequent
+spawns cannot adopt them while destruction is pending.
+
 ## Acceptance
 
 1. With multiple players present at the seasonal start area, each can open one gift and receives exactly one festive hat and one toy selected by the native random pool.

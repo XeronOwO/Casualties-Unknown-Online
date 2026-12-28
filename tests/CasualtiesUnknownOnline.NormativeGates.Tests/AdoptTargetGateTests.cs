@@ -81,6 +81,21 @@ public class AdoptTargetGateTests
 	private const int MinimumProxyTestSites = 5;
 
 	[Fact]
+	public void RetiringAnUnboundItem_ExcludesItBeforeDeferredDestruction()
+	{
+		// A late entrant can receive the generation, periodic and live spawn
+		// messages together. Only a live copy may acquire the new instance ID.
+		var generation = RequireMethodBody(GeneratedItemReconcileFile, "GeneratedItemReconcile", "Apply");
+		var cleanup = RequireMethodBody(RemoteItemSceneOpsFile, "RemoteItemSceneOps", "KillRemoteItem");
+		var calls = Parse("class Sample { void Cleanup() " + cleanup + " }").DescendantNodes()
+			.OfType<InvocationExpressionSyntax>().Select(call => call.ToString()).ToList();
+		Assert.Contains("KillRemoteItem(item)", generation, StringComparison.Ordinal);
+		var retire = calls.IndexOf("item.gameObject.SetActive(false)");
+		Assert.True(retire >= 0 && retire < calls.IndexOf("Object.Destroy(item.gameObject)"),
+			"An unbound world copy must leave the adoption scan before Unity destroys it at frame end.");
+	}
+
+	[Fact]
 	public void TheAdoptScan_RoutesEveryCandidateThroughTheNamedRule()
 	{
 		var body = RequireMethodBody(RemoteItemSceneOpsFile, "RemoteItemSceneOps", "FindExistingAt");

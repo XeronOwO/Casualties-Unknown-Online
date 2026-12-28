@@ -59,6 +59,9 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			return;
 		}
 
+		// A second snapshot or spawn can land before Unity runs OnDestroy. The
+		// unnamed generation copy must already be ineligible for adoption.
+		item.gameObject.SetActive(false);
 		Object.Destroy(item.gameObject);
 	}
 

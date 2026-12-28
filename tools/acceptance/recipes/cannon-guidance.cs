@@ -1,6 +1,6 @@
 // recipe: cannon-guidance
 // args: source=s
-// returns: ok, hidden, tone, spatial, timer, alpha, duplicate, charged, error
+// returns: ok, hidden, tone, spatial, triggered, timer, alpha, angle, x, y, enabled, duplicate, charged, error
 // Exercise a single native charge, the actual injury roll or a live relay before acquisition.
 // Use a disposable in-world fixture. Leave the resulting warning visible for inspection.
 ((System.Func<string>)(() => {
@@ -84,10 +84,13 @@
 			tone++;
 			spatial += audio.spatialBlend;
 		}
-		var seconds = (float)timer.GetValue(camera);
+		var triggered = (float)timer.GetValue(camera);
 		camera.HandleLineOfSight();
+		var seconds = (float)timer.GetValue(camera);
+		var screen = Camera.main.WorldToScreenPoint(arrow.bounds.center);
+		var angle = arrow.transform.eulerAngles.z;
 		var alpha = arrow.color.a;
-		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hidden, tone, spatial, timer = seconds, alpha, duplicate, charged });
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hidden, tone, spatial, triggered, timer = seconds, alpha, angle, x = screen.x, y = screen.y, enabled = arrow.enabled && arrow.gameObject.activeInHierarchy, duplicate, charged });
 	} finally {
 		holder.SetActive(false);
 		UnityEngine.Object.Destroy(holder);

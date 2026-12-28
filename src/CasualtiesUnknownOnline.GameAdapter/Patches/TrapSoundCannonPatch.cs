@@ -17,12 +17,18 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(SoundCannon), "Update")]
 internal static class TrapSoundCannonPatch
 {
-	// A hallucination and an actual charge both enter here. This choice belongs
-	// to the run, and applies equally to warnings received from a teammate.
-	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.WarnSoundCannon))]
+	// Mono can inline the small WarnSoundCannon setter in a caller. Gate the
+	// shared timer just before the camera consumes it, regardless of its source.
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.HandleLineOfSight))]
 	internal static class Direction
 	{
-		private static bool Prefix() => !RunChallenges.Enabled(RunChallenges.HideCannonCue);
+		private static void Prefix(ref float ___soundCannonWarnTime)
+		{
+			if (___soundCannonWarnTime > 0f && RunChallenges.Enabled(RunChallenges.HideCannonCue))
+			{
+				___soundCannonWarnTime = 0f;
+			}
+		}
 	}
 
 	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)

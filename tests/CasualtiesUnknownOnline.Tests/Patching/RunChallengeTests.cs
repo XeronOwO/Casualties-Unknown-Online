@@ -183,7 +183,12 @@ public sealed class RunChallengeTests : IDisposable
 	{
 		NativeWorld.runSettings = hidden.HasValue ? new() { ["cuohidecannoncue"] = hidden.Value } : null;
 		var camera = Adapter("Patches.TrapSoundCannonPatch+Direction");
-		Assert.Equal(visible, Call(camera, "Prefix"));
+		foreach (var seconds in new[] { 5f, 0.5f, 0f, -1f })
+		{
+			object[] args = [seconds];
+			Call(camera, "Prefix", args);
+			Assert.Equal(visible || seconds <= 0f ? seconds : 0f, args[0]);
+		}
 	}
 
 	[Fact]

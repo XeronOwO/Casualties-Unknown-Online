@@ -20,6 +20,8 @@
 	var timer = typeof(PlayerCamera).GetField("soundCannonWarnTime", flags);
 	var direction = typeof(PlayerCamera).GetField("soundCannonPos", flags);
 	var oldTime = timer.GetValue(camera);
+	var oldColor = camera.soundCannonWarn.color;
+	var oldAngle = camera.soundCannonWarn.transform.rotation;
 	var oldPos = direction.GetValue(camera);
 	var holder = new GameObject("Acceptance charge");
 	try {
@@ -32,9 +34,11 @@
 		typeof(SoundCannon).GetField("checkTime", flags).SetValue(cannon, -1f);
 		typeof(SoundCannon).GetMethod("Update", flags).Invoke(cannon, null);
 		var charging = (bool)typeof(SoundCannon).GetField("charging", flags).GetValue(cannon);
+		camera.HandleLineOfSight();
 		var cue = (float)timer.GetValue(camera);
 		timer.SetValue(camera, 0f);
 		camera.WarnSoundCannon(Vector2.right);
+		camera.HandleLineOfSight();
 		var direct = (float)timer.GetValue(camera);
 		var saw = new AmputationMinigame(body.limbs[5]);
 		ui.handPos = new Vector2(0f, saw.maxHandPos);
@@ -48,6 +52,8 @@
 		UnityEngine.Object.Destroy(holder);
 		world.timeSinceFinishedGeneration = age;
 		timer.SetValue(camera, oldTime);
+		camera.soundCannonWarn.color = oldColor;
+		camera.soundCannonWarn.transform.rotation = oldAngle;
 		direction.SetValue(camera, oldPos);
 		body.venomTotal = venom;
 		ui.handPos = position;

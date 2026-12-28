@@ -59,4 +59,12 @@ Five regression cases failed before the change. All 448 focused tests passed aft
 change. They check the shared camera rule with absent, enabled and disabled settings,
 the two localized descriptions, the native injury and charge calls, duplicate suppression
 and continued local charge resolution. The solution built without warnings or errors and
-format verification passed for the changed C# projects' files. Live checks are pending.
+format verification passed for the changed C# projects' files. All 948 normative checks passed.
+
+On build `0.1.0+fb4cb2c07b015db3c91f91b996dfd536741efb0d`, both direct IP clients loaded
+377 targets. The two native menu tooltips described the same rule in Chinese and English.
+With arrows visible each of the three sources gave one non-spatial tone and a five-second
+indicator on both sides. With arrows hidden both clients still set five seconds for local
+charges while direct calls and injuries set zero. The local call bypassed the small patched
+setter, consistent with inlining. This build failed acceptance. Apply the rule where the
+camera consumes the timer before drawing, then repeat the six cases on each side.

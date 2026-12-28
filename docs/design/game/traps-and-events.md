@@ -47,7 +47,7 @@ It never starts an attack on the listener. `SoundCannonFired` closes acquisition
 `spent`, leaving any local charge to finish. A spent cannon is not proof of a personal hit.
 Only the native body check can cause pain sounds, hearing loss or screen effects.
 
-The run's arrow setting applies at `PlayerCamera.WarnSoundCannon` to local charges, nearby
+The run's arrow setting applies before `PlayerCamera.HandleLineOfSight` draws the indicator to local charges, nearby
 relays and the injury warning in `Body.HandlePeriodicChecks`. All use the same non-spatial
 charge tone. When arrows are enabled the native five-second indicator points at the cannon
 or the injury's random position. Hearing a relay first suppresses only the duplicate tone

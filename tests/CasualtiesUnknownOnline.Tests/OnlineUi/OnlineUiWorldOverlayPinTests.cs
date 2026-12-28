@@ -353,8 +353,8 @@ public sealed class OnlineUiWorldOverlayPinTests
 		var flat = Flatten(source);
 		return flat.Contains("shape.raycastTarget = false;", StringComparison.Ordinal)
 			&& flat.Contains("if (_urgent)", StringComparison.Ordinal)
-			&& flat.Contains("Ring(mesh, radius,", StringComparison.Ordinal)
-			&& flat.Contains("Arrow(mesh, offScreen ? _direction : Vector2.down", StringComparison.Ordinal)
+			&& flat.Contains("LocationPingArt.Frame(_urgent, offScreen, _step)", StringComparison.Ordinal)
+			&& flat.Contains("Arrow(mesh, _direction, _direction * 36f", StringComparison.Ordinal)
 			&& !flat.Contains("Input.", StringComparison.Ordinal)
 			&& !flat.Contains("IPointer", StringComparison.Ordinal)
 			&& !flat.Contains("raycastTarget = true", StringComparison.Ordinal);

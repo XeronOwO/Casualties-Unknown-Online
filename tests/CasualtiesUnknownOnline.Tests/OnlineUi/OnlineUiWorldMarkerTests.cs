@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Xunit;
@@ -7,6 +8,38 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiWorldMarkerTests
 {
 	private static readonly OnlineUiNativeRgba Color = new(0.2f, 0.4f, 0.6f, 0.8f);
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ThePixelFrameHasNoPaintOverTheTargetAndFitsTheScreenGuard(bool urgent)
+	{
+		foreach (var step in new[] { 0, 1, 2 })
+		{
+			foreach (var edge in new[] { false, true })
+			{
+				var pixels = new HashSet<(int, int)>();
+				var red = false;
+				foreach (var run in LocationPingArt.Frame(urgent, edge, step))
+				{
+					red |= run.Ink == '!';
+					Assert.InRange(run.Bottom * LocationPingArt.Pitch, -48, 45);
+					for (var x = run.Left; x < run.Left + run.Width; x++)
+					{
+						Assert.True(pixels.Add((x, run.Bottom)), "Overdraw changes the fade.");
+						Assert.InRange(x * LocationPingArt.Pitch, -48, 45);
+						if (!edge)
+						{
+							Assert.False(x is >= -5 and < 5 && run.Bottom is >= -5 and < 5);
+						}
+					}
+				}
+				Assert.Equal(urgent, red);
+				Assert.Contains((-10 - step, 8), pixels);
+				Assert.Contains((9 + step, -9), pixels);
+			}
+		}
+	}
 
 	[Fact]
 	public void OnlyTheOffScreenNameplateAddsDistance()

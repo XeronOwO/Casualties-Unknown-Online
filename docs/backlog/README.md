@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Pixel-art location pings](in-progress/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Pixel-art location pings](todo/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 - [CasualtiesCraft](todo/casualtiescraft-integration.md) — **Medium** — bring the crafting mod into the CUO framework.
 - [Mod activation](todo/mod-startup-toggle.md) — **Medium** — choose which mods load on the next launch.
 ### Future

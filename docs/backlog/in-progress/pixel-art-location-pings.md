@@ -1,6 +1,6 @@
 # Make location pings easier to spot without covering the target
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Category: World overlays
 - Related: [middle-click markers](../done/middle-click-location-marker.md), [world gestures](../done/direct-gestures.md)
@@ -20,6 +20,26 @@ Keep the precise point visible. An open center or an offset pointer could
 work. Together's markers may inform the design without copying the artwork
 or reproducing its layout. Preserve the familiar gestures and timing in
 [docs/design/surfaces/world-overlays.md](../../design/surfaces/world-overlays.md).
+
+## Run sheet
+
+- [ ] Keep the selected point visible on top of a small object, a hazard and mixed terrain.
+- [ ] Verify shape, contrast, clipping, quick repeats and their new location on both peers.
+- [ ] Check pointer ownership, camera movement, screen edges, expiry and cost.
+
+## Interaction
+
+Use four short pixel corners with a clear center. Above them, a stepped chevron
+points at the location. A quick repeat puts an upright warning in its place.
+Retain the sender's color on the corners and the name below. The outline and
+bright inner edge keep the shape readable independently of that color. Only
+the outer marks move during the pulse. Preserve the off-screen bearing.
+No added input, setting, dialog or persistent mark is needed.
+
+A middle press on a loose item still belongs to the native item interaction.
+Point beside it to identify the pickup, or let an item move into the marked
+space. The overlay must leave subsequent pickup and other gameplay input
+available. Check the point from the other player's view too.
 
 ## Acceptance
 

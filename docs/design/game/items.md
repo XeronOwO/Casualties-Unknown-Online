@@ -4,6 +4,16 @@ Everything a player carries is an `Item` component (`reversing/release-1.0/Assem
 the rules the item object itself enforces; the containers, wearables and liquids it couples to are named where they
 matter.
 
+## Holiday starting gifts
+
+The native starting layer may generate one wrapped gift beside the tree. In a
+shared run each player sees and can pick up one box there, including someone
+arriving after the others have opened theirs. The host remembers each allocation
+and the site through Continue. Stacked boxes stay still and only the viewer's
+box participates in rendering and hit tests. Picking it up releases the
+reservation. Dropped boxes then behave like ordinary loot. Native use equips
+the holiday hat and selects a plush from the game's own pool.
+
 ## Condition
 
 - `condition` is a float the item owns; `SetCondition(float)` is the only writer (`Item.cs:100-108`). It couples to

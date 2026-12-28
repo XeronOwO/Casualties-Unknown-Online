@@ -44,6 +44,8 @@ public sealed class SaveNativeRunFields
 
 	public SaveRecipeProgress RecipeProgress { get; init; } = new();
 
+	public SaveStartingGifts? StartingGifts { get; init; }
+
 	/// <summary>
 	/// The layer's own radiation-timer accounting at the cut instant
 	/// (<c>WorldGeneration.world.layerTimeSpent</c>, seconds), null when the reader could

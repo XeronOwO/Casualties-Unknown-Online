@@ -27,13 +27,25 @@ the native event, entering a world does not create a gift.
 
 ## Run sheet
 
-- [ ] Identify the native event, gift, rewards and eligibility and the existing starting supply behavior.
+- [x] Identify the native event, gift, rewards and eligibility and the existing starting supply behavior.
 - [ ] Implement host distribution, interaction, persistence and recovery with focused regressions.
 - [ ] Verify opening and pickups, overlap, late entry and recovery on real clients. Record scope and limits.
 
 ## Design
 
 The current design reference is [docs/design/game/items.md](../../design/game/items.md). It supplies the shared authority, lifecycle and player-facing surface boundaries for this ticket.
+
+### Distribution
+
+The holiday branch of native starting-area generation places one present and
+one tree. Keep the tree and use that present as the first pickup. The host
+records the site and one allocation per verified character owner. Each entrant
+on the starting layer sees only their own uncollected box at the same spot.
+Freeze it like a starting chip and hide other copies from both rendering and
+hit tests. The host checks the claimant. Once collected it is an ordinary item
+that can be dropped or given away. Opening still uses the native hat and random
+plush actions. A save keeps both outstanding allocations and completed claims.
+Normal loot and commands cannot establish a site.
 
 ## Acceptance
 

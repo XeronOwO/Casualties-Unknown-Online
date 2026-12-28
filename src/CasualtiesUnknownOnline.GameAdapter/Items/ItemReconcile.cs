@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// <see cref="ItemApplication"/>; this class owns the reconcile-only logic.
 /// </summary>
 internal sealed class ItemReconcile(
+	ISessionControl session,
 	IItemControl items,
 	ItemApplication itemApplication,
 	StandingItemMaterializer standing,
@@ -255,6 +257,7 @@ internal sealed class ItemReconcile(
 			if (existing != null) // Unity object — ==
 			{
 				// Join can deliver individual spawns just before the first snapshot.
+				StartingGift.Apply(existing, w.Item, session.LocalSteamId);
 				chipSite.Observe(w.ItemId, existing);
 				return;
 			}

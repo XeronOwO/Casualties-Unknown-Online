@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -399,6 +400,7 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		marker.RemoteSpawnFrame = Time.frameCount;
 		ItemStateCodec.RestoreLiquids(item, w.Item.Liquids);
 		ItemStateCodec.RestoreComponentStates(item, w.Item.Components);
+		StartingGift.Apply(item, w.Item, _session.LocalSteamId);
 		ItemStateCodec.RestoreContents(item, w.Item.Contents);
 		MaterializeRowContents(item, w);
 		if (w.FreshItemDrop)
@@ -525,6 +527,7 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			// contents by id so the container's own generation-time
 			// contents are not duplicated.
 			ApplyAuthoritativeState(existing, w.Item);
+			StartingGift.Apply(existing, w.Item, _session.LocalSteamId);
 			if (w.FreshItemDrop)
 			{
 				existing.gameObject.AddComponent<FreshItemDrop>();

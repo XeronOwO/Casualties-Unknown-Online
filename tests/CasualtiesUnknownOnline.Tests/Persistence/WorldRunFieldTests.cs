@@ -426,6 +426,37 @@ public sealed class WorldRunFieldTests
 	}
 
 	[Fact]
+	public void StartingGifts_ContinueKeepsTheReservedWorldIdAndCompletedClaims()
+	{
+		var native = new FakeNativeWorldFacts();
+		native.SeedRunFields(1f, 1f, 1f, Recipe(1, true, 0));
+		using var original = WorldSaveFixture.Create("holiday", nativeWorldFacts: native);
+		Assert.True(original.Service.TryBeginRun(isTutorial: false));
+		Assert.True(original.Kernel.TryStartRun(HostId, Run(0), out _, out _));
+		var gifts = original.Kernel.Gifts;
+		gifts.Start(3f, 5f);
+		var host = original.Identity.CharacterOwners(HostId)[0];
+		var guest = original.Identity.CharacterOwners(2002)[0];
+		Assert.True(gifts.Reserve(host, 81));
+		Assert.True(gifts.Reserve(guest, 82));
+		gifts.Collected(82);
+		original.Kernel.ObserveSpawn(HostId, 81, "present", 3f, 5f);
+		Assert.True(Cut(original).Captured);
+		Assert.True(original.Repository.Repository.SetLastOpenedWorld(original.WorldId));
+
+		using var restart = WorldSaveFixture.Create("holiday-continue", repository: original.Repository, nativeWorldFacts: new FakeNativeWorldFacts());
+		Assert.True(restart.Service.TryContinue(out var result), result.Summary);
+		var loaded = restart.Kernel.Gifts;
+		Assert.Equal((3f, 5f), loaded.Site);
+		Assert.True(loaded.TryFind(host, out var id));
+		Assert.Equal(81UL, id);
+		Assert.True(restart.Kernel.IsWorldItem(id));
+		Assert.True(loaded.TryFind(guest, out var collected));
+		Assert.Equal(0UL, collected);
+		Assert.False(loaded.Reserve(guest, 83));
+	}
+
+	[Fact]
 	public void Continue_RetainsOfflineRecipesAndFirstCraftAcrossAnotherCut()
 	{
 		var native = new FakeNativeWorldFacts();

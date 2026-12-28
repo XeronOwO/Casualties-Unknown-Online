@@ -1906,6 +1906,7 @@ internal static class CaseRegistry
 			new TwoMemberContinueCase(),
 			new TwoMemberPrivateChatCase(),
 			new TwoMemberSpectatorCase(),
+			new TwoMemberSeasonalGiftsCase(),
 			new TwoMemberDepartureCase(),
 			// The real drag: a bandage picked up by the game's own drag gesture and released onto the wound
 			// view's limb rect starts the game's bandage minigame — the hand path, not the direct use call.

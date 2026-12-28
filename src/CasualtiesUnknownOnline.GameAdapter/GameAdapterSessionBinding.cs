@@ -29,6 +29,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Renderer.BindToSession();
 		domains.ItemApplication.BindToSession();
 		domains.ItemReconcile.BindToSession();
+		domains.GenItemAuthority.BindToSession();
 		domains.StandingMaterializer.BindToSession();
 		domains.ItemWorldSync.BindToSession();
 		domains.ItemPositionFollow.BindToSession();
@@ -93,6 +94,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Renderer.Unbind();
 		domains.ItemApplication.Unbind();
 		domains.ItemReconcile.Unbind();
+		domains.GenItemAuthority.Unbind();
 		domains.StandingMaterializer.Unbind();
 		domains.ItemWorldSync.Unbind();
 		domains.ItemWorldSync.ResetPending(); // session ended — a pending drop cannot resolve anymore

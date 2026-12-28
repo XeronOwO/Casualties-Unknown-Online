@@ -363,7 +363,7 @@ internal sealed class GameAdapterDomains
 		ItemApplication = new ItemApplication(items, world, session, guestCommands, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
 		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
 		var chipSite = new MercenaryChipSite();
-		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());
+		ItemReconcile = new ItemReconcile(session, items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());
 		var itemReports = new ItemReportCommitter(items, OperationTrace, loggerFactory.CreateLogger<ItemReportCommitter>());
 		ItemIds = itemIds; // ids are (counter, SteamId) — the counter reports the high-water mark and resumes from the host's grant on join/reconnect; the container owns the instance so the console /give seam allocates through the same counter
@@ -385,7 +385,7 @@ internal sealed class GameAdapterDomains
 		// host's generation snapshot with it, the host applies a restored cut's item set
 		// to the layer it just regenerated (GeneratedItemAuthority).
 		var itemReconcile = new GeneratedItemReconcile(ItemApplication, chipSite, loggerFactory.CreateLogger<GeneratedItemReconcile>());
-		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, chipSite, loggerFactory.CreateLogger<GeneratedItemAuthority>());
+		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, chipSite, itemKernel, loggerFactory.CreateLogger<GeneratedItemAuthority>());
 		GenItemApplication = new GeneratedItemApplication(items, itemReconcile, loggerFactory.CreateLogger<GeneratedItemApplication>());
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());

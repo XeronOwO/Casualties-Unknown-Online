@@ -283,7 +283,11 @@ internal sealed class WorldCutWriter(
 			return (null, capture.Failure);
 		}
 
-		return (capture with { RecipeProgress = _kernel.Recipes.Capture(binder?.LocalOwners) }, null);
+		return (capture with
+		{
+			RecipeProgress = _kernel.Recipes.Capture(binder?.LocalOwners),
+			StartingGifts = _kernel.Gifts.Capture(),
+		}, null);
 	}
 
 	/// <summary>

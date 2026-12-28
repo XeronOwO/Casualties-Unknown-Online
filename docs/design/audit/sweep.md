@@ -36,7 +36,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/Run` | 44 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/World` | 100 | read |
-| `CasualtiesUnknownOnline.GameAdapter/WorldGen` | 23 | read |
+| `CasualtiesUnknownOnline.GameAdapter/WorldGen` | 25 | read |
 | `CasualtiesUnknownOnline.GameState` | 20 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Entities` | 21 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
@@ -72,7 +72,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Networking` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/OnlineUi` | 56 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Persistence` | 69 | read |
+| `CasualtiesUnknownOnline.Runtime/Persistence` | 70 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 174 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 56 | read |
@@ -85,7 +85,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 123 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 18 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Items` | 70 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Items` | 71 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Mods` | 94 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |

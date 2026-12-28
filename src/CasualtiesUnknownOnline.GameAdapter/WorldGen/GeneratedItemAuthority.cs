@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 
@@ -37,6 +38,7 @@ internal sealed class GeneratedItemAuthority(
 	ItemIdAllocator ids,
 	GeneratedItemReconcile reconcile,
 	MercenaryChipSite chipSite,
+	ItemKernelAuthority kernel,
 	ILogger<GeneratedItemAuthority> log)
 {
 	private readonly ISessionControl _session = session;
@@ -46,6 +48,22 @@ internal sealed class GeneratedItemAuthority(
 	private readonly ILogger<GeneratedItemAuthority> _log = log;
 
 	private WorldGeneration? _finishedWorld;
+	private bool _checkEntrants;
+
+	internal void BindToSession()
+	{
+		_session.RemoteSceneChanged += OnRemoteSceneChanged;
+		_session.HostOpened += OnHostOpened;
+	}
+
+	internal void Unbind()
+	{
+		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
+		_session.HostOpened -= OnHostOpened;
+	}
+
+	private void OnRemoteSceneChanged(ulong peer, bool inWorld) => _checkEntrants |= inWorld;
+	private void OnHostOpened() => _checkEntrants = true;
 
 	// FinishWorldGeneration resumes after the fade. The next Update includes loot created in Start.
 	internal void SchedulePublish() => _finishedWorld = WorldGeneration.world;
@@ -54,12 +72,53 @@ internal sealed class GeneratedItemAuthority(
 	{
 		var world = _finishedWorld;
 		_finishedWorld = null;
-		if (world == null || world != WorldGeneration.world || !HarmonyTraverse.HasLiveWorld)
+		if (world != null && world == WorldGeneration.world && HarmonyTraverse.HasLiveWorld)
 		{
+			Publish();
+			_checkEntrants = true;
+		}
+
+		if (_checkEntrants && HarmonyTraverse.HasLiveWorld && !HarmonyTraverse.IsGenerating() && !_items.RestoredWorldItemsPending)
+		{
+			_checkEntrants = false;
+			if (_session.Role != SessionRole.Guest && kernel.Gifts.Site is { } site && IsStartingLayer())
+			{
+				EnsureGift(_session.LocalSteamId, site);
+				foreach (var peer in _session.InWorldRemoteSteamIds())
+				{
+					EnsureGift(peer, site);
+				}
+			}
+		}
+	}
+
+	private static bool IsStartingLayer() => WorldGeneration.world.biomeDepth == 0
+		&& WorldGeneration.world.biomeOverride == WorldGeneration.OverrideSceneType.None;
+
+	private void EnsureGift(ulong peer, (float X, float Y) site)
+	{
+		if (kernel.Gifts.Owner(peer) is not { } owner)
+		{
+			_log.LogWarning("No verified character owner for a starting gift.");
 			return;
 		}
 
-		Publish();
+		if (kernel.Gifts.TryFind(owner, out var previous))
+		{
+			// A collected box is ordinary loot. A change of transport can change the
+			// viewer number for a box still on the ground, never its saved owner.
+			if (previous != 0 && ItemInstanceId.TryFindItem(previous, out var existing)
+				&& existing.TryGetComponent<StartingGift>(out var gift) && gift.Peer != peer)
+			{
+				StartingGift.Bind(existing, peer, _session.LocalSteamId);
+				kernel.TryUpdateState(_session.LocalSteamId, previous, ItemStateCodec.CaptureItem(existing, -1), out _, out _);
+			}
+			return;
+		}
+
+		var copy = Utils.Create("present", new Vector2(site.X, site.Y), 0f).GetComponent<Item>();
+		var entry = BuildEntry(copy, -1, owner, peer);
+		_items.SendItemSpawned(entry.ItemId, entry.Item, entry.Pos, entry.Vel, entry.Rotation, false, 0f);
 	}
 
 	private void Publish()
@@ -108,6 +167,20 @@ internal sealed class GeneratedItemAuthority(
 				continue;
 			}
 
+			// Only the native, still unnamed present from the holiday generation
+			// pass establishes a site. Runtime drops and the restored cut bypass it.
+			if (item.id == "present" && kernel.Gifts.Site is null && IsStartingLayer()
+				&& SeasonalManager.GetSeasonalEvent() == SeasonalManager.SeasonalEventType.Holidays)
+			{
+				var point = item.transform.position;
+				kernel.Gifts.Start(point.x, point.y);
+				if (kernel.Gifts.Owner(_session.LocalSteamId) is { } owner)
+				{
+					entries.Add(BuildEntry(item, -1, owner, _session.LocalSteamId));
+					continue;
+				}
+			}
+
 			entries.Add(BuildEntry(item, slotIndex: -1));
 		}
 
@@ -144,9 +217,13 @@ internal sealed class GeneratedItemAuthority(
 	}
 
 	/// <summary>Allocate the host's id (the host's counter — ids can never collide with a guest's) and capture the full state.</summary>
-	private WorldItem BuildEntry(Item item, int slotIndex)
+	private WorldItem BuildEntry(Item item, int slotIndex, string? owner = null, ulong peer = 0)
 	{
 		var itemId = _ids.Allocate(item);
+		if (owner is not null && kernel.Gifts.Reserve(owner, itemId))
+		{
+			StartingGift.Bind(item, peer, _session.LocalSteamId);
+		}
 		chipSite.Observe(itemId, item);
 		NameContainerContents(item);
 		var pos = item.transform.position;

@@ -330,6 +330,7 @@ internal sealed class WorldRestoreApplier(
 		// the previous session cannot survive a cut that never named it. A refused
 		// snapshot never gets here, so nothing of a refused cut is written.
 		kernel.Recipes.Restore(decode.UsableNativeRunFields?.RecipeProgress);
+		kernel.Gifts.Restore(decode.UsableNativeRunFields?.StartingGifts);
 		if (decode.UsableNativeRunFields is { } fields)
 		{
 			kernel.Recipes.BindNativeTable(fields, binder.LocalOwners);

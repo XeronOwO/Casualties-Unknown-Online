@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
@@ -12,36 +11,8 @@ internal sealed class MercenaryChipSite
 {
 	private static readonly AccessTools.FieldRef<WorldGeneration, Transform> NativeChip =
 		AccessTools.FieldRefAccess<WorldGeneration, Transform>("chip");
-	// ItemLock freezes motion, but leaves physics queries and sprite drawing
-	// active. Only the top chip participates in either. Native Item.Update
-	// independently switches rigidbody simulation as chunks enter view.
-	private sealed class Pickup(Item item)
-	{
-		internal Item Item { get; } = item;
-		private readonly Collider2D[] _colliders = item.GetComponentsInChildren<Collider2D>().Where(c => c.enabled).ToArray();
-		private readonly Renderer[] _renderers = item.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray();
 
-		internal void Expose(bool exposed)
-		{
-			foreach (var collider in _colliders)
-			{
-				if (collider != null)
-				{
-					collider.enabled = exposed;
-				}
-			}
-
-			foreach (var renderer in _renderers)
-			{
-				if (renderer != null)
-				{
-					renderer.enabled = exposed;
-				}
-			}
-		}
-	}
-
-	private readonly SortedDictionary<ulong, Pickup> _remaining = [];
+	private readonly SortedDictionary<ulong, SitePickup> _remaining = [];
 	private ulong _pointed;
 	private Item? _target;
 
@@ -87,7 +58,7 @@ internal sealed class MercenaryChipSite
 
 		// Snapshot order can differ on join. The same lowest live id is
 		// exposed on every peer, regardless of which copy the game created.
-		var pickup = new Pickup(item);
+		var pickup = new SitePickup(item);
 		_remaining[id] = pickup;
 		if (_pointed != 0 && id > _pointed)
 		{

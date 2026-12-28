@@ -27,6 +27,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <param name="RecipeProgress">World blueprints and individual player histories at the save boundary.</param>
 /// <param name="Recipes">Every entry of the game's own recipe table, in table order.</param>
 /// <param name="Failure">Why the values could not be read; null when the read succeeded.</param>
+/// <param name="StartingGifts">The holiday site and outstanding or collected gifts for this run.</param>
 public readonly record struct NativeRunFields(
 	float LootRarityMultiplier,
 	float TrapRarityMultiplier,
@@ -34,7 +35,8 @@ public readonly record struct NativeRunFields(
 	IReadOnlyList<SaveRecipeUnlockRow> Recipes,
 	string? Failure,
 	float? LayerTimeSpent = null,
-	SaveRecipeProgress? RecipeProgress = null)
+	SaveRecipeProgress? RecipeProgress = null,
+	SaveStartingGifts? StartingGifts = null)
 {
 	/// <summary>The live world (or its recipe table) is not there: the cut must be refused rather than store defaults.</summary>
 	public static NativeRunFields Unreadable(string failure) => new(0f, 0f, 0f, [], failure);

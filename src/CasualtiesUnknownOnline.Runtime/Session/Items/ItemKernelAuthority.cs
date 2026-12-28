@@ -9,6 +9,7 @@ using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
 
@@ -21,12 +22,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// that are updated only after an accepted batch. The authority owns the
 /// deterministic kernel, the run epoch, and the operation-id counter.
 /// </summary>
-public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
+public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log, ITransportIdentity? identity = null)
 	: IKernelItemFacts, IKernelCommandExecution, IKernelCheckpointSource, IKernelBatchApplication, ISessionReset
 {
 	private readonly ILogger<ItemKernelAuthority> _log = log;
 	private GameStateKernel _kernel = new(new RunEpoch(1));
 	internal RecipeProgress Recipes { get; } = new();
+	internal StartingGifts Gifts { get; } = new(identity);
 
 	/// <summary>The kernel store owns the run epoch; a restored checkpoint re-identifies the run.</summary>
 	private RunEpoch _runEpoch => _kernel.RunEpoch;
@@ -37,6 +39,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	public void ResetSessionState()
 	{
 		Recipes.Restore(null);
+		Gifts.Restore(null);
 		_kernel = new GameStateKernel(new RunEpoch(_kernel.RunEpoch.Value + 1));
 		_nextOperation = 1;
 	}
@@ -559,6 +562,13 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	private bool TryExecute(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection, Action? beforePublish = null)
 	{
 		var previous = CurrentGlobalRevision;
+		if (command is PickUpItemCommand pickup && !Gifts.AllowsPickup(pickup.InstanceId, actor, pickup.NewOwner.Value))
+		{
+			batch = null;
+			rejection = Rejection.Of(RejectionReason.NotAuthorized, "This starting gift belongs to another player.");
+			return false;
+		}
+
 		var decision = _kernel.Execute(command, new CommandContext(_runEpoch, new ActorId(actor)));
 		if (!decision.IsAccepted)
 		{
@@ -576,6 +586,11 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 			return true;
 		}
 		// Complete the host's paired projection before participants act on the result.
+		if (command is PickUpItemCommand collected)
+		{
+			Gifts.Collected(collected.InstanceId);
+		}
+
 		beforePublish?.Invoke();
 		BatchCommitted?.Invoke(batch!);
 		return true;

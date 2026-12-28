@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -195,6 +196,12 @@ internal static class ItemStateCodec
 				continue;
 			}
 
+			if (comp is StartingGift gift)
+			{
+				gift.Capture(states);
+				continue;
+			}
+
 			if (comp is ItemLock && item.transform.parent == null && WorldGeneration.world != null
 				&& MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id))
 			{
@@ -346,6 +353,12 @@ internal static class ItemStateCodec
 		var components = item.GetComponents<Component>();
 		foreach (var state in states)
 		{
+			if (state.TypeName == nameof(StartingGift))
+			{
+				// Only a world landing has a viewer. Never reserve inventory or display copies.
+				continue;
+			}
+
 			if (state.TypeName == nameof(ItemLock))
 			{
 				if (item.transform.parent == null && WorldGeneration.world != null

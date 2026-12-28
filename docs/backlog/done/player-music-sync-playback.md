@@ -142,3 +142,25 @@ page stayed quiet, and alternating channels retained their separation.
 The final file split and reduced per-packet log level left playback
 unchanged. The installed build again matched all 58 files and passed the game's Mono codec probe.
 The paired run and the subsequent deployment have separate file manifests.
+
+## Parallel test reliability
+
+At `242feec99` the stream test queued both decoding and its `Task.Yield()`
+polls on the shared thread pool. In a 32 kHz timeout the first page finished
+at 211 ms and the test resumed at 7,659 ms. Awaiting the decoder alone still
+timed out at 44.1 kHz. Two pages waited 6,383 and 8,168 ms to start. The
+first took 94 ms to decode. Of 200 queued jobs sampled during that failure,
+197 came from the dependency injection engine compiling service factories.
+These readings describe contention in the parallel test host only.
+
+The test now advances real decode tasks one page at a time on one dedicated
+worker per case. It checks that an extra frame during decoding leaves the
+buffer position unchanged, each completion advances it, and the last write
+covers the full track with no pending work. The ten-second deadline and
+signal checks remain in place. The game still uses `Task.Run` and writes on
+the game thread. This check exercises the codec and buffer independently
+of the game thread pool's scheduling latency.
+
+After a Release build, run `dotnet test CasualtiesUnknownOnline.slnx -c Release --no-build`
+with the usual parallel settings. All 8,573 functional cases and 950 repository
+checks passed together. The music tests no longer need a separate invocation.

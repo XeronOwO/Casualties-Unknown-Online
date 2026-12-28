@@ -4,11 +4,12 @@ using System.Threading.Tasks;
 namespace CasualtiesUnknownOnline.Music;
 
 /// <summary>Decode on a worker. Write each page to a fixed-size Unity ring well before the playhead reaches it.</summary>
-internal sealed class MusicPcm(MusicTrack track) : IDisposable
+internal sealed class MusicPcm(MusicTrack track, Func<Func<float[]>, Task<float[]>>? schedule = null) : IDisposable
 {
 	private const int Ahead = 8;
 	internal const int Capacity = 12 * MusicTrack.Rate;
 	private readonly MusicDecoder _decoder = new(track);
+	private readonly Func<Func<float[]>, Task<float[]>> _schedule = schedule ?? Task.Run;
 	private readonly float[] _silence = new float[MusicTrack.Rate * track.Channels];
 	private Task<float[]>? _work;
 	private int _next;
@@ -61,7 +62,7 @@ internal sealed class MusicPcm(MusicTrack track) : IDisposable
 		}
 		if (_next < current + Ahead && buffer[_next] is { } page)
 		{
-			_work = Task.Run(() => _decoder.Decode(page));
+			_work = _schedule(() => _decoder.Decode(page));
 		}
 	}
 

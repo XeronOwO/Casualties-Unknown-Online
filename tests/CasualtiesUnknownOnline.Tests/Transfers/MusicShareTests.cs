@@ -40,7 +40,6 @@ public sealed class MusicShareTests
 			buffer.Accept(MusicWire.Slice("test", page, compressed));
 		}
 		Assert.Equal(track.Pages, buffer.Count);
-		using var pcm = new MusicPcm(track);
 		var ring = new float[MusicPcm.Capacity * channels];
 		bool Write(float[] data, int offset)
 		{
@@ -49,14 +48,10 @@ public sealed class MusicShareTests
 			return true;
 		}
 
-		using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-		while (pcm.BufferedUntil < track.Duration)
-		{
-			watchdog.Token.ThrowIfCancellationRequested();
-			pcm.Pump(buffer, 0, Write);
-			await Task.Yield();
-		}
-		Assert.Equal(0, pcm.FirstWrite);
+		// Run the codec on one worker independent of the shared pool. The deadline
+		// covers the whole stream, including a decoder that never returns.
+		await Task.Factory.StartNew(() => DecodeStream(buffer, Write), CancellationToken.None,
+			TaskCreationOptions.LongRunning, TaskScheduler.Default).WaitAsync(TimeSpan.FromSeconds(10));
 		const int window = MusicTrack.Rate / 250;
 		double Energy(int start, int channel) => Enumerable.Range(start, window)
 			.Average(i => Math.Abs(ring[i * channels + channel]));
@@ -72,6 +67,36 @@ public sealed class MusicShareTests
 				Assert.True(Energy(start + window, channel) > Energy(start + window, 1 - channel) * 2);
 			}
 		}
+	}
+
+	private static void DecodeStream(MusicBuffer buffer, Func<float[], int, bool> write)
+	{
+		Task<float[]>? pending = null;
+		Task<float[]> Schedule(Func<float[]> decode)
+		{
+			Assert.Null(pending);
+			return pending = new Task<float[]>(decode);
+		}
+
+		// All pages fit in the lookahead window. Advance the real decoder one
+		// page at a time, with a frame before and after each completion.
+		using var pcm = new MusicPcm(buffer.Track, Schedule);
+		pcm.Pump(buffer, 0, write);
+		for (var page = 0; page < buffer.Track.Pages; page++)
+		{
+			var work = pending;
+			Assert.NotNull(work);
+			var before = pcm.BufferedUntil;
+			pcm.Pump(buffer, 0, write);
+			Assert.Equal(before, pcm.BufferedUntil);
+			work.RunSynchronously(TaskScheduler.Default);
+			pending = null;
+			pcm.Pump(buffer, 0, write);
+			Assert.True(pcm.BufferedUntil > before);
+		}
+		Assert.Null(pending);
+		Assert.Equal(buffer.Track.Duration, pcm.BufferedUntil);
+		Assert.Equal(0, pcm.FirstWrite);
 	}
 
 	private readonly Dictionary<ulong, MusicRoom> _rooms = [];

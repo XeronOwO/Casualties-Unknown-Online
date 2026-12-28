@@ -147,9 +147,10 @@ The test explicitly omits Unity prefab creation. These results do not establish
 in-game visuals, effects, network play or save behavior.
 
 The Release build had no warnings or errors. The 228 focused checks, all 8,573
-functional cases and 950 repository checks passed. Run MusicShareTests and the
-remaining functional tests separately as above. Loading the real chain reader
-initially exposed accidental Harmony patching in a headless loopback test host.
+functional cases and 950 repository checks passed. The [music stream test
+repair](../done/player-music-sync-playback.md#parallel-test-reliability) restored
+the normal parallel run. Loading the real chain reader initially exposed
+accidental Harmony patching in a headless loopback test host.
 The simulated peers and TCP loopback host now discover only their installed
 assemblies. The full solution format check passed with a workspace load warning.
 

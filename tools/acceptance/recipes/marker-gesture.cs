@@ -96,6 +96,8 @@
 	var visible = false;
 	var imageX = 0f;
 	var imageY = 0f;
+	var viewerDistance = Vector2.Distance(goal, camera.body.transform.position);
+	var coveringNames = 0;
 	var count = 0;
 	foreach (var ping in service.ActivePings) {
 		count++;
@@ -111,6 +113,17 @@
 			if (Vector2.Distance(at, screen) > 5f) continue;
 			visible = true;
 			tint = graphic.color.a;
+			if (mode == "capture") {
+				var center = graphic.rectTransform.localPosition;
+				var frame = new Rect(center.x - 36f, center.y - 30f, 72f, 78f);
+				foreach (var label in UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>()) {
+					if (label.name != "Marker Label" || !label.isActiveAndEnabled || label.rectTransform.parent != graphic.rectTransform.parent) continue;
+					var pos = label.rectTransform.localPosition;
+					var height = label.rectTransform.rect.height;
+					var width = label.preferredWidth;
+					if (frame.Overlaps(new Rect(pos.x - width / 2, pos.y - height / 2, width, height))) coveringNames++;
+				}
+			}
 		}
 	}
 	if (mode == "capture") {
@@ -119,7 +132,7 @@
 		var file = "ping-" + kind + "-" + System.Diagnostics.Process.GetCurrentProcess().Id + "-" + Time.frameCount + ".png";
 		ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(root)), file));
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok=true, mode, point.x, point.y, visible, tint, kind, count, distance, imageX, imageY, hit=obj ? obj.name : "-",
+	return System.Text.Json.JsonSerializer.Serialize(new { ok=true, mode, point.x, point.y, visible, tint, kind, count, distance, imageX, imageY, viewerDistance, coveringNames, hit=obj ? obj.name : "-",
 		ui=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(
 			System.Linq.Enumerable.Select(hits, h => h.gameObject.name), 5)), camera.blockItemUsage, camera.radialOpen,
 		camera.body.allowUseItem, camera.body.conscious, crafting=camera.craftingPanel.activeInHierarchy,

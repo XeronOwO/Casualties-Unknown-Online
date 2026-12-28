@@ -17,13 +17,16 @@ internal sealed class LocationPingCase : AcceptanceCase
 		var guest = session.MemberUrl;
 		var fixture = new RemoteInventoryFixture(context);
 		await context.WaitForCustodyAsync(token);
-		context.Note(await session.BringTheMemberBesideTheHostAsync(Name, token));
 		await Task.WhenAll(session.CloseWindowAsync(host, token), session.CloseWindowAsync(guest, token));
 		var site = await fixture.ReadAsync(guest, "world-commands", token, ("mode", "stage"), ("x", "0"), ("y", "0"));
 		var x = site.GetProperty("x").GetInt32();
 		var y = site.GetProperty("y").GetInt32();
 		var clients = new[] { host, guest };
-		await Command($"/fill {x} {y} {x + 2} {y} casualties_unknown:wood");
+		// An empty cell in a clamped camera can still be in darkness above or below
+		// both players. Stand next to the prop so native visibility and names matter.
+		await Command($"/fill {x - 1} {y} {x + 7} {y + 5} casualties_unknown:air");
+		await Command($"/fill {x - 1} {y} {x + 7} {y} casualties_unknown:wood");
+		await Command($"/tp @a {x + 4} {y + 2}");
 		await Command(FormattableString.Invariant($"/summon item casualties_unknown:bandage {x + 1.5f},{y + 1.5f} {{Condition:0.5f}}"));
 		await Command(FormattableString.Invariant($"/spawn casualties_unknown:spikestabber {x + 0.5f},{y + 1.5f}"));
 		foreach (var url in clients)
@@ -36,8 +39,11 @@ internal sealed class LocationPingCase : AcceptanceCase
 		try
 		{
 			await Pointer("move");
-			await Mark(host, "read", 0);
-			await Mark(guest, "read", 0);
+			foreach (var url in clients)
+			{
+				await UntilAsync(() => Mark(url, "read", 0.5f),
+					row => Number(row, "viewerDistance") < 5, "standing beside the marked object", token);
+			}
 			await Exercise("single", "Circle", 2.22f);
 			await Exercise("retarget", "Exclamation", 0.5f);
 		}
@@ -57,7 +63,10 @@ internal sealed class LocationPingCase : AcceptanceCase
 				var seen = await UntilAsync(() => Mark(url, "read", offset),
 					row => Text(row, "kind") == kind && Number(row, "count") == 1 && row.GetProperty("visible").GetBoolean()
 						&& Number(row, "distance") < 0.15f, label, token);
-				context.Read(label, await Mark(url, "capture", offset));
+				var picture = await Mark(url, "capture", offset);
+				context.Read(label, picture);
+				Require(picture.GetProperty("visible").GetBoolean() && Number(picture, "coveringNames") == 0,
+					label + " obscured by a name or missing");
 				var peak = Number(seen, "tint");
 				var faded = await UntilAsync(() => Mark(url, "read", offset),
 					row => Number(row, "tint") > 0 && Number(row, "tint") < peak * 0.9f, label + " fade", token);

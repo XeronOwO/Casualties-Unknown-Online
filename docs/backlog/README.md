@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Online UI ownership](in-progress/online-player-and-interaction-surfaces.md) — **High** — give rosters, member controls and teammate actions clear ownership.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Online UI ownership](todo/online-player-and-interaction-surfaces.md) — **High** — give rosters, member controls and teammate actions clear ownership.
 - [Sonic cannon direction cues](todo/sonic-cannon-direction-cue-leaks-authenticity.md) — **High** — remove guidance as a real-versus-hallucinated cue.
 - [Seasonal starting gifts](todo/per-player-seasonal-starting-gift.md) — **High** — provide one usable native gift per player.
 - [Mod configuration API](todo/mod-configuration-api-and-bepinex-storage.md) — **High** — unify `.cfg` persistence and extensible local/rule registration.

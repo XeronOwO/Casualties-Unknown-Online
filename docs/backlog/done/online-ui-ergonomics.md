@@ -8,7 +8,7 @@
 
 ## Design
 
-- Start from [UI and settings](../../design/game/ui-and-settings.md) and [quick panel](../../design/surfaces/quick-panel.md) (`docs/design/game/ui-and-settings.md`, `docs/design/surfaces/quick-panel.md`): the fixed viewport owns its frame while the page content scrolls inside it.
+- [UI and settings](../../design/game/ui-and-settings.md) describes the window. It keeps the frame fixed while content scrolls. The [member menu](../../design/surfaces/member-menu.md) now owns teammate selection.
 
 ## Problem
 

@@ -11,7 +11,6 @@ namespace CasualtiesUnknownOnline;
 /// </summary>
 internal readonly record struct OnlineUiSurfaceModels(
 	OnlineUiWindowModel? Window,
-	OnlineUiPanelModel? QuickPanel,
 	OnlineUiPanelModel? ContextMenu,
 	OnlineUiPanelModel? SleepHud,
 	OnlineUiPanelModel? RidingHud);

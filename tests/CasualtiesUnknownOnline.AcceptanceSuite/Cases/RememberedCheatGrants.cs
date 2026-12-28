@@ -108,7 +108,7 @@ internal sealed class RememberedCheatGrants(CaseContext context)
 		await Review(url, language, token);
 		await context.Session.ActionAsync(url, "open-window", token);
 		await UntilAsync(() => Review(url, "read", token), s => Text(s, "language") == language && s.GetProperty("visible").GetBoolean(), "window", token);
-		await context.Session.ActionAsync(url, "click", token, ("-Control", "tab.admin"));
+		await context.Session.ActionAsync(url, "click", token, ("-Control", "tab.players"));
 		var page = await UntilAsync(() => Review(url, "read", token), s => s.GetProperty("cheats").GetArrayLength() > 0, "member controls", token);
 		await _read.ReadAsync(url, "cuo-ui-scroll", token, ("x", Center("width")), ("y", Center("height")), ("delta", "-1000"));
 		string Center(string key) => (page.GetProperty(key).GetInt32() / 2).ToString(CultureInfo.InvariantCulture);

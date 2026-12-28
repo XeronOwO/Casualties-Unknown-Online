@@ -358,7 +358,7 @@ public sealed class OnlineUiSurfacePinTests
 				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; "
 				+ "ctx.NativeTaskVisible = nativeKeyboardOwned || _surface.NativeTaskVisible; "
 				+ "var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); "
-				+ "var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
+				+ "var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
 				StringComparison.Ordinal)
 			&& flat.Contains("label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);", StringComparison.Ordinal)
 			&& flat.Contains(

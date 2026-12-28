@@ -40,8 +40,6 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	/// <summary>The name CUO's canvas carries in the scene, so a log line can be tied to an object.</summary>
 	internal const string RootName = "CUO Online UI Surface";
 
-	/// <summary>The quick panel's object name in the scene.</summary>
-	internal const string QuickPanelName = "CUO Online UI Quick Panel";
 
 	/// <summary>The in-world player context menu's object name in the scene.</summary>
 	internal const string ContextMenuName = "CUO Online UI Player Menu";
@@ -62,11 +60,12 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	private GameObject? _root;
 	private OnlineUiLauncherView? _launcher;
 	private OnlineUiWindowView? _window;
-	private OnlineUiPanelView? _quickPanel;
 	private OnlineUiPanelView? _contextMenu;
 	private OnlineUiPanelView? _sleepHud;
 	private OnlineUiPanelView? _ridingHud;
 	private OnlineUiWorldOverlayView? _worldOverlay;
+
+	internal ulong MemberAtScreenPoint(float x, float y) => _worldOverlay?.MemberAtScreenPoint(x, y) ?? 0;
 	private bool _reportedMissingCanvas;
 
 	internal OnlineUiSurfaceHost(ILogger log)
@@ -119,8 +118,6 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 
 		// The panels ride the same rule (S5): a null model is "that panel is not shown", and each one
 		// polls its own rect because each is its own fact in the pointer census.
-		ApplyPanel(_quickPanel, frame.QuickPanel);
-		_quickPanel?.PollPointer(_intents);
 		ApplyPanel(_contextMenu, frame.ContextMenu);
 		_contextMenu?.PollPointer(_intents);
 		ApplyPanel(_sleepHud, frame.SleepHud);
@@ -228,7 +225,7 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 
 		// CUO's canvas covers the GAME's canvas exactly. A nested canvas is not resized by Unity, so
 		// without this its rect is whatever a fresh RectTransform starts with, and every anchored control —
-		// the launcher's top-right corner, the window's centre, the docked quick panel — would be placed
+		// the launcher's top-right corner, the window's centre — would be placed
 		// against that instead of against the screen the player is looking at.
 		var canvasRect = (RectTransform)root.transform;
 		canvasRect.anchorMin = Vector2.zero;
@@ -252,15 +249,6 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		// The window family rides on the same surface (S2b): one shell built once with the launcher, shown
 		// and hidden by the frames that carry a window model.
 		_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);
-		// The IMGUI panels and independent HUDs use the same panel view: the quick panel docked at bottom
-		// right, the in-world context menu at the pointer, and the sleep/riding status surfaces.
-		_quickPanel = OnlineUiPanelView.Create(
-			QuickPanelName,
-			root.transform,
-			_log,
-			ReportIntent,
-			OnlineUiIntentKind.QuickPanelHoverEntered,
-			OnlineUiIntentKind.QuickPanelHoverLeft);
 		_contextMenu = OnlineUiPanelView.Create(
 			ContextMenuName,
 			root.transform,
@@ -362,7 +350,6 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 			// and every in-world right-click until the pointer happens to leave the launcher again.
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.WindowHoverLeft));
-			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.ContextMenuHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.SleepHudHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.RidingHudHoverLeft));
@@ -372,7 +359,6 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		_root = null;
 		_launcher = null;
 		_window = null;
-		_quickPanel = null;
 		_contextMenu = null;
 		_sleepHud = null;
 		_ridingHud = null;

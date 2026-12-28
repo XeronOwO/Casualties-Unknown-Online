@@ -34,7 +34,6 @@ internal sealed class OnlineUiHost
 {
 	private readonly ILogger<OnlineUiHost> _log;
 	private readonly LobbySwitchActions _lobby;
-	private readonly ConfigEntry<string> _quickPanelKey;
 	private readonly ConfigEntry<string> _freeFlyKey;
 	private readonly OnlineUiOverlay _onlineUi;
 	private readonly IpDirectActions _ipActions;
@@ -103,15 +102,13 @@ internal sealed class OnlineUiHost
 	/// <summary>
 	/// Whether a CUO surface that takes over the game's own input is up this frame: the Online UI window and the
 	/// command console set the native input modal, and under it the game's while-dragging frame that would clear
-	/// the cue does not run. The quick panel is deliberately NOT here — it is non-modal, the game's drag keeps
-	/// running under it, and hiding the label there would drop a cue the release still honours.
+	/// the cue does not run.
 	/// </summary>
 	internal bool IsModalSurfaceOpen => _onlineUi.IsWindowVisible || _onlineUi.IsCommandConsoleOpen;
 
-	internal OnlineUiHost(IServiceProvider services, ConfigEntry<string> quickPanelKey, ConfigEntry<string> freeFlyKey, LobbySwitchActions lobby)
+	internal OnlineUiHost(IServiceProvider services, ConfigEntry<string> freeFlyKey, LobbySwitchActions lobby)
 	{
 		_lobby = lobby;
-		_quickPanelKey = quickPanelKey;
 		_freeFlyKey = freeFlyKey;
 		_log = services.GetRequiredService<ILogger<OnlineUiHost>>();
 		// One construction per plugin is the assumption the notice line violated: two hosts would share the notice
@@ -267,7 +264,7 @@ internal sealed class OnlineUiHost
 	}
 
 	private bool CanOpenConsole => !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
-		&& !_onlineUi.IsQuickPanelVisible && !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;
+		&& !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;
 
 	/// <summary>Routes CUO hotkeys and keeps the game's input guard in sync with the active surface.</summary>
 	internal void Update()
@@ -306,22 +303,14 @@ internal sealed class OnlineUiHost
 		// Keep the modal guard through that one closing frame regardless of callback order.
 		var consoleOpen = _onlineUi.IsCommandConsoleOpen;
 		var windowVisible = _onlineUi.IsWindowVisible;
-		var quickPanelVisible = _onlineUi.IsQuickPanelVisible;
-		var escCloseFrame = _escCloseSuppression.Update(consoleOpen, windowVisible, quickPanelVisible);
+		var escCloseFrame = _escCloseSuppression.Update(consoleOpen, windowVisible);
 		_worldDebug.Update(_session.SessionActive, _session.LocalInWorld, CanOpenConsole,
-			!windowVisible && !quickPanelVisible && _gateState?.IsWaitingForReady != true && !pending,
-			_quickPanelKey.Value.Equals("F3", StringComparison.OrdinalIgnoreCase)
-			|| _freeFlyKey.Value.Equals("F3", StringComparison.OrdinalIgnoreCase));
-		// The quick panel suppresses pause, but only its closing frame is modal.
+			!windowVisible && _gateState?.IsWaitingForReady != true && !pending,
+			_freeFlyKey.Value.Equals("F3", StringComparison.OrdinalIgnoreCase));
 		if (_inputBlocker is { } inputBlocker)
 		{
 			inputBlocker.SetOnlineUiModal(windowVisible || consoleOpen || escCloseFrame || _modUi.HasTextFocus);
-			inputBlocker.SetOnlineUiEscapeSurfaceVisible(quickPanelVisible || consoleOpen);
-		}
-
-		if (!IsModalSurfaceOpen && !_modUi.HasTextFocus && HotkeyPressed(_quickPanelKey))
-		{
-			_onlineUi.ToggleQuickPanel();
+			inputBlocker.SetOnlineUiEscapeSurfaceVisible(consoleOpen);
 		}
 
 		// Only the camera service can grant free movement.
@@ -402,6 +391,7 @@ internal sealed class OnlineUiHost
 		LowerLeftHudHeight = _surface?.LowerLeftHudHeight ?? 0f,
 		CapabilityQuery = _capabilityQuery,
 		WorldItemPointer = _worldItemPointer,
+		Surface = _surface,
 		WorldLibrary = _worldLibrary,
 		LastJoinError = _lobby.LastError,
 		LastIpError = _ipActions.LastError,
@@ -462,11 +452,9 @@ internal sealed class OnlineUiHost
 			return; // the HUD is hidden behind the gate
 		}
 
-		// Only the UI owns the player's current Quick Actions binding.
-		var storyHint = _gateState?.StoryHint?.Replace("{0}", _quickPanelKey.Value);
-		StartGateOverlay.DrawStoryHint(storyHint, IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
+		StartGateOverlay.DrawStoryHint(_gateState?.StoryHint, IsModalSurfaceOpen);
 		_worldDebug.Draw();
-		_modUi.DrawAll(IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
+		_modUi.DrawAll(IsModalSurfaceOpen);
 		_onlineUi.Draw(_context ??= BuildContext());
 	}
 
@@ -476,7 +464,6 @@ internal sealed class OnlineUiHost
 		if (opened)
 		{
 			_onlineUi.CloseWindow();
-			_onlineUi.CloseQuickPanel();
 		}
 
 		return opened;

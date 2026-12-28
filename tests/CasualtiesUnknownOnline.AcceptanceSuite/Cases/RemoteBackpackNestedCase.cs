@@ -83,7 +83,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 					var denied = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), Closed,
 						"the new rule did not close the native panel and clear its slots", cancellationToken).ConfigureAwait(false);
 					context.Read("member panel after deny", denied);
-					await QuickPanelBackpack.UseAsync(context, viewer, ownerId, denied: true, cancellationToken).ConfigureAwait(false);
+					await TeammateBackpack.UseAsync(context, viewer, ownerId, denied: true, cancellationToken).ConfigureAwait(false);
 				}
 
 				var after = await ProbeAsync(owner, "owner", items, cancellationToken).ConfigureAwait(false);
@@ -146,7 +146,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				await AwaitAsync(() => RecipeAsync(viewer, "close-wound-view", cancellationToken),
 					state => True(state, "ok") && IsBoolean(state, "woundView", false) && IsBoolean(state, "crafting", false) && IsBoolean(state, "trade", false),
 					"native panels did not close before opening the backpack", cancellationToken).ConfigureAwait(false);
-				await QuickPanelBackpack.UseAsync(context, viewer, ownerId, denied: false, cancellationToken).ConfigureAwait(false);
+				await TeammateBackpack.UseAsync(context, viewer, ownerId, denied: false, cancellationToken).ConfigureAwait(false);
 				var focus = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken),
 					state => Text(state, "focused") == ownerId && True(state, "radial") && IsBoolean(state, "readOnly", readOnly),
 					"the actual backpack control did not open the expected focus", cancellationToken).ConfigureAwait(false);

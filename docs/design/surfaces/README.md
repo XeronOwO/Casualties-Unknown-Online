@@ -10,7 +10,6 @@ surface is judged against, its native counterpart and its accepted record. This 
 | The console (command and chat) | `command-overlay.md` | page |
 | The online window (lobby, members, network, administration) | `online-window.md` | page |
 | The member menu (right-click a player) | `member-menu.md` | page |
-| The quick panel (teammate actions) | `quick-panel.md` | page |
 | The backpack panel (a teammate's pack) | `backpack-panel.md` | page |
 | The medical panel (a patient's wound view) | `medical-panel.md` | page |
 | Sleep status and roster | `sleep-hud.md` | page |

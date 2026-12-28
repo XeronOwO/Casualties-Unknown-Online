@@ -4,37 +4,44 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 
-/// <summary>Prevents the general Players page from regaining gameplay controls.</summary>
+/// <summary>Each person has one roster entry. World actions retain their native context.</summary>
 public sealed class OnlineUiPlayersPagePinTests
 {
 	[Fact]
-	public void PlayersPageUsesTheReadOnlyRosterBuilder()
+	public void PlayersOwnsTheRosterAndBansWhileRulesHasNeither()
 	{
-		var source = PluginSource("OnlineUiPlayersDrawer.cs");
-		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
+		var players = PluginSource("OnlineUiPlayersDrawer.cs");
+		var admin = PluginSource("OnlineUiAdminDrawer.cs");
+		Assert.Contains("OnlineUiMemberListDrawer.BuildRows(ctx)", players, StringComparison.Ordinal);
+		Assert.Contains("if (IsHost(ctx))", players, StringComparison.Ordinal);
+		Assert.Contains("ctx.HostBan.BannedSteamIds", players, StringComparison.Ordinal);
+		Assert.Contains("ctx.UnbanMember?.Invoke(steamId)", players, StringComparison.Ordinal);
+		Assert.DoesNotContain("MemberListDrawer", admin, StringComparison.Ordinal);
+		Assert.DoesNotContain("HostBan", admin, StringComparison.Ordinal);
+		Assert.Contains("BuildRules(ctx, page, isHost)", admin, StringComparison.Ordinal);
+	}
 
-		Assert.Contains("OnlineUiMemberListDrawer.BuildRoster(ctx, page, OnlineUiMemberListDrawer.BuildRosterRows(ctx));", source, StringComparison.Ordinal);
-		Assert.DoesNotContain("OnlineUiMemberListDrawer.Build(ctx", source, StringComparison.Ordinal);
-
-		var rosterBody = MethodBody(memberList, "internal static void BuildRoster(");
-		Assert.Contains("page.Label(", rosterBody, StringComparison.Ordinal);
-		Assert.Contains("page.Muted(", rosterBody, StringComparison.Ordinal);
-		Assert.DoesNotContain("page.Button(", rosterBody, StringComparison.Ordinal);
-		Assert.DoesNotContain("page.ButtonElement(", rosterBody, StringComparison.Ordinal);
+	[Fact]
+	public void GameplayStaysOnTheNamedWorldTargetEvenWhenOffScreen()
+	{
+		var players = PluginSource("OnlineUiPlayersDrawer.cs");
+		var menu = PluginSource("OnlineUiPlayerContextMenu.cs");
+		Assert.DoesNotContain("InteractionActions", players, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiMemberListDrawer.InteractionActions(ctx, row)", menu, StringComparison.Ordinal);
+		Assert.Contains("row is null || row.IsLocal || !row.InWorld", menu, StringComparison.Ordinal);
+		Assert.Contains("page.Button(action.Id", menu, StringComparison.Ordinal);
+		Assert.Contains("ctx.Session.IsRemoteInWorld(marker)", menu, StringComparison.Ordinal);
+		Assert.True(menu.IndexOf("IsWorldItemUnderPointer(", StringComparison.Ordinal) < menu.IndexOf("MemberAtScreenPoint(", StringComparison.Ordinal));
+		Assert.DoesNotContain("InteractionPanelKey", PluginSource("PluginHost.cs"), StringComparison.Ordinal);
+		Assert.DoesNotContain("QuickPanel", PluginSource("OnlineUiOverlay.cs"), StringComparison.Ordinal);
 	}
 
 	[Fact]
 	public void GameplayStopsStayOnDedicatedContextualSurfaces()
 	{
-		var riding = PluginSource("OnlineUiRidingHudDrawer.cs");
-		var sleep = PluginSource("OnlineUiSleepHudDrawer.cs");
-		var context = PluginSource("OnlineUiPlayerContextMenu.cs");
-		var quick = PluginSource("OnlineUiQuickPanel.cs");
-
-		Assert.Contains("riding.get_down", riding, StringComparison.Ordinal);
-		Assert.Contains("sleep.wake", sleep, StringComparison.Ordinal);
-		Assert.Contains("BuildActions(ctx, row)", context, StringComparison.Ordinal);
-		Assert.Contains("OnlineUiMemberListDrawer.Build(ctx, page, [targetRow]);", quick, StringComparison.Ordinal);
+		Assert.Contains("riding.get_down", PluginSource("OnlineUiRidingHudDrawer.cs"), StringComparison.Ordinal);
+		Assert.Contains("sleep.wake", PluginSource("OnlineUiSleepHudDrawer.cs"), StringComparison.Ordinal);
+		Assert.Contains("DrawTargetSelector(ctx, page, rows, target)", PluginSource("OnlineUiPlayerContextMenu.cs"), StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -68,29 +75,5 @@ public sealed class OnlineUiPlayersPagePinTests
 		}
 
 		return File.ReadAllText(Path.Combine(directory.FullName, "src", "CasualtiesUnknownOnline.Plugin", fileName));
-	}
-
-	private static string MethodBody(string source, string signature)
-	{
-		var signatureStart = source.IndexOf(signature, StringComparison.Ordinal);
-		Assert.True(signatureStart >= 0, $"could not find method signature {signature}");
-
-		var bodyStart = source.IndexOf('{', signatureStart);
-		Assert.True(bodyStart >= 0, $"could not find method body for {signature}");
-
-		var depth = 0;
-		for (var index = bodyStart; index < source.Length; index++)
-		{
-			if (source[index] == '{')
-			{
-				depth++;
-			}
-			else if (source[index] == '}' && --depth == 0)
-			{
-				return source[bodyStart..(index + 1)];
-			}
-		}
-
-		throw new InvalidOperationException($"could not find closing brace for {signature}");
 	}
 }

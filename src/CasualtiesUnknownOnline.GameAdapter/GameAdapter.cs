@@ -391,6 +391,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	void IOnlineUiSurface.Tick() => _onlineUiSurface.Tick();
 	bool IOnlineUiSurface.TryDismissOpenDropdown() => _onlineUiSurface.TryDismissOpenDropdown();
 	float IOnlineUiSurface.LowerLeftHudHeight => NativeHudLayout.LowerLeftHeight();
+	ulong IOnlineUiSurface.MemberAtScreenPoint(float x, float y) => _onlineUiSurface.MemberAtScreenPoint(x, y);
 	bool IOnlineUiSurface.NativeTaskVisible => NativeWorldUi.CoversWorld(PlayerCamera.main);
 
 	bool IOnlineUiSurface.TryDequeueIntent(out OnlineUiIntent intent) => _onlineUiSurface.TryDequeueIntent(out intent);

@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline;
 /// This class no longer draws anything. It knows which page is open, builds the tab row and the page's
 /// rows through <see cref="OnlineUiPageBuilder"/>, and registers every control's action in the frame's
 /// shared action table — the same pairing the IMGUI controls used to make inline (S5 moved the table up to
-/// <see cref="OnlineUiOverlay"/>, because the quick panel and the player context menu register in it too).
+/// <see cref="OnlineUiOverlay"/>, because the player context menu registers in it too).
 /// The shell's own chrome (its frame, its close control, its scroll) belongs to the surface, so nothing
 /// here knows about pixels.
 /// </para>

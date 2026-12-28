@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline;
 
 /// <summary>
 /// The Online UI overlay: the composition of CUO's surfaces and the frame-time rules that turn what the
-/// player does on them into calls. It owns the window, the quick panel, the player context menu, and the
+/// player does on them into calls. It owns the window, the player context menu, and the
 /// independent sleep and riding HUDs as
 /// MODELS — built together into one action table every frame and pushed to the game's own controls by
 /// <see cref="OnlineUiHost"/> — and the world-space overlays (the nameplates and off-screen arrows, the
@@ -140,8 +140,6 @@ internal sealed class OnlineUiOverlay
 
 	private readonly OnlineUiPlayerContextMenu _contextMenu = new();
 
-	private readonly OnlineUiQuickPanel _quickPanel;
-
 	private readonly CommandConsoleOverlay _commandOverlay;
 
 	private readonly OnlineUiSleepRosterDisclosure _sleepRosterDisclosure = new();
@@ -153,7 +151,6 @@ internal sealed class OnlineUiOverlay
 	internal OnlineUiOverlay(ConsoleInputSession consoleInput, ILoggerFactory loggers)
 	{
 		_log = loggers.CreateLogger<OnlineUiOverlay>();
-		_quickPanel = new OnlineUiQuickPanel(loggers.CreateLogger<OnlineUiQuickPanel>());
 		_commandOverlay = new CommandConsoleOverlay(consoleInput, loggers.CreateLogger<CommandConsoleOverlay>());
 	}
 
@@ -191,17 +188,12 @@ internal sealed class OnlineUiOverlay
 	/// </summary>
 	internal void SetPointerOverLauncher(bool over) => _pointerCensus.OverLauncher = over;
 
-	/// <summary>Records the pointer-over-quick-panel fact the surface reports as a hover flip (S5).</summary>
-	internal void SetPointerOverQuickPanel(bool over) => _pointerCensus.OverQuickPanel = over;
-
 	/// <summary>Records the pointer-over-context-menu fact the surface reports as a hover flip (S5).</summary>
 	internal void SetPointerOverContextMenu(bool over) => _pointerCensus.OverContextMenu = over;
 
 	internal void SetPointerOverSleepHud(bool over) => _pointerCensus.OverSleepHud = over;
 
 	internal void SetPointerOverRidingHud(bool over) => _pointerCensus.OverRidingHud = over;
-
-	internal bool IsQuickPanelVisible => _quickPanel.IsVisible;
 
 	internal bool IsCommandConsoleOpen => _commandOverlay.IsOpen;
 
@@ -218,7 +210,6 @@ internal sealed class OnlineUiOverlay
 		}
 
 		_window.State.Visible = false;
-		_quickPanel.Close();
 		_contextMenu.Close();
 		_commandOverlay.Open(plainChat);
 	}
@@ -253,15 +244,9 @@ internal sealed class OnlineUiOverlay
 		}
 	}
 
-	/// <summary>Closes the standalone player-interaction quick panel.</summary>
-	internal void CloseQuickPanel() => _quickPanel.Close();
-
-	/// <summary>Toggles the standalone player-interaction quick panel (configurable session hotkey).</summary>
-	internal void ToggleQuickPanel() => _quickPanel.Toggle();
-
 	/// <summary>
 	/// True when a world middle-click should not become a location ping: a modal CUO surface is open
-	/// (the command console or the window), or the pointer is inside any CUO surface — all six of them
+	/// (the command console or the window), or the pointer is inside any CUO surface — all of them
 	/// through the surface's own polls since S5, which is why there is no point to pass.
 	/// </summary>
 	internal bool IsPointerOverUi()
@@ -271,7 +256,7 @@ internal sealed class OnlineUiOverlay
 	}
 
 	/// <summary>
-	/// This frame's five surfaces, built from ONE action table: the window, the quick panel, the in-world
+	/// This frame's four surfaces, built from ONE action table: the window, the in-world
 	/// player menu, and the two independent status/action HUDs. Null means "that surface is not
 	/// shown" for each of them. <see cref="OnlineUiHost"/> pushes the result as the surface's frame, and
 	/// the controls' clicks come back through <see cref="Apply"/>.
@@ -288,7 +273,6 @@ internal sealed class OnlineUiOverlay
 
 		return new OnlineUiSurfaceModels(
 			_window.Build(ctx, _actions),
-			_quickPanel.Build(ctx, _actions),
 			_contextMenu.Build(ctx, _actions),
 			sleepHud,
 			OnlineUiRidingHudDrawer.Build(ctx, _actions, canShowAmbientHud));
@@ -329,7 +313,7 @@ internal sealed class OnlineUiOverlay
 	/// The IMGUI pass: what CUO still draws itself — the command console — plus the two gestures that
 	/// belong to the world rather than to a control: the window's ESC and the in-world right-click that
 	/// opens the player menu. Every other surface is a model this class builds and pushes to the game's own
-	/// canvas: the modal window (S2b), the quick panel and the context menu (S5), and the world-space
+	/// canvas: the modal window (S2b), the context menu (S5), and the world-space
 	/// overlays (S6).
 	/// </summary>
 	internal void Draw(OnlineUiContext ctx)
@@ -368,15 +352,12 @@ internal sealed class OnlineUiOverlay
 			// member was dropped for a refusing link) wins over the generic
 			// "session ended" edge published in the same frame.
 			DrainSessionNotices?.Invoke();
-			// The world's own gestures: the right-click that opens the player menu, and the quick panel's
-			// ESC. Both panels are controls of the surface now, so this is input only — nothing is drawn.
 			_contextMenu.HandleInput(ctx, _pointerCensus.OverContextMenu, BlocksWorldMenu);
-			_quickPanel.HandleInput();
 		}
 
 		// Only the passive strip yields to panels. Messages still age in the transcript
 		// and opening the editor explicitly always draws its input and history.
-		var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_quickPanel.IsVisible && !_contextMenu.IsOpen;
+		var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_contextMenu.IsOpen;
 		if (_commandOverlay.IsOpen || showNotices)
 		{
 			_commandOverlay.Draw(ctx);
@@ -489,7 +470,7 @@ internal sealed class OnlineUiOverlay
 				y,
 				ctx.DisplayName(remote.SteamId),
 				ctx.F("hud.distance", Mathf.RoundToInt(WorldUnits.ToMeters(distance))),
-				ToRgba(ctx.PlayerColor(remote.SteamId))));
+				ToRgba(ctx.PlayerColor(remote.SteamId)), remote.SteamId));
 		}
 	}
 

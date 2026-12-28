@@ -66,7 +66,7 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   test switch: the first build interpolated the catalog's English titles, so the Chinese line
   carried "Medical treatment, wounds and the remote medical view" verbatim; the ids-and-keys split is the fix.
 - The window has no page for the console: the command surface is its own overlay, and the window does not duplicate it.
-- The Players page is an information-only roster: it shows who is present and concise read-only state, but owns no sleep, carry, push, medical, item or other gameplay action. Sleep coordination and voluntary waking live in the independent sleep HUD. Only the local owner may wake their own ordinary nap early; the host-owned `allow_voluntary_wake` rule and the body's nap/forced-sleep source are rechecked at the native action. A denied ordinary-nap action uses the game's floating alert, while forced sleep has no wake action.
+- The Players page lists each member once, with identification, connection status and host-only moderation. Gameplay actions stay in the [world menu](member-menu.md) and HUDs. Sleep coordination and voluntary waking live in the independent sleep HUD. Only the local owner may wake their own ordinary nap early; the host-owned `allow_voluntary_wake` rule and the body's nap/forced-sleep source are rechecked at the native action. A denied ordinary-nap action uses the game's floating alert, while forced sleep has no wake action.
 - **A setting reads like one of the game's own settings rows.** Only section headings receive a gray fill.
   Ordinary labels and controls have no row-level fill or frame; each control keeps its own native frame.
   Labels lead from the left and associated controls or read-only values finish at the row's right inset.
@@ -87,9 +87,11 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   malformed value. `Runtime/OnlineUi/OnlineUiHostRules.cs` uses `HostRuleSet.FromOptions(new HostRulesOptions(), new RespawnOptions())`
   and compares numbers before rounding. If rounding would hide a difference, both views display the exact
   value instead. Grouping does not reorder command completion.
-- **The Admin page owns member administration.** In the Members section the host can grant or revoke current
+- **Players owns membership and bans.** Only an active host sees kick, ban and unban actions.
+  A ban remains reachable after the player leaves. Hide the section when it is empty.
+  The host can grant or revoke current
   cheat access and separately choose whether to grant cheats automatically in future games. A dedicated
-  permission row shows both states below connection details. The section explains that the automatic
+  permission row shows both states below connection details. Hover help explains that the automatic
   setting applies on future joins and world loads and only affects cheat commands. The row indicates when
   the host has disabled member cheats. The host can prepare grants while the switch is off. A grant or revoke is announced to current
   members after a successful edit. Automatic grants use the verified identity. Steam uses the account ID,
@@ -97,9 +99,8 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   join before or after Continue. These controls require a completed
   handshake and a verified peer. The host is outside the member grant list. A guest sees the announced session
   grant and switch on their own row, with a waiting message until both arrive. Names and IDs remain above
-  the action row when buttons change width. The automatic grant list stays on the host and is absent from
-  the Players page. A saved character does not carry grants across accounts or transports. The Quick Panel
-  remains focused on cooperative in-world actions.
+  the action row when buttons change width. A guest never sees the host's list of automatic
+  grants. A saved character does not carry grants across accounts or transports.
 - **A permission edit reports failure where the host performed it.** The row re-renders the updated state
   after success. If the member left or the operation failed, the host sees a localized recovery message
   instead of a silent no-op.

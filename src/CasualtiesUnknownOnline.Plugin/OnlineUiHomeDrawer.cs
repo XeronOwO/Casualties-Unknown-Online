@@ -134,9 +134,6 @@ internal static class OnlineUiHomeDrawer
 			BuildSteamHostJoin(ctx, page);
 			BuildSteamStatus(ctx, page, false);
 		}
-
-		page.Space();
-		page.Muted(ctx.T("home.hotkeys"));
 	}
 
 	private static void BuildSteamStatus(OnlineUiContext ctx, OnlineUiPageBuilder page, bool inLobby)

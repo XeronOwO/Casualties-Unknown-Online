@@ -7,13 +7,13 @@ can see. Each client moves only its own camera.
 ## What the player does
 
 - When asleep, unconscious or dead with a death screen, use **Watch teammate**
-  on the HUD or select an eligible teammate from Quick Actions. Selecting a
+  on the HUD or select an eligible teammate from the teammate menu. Selecting a
   teammate starts following immediately. No cheat grant is needed. A healthy
   player still in play cannot use these controls.
 - Sleep and voluntary waking remain available under the usual rules. Watching
   cannot turn a forced sleep into a voluntary nap. The followed player keeps
   full control of their own body and receives start and stop notices.
-- Switch teammates from the HUD or Quick Actions. **Return** restores the local
+- Switch teammates from the HUD or the teammate menu. **Return** restores the local
   view, including a death screen or a personal ending if present. Recovery,
   revival and loss of the target end ordinary observation. A remaining
   teammate can be selected again. No free view opens automatically.
@@ -62,15 +62,15 @@ On the surface, reading the mercenary paper counts toward the shared
 descent. Its menu button stays disabled until the change of layer settles.
 At the lab the paper offers Watch when the rules allow it and another participant has a body
 that the local camera can follow. A player who has left play cannot be
-selected from the paper, Quick Actions or the camera switcher. If everyone
+selected from the paper, the teammate menu or the camera switcher. If everyone
 has finished, the paper retains its native return to the menu. The normal
 pause menu is never a request to follow a teammate.
 
 Stop or loss of the target returns the reader to their existing paper.
 After Continue or a reconnect directly to the lab there is no paper to
 restore. When allowed, the camera follows an available teammate once, without replaying
-the ending. Stop leaves a hint with the configured Quick Actions key
-(default F6) and the pause-menu key (Esc). The hint yields to Quick Actions
+the ending. Stop leaves a hint about Watch teammate and the pause-menu key (Esc).
+The hint yields to the Online window
 and disappears while following. An observer waiting alone can still leave
 through the pause menu. Neither their local equipment nor a peer's copy of
 their body may reappear when the character and world checkpoints arrive.

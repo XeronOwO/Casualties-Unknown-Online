@@ -10,8 +10,8 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
 /// <summary>
-/// One CUO panel on the game's own canvas (ticket online-ui-art-and-controls-overhaul, S5): the quick
-/// panel, the in-world player context menu, and independent status/action HUDs. They share the same shape —
+/// One CUO panel on the game's own canvas (ticket online-ui-art-and-controls-overhaul, S5): the in-world
+/// player context menu, and independent status/action HUDs. They share the same shape —
 /// a titled panel of the game's own row controls — and therefore the same view.
 ///
 /// <para>
@@ -49,8 +49,6 @@ internal sealed class OnlineUiPanelView
 
 	internal const float CloseHeight = 20f;
 
-	/// <summary>The gap the docked panel keeps from the canvas's own bottom-right corner.</summary>
-	internal const float DockMargin = 16f;
 
 	internal const float TopCenterMargin = 52f;
 
@@ -349,8 +347,7 @@ internal sealed class OnlineUiPanelView
 
 	/// <summary>
 	/// The width this frame is drawn at: the model's own width, widened when the TITLE needs more room and capped so an
-	/// extreme name ellipsizes instead of growing the panel across the screen. A panel whose title is a short key (the
-	/// docked quick panel) never widens, because its measured title already fits.
+	/// extreme name ellipsizes instead of growing the panel across the screen.
 	/// <para>
 	/// The measurement happens here because TMP and the font live here; the runtime model stays a plain value
 	/// (`docs/backlog/review/…` for the surface's own record: the model owns the width, the view owns what fits in it).
@@ -415,15 +412,6 @@ internal sealed class OnlineUiPanelView
 		}
 
 		_anchor = model.Anchor;
-		if (model.Anchor == OnlineUiPanelAnchor.BottomRight)
-		{
-			_rect.anchorMin = new Vector2(1f, 0f);
-			_rect.anchorMax = new Vector2(1f, 0f);
-			_rect.pivot = new Vector2(1f, 0f);
-			_rect.anchoredPosition = new Vector2(-DockMargin, DockMargin);
-			return;
-		}
-
 		if (model.Anchor == OnlineUiPanelAnchor.TopCenter)
 		{
 			_rect.anchorMin = new Vector2(0.5f, 1f);

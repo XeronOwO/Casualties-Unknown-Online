@@ -60,7 +60,6 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | `surfaces/status-line.md` | the notice and refusal line |
 | `surfaces/drag-cue.md` | the use circle and its label |
 | `surfaces/member-menu.md` | the menu a teammate opens |
-| `surfaces/quick-panel.md` | the always-available teammate panel and its target |
 | `surfaces/sleep-hud.md` | the compact sleep status, expanded roster and local wake action |
 | `surfaces/riding-hud.md` | the rider's direct stop action and its lifetime |
 | `surfaces/medical-panel.md` | a patient's body on the operator's screen |

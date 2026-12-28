@@ -88,6 +88,7 @@ internal sealed class OnlineUiContext
 
 	/// <summary>The game's own pointer question: is a world item under the pointer (the press belongs to the game's pickup, not to CUO's menu)?</summary>
 	internal IWorldItemPointer? WorldItemPointer;
+	internal IOnlineUiSurface? Surface;
 
 	/// <summary>The world library the Worlds page manages worlds and backups through (decision 198); null when the composition has none.</summary>
 	internal IWorldLibrary? WorldLibrary;

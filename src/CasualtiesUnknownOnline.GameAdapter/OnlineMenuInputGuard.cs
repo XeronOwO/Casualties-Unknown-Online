@@ -26,7 +26,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </para>
 ///
 /// <para>
-/// The rectangle-list member the IMGUI era needed for the non-modal panels is gone (S5): the quick panel
+/// The rectangle-list member the IMGUI era needed for the non-modal panels is gone (S5): the HUDs
 /// and the in-world player context menu are controls of that surface now, so they need no blocker of
 /// their own — the game's own raycasts stop at them, and the pointer census keeps the two world input
 /// paths out of them.

@@ -28,7 +28,6 @@ public readonly record struct OnlineUiFrame(
 	string LauncherLabel,
 	float LauncherAlpha,
 	OnlineUiWindowModel? Window,
-	OnlineUiPanelModel? QuickPanel,
 	OnlineUiPanelModel? ContextMenu,
 	OnlineUiWorldOverlay World,
 	OnlineUiPanelModel? SleepHud = null,

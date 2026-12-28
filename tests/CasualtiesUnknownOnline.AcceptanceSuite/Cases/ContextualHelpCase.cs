@@ -41,7 +41,7 @@ internal sealed class ContextualHelpCase : AcceptanceCase
 					await Hover(url, "admin.rule_energy_recovery_rate", scroll: true);
 					Require(!Flag(await Rules(url, token), "allowMemberCheatVerbs"), "hover toggled member cheats");
 					await Hover(url, Switch, navigate: true);
-					await Click(url, "tab.admin");
+					await Click(url, "tab.players");
 				}
 
 				await WaitForRow("neither");

@@ -22,8 +22,7 @@ in [Logs](logs.md).
   example `[UI]`) appears in an existing install instead of staying invisible.
 - The defaults, ranges and allowed values below are exact; the wording is this page's paraphrase of the
   description BepInEx writes next to the key in the generated file. The declarations themselves are in
-  `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs` (`[Session] InteractionPanelKey` is
-  bound in `Plugin.cs`).
+  `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs` and `src/CasualtiesUnknownOnline.Plugin/PluginHost.cs`.
 - **[Hot reload](glossary.md)**: the runtime reads an options monitor at each decision, so editing the
   file takes effect without restarting the game. The online panel's admin page and the console's
   `/gamerule` command write the same entries.
@@ -115,7 +114,7 @@ stays on the host: those are exactly the rows a member's client reads.
 | `AllowSpectatorFreeCamera` | `false` | `true`, `false` | Let observers switch to a free camera and explore using the arrow keys. Turning it off brings ordinary observers back to their teammate. Explicit spectator mode retains free camera access. |
 | `SpectatorMirrorEffects` | `true` | `true`, `false` | Show the followed teammate’s screen effects and play their critical sounds for everyone watching. Free camera always suppresses both. |
 
-The host grants or revokes session access under **Admin → Session members**, or with `/op` and `/deop`.
+The host grants or revokes session access under **Players**, or with `/op` and `/deop`.
 Members can read the announced grant on their own row. The host can edit the roster while the switch is off.
 Members cannot run these commands until the host enables it.
 
@@ -209,7 +208,6 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 
 | Key | Default | What it does |
 |---|---|---|
-| `InteractionPanelKey` | `F6` | Hotkey that toggles the standalone player-interaction quick panel. Any `UnityEngine.KeyCode` name is accepted. |
 | `SpectatorFreeFlyKey` | `F7` | Hotkey that toggles the spectator camera's free flight while watching a member. Any `UnityEngine.KeyCode` name is accepted. |
 | `SkipIntroCover` | `false` | Whether an ordinary launch into the main menu skips the game's content-warning/intro cover. A launch through Steam's join-a-friend action shows the cover regardless of this setting. |
 

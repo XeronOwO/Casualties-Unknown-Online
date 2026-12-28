@@ -14,13 +14,6 @@ namespace CasualtiesUnknownOnline;
 /// presents it.
 ///
 /// <para>
-/// The information-only Players page uses <see cref="BuildRosterRows"/> and never calls the action-card
-/// renderer. The Quick Panel renders cooperative interactions, while the Admin page renders moderation and
-/// permission controls. Each action family answers its eligibility once (<see cref="AdminActions"/>,
-/// <see cref="InteractionActions"/>) and hands the result to its owning surface.
-/// </para>
-///
-/// <para>
 /// In the model path every action button is registered under an id naming the member and the action, so
 /// the intent that comes back addresses exactly one button of one card: a click on a card the roster has
 /// since rebuilt is dropped by the window rather than applied to whoever took that member's place.
@@ -66,23 +59,6 @@ internal static class OnlineUiMemberListDrawer
 				? null
 				: id => ctx.Visibility!.HasLineOfSight(ctx.Session.LocalSteamId, id),
 			getColor: ctx.PlayerColor);
-	}
-
-	internal static IReadOnlyList<OnlineUiMemberRow> BuildRosterRows(OnlineUiContext ctx)
-	{
-		IReadOnlyList<ulong> lobbyMembers = ctx.IpDirectActive
-			? [ctx.Session.LocalSteamId, .. ctx.Session.Members.Select(member => member.SteamId)]
-			: ctx.Steam.GetLobbyMembers();
-		var lobbyOwner = ctx.IpDirectActive ? ctx.Session.HostSteamId : ctx.Steam.GetLobbyOwner();
-		return OnlineUiRosterProjection.Build(
-			ctx.Session.LocalSteamId,
-			lobbyOwner,
-			lobbyMembers,
-			ctx.Session.Members,
-			ctx.DisplayName,
-			ctx.PlayerColor,
-			ctx.Session.SessionActive,
-			ctx.Session.LocalInWorld);
 	}
 
 	/// <summary>The card's identity line: the name in the member's own colour, plus the local/host tag. The
@@ -138,16 +114,7 @@ internal static class OnlineUiMemberListDrawer
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>
 	internal static string Status(OnlineUiContext ctx, OnlineUiMemberRow row)
 	{
-		var state = ctx.T(row.InWorld ? "member.status_in_world" : "member.status_menu");
-		if (!row.IsLocal)
-		{
-			state = ctx.T(row.Handshaken ? "member.status_handshake" : "member.status_no_handshake") + ", " + state;
-		}
-
-		if (row.RttMs >= 0f)
-		{
-			state += $", {row.RttMs:F0} ms";
-		}
+		var state = RosterStatus(ctx, row);
 
 		if (row.Vitals is { } vitals)
 		{
@@ -181,11 +148,6 @@ internal static class OnlineUiMemberListDrawer
 		if (row.IsBanned)
 		{
 			state += ctx.T("member.banned");
-		}
-
-		if (!string.IsNullOrEmpty(row.PeerIdHex))
-		{
-			state += ctx.F("member.peer_id", row.PeerIdHex);
 		}
 
 		return state;
@@ -269,13 +231,30 @@ internal static class OnlineUiMemberListDrawer
 	}
 
 	/// <summary>
-	/// The interaction buttons for this member, in order: the carry/heal/push family, the explicit item
-	/// transfers, the native medical surface and the remote backpack.
+	/// World actions for the selected teammate. Direct actions use the projection's sight checks.
 	/// </summary>
 	internal static IReadOnlyList<OnlineUiMemberAction> InteractionActions(OnlineUiContext ctx, OnlineUiMemberRow row)
 	{
 		var steamId = row.SteamId;
 		var actions = new List<OnlineUiMemberAction>(12);
+		if (row.CanViewMedical)
+		{
+			actions.Add(new OnlineUiMemberAction(
+				$"member.open_medical.{steamId:X}",
+				ctx.T("member.open_medical"),
+				80f,
+				() => ctx.OpenRemoteMedical?.Invoke(steamId, ctx.DisplayName(steamId))));
+		}
+
+		if (row.CanOpenBackpack && ctx.OpenRemoteBackpack is { } open)
+		{
+			actions.Add(new OnlineUiMemberAction(
+				$"member.open_backpack.{steamId:X}",
+				ctx.T("member.open_backpack"),
+				BackpackButtonWidth,
+				() => open(steamId, ctx.DisplayName(steamId))));
+		}
+
 		// Offer only the targets admitted by the current observation policy.
 		if (row.IsWatched)
 		{
@@ -305,7 +284,7 @@ internal static class OnlineUiMemberListDrawer
 				{
 					// The camera checks one thing this card cannot (whether that member's body exists on THIS
 					// client), so a refusal is possible and has to be said rather than swallowed.
-					if (ctx.WatchMember?.Invoke(steamId) == false)
+					if (ctx.WatchMember?.Invoke(steamId) != true)
 					{
 						ctx.Notify?.Invoke(ctx.T("member.watch.refused"));
 					}
@@ -332,11 +311,6 @@ internal static class OnlineUiMemberListDrawer
 			actions.Add(new OnlineUiMemberAction($"member.drop.{steamId:X}", ctx.T("member.drop"), 70f, () => ctx.DropCarried?.Invoke(steamId)));
 		}
 
-		if (row.CanRequestDrop)
-		{
-			actions.Add(new OnlineUiMemberAction($"member.get_down.{steamId:X}", ctx.T("member.get_down"), 90f, () => ctx.DropCarried?.Invoke(steamId)));
-		}
-
 		if (row.CanRequestDropFromCarrier)
 		{
 			actions.Add(new OnlineUiMemberAction(
@@ -356,15 +330,6 @@ internal static class OnlineUiMemberListDrawer
 			actions.Add(new OnlineUiMemberAction($"member.recruit.{steamId:X}", ctx.T("member.recruit"), 152f, () => ctx.RecruitPlayer?.Invoke(steamId), ctx.T("member.recruit_help")));
 		}
 
-		if (row.CanViewMedical)
-		{
-			actions.Add(new OnlineUiMemberAction(
-				$"member.open_medical.{steamId:X}",
-				ctx.T("member.open_medical"),
-				80f,
-				() => ctx.OpenRemoteMedical?.Invoke(steamId, ctx.DisplayName(steamId))));
-		}
-
 		if (row.CanTake)
 		{
 			foreach (var item in row.TakeableItems)
@@ -377,62 +342,6 @@ internal static class OnlineUiMemberListDrawer
 			}
 		}
 
-		if (row.CanOpenBackpack && ctx.OpenRemoteBackpack is { } open)
-		{
-			actions.Add(new OnlineUiMemberAction(
-				$"member.open_backpack.{steamId:X}",
-				ctx.T("member.open_backpack"),
-				BackpackButtonWidth,
-				() => open(steamId, ctx.DisplayName(steamId))));
-		}
-
 		return actions;
-	}
-
-	/// <summary>The cooperative action card as display-list rows for the game's own controls. It is used by the quick
-	/// panel for its selected target; host administration stays on the Admin page and the Players page uses
-	/// <see cref="BuildRoster"/> instead so it remains information-only.</summary>
-	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows)
-	{
-		if (rows.Count == 0)
-		{
-			page.Muted(ctx.T("member.no_members"));
-			return;
-		}
-
-		foreach (var row in rows)
-		{
-			page.Label(Identity(ctx, row));
-			page.Muted(Status(ctx, row));
-
-			var interactions = InteractionActions(ctx, row);
-			if (interactions.Count > 0)
-			{
-				var elements = new List<OnlineUiElementModel>(interactions.Count);
-				foreach (var action in interactions)
-				{
-					elements.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width, hoverText: action.HoverText));
-				}
-
-				page.Row([.. elements]);
-			}
-
-			page.Space();
-		}
-	}
-
-	internal static void BuildRoster(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows)
-	{
-		if (rows.Count == 0)
-		{
-			page.Muted(ctx.T("member.no_members"));
-			return;
-		}
-
-		foreach (var row in rows)
-		{
-			page.Label(Identity(ctx, row));
-			page.Muted(RosterStatus(ctx, row));
-		}
 	}
 }

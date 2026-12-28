@@ -53,7 +53,7 @@ off-screen arrow | 屏幕外箭头 | 屏幕外箭头（off-screen arrow） | 边
 pinyin search | 拼音搜索 | 拼音搜索（pinyin search） | 拼音输入 | lets native search boxes match Chinese by pinyin
 world generation | 世界生成 | 世界生成（world generation） | 地图生成 | deterministic generation from the run's seed and settings
 host rules | 主机规则 | 主机规则（host rules） | 房主设置 | host-owned gameplay switches
-interaction panel | 交互面板 | 交互面板（interaction panel） | 操作面板 | the CUO panel opened with the configured key, `F6` by default
+teammate menu | 队友菜单 | 队友菜单（teammate menu） | 队友面板 | right-click a teammate, their name or their direction marker
 online panel | 联机面板 | 联机面板（online panel） | 联机界面，网络面板 | the CUO overlay that creates or joins a session
 unconscious | 昏迷 | 昏迷（unconscious） | 倒地 | alive but unable to act
 deterministic | 确定性 | 确定性（deterministic） | 固定 | same inputs produce the same result

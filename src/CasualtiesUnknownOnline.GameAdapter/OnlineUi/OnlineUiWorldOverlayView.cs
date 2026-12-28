@@ -51,6 +51,7 @@ internal sealed class OnlineUiWorldOverlayView
 	private readonly TextMeshProUGUI _hudStatus;
 	private readonly TextMeshProUGUI _spectatorStrip;
 	private readonly List<Marker> _markers = [];
+	private readonly List<Marker> _memberMarkers = [];
 	private readonly OffScreenMarkerLayout _edges = new();
 
 	/// <summary>Which one-shot reports have already been written: three separate bools pushed this type over the boolean-state gate, and a set of names says the same thing with one field.</summary>
@@ -211,6 +212,7 @@ internal sealed class OnlineUiWorldOverlayView
 	{
 		// A frame the surface never built (the struct's default value) carries no list at all: nothing to
 		// show, which is the state an empty list is in.
+		_memberMarkers.Clear();
 		_edges.Clear();
 		if (markers is null || markers.Count == 0 || NativeWorldUi.CoversWorld(PlayerCamera.main))
 		{
@@ -236,6 +238,11 @@ internal sealed class OnlineUiWorldOverlayView
 
 				var marker = placed < _markers.Count ? _markers[placed] : AddMarker();
 				Place(marker, markers[index], point, bounds);
+				if (markers[index] is { Kind: OnlineUiWorldMarkerKind.Nameplate, MemberId: > 0 } member)
+				{
+					marker.MemberId = member.MemberId;
+					_memberMarkers.Add(marker);
+				}
 				placed++;
 			}
 		}
@@ -368,6 +375,28 @@ internal sealed class OnlineUiWorldOverlayView
 		item.PlaceLabel(new Vector2(label.X, label.Y), new Vector2(labelWidth, labelHeight), bounds);
 	}
 
+	// Read the actual placed rectangles, including edge collision avoidance and UI scale.
+	// Labels stay pass-through for normal aiming, pickup and dragging.
+	internal ulong MemberAtScreenPoint(float x, float y)
+	{
+		if (!_root || !_root.activeInHierarchy || NativeWorldUi.CoversWorld(PlayerCamera.main))
+		{
+			return 0;
+		}
+
+		var camera = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+		var point = new Vector2(x, y);
+		for (var i = _memberMarkers.Count - 1; i >= 0; i--)
+		{
+			var marker = _memberMarkers[i];
+			if (marker.Contains(point, camera))
+			{
+				return marker.MemberId;
+			}
+		}
+		return 0;
+	}
+
 	private Marker AddMarker()
 	{
 		var marker = new Marker(_root.transform, _typography);
@@ -378,6 +407,21 @@ internal sealed class OnlineUiWorldOverlayView
 	private sealed class Marker
 	{
 		internal WorldMarkerGraphic Shape { get; }
+		internal ulong MemberId { get; set; }
+
+		internal bool Contains(Vector2 point, Camera? camera)
+		{
+			if (_label.isActiveAndEnabled && _label.color.a > 0f
+				&& RectTransformUtility.RectangleContainsScreenPoint(_label.rectTransform, point, camera))
+			{
+				return true;
+			}
+
+			// The mesh shares its larger drawing area with ping rings. Only the arrow itself is a target.
+			return Shape.isActiveAndEnabled && Shape.color.a > 0f
+				&& RectTransformUtility.ScreenPointToLocalPointInRectangle(Shape.rectTransform, point, camera, out var local)
+				&& local.sqrMagnitude <= ArrowBoxSize * ArrowBoxSize * 0.25f;
+		}
 		private readonly TextMeshProUGUI _label;
 		private string _labelText = "\0";
 		private float _labelSize = float.NaN;

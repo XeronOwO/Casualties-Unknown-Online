@@ -7,10 +7,6 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public enum OnlineUiPanelAnchor
 {
-	/// <summary>The panel hangs in the canvas's bottom-right corner, a margin in — the quick panel's rect
-	/// in the IMGUI pass, kept.</summary>
-	BottomRight,
-
 	/// <summary>The panel sits below the game's top edge, centred independently of the general Online UI window.</summary>
 	TopCenter,
 

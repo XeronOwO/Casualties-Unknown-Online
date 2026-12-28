@@ -16,7 +16,7 @@
 | [规则模板](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.rules` |
 
 - 插件在启动时绑定全部配置项并保存文件，所以某个更新新加的段（比如 `[UI]`）会出现在老安装里，而不是悄悄藏着。
-- 下表的默认值、取值范围与合法取值都是精确的；文字说明是本页对 BepInEx 写在配置文件里那一行旁白的转述。声明本身在 `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs`（`[Session] InteractionPanelKey` 绑在 `Plugin.cs` 里）。
+- 下表的默认值、取值范围与合法取值都是精确的；文字说明是本页对 BepInEx 写在配置文件里那一行旁白的转述。声明本身在 `src/CasualtiesUnknownOnline.Plugin/PluginDependencyRegistrar.cs` 和 `src/CasualtiesUnknownOnline.Plugin/PluginHost.cs`。
 - **[热重载](glossary.md)**：运行时在每次做决定时读一次选项监视器，所以改完文件不用重启游戏就生效。联机界面的管理页与控制台的 `/gamerule` 命令改的是同一批配置项。
 - BepInEx 的注解会在 CUO 读到文件值之前先夹一次，而且夹得很硬：`AcceptableValueRange` 把越界数字替换成边界值；`AcceptableValueList` 把任何它不接受的文本——拼写错误，或者只是大小写不同，因为匹配是逐字符的——替换成列表的**第一项**。所以两条三档主机规则各自声明一个回退档，插件把它放在第一位（`RemoteBackpackAccess` 是 `deny`，`NativeBindingParity` 是 `warn`），不认识的取值只会落在这个回退档上，绝不会落在开放的 `allow`；对 `NativeBindingParity` 来说这个回退档就是文档里的默认档，不是最严档，所以把 `require` 写成别的形式会变成 `warn`，而不是继续拒绝。声明在 `HostRuleCensus.ConservativeValue`，顺序由 `HostRuleValueText.ChoicesForClamp` 决定；存档选项自己还会再夹一次，那是给直接构建选项的调用方的第二道防线，而不是文件值之所以安全的原因。
 - 房主可以把一套联机规则保存为**规则模板（rule template）**。开房后进入**管理 → 规则模板**，输入不超过 32 个字符的名称，点**保存当前规则**。
@@ -74,7 +74,7 @@
 | `AllowSpectatorFreeCamera` | `false` | `true`、`false` | 允许观战者切换到自由镜头，用方向键移动。关闭时普通观战者的镜头会回到队友身上。通过命令进入观战模式的玩家仍可使用自由镜头。 |
 | `SpectatorMirrorEffects` | `true` | `true`、`false` | 让所有观战者在跟随队友时看到对方的屏幕特效，听到对方的危急音效。使用自由镜头时，两者始终关闭。 |
 
-房主可在“管理 → 联机成员”中授予或撤销本次权限，也可用 `/op` 和 `/deop`。成员在自己的条目下查看房主同步的授权状态。总开关关闭时，房主仍可以调整名单，成员暂时不能使用这些指令。
+房主可在“玩家”页中授予或撤销本次权限，也可用 `/op` 和 `/deop`。成员在自己的条目下查看房主同步的授权状态。总开关关闭时，房主仍可以调整名单，成员暂时不能使用这些指令。
 
 **开启跨局作弊授权**后，房主会记住这名成员。成员下次通过身份验证加入，或已在大厅时房主开新局、读档，都会自动获得作弊权限。这个设置不影响谁能加入游戏。要立即授权，请点**本局授予作弊权限**。关闭跨局作弊授权会保留当前权限。要一并取消，请再点**本局撤销作弊权限**。
 
@@ -140,7 +140,6 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 
 | 键 | 默认值 | 作用 |
 |---|---|---|
-| `InteractionPanelKey` | `F6` | 开关独立玩家交互快捷面板的热键。接受任何 `UnityEngine.KeyCode` 名字。 |
 | `SpectatorFreeFlyKey` | `F7` | 观战某人时切换镜头自由飞行的热键。接受任何 `UnityEngine.KeyCode` 名字。 |
 | `SkipIntroCover` | `false` | 普通启动进主菜单时是否跳过游戏的内容警告/开场封面。通过 Steam「加入好友」启动时，无论这个选项如何都会显示封面。 |
 

@@ -9,15 +9,7 @@
 
 ## Goal
 
-While the in-world right-click context menu is open, EVERY click inside its rectangle belongs to the menu: a click on a row runs that
-row, a click on the panel's own blank area does nothing, and no click reaches the world behind it (no mining, no item use, no drag
-start). The menu is a modal surface over the world for as long as it is open.
-
-## Design
-
-The surface is the in-world player context menu of `docs/design/surfaces/member-menu.md`, whose pointer rule is that the menu owns every
-click inside its rectangle and that nothing behind it may act; the docked panel it shares its view with is
-`docs/design/surfaces/quick-panel.md`, and both are one view
+While the in-world right-click context menu is open, EVERY click inside its rectangle. The former docked panel used the same view
 (`src/CasualtiesUnknownOnline.GameAdapter/OnlineUi/OnlineUiPanelView.cs`).
 
 ## What the code says today

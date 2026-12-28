@@ -4,13 +4,13 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 
-/// <summary>Pins the permission-management flow to the host's Admin surface and its replicated state.</summary>
+/// <summary>Pins the permission-management flow to the host's Players page and its replicated state.</summary>
 public sealed class OnlineUiCheatPermissionFlowPinTests
 {
 	[Fact]
-	public void AdminPageOwnsPermissionControlsAndShowsBothHostLocalLayers()
+	public void PlayersPageOwnsPermissionControlsAndShowsBothHostLocalLayers()
 	{
-		var admin = PluginSource("OnlineUiAdminDrawer.cs");
+		var admin = PluginSource("OnlineUiPlayersDrawer.cs");
 		var members = MethodBody(admin, "private static void BuildMembers(");
 		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
 		var status = MethodBody(memberList, "internal static string CheatStatus(");
@@ -25,20 +25,17 @@ public sealed class OnlineUiCheatPermissionFlowPinTests
 	}
 
 	[Fact]
-	public void PlayersAndQuickPanelDoNotOfferHostAdministration()
+	public void OnlyTheHostCanManageOtherMembers()
 	{
-		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
-		var build = MethodBody(memberList, "internal static void Build(");
-		var roster = MethodBody(memberList, "internal static void BuildRoster(");
-
-		Assert.DoesNotContain("AdminActions(ctx, row)", build, StringComparison.Ordinal);
-		Assert.DoesNotContain("CheatStatus(ctx, row)", roster, StringComparison.Ordinal);
+		var players = PluginSource("OnlineUiPlayersDrawer.cs");
+		Assert.Contains("ctx.Session.Role == SessionRole.Host && ctx.Session.SessionActive", players, StringComparison.Ordinal);
+		Assert.DoesNotContain("AdminActions", PluginSource("OnlineUiPlayerContextMenu.cs"), StringComparison.Ordinal);
 	}
 
 	[Fact]
 	public void LocalGuestReadsOnlyTheAnnouncedGrantAndSwitchWhileHostsAreOutsideTheRoster()
 	{
-		var members = MethodBody(PluginSource("OnlineUiAdminDrawer.cs"), "private static void BuildMembers(");
+		var members = MethodBody(PluginSource("OnlineUiPlayersDrawer.cs"), "private static void BuildMembers(");
 		var local = MethodBody(PluginSource("OnlineUiMemberListDrawer.cs"), "internal static string LocalCheatStatus(");
 
 		Assert.Contains("!row.IsLocal && row.Handshaken", members, StringComparison.Ordinal);

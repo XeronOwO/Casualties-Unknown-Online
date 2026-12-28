@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
-/// One CUO panel for one frame (ticket online-ui-art-and-controls-overhaul, S5): the quick panel, the
+/// One CUO panel for one frame (ticket online-ui-art-and-controls-overhaul, S5): the
 /// in-world player context menu, and independent status/action HUDs. A plain value like every other model that crosses the adapter boundary —
 /// the plugin builds it from the runtime facts and the action delegates it already reads, and the adapter
 /// puts it on the game's own controls.
@@ -35,16 +35,7 @@ public sealed record OnlineUiPanelModel(
 	float Width,
 	IReadOnlyList<OnlineUiRowModel> Rows)
 {
-	/// <summary>The quick panel's shape: docked in the canvas's bottom-right corner, with a close control
-	/// carrying <paramref name="closeId"/>.</summary>
-	public static OnlineUiPanelModel Docked(
-		string title,
-		string closeId,
-		float width,
-		IReadOnlyList<OnlineUiRowModel> rows) =>
-		new(title, closeId, OnlineUiPanelAnchor.BottomRight, 0f, 0f, width, rows);
-
-	/// <summary>A persistent status panel at the top centre, without a close control.</summary>
+	/// <summary>The HUD shown at the top of the screen.</summary>
 	public static OnlineUiPanelModel TopCenter(string title, float width, IReadOnlyList<OnlineUiRowModel> rows) =>
 		new(title, "", OnlineUiPanelAnchor.TopCenter, 0f, 0f, width, rows);
 

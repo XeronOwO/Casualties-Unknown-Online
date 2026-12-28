@@ -6,23 +6,8 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline;
 
-/// <summary>
-/// The in-world right-click player interaction menu. It is opened by the
-/// overlay when the user right-clicks near a remote player's projected body
-/// position (the remote clones deliberately have no colliders — physics-off
-/// render proxies — so the menu uses the authoritative entity stream positions
-/// instead of Physics2D hits). The menu reuses the same projected member rows
-/// and the same projected eligibility facts as the quick panel. The Players page is intentionally
-/// information-only and is not an action source.
-///
-/// <para>
-/// Since S5 it draws nothing: it builds a <see cref="OnlineUiPanelModel"/> for the game's own controls on
-/// CUO's surface, placed at the screen point the player clicked and clamped into the screen by the
-/// Runtime's own rule. The gesture that opens it stays in the IMGUI pass — the right-click and the
-/// click-away are the world's, not a control's — while what closes it on a pick is the action the control
-/// reports.
-/// </para>
-/// </summary>
+/// <summary>Right-click a body or its displayed marker to act on that teammate.
+/// The same eligibility and item-pickup checks apply to both targets.</summary>
 internal sealed class OnlineUiPlayerContextMenu
 {
 	/// <summary>The menu's width in the surface's canvas units — the IMGUI menu's own rect.</summary>
@@ -39,7 +24,7 @@ internal sealed class OnlineUiPlayerContextMenu
 	private const float RowWidth = Width - 12f;
 
 	/// <summary>Every id this menu registers is namespaced, so a control of the menu and a control of the
-	/// window (or of the quick panel) can never be the same intent.</summary>
+	/// window can never be the same intent.</summary>
 	private const string IdPrefix = "menu.";
 
 	private ulong? _targetSteamId;
@@ -72,7 +57,11 @@ internal sealed class OnlineUiPlayerContextMenu
 	/// </summary>
 	internal void HandleInput(OnlineUiContext ctx, bool pointerOverMenu, Func<bool> blockedByCuiSurface)
 	{
-		var evt = Event.current;
+		HandlePointer(ctx, pointerOverMenu, blockedByCuiSurface, Event.current);
+	}
+
+	private void HandlePointer(OnlineUiContext ctx, bool pointerOverMenu, Func<bool> blockedByCuiSurface, Event? evt)
+	{
 		if (evt == null || evt.type != EventType.MouseDown)
 		{
 			return;
@@ -83,7 +72,7 @@ internal sealed class OnlineUiPlayerContextMenu
 		{
 			// Right-clicks inside a CUO surface belong to the UI, not the world: never open, re-target or
 			// close the in-world menu from one.
-			if (blockedByCuiSurface())
+			if (blockedByCuiSurface() || ctx.State.Visible || ctx.NativeTaskVisible)
 			{
 				return;
 			}
@@ -97,7 +86,13 @@ internal sealed class OnlineUiPlayerContextMenu
 				return;
 			}
 
-			if (TryFindRemoteCandidatesAt(mouse, ctx, out var candidates))
+			var marker = ctx.Surface?.MemberAtScreenPoint(mouse.x, Screen.height - mouse.y) ?? 0;
+			if (marker != 0 && ctx.Session.IsRemoteInWorld(marker))
+			{
+				Open(marker, [marker], mouse);
+				evt.Use();
+			}
+			else if (TryFindRemoteCandidatesAt(mouse, ctx, out var candidates))
 			{
 				Open(candidates[0], candidates, mouse);
 				evt.Use();
@@ -121,7 +116,7 @@ internal sealed class OnlineUiPlayerContextMenu
 
 	/// <summary>
 	/// The menu's model for this frame, or null while it is closed. Every action is registered under the
-	/// position it has in this frame's list, so a click lands on the action that produced its control; the
+	/// member and action IDs, so a later button in the same slot cannot inherit an old click. The
 	/// menu closes on the pick, the way the IMGUI button did.
 	/// </summary>
 	internal OnlineUiPanelModel? Build(OnlineUiContext ctx, Dictionary<string, Action<OnlineUiIntent>> actions)
@@ -133,7 +128,8 @@ internal sealed class OnlineUiPlayerContextMenu
 
 		var rows = OnlineUiMemberListDrawer.BuildRows(ctx);
 		var row = rows.FirstOrDefault(r => r.SteamId == target);
-		if (row is null || row.IsLocal || !row.InWorld)
+		if (row is null || row.IsLocal || !row.InWorld || !ctx.Session.LocalInWorld
+			|| ctx.State.Visible || ctx.NativeTaskVisible || ctx.AnchorQuery?.HasLeftPlay(target) == true)
 		{
 			Close();
 			return null;
@@ -148,13 +144,20 @@ internal sealed class OnlineUiPlayerContextMenu
 		page.Section(BuildContextTitle(ctx, row));
 		DrawTargetSelector(ctx, page, rows, target);
 
-		var menuActions = BuildActions(ctx, row);
-		for (var index = 0; index < menuActions.Count; index++)
+		var menuActions = OnlineUiMemberListDrawer.InteractionActions(ctx, row);
+		if (menuActions.Count == 0)
 		{
-			var action = menuActions[index];
-			page.Button($"action.{index}", action.Label, () =>
+			page.Muted(ctx.T("member.unavailable"));
+		}
+
+		foreach (var action in menuActions)
+		{
+			page.Button(action.Id, action.Label, () =>
 			{
-				action.Action();
+				if (_targetSteamId == target && ctx.Session.IsRemoteInWorld(target))
+				{
+					action.Invoke();
+				}
 				Close();
 			}, RowWidth, hoverText: action.HoverText);
 		}
@@ -182,6 +185,10 @@ internal sealed class OnlineUiPlayerContextMenu
 		page.Muted(ctx.T("member.select_target"));
 		foreach (var candidate in _candidateSteamIds)
 		{
+			if (!ctx.Session.IsRemoteInWorld(candidate) || ctx.AnchorQuery?.HasLeftPlay(candidate) == true)
+			{
+				continue;
+			}
 			page.Button(
 				$"target.{candidate:X}",
 				ContextTitle(ctx, rows, candidate),
@@ -214,7 +221,7 @@ internal sealed class OnlineUiPlayerContextMenu
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId))
+			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId) || ctx.AnchorQuery?.HasLeftPlay(remote.SteamId) == true)
 			{
 				continue;
 			}
@@ -248,106 +255,5 @@ internal sealed class OnlineUiPlayerContextMenu
 	}
 
 	private static string BuildContextTitle(OnlineUiContext ctx, OnlineUiMemberRow row)
-		=> OnlineUiMemberLabel.FormatContextTitle(row.Name, row.IsDead, ctx.T("member.context_dead"));
-
-	private static List<MenuAction> BuildActions(OnlineUiContext ctx, OnlineUiMemberRow row)
-	{
-		var actions = new List<MenuAction>();
-
-		// The medical panel is still a remote-player action from this menu. Its
-		// eligibility follows the same line-of-sight gate as the other actions;
-		// it must never appear alone when the target cannot be seen.
-		if (row.CanViewMedical)
-		{
-			actions.Add(new MenuAction(ctx.T("member.open_medical"), () => ctx.OpenRemoteMedical?.Invoke(row.SteamId, ctx.DisplayName(row.SteamId))));
-		}
-
-		if (!row.CanSee)
-		{
-			return actions;
-		}
-
-		if (row.CanOpenBackpack && ctx.OpenRemoteBackpack is { } open)
-		{
-			actions.Add(new MenuAction(ctx.T("member.open_backpack"), () => open(row.SteamId, ctx.DisplayName(row.SteamId))));
-		}
-
-		if (row.CanCarry)
-		{
-			actions.Add(new MenuAction(ctx.T("member.carry"), () => ctx.CarryRemote?.Invoke(row.SteamId)));
-		}
-
-		if (row.CanPiggyback)
-		{
-			actions.Add(new MenuAction(ctx.T("member.piggyback"), () => ctx.PiggybackRemote?.Invoke(row.SteamId), ctx.T("member.piggyback_help")));
-		}
-
-		if (row.CanCarryOnBack)
-		{
-			actions.Add(new MenuAction(ctx.T("member.carry_on_back"), () => ctx.CarryOnBackRemote?.Invoke(row.SteamId), ctx.T("member.carry_back_help")));
-		}
-
-		if (row.CanDrop)
-		{
-			actions.Add(new MenuAction(ctx.T("member.drop"), () => ctx.DropCarried?.Invoke(row.SteamId)));
-		}
-
-		if (row.CanRequestDropFromCarrier)
-		{
-			actions.Add(new MenuAction(ctx.T("member.get_down"), () => ctx.DropCarried?.Invoke(ctx.Session.LocalSteamId)));
-		}
-
-		// The member list is not the only card a dead player can reach: the in-world right-click menu is
-		// built here, and a watch with no way to start it from the body being watched is the same gap.
-		if (row.IsWatched)
-		{
-			actions.Add(new MenuAction(ctx.T("member.watch.stop"), () => ctx.StopWatching?.Invoke()));
-		}
-		else if (row.CanSpectate)
-		{
-			actions.Add(new MenuAction(ctx.T("member.watch"), () =>
-			{
-				if (ctx.WatchMember?.Invoke(row.SteamId) == false)
-				{
-					ctx.Notify?.Invoke(ctx.T("member.watch.refused"));
-				}
-			}));
-		}
-
-		if (row.CanPush)
-		{
-			actions.Add(new MenuAction(ctx.T("member.push"), () => ctx.PushRemote?.Invoke(row.SteamId)));
-		}
-
-		if (row.CanRecruit)
-		{
-			actions.Add(new MenuAction(ctx.T("member.recruit"), () => ctx.RecruitPlayer?.Invoke(row.SteamId), ctx.T("member.recruit_help")));
-		}
-
-		foreach (var item in row.TakeableItems)
-		{
-			var itemId = item.ItemId;
-			var slot = item.SlotIndex;
-			var instanceId = item.InstanceId;
-			actions.Add(new MenuAction(ctx.F("member.take", itemId, slot), () => ctx.TakeItem?.Invoke(row.SteamId, instanceId)));
-		}
-
-		return actions;
-	}
-
-	private sealed class MenuAction
-	{
-		internal MenuAction(string label, Action action, string? hoverText = null)
-		{
-			Label = label;
-			Action = action;
-			HoverText = hoverText;
-		}
-
-		internal string Label { get; }
-
-		internal Action Action { get; }
-
-		internal string? HoverText { get; }
-	}
+		=> OnlineUiMemberLabel.FormatContextTitle(row.PeerIdHex is null ? row.Name : $"{row.Name} ({row.SteamId})", row.IsDead, ctx.T("member.context_dead"));
 }

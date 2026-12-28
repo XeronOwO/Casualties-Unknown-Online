@@ -14,7 +14,6 @@ public sealed class CuoEscCloseSuppression
 {
 	private bool _commandConsoleWasOpen;
 	private bool _onlineWindowWasOpen;
-	private bool _quickPanelWasOpen;
 
 	/// <summary>
 	/// Call once per frame with the current visibility states of the ESC-closing
@@ -23,16 +22,13 @@ public sealed class CuoEscCloseSuppression
 	/// </summary>
 	public bool Update(
 		bool commandConsoleOpen,
-		bool onlineWindowVisible,
-		bool quickPanelVisible)
+		bool onlineWindowVisible)
 	{
 		var suppress = (_commandConsoleWasOpen && !commandConsoleOpen)
-			|| (_onlineWindowWasOpen && !onlineWindowVisible)
-			|| (_quickPanelWasOpen && !quickPanelVisible);
+			|| (_onlineWindowWasOpen && !onlineWindowVisible);
 
 		_commandConsoleWasOpen = commandConsoleOpen;
 		_onlineWindowWasOpen = onlineWindowVisible;
-		_quickPanelWasOpen = quickPanelVisible;
 
 		return suppress;
 	}

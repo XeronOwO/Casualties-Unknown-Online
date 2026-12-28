@@ -8,15 +8,20 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiRosterProjectionTests
 {
 	[Fact]
-	public void ReadOnlyRosterKeepsLobbyOrderAndOnlyIdentityConnectionFacts()
+	public void PlayerRosterKeepsLobbyOrderAndShowsOnlyAvailableFacts()
 	{
 		var guest = new MemberPresenceTable.MemberPresence { SteamId = 20, Handshaken = true, InWorld = true, RttMs = 37f };
-		var rows = OnlineUiRosterProjection.Build(
+		var rows = OnlineUiMemberProjection.Build(
 			localSteamId: 10,
 			lobbyOwner: 10,
 			lobbyMembers: [20, 10],
 			members: [guest],
 			displayName: id => $"player-{id}",
+			getVitals: _ => null,
+			getInventory: _ => null,
+			playerInteraction: null,
+			hostBan: null,
+			canAdmin: false,
 			sessionActive: true,
 			localInWorld: true);
 
@@ -45,7 +50,7 @@ public sealed class OnlineUiRosterProjectionTests
 	[Fact]
 	public void DuplicateNamesExposeStableIdsWithoutComparingAgainstASeparateLocalName()
 	{
-		var rows = OnlineUiRosterProjection.Build(
+		var rows = OnlineUiMemberProjection.Build(
 			localSteamId: 10,
 			lobbyOwner: 10,
 			lobbyMembers: [10, 20],
@@ -54,7 +59,13 @@ public sealed class OnlineUiRosterProjectionTests
 				new() { SteamId = 20, Handshaken = true },
 			},
 			displayName: _ => "same name",
-			sessionActive: true);
+			getVitals: _ => null,
+			getInventory: _ => null,
+			playerInteraction: null,
+			hostBan: null,
+			canAdmin: false,
+			sessionActive: true,
+			localInWorld: false);
 
 		Assert.Equal("A", rows[0].PeerIdHex);
 		Assert.Equal("14", rows[1].PeerIdHex);

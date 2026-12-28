@@ -117,7 +117,7 @@ its first use in a page. The exact Chinese rendering of each term is registered 
 ## Interface and comfort
 
 - **Online panel** — the CUO overlay that creates or joins a session.
-- **Interaction panel** — the CUO panel opened with the configured key, `F6` by default.
+- **Teammate menu** — right-click a teammate, their name or their direction marker to see available actions.
 - **Host rules** — the gameplay switches the host owns.
 - **Pinyin search** — lets the game's search boxes match Chinese by pinyin.
 - **Rule template** — a named set of multiplayer rules that the host can reuse from Admin.

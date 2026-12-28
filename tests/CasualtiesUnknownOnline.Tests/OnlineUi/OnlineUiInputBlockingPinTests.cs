@@ -105,18 +105,15 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!IsWindowVisible &&", "", "fading chat covers the window" },
 		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!ctx.NativeTaskVisible &&", "", "notices cover the native recipe list" },
 		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!_contextMenu.IsOpen", "true", "notices cover the player menu" },
-		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!_quickPanel.IsVisible &&", "", "notices cover quick actions" },
 		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "_commandOverlay.IsOpen || showNotices", "showNotices", "chat loses explicit input while a native task is visible" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "&& !OnlineUiSurfaceMarker.IsInside(canvas);", "&& true;", "a guard that blocks CUO's own canvas again" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (!IsBlockable(canvas))", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (canvas == null)", "the sweep that stops asking the ownership rule" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "|| OnlineUiSurfaceMarker.IsInside(button)", "|| false", "a modal sweep that disables a control CUO's own surface put there" },
 		{ nameof(TheSurfaceMarksItsOwnCanvas), "adapter/OnlineUiSurfaceHost.cs", "root.AddComponent<OnlineUiSurfaceMarker>();", "// (no marker)", "a surface the guard cannot recognise as CUO's own" },
 		{ nameof(TheLauncherEntersThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverLauncher(true);", "// the launcher's pointer fact is dropped", "a launcher hover that never reaches the census" },
-		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverQuickPanel(true);", "// the quick panel's pointer fact is dropped", "a quick panel hover that never reaches the census" },
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverContextMenu(true);", "// the context menu's pointer fact is dropped", "a context menu hover that never reaches the census" },
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverSleepHud(true);", "// the sleep HUD's pointer fact is dropped", "a sleep HUD hover that never reaches the census" },
 		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverRidingHud(true);", "// the riding HUD's pointer fact is dropped", "a riding HUD hover that never reaches the census" },
-		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_quickPanel?.PollPointer(_intents);", "// the quick panel's pointer is never polled", "a panel whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_contextMenu?.PollPointer(_intents);", "// the context menu's pointer is never polled", "a menu whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_sleepHud?.PollPointer(_intents);", "// the sleep HUD's pointer is never polled", "a sleep HUD whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_ridingHud?.PollPointer(_intents);", "// the riding HUD's pointer is never polled", "a riding HUD whose pointer fact never reaches the plugin" },
@@ -129,7 +126,6 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiSurfaceCoordinator.cs", "|| nativeKeyboardOwned", "", "world markers shown over native text input" },
 		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiSurfaceCoordinator.cs", "|| _onlineUi.IsCommandConsoleOpen", "", "world markers shown over the CUO command console" },
 		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverLeft));", "// the launcher's stale pointer fact is kept", "a surface that leaves the census holding a fact its view no longer reports" },
-		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));", "// the quick panel's stale pointer fact is kept", "a surface that retracts three facts and forgets the fourth" },
 	};
 
 	/// <summary>
@@ -218,18 +214,12 @@ public sealed class OnlineUiInputBlockingPinTests
 				StringComparison.Ordinal);
 	}
 
-	/// <summary>Both panels' flips reach the census, in both directions each: four facts, four cases.</summary>
+	/// <summary>Every panel reports pointer entry and exit.</summary>
 	private static bool FeedsThePanelFacts(string hostSource)
 	{
 		var flat = Flatten(hostSource);
 
 		return flat.Contains(
-				"case OnlineUiIntentKind.QuickPanelHoverEntered: _onlineUi.SetPointerOverQuickPanel(true); break;",
-				StringComparison.Ordinal)
-			&& flat.Contains(
-				"case OnlineUiIntentKind.QuickPanelHoverLeft: _onlineUi.SetPointerOverQuickPanel(false); break;",
-				StringComparison.Ordinal)
-			&& flat.Contains(
 				"case OnlineUiIntentKind.ContextMenuHoverEntered: _onlineUi.SetPointerOverContextMenu(true); break;",
 				StringComparison.Ordinal)
 			&& flat.Contains(
@@ -257,8 +247,7 @@ public sealed class OnlineUiInputBlockingPinTests
 	{
 		var flat = Flatten(surfaceSource);
 
-		return flat.Contains("ApplyPanel(_quickPanel, frame.QuickPanel); _quickPanel?.PollPointer(_intents);", StringComparison.Ordinal)
-			&& flat.Contains("ApplyPanel(_contextMenu, frame.ContextMenu); _contextMenu?.PollPointer(_intents);", StringComparison.Ordinal)
+		return flat.Contains("ApplyPanel(_contextMenu, frame.ContextMenu); _contextMenu?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_sleepHud, frame.SleepHud); _sleepHud?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_ridingHud, frame.RidingHud); _ridingHud?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& Flatten(Adapter("OnlineUiPanelView.cs"))
@@ -293,7 +282,7 @@ public sealed class OnlineUiInputBlockingPinTests
 			&& flat.Contains("return _pointerCensus.BlocksWorldMenu();", StringComparison.Ordinal)
 			&& !flat.Contains("_pointerOverWindow", StringComparison.Ordinal)
 			&& !flat.Contains("_contextMenu.Contains(", StringComparison.Ordinal)
-			&& Flatten(menuSource).Contains("if (blockedByCuiSurface())", StringComparison.Ordinal);
+			&& Flatten(menuSource).Contains("if (blockedByCuiSurface() || ctx.State.Visible || ctx.NativeTaskVisible)", StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -316,8 +305,8 @@ public sealed class OnlineUiInputBlockingPinTests
 	{
 		var open = Flatten(ExtractMember(source, "internal void OpenCommandConsole("));
 		var draw = Flatten(ExtractMember(source, "internal void Draw("));
-		return open.Contains("_window.State.Visible = false; _quickPanel.Close(); _contextMenu.Close(); _commandOverlay.Open(plainChat);", StringComparison.Ordinal)
-			&& draw.Contains("var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_quickPanel.IsVisible && !_contextMenu.IsOpen;", StringComparison.Ordinal)
+		return open.Contains("_window.State.Visible = false; _contextMenu.Close(); _commandOverlay.Open(plainChat);", StringComparison.Ordinal)
+			&& draw.Contains("var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_contextMenu.IsOpen;", StringComparison.Ordinal)
 			&& draw.Contains("if (_commandOverlay.IsOpen || showNotices) { _commandOverlay.Draw(ctx); }", StringComparison.Ordinal);
 	}
 
@@ -334,7 +323,6 @@ public sealed class OnlineUiInputBlockingPinTests
 
 		return body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverLeft));", StringComparison.Ordinal)
 			&& body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.WindowHoverLeft));", StringComparison.Ordinal)
-			&& body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));", StringComparison.Ordinal)
 			&& body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.ContextMenuHoverLeft));", StringComparison.Ordinal)
 			&& body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.SleepHudHoverLeft));", StringComparison.Ordinal)
 			&& body.Contains("_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.RidingHudHoverLeft));", StringComparison.Ordinal);

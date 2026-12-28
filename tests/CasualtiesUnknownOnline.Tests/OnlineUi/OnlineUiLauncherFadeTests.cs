@@ -19,7 +19,7 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 ///
 /// What stays here besides the matrix is the IMGUI theme's own contract, which S5 reduced to its last
 /// surface: every themed surface still drawn in IMGUI must draw through the blended frame — the command
-/// console overlay is the only one left, because the quick panel and the player context menu are controls
+/// console overlay is the only one left, because the HUDs and the player context menu are controls
 /// of the game's own canvas now — and the theme's draw census is a CEILING of exactly one rectangle, so a
 /// second IMGUI panel (or a launcher quietly regrown in IMGUI) cannot appear unnoticed.
 /// </summary>
@@ -27,8 +27,8 @@ public sealed class OnlineUiLauncherFadeTests
 {
 	/// <summary>
 	/// Every surface that still draws through the IMGUI theme, and the draw it must make. One row is left:
-	/// S2a moved the launcher onto the game's own control, S2b the modal window family, and S5 the quick
-	/// panel and the player context menu — so the command console overlay, a developer surface with a text
+	/// S2a moved the launcher onto the game's own control, S2b the modal window family, and S5 the HUDs
+	/// and the player context menu — so the command console overlay, a developer surface with a text
 	/// input, is the only themed IMGUI draw there is. A surface that hand-rolls an unblended rectangle of
 	/// its own, or a new surface that appears without joining this census, is the same defect one level up.
 	/// </summary>

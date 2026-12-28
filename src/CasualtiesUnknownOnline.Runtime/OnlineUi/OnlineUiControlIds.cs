@@ -11,7 +11,4 @@ public static class OnlineUiControlIds
 {
 	/// <summary>The window's close control: the plugin closes the window when its click arrives.</summary>
 	public const string WindowClose = "window.close";
-
-	/// <summary>The quick panel's close control: the plugin closes the panel when its click arrives.</summary>
-	public const string QuickPanelClose = "quick.close";
 }

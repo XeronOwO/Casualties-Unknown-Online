@@ -26,67 +26,6 @@ internal static class OnlineUiAdminDrawer
 		}
 
 		BuildRules(ctx, page, isHost);
-		BuildMembers(ctx, page);
-
-		page.Section(ctx.T("admin.ban_list"));
-		var bans = ctx.HostBan.BannedSteamIds;
-		if (bans.Count == 0)
-		{
-			page.Muted(ctx.T("admin.no_bans"));
-		}
-
-		foreach (var steamId in bans)
-		{
-			var entry = $"{ctx.DisplayName(steamId)} [{steamId:X}]";
-			if (!isHost)
-			{
-				page.Label(entry);
-				continue;
-			}
-
-			page.Row(
-				page.LabelElement(entry),
-				page.ButtonElement($"admin.unban.{steamId:X}", ctx.T("admin.unban"), () => ctx.UnbanMember?.Invoke(steamId), width: 70f));
-		}
-	}
-
-	private static void BuildMembers(OnlineUiContext ctx, OnlineUiPageBuilder page)
-	{
-		page.Section(ctx.T("admin.members"));
-		var rows = OnlineUiMemberListDrawer.BuildRows(ctx);
-		if (rows.Count == 0)
-		{
-			page.Muted(ctx.T("member.no_members"));
-			return;
-		}
-
-		if (IsHost(ctx))
-		{
-			page.Muted(ctx.T("admin.cheat.auto_hint"));
-		}
-
-		foreach (var row in rows)
-		{
-			page.Label(OnlineUiMemberListDrawer.Identity(ctx, row));
-			page.Muted(OnlineUiMemberListDrawer.RosterStatus(ctx, row));
-			if (IsHost(ctx))
-			{
-				if (!row.IsLocal && row.Handshaken)
-				{
-					page.Muted(OnlineUiMemberListDrawer.CheatStatus(ctx, row));
-				}
-			}
-			else if (row.IsLocal && ctx.Session.Role == SessionRole.Guest && ctx.Session.SessionActive)
-			{
-				page.Muted(OnlineUiMemberListDrawer.LocalCheatStatus(ctx, row.SteamId));
-			}
-
-			var actions = OnlineUiMemberListDrawer.AdminActions(ctx, row);
-			if (actions.Count > 0)
-			{
-				page.Row(actions.Select(action => page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width, hoverText: action.HoverText)).ToArray());
-			}
-		}
 	}
 
 	internal static bool CanEdit(OnlineUiContext ctx) => IsHost(ctx) && ctx.RulesEditor is not null;

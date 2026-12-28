@@ -14,7 +14,7 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// The rule is pure, so the cases here are the whole answer: the six surface facts, and the deliberate
 /// asymmetry between the two questions — a modal surface owns the SCREEN, so no ping becomes a world ping
 /// anywhere, while a right-click outside every CUO surface still targets a player. The geometry the
-/// rectangles used to carry is gone: the quick panel and the context menu are controls of CUO's on-canvas
+/// rectangles used to carry is gone: the HUDs and the context menu are controls of CUO's on-canvas
 /// surface now, so each surface reports one boolean fact and the rule needs no point at all.
 /// </para>
 /// </summary>
@@ -38,7 +38,6 @@ public sealed class OnlineUiPointerCensusTests
 		{
 			("the launcher", census => census.OverLauncher = true),
 			("the window", census => census.OverWindow = true),
-			("the quick panel", census => census.OverQuickPanel = true),
 			("the context menu", census => census.OverContextMenu = true),
 			("the sleep HUD", census => census.OverSleepHud = true),
 			("the riding HUD", census => census.OverRidingHud = true),
@@ -81,10 +80,9 @@ public sealed class OnlineUiPointerCensusTests
 		Assert.False(census.BlocksWorldPing());
 		Assert.False(census.BlocksWorldMenu());
 
-		census.OverQuickPanel = true;
+		census.OverContextMenu = true;
 		Assert.True(census.BlocksWorldMenu());
-
-		census.OverQuickPanel = false;
+		census.OverContextMenu = false;
 		census.OverSleepHud = true;
 		Assert.True(census.BlocksWorldMenu());
 		census.OverSleepHud = false;

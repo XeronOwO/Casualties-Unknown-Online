@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 ///
 /// <para>
 /// The scoped rectangle API this file used to pin is gone (ticket online-ui-art-and-controls-overhaul, S5):
-/// the quick panel and the in-world player context menu are controls of CUO's own uGUI surface now, so they
+/// the HUDs and the in-world player context menu are controls of CUO's own uGUI surface now, so they
 /// block their own pixels and the port no longer carries a rectangle-list member — the shape gate that
 /// counts the port's members (<see cref="AdapterCapabilityPortShapeTests"/>) is what holds that.
 /// </para>

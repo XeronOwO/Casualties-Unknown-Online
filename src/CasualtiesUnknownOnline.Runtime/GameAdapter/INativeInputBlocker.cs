@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 ///
 /// <para>
 /// Only the MODAL fact is left here (ticket online-ui-art-and-controls-overhaul, S5): every CUO surface
-/// is a uGUI control on the game's own canvas now, so the non-modal ones — the quick panel and the
+/// is a uGUI control on the game's own canvas now, so the non-modal ones — the HUDs and the
 /// in-world player context menu — block their own pixels through the game's own raycasts, and the
 /// rectangle-list member the IMGUI era needed (<c>SetOnlineUiScopedBlocks</c>, with its
 /// <c>OnlineUiBlockRect</c> value and the adapter's <c>OnlineScopedRaycastFilter</c>) retired with the
@@ -26,7 +26,7 @@ public interface INativeInputBlocker
 
 	/// <summary>
 	/// Tells the Game Adapter whether a non-modal CUO surface that closes on ESC
-	/// (currently the quick panel) is visible. It is used only to suppress the
+	/// such as the console is visible. It is used only to suppress the
 	/// native pause toggle while such a surface is open, without making the
 	/// surface fully modal.
 	/// </summary>

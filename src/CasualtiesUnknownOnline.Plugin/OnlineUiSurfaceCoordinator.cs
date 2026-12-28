@@ -83,12 +83,6 @@ internal sealed class OnlineUiSurfaceCoordinator
 				case OnlineUiIntentKind.WindowHoverLeft:
 					_onlineUi.SetPointerOverWindow(false);
 					break;
-				case OnlineUiIntentKind.QuickPanelHoverEntered:
-					_onlineUi.SetPointerOverQuickPanel(true);
-					break;
-				case OnlineUiIntentKind.QuickPanelHoverLeft:
-					_onlineUi.SetPointerOverQuickPanel(false);
-					break;
 				case OnlineUiIntentKind.ContextMenuHoverEntered:
 					_onlineUi.SetPointerOverContextMenu(true);
 					break;
@@ -147,7 +141,6 @@ internal sealed class OnlineUiSurfaceCoordinator
 			label,
 			_launcherFade.Evaluate(_time.NowMs, _launcherHovered),
 			surfaces.Window,
-			surfaces.QuickPanel,
 			surfaces.ContextMenu,
 			world,
 			surfaces.SleepHud,

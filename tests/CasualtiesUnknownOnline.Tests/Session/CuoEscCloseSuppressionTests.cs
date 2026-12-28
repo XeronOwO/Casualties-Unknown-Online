@@ -10,9 +10,9 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false));
+		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -20,19 +20,9 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: true, quickPanelVisible: false));
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-	}
-
-	[Fact]
-	public void QuickPanelClose_SuppressesExactlyOneFrame()
-	{
-		var suppression = new CuoEscCloseSuppression();
-
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: true));
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: true));
+		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -41,11 +31,11 @@ public class CuoEscCloseSuppressionTests
 		var suppression = new CuoEscCloseSuppression();
 
 		// Frame N-1: console is open when Plugin.Update runs.
-		suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false, quickPanelVisible: false);
+		suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false);
 
 		// Frame N: OnGUI closes the console before Plugin.Update; Plugin.Update
 		// sees the closed state and must keep the modal guard active.
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -53,9 +43,9 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false, quickPanelVisible: false);
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false);
+		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -63,8 +53,8 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: true, quickPanelVisible: true));
-		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: true, quickPanelVisible: true));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: true));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: true));
 	}
 
 	[Fact]
@@ -72,9 +62,9 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: true, quickPanelVisible: true));
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: true));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: true));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: true));
+		Assert.True(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -82,8 +72,8 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 
 	[Fact]
@@ -91,8 +81,8 @@ public class CuoEscCloseSuppressionTests
 	{
 		var suppression = new CuoEscCloseSuppression();
 
-		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false, quickPanelVisible: false));
-		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false, quickPanelVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
+		Assert.False(suppression.Update(commandConsoleOpen: true, onlineWindowVisible: false));
+		Assert.True(suppression.Update(commandConsoleOpen: false, onlineWindowVisible: false));
 	}
 }

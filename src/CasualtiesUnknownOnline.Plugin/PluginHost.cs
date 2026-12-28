@@ -59,7 +59,6 @@ internal sealed class PluginHost : MonoBehaviour
 	private ISessionControl? _session;
 	private SessionFrameTiming _frameTiming = null!;
 	private ILocalizationService _localization = null!;
-	private ConfigEntry<string> _interactionPanelKey = null!;
 	private ConfigEntry<string> _spectatorFreeFlyKey = null!;
 	private ConfigEntry<bool> _skipIntroCover = null!;
 	private ulong? _pendingJoinLobbyId;
@@ -128,11 +127,6 @@ internal sealed class PluginHost : MonoBehaviour
 			// Multiplayer games must keep running when the window loses focus.
 			UnityApplication.runInBackground = true;
 
-			// The legacy F8/F9/F7 session hotkeys and TargetLobbyId were retired
-			// in favor of the visual Online UI. The F6 quick-panel toggle remains
-			// configurable.
-			_interactionPanelKey = _config.Bind("Session", "InteractionPanelKey", "F6",
-				"Hotkey to toggle the standalone player-interaction quick panel. See UnityEngine.KeyCode names.");
 			_spectatorFreeFlyKey = _config.Bind("Session", "SpectatorFreeFlyKey", "F7",
 				"Hotkey to toggle the spectator camera's free flight while watching a member. See UnityEngine.KeyCode names.");
 			_skipIntroCover = _config.Bind("Session", "SkipIntroCover", false,
@@ -147,7 +141,7 @@ internal sealed class PluginHost : MonoBehaviour
 				_services.GetService<IWorldPresenceQuery>(),
 				_services.GetRequiredService<ILocalizationService>(),
 				_services.GetRequiredService<ILogger<LobbySwitchActions>>());
-			_onlineUi = new OnlineUiHost(_services, _interactionPanelKey, _spectatorFreeFlyKey, _lobby);
+			_onlineUi = new OnlineUiHost(_services, _spectatorFreeFlyKey, _lobby);
 			_startupStage = "online-ui-built";
 			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 

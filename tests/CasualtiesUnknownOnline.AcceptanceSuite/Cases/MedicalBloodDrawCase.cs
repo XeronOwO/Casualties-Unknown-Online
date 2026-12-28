@@ -52,7 +52,7 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 			try
 			{
 				await Await(() => Recipe(actor, "close-wound-view", token), NativePanelsClosed, "closed native panels", token).ConfigureAwait(false);
-				await QuickPanelBackpack.UseAsync(context, actor, donorId, denied: false, token).ConfigureAwait(false);
+				await TeammateBackpack.UseAsync(context, actor, donorId, denied: false, token).ConfigureAwait(false);
 				// The native ring eases to full scale on Unity frames; a boxed
 				// client was still visibly opening (scale .891841) at the old limit.
 				await Await(() => Probe(actor, "focus", token), row => Text(row, "focus") == donorId && True(row, "radial")

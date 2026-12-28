@@ -31,8 +31,8 @@ public sealed class LocalizationServiceTests
 			}
 		}
 
-		Assert.Contains(join, service.T("admin.cheat.auto_hint"), StringComparison.OrdinalIgnoreCase);
-		Assert.Contains(cheats, service.T("admin.cheat.auto_hint"), StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(join, service.T("admin.cheat.whitelist_help"), StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(cheats, service.T("admin.cheat.whitelist_help"), StringComparison.OrdinalIgnoreCase);
 	}
 
 	[Fact]

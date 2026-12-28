@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 
 /// <summary>
 /// The last two player-facing IMGUI panels are controls of CUO's own surface (ticket
-/// online-ui-art-and-controls-overhaul, S5): the quick panel and the in-world player context menu render
+/// online-ui-art-and-controls-overhaul, S5): the context menu and HUDs render
 /// through the game's own row prefabs, on the canvas the launcher and the window already stand on, and the
 /// machinery that existed only because they were IMGUI — the scoped rectangle blockers, the theme's panel
 /// frame, the IMGUI member card — retired with them.
@@ -24,22 +24,16 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiPanelSurfacePinTests
 {
 	[Fact]
-	public void TheQuickPanelBuildsAModelInsteadOfDrawing() =>
-		Assert.True(
-			BuildsAModel(Plugin("OnlineUiQuickPanel.cs"), "return OnlineUiPanelModel.Docked("),
-			"the quick panel must build a model for the game's own controls instead of drawing: an IMGUI panel would be invisible to the game's EventSystem again, which is the whole reason the surface exists");
-
-	[Fact]
 	public void TheContextMenuBuildsAModelInsteadOfDrawing() =>
 		Assert.True(
 			BuildsAModel(Plugin("OnlineUiPlayerContextMenu.cs"), "return OnlineUiPanelModel.AtPoint("),
 			"the in-world menu must build a model for the game's own controls instead of drawing, and its corner must travel as a value");
 
 	[Fact]
-	public void TheSurfaceCarriesOnePanelViewForBoth() =>
+	public void TheSurfaceCarriesTheContextMenuAndHuds() =>
 		Assert.True(
-			CarriesBothPanels(Adapter("OnlineUiSurfaceHost.cs")),
-			"one panel view serves both panels, built with the surface and polled on every pushed frame");
+			CarriesAllPanels(Adapter("OnlineUiSurfaceHost.cs")),
+			"each panel uses the shared view, built with the surface and polled on every pushed frame");
 
 	[Fact]
 	public void ThePanelsKeepTheWindowsRowMachinery() =>
@@ -92,7 +86,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 	public void TheSurfaceCoversTheGamesCanvas() =>
 		Assert.True(
 			CoversTheGameCanvas(Adapter("OnlineUiSurfaceHost.cs")),
-			"CUO's canvas must cover the game's canvas: a nested canvas is not resized by Unity, so without this every anchored control — the launcher, the window, the docked quick panel — is placed against an arbitrary rect instead of the screen");
+			"CUO's canvas must cover the game's canvas: a nested canvas is not resized by Unity, so without this every anchored control — the launcher, the window — is placed against an arbitrary rect instead of the screen");
 
 	[Fact]
 	public void ThePointAnchoredPanelIsPlacedByTheRuntimesRule() =>
@@ -101,33 +95,26 @@ public sealed class OnlineUiPanelSurfacePinTests
 			"the context menu's corner must come from the Runtime's clamp, with the panel's own laid-out height — a placement rule kept in the view is a rule no test can reach");
 
 	[Fact]
-	public void ThePanelsIdsAreNamespacedAndTheCloseIsShared() =>
-		Assert.True(
-			NamespacesItsIds(Plugin("OnlineUiQuickPanel.cs"), Plugin("OnlineUiPlayerContextMenu.cs"))
-				&& SharesThePanelsCloseId(Plugin("OnlineUiQuickPanel.cs"), AdapterPanelView()),
-			"the three surfaces share one action table, so a panel's ids must be namespaced and its close control's id must be the one the plugin registered");
+	public void TheMenuNamespacesItsActions() =>
+		Assert.True(NamespacesItsIds(Plugin("OnlineUiPlayerContextMenu.cs")),
+			"The context menu and roster share one dispatch table.");
 
 	[Fact]
 	public void ThePanelRectsAreTheImguiRects() =>
 		Assert.True(
-			KeepsItsRect(
-				Plugin("OnlineUiQuickPanel.cs"),
-				Plugin("OnlineUiPlayerContextMenu.cs"),
-				AdapterPanelView()),
-			"the panels must keep the rects the player last saw them at — the quick panel's width and its bottom-right dock, the menu's width — so the migration is a change of renderer and not of placement (the S5 review's F9: nothing pinned these, so a changed constant kept every pin green)");
+			KeepsItsRect(Plugin("OnlineUiPlayerContextMenu.cs")),
+			"The menu should keep its width at the click point.");
 
 	[Fact]
 	public void ThePanelsOwnIdentityHolds() =>
 		Assert.True(
 			ThePanelsHaveTheirOwnIdsAndSwallowThePointer(AdapterPanelView(), RuntimeControlIds()),
-			"the quick panel's close control must be its OWN id (not the window's), and a panel's frame must swallow the pointer — otherwise a click inside the panel falls through to the world behind it");
+			"The window close action has its own ID and panel backgrounds must swallow clicks.");
 
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
-		{ nameof(TheQuickPanelBuildsAModelInsteadOfDrawing), "plugin/OnlineUiQuickPanel.cs", "return OnlineUiPanelModel.Docked(", "GUILayout.Label(ctx.T(\"quick.title\"));\n\t\t\treturn null;\n\t\t}\n\n\t\tprivate static OnlineUiPanelModel? Drawn(", "a quick panel drawn in IMGUI again" },
 		{ nameof(TheContextMenuBuildsAModelInsteadOfDrawing), "plugin/OnlineUiPlayerContextMenu.cs", "return OnlineUiPanelModel.AtPoint(", "GUI.Label(new Rect(0f, 0f, 1f, 1f), \"menu\");\n\t\treturn null;\n\t\t//", "a context menu drawn in IMGUI again" },
-		{ nameof(TheSurfaceCarriesOnePanelViewForBoth), "adapter/OnlineUiSurfaceHost.cs", "QuickPanelName,", "RootName,", "a second panel that is never built" },
-		{ nameof(TheSurfaceCarriesOnePanelViewForBoth), "adapter/OnlineUiSurfaceHost.cs", "ApplyPanel(_contextMenu, frame.ContextMenu);", "ApplyPanel(_quickPanel, frame.QuickPanel);", "a menu that is never applied" },
+		{ nameof(TheSurfaceCarriesTheContextMenuAndHuds), "adapter/OnlineUiSurfaceHost.cs", "ApplyPanel(_contextMenu, frame.ContextMenu);", "ApplyPanel(_sleepHud, frame.SleepHud);", "a menu that is never applied" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_rows.Apply(model.Rows, ContentWidth, packInline: false);", "_rows.Apply(model.Rows, ContentWidth, packInline: true);", "a panel using full-window wrapping" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiRowReconciler.cs", "var lines = OnlineUiRowLayout.LineOf(wrapWidths, breaks, width, lineSpacing);", "var lines = new int[widths.Length];", "a panel that wraps its rows by no rule" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiRowReconciler.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "a panel that no longer gives each control its measured row width" },
@@ -141,14 +128,11 @@ public sealed class OnlineUiPanelSurfacePinTests
 		{ nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule), "adapter/OnlineUiPanelView.cs", "LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);", "// the height is read before the layout exists", "a clamp that runs before the panel has a height" },
 		{ nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule), "adapter/OnlineUiPanelView.cs", "\t\t\tbounds.width,", "\t\t\tScreen.width,", "a clamp that mixes the canvas's units with screen pixels (the review's F1: correct only at canvas scale 1)" },
 		{ nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule), "adapter/OnlineUiPanelView.cs", "if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, _point, camera, out var pointer))", "var pointer = _point; if (false)", "a pointer that is never converted out of screen pixels" },
-		{ nameof(ThePanelsIdsAreNamespacedAndTheCloseIsShared), "plugin/OnlineUiQuickPanel.cs", "private const string IdPrefix = \"quick.\";", "private const string IdPrefix = \"\";", "a panel whose ids collide with the window's" },
-		{ nameof(ThePanelsIdsAreNamespacedAndTheCloseIsShared), "plugin/OnlineUiQuickPanel.cs", "actions[OnlineUiControlIds.QuickPanelClose] = _ => Close();", "actions[\"quick.dismiss\"] = _ => Close();", "a close control whose two halves disagree about its id" },
-		{ nameof(ThePanelRectsAreTheImguiRects), "plugin/OnlineUiQuickPanel.cs", "internal const float Width = 340f;", "internal const float Width = 300f;", "a quick panel that moved or shrank" },
+		{ nameof(TheMenuNamespacesItsActions), "plugin/OnlineUiPlayerContextMenu.cs", "private const string IdPrefix = \"menu.\";", "private const string IdPrefix = \"\";", "a menu action without a namespace" },
 		{ nameof(ThePanelRectsAreTheImguiRects), "plugin/OnlineUiPlayerContextMenu.cs", "internal const float Width = 240f;", "internal const float Width = 200f;", "a menu that moved or shrank" },
-		{ nameof(ThePanelRectsAreTheImguiRects), "adapter/OnlineUiPanelView.cs", "internal const float DockMargin = 16f;", "internal const float DockMargin = 0f;", "a docked panel that stopped keeping its margin" },
 		{ nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName), "adapter/OnlineUiPanelView.cs", "_title.enableWordWrapping = false;", "_title.enableWordWrapping = true;", "a title that wraps onto a second line under the first action" },
 		{ nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName), "adapter/OnlineUiPanelView.cs", "ApplyWidth(TitleFitWidth(model));", "ApplyWidth(model.Width);", "a panel whose width ignores the name it has to draw" },
-		{ nameof(ThePanelsOwnIdentityHolds), "runtime/OnlineUiControlIds.cs", "public const string QuickPanelClose = \"quick.close\";", "public const string QuickPanelClose = \"window.close\";", "a panel close control that answers the window's id" },
+		{ nameof(ThePanelsOwnIdentityHolds), "runtime/OnlineUiControlIds.cs", "public const string WindowClose = \"window.close\";", "public const string WindowClose = \"close\";", "an unqualified close control" },
 		{ nameof(ThePanelsOwnIdentityHolds), "adapter/OnlineUiPanelView.cs", "panel.raycastTarget = true;", "panel.raycastTarget = false;", "a panel that lets clicks fall through to the world" },
 	};
 
@@ -173,9 +157,8 @@ public sealed class OnlineUiPanelSurfacePinTests
 
 	private static Func<string, bool> Matcher(string pin) => pin switch
 	{
-		nameof(TheQuickPanelBuildsAModelInsteadOfDrawing) => broken => BuildsAModel(broken, "return OnlineUiPanelModel.Docked("),
 		nameof(TheContextMenuBuildsAModelInsteadOfDrawing) => broken => BuildsAModel(broken, "return OnlineUiPanelModel.AtPoint("),
-		nameof(TheSurfaceCarriesOnePanelViewForBoth) => CarriesBothPanels,
+		nameof(TheSurfaceCarriesTheContextMenuAndHuds) => CarriesAllPanels,
 		nameof(ThePanelsKeepTheWindowsRowMachinery) => broken => UsesTheSharedRowMachinery(
 			broken.Contains("class OnlineUiPanelView", StringComparison.Ordinal) ? broken : AdapterPanelView(),
 			broken.Contains("class OnlineUiRowReconciler", StringComparison.Ordinal) ? broken : Adapter("OnlineUiRowReconciler.cs"),
@@ -192,12 +175,8 @@ public sealed class OnlineUiPanelSurfacePinTests
 		nameof(TheSurfaceCoversTheGamesCanvas) => CoversTheGameCanvas,
 		nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName) => TheTitleFitsOnOneLine,
 		nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule) => PlacedByTheRuntimeRule,
-		nameof(ThePanelsIdsAreNamespacedAndTheCloseIsShared) => broken => NamespacesItsIds(broken, Plugin("OnlineUiPlayerContextMenu.cs"))
-			&& SharesThePanelsCloseId(broken, AdapterPanelView()),
-		nameof(ThePanelRectsAreTheImguiRects) => broken => KeepsItsRect(
-			broken.Contains("class OnlineUiQuickPanel", StringComparison.Ordinal) ? broken : Plugin("OnlineUiQuickPanel.cs"),
-			broken.Contains("class OnlineUiPlayerContextMenu", StringComparison.Ordinal) ? broken : Plugin("OnlineUiPlayerContextMenu.cs"),
-			broken.Contains("class OnlineUiPanelView", StringComparison.Ordinal) ? broken : AdapterPanelView()),
+		nameof(TheMenuNamespacesItsActions) => NamespacesItsIds,
+		nameof(ThePanelRectsAreTheImguiRects) => KeepsItsRect,
 		nameof(ThePanelsOwnIdentityHolds) => broken => broken.Contains("class OnlineUiControlIds", StringComparison.Ordinal)
 			? ThePanelsHaveTheirOwnIdsAndSwallowThePointer(AdapterPanelView(), broken)
 			: ThePanelsHaveTheirOwnIdsAndSwallowThePointer(broken, RuntimeControlIds()),
@@ -216,15 +195,13 @@ public sealed class OnlineUiPanelSurfacePinTests
 	}
 
 	/// <summary>One panel view for two panels, built with the surface and driven on every pushed frame.</summary>
-	private static bool CarriesBothPanels(string surfaceSource)
+	private static bool CarriesAllPanels(string surfaceSource)
 	{
 		var flat = Flatten(surfaceSource);
 
-		return flat.Contains("_quickPanel = OnlineUiPanelView.Create( QuickPanelName,", StringComparison.Ordinal)
-			&& flat.Contains("_contextMenu = OnlineUiPanelView.Create( ContextMenuName,", StringComparison.Ordinal)
+		return flat.Contains("_contextMenu = OnlineUiPanelView.Create( ContextMenuName,", StringComparison.Ordinal)
 			&& flat.Contains("_sleepHud = OnlineUiPanelView.Create( SleepHudName,", StringComparison.Ordinal)
 			&& flat.Contains("_ridingHud = OnlineUiPanelView.Create( RidingHudName,", StringComparison.Ordinal)
-			&& flat.Contains("ApplyPanel(_quickPanel, frame.QuickPanel); _quickPanel?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_contextMenu, frame.ContextMenu); _contextMenu?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_sleepHud, frame.SleepHud); _sleepHud?.PollPointer(_intents);", StringComparison.Ordinal)
 			&& flat.Contains("ApplyPanel(_ridingHud, frame.RidingHud); _ridingHud?.PollPointer(_intents);", StringComparison.Ordinal);
@@ -361,30 +338,17 @@ public sealed class OnlineUiPanelSurfacePinTests
 	}
 
 	/// <summary>The panels keep the rects the player last saw them at.</summary>
-	private static bool KeepsItsRect(string quickPanelSource, string menuSource, string panelViewSource) =>
-		Flatten(quickPanelSource).Contains("internal const float Width = 340f;", StringComparison.Ordinal)
-		&& Flatten(menuSource).Contains("internal const float Width = 240f;", StringComparison.Ordinal)
-		&& Flatten(panelViewSource).Contains("internal const float DockMargin = 16f;", StringComparison.Ordinal);
+	private static bool KeepsItsRect(string menuSource) =>
+		Flatten(menuSource).Contains("internal const float Width = 240f;", StringComparison.Ordinal);
 
-	/// <summary>The quick panel's close control carries its OWN id (the window keeps its own), and a panel's
-	/// frame is a raycast target so a click inside it never reaches the world behind it.</summary>
 	private static bool ThePanelsHaveTheirOwnIdsAndSwallowThePointer(string panelViewSource, string controlIdsSource) =>
 		Flatten(controlIdsSource).Contains("public const string WindowClose = \"window.close\";", StringComparison.Ordinal)
-		&& Flatten(controlIdsSource).Contains("public const string QuickPanelClose = \"quick.close\";", StringComparison.Ordinal)
 		&& Flatten(panelViewSource).Contains("panel.raycastTarget = true;", StringComparison.Ordinal);
 
 	/// <summary>Each panel namespaces its ids, so the shared action table cannot confuse one surface's click
 	/// with another's.</summary>
-	private static bool NamespacesItsIds(string quickPanelSource, string menuSource) =>
-		Flatten(quickPanelSource).Contains("private const string IdPrefix = \"quick.\";", StringComparison.Ordinal)
-		&& Flatten(menuSource).Contains("private const string IdPrefix = \"menu.\";", StringComparison.Ordinal);
-
-	/// <summary>The quick panel's close control is chrome the surface builds from the model's id, and the
-	/// plugin registers that exact id — the window's contract, one panel over.</summary>
-	private static bool SharesThePanelsCloseId(string quickPanelSource, string panelViewSource) =>
-		Flatten(quickPanelSource).Contains("actions[OnlineUiControlIds.QuickPanelClose] = _ => Close();", StringComparison.Ordinal)
-		&& Flatten(quickPanelSource).Contains("OnlineUiControlIds.QuickPanelClose, Width, page.Rows);", StringComparison.Ordinal)
-		&& Flatten(panelViewSource).Contains("OnlineUiElementModel.Button(closeId, CloseCaption, CloseWidth)", StringComparison.Ordinal);
+	private static bool NamespacesItsIds(string menuSource) =>
+		Flatten(menuSource).Contains("private const string IdPrefix = \"menu.\";", StringComparison.Ordinal);
 
 	/// <summary>The IMGUI fingerprints: a layout call, a fixed-rect draw, or a theme style. Named after what
 	/// a panel does, not after one spelling of it.</summary>

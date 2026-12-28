@@ -63,10 +63,13 @@ internal sealed class RestoredWorldItemSet(
 	}
 
 	/// <summary>The restored world items, in the shape the reconcile lands them.</summary>
-	internal IReadOnlyList<WorldItem> Read() =>
-		[.. _kernel.QueryItems().Values
+	internal IReadOnlyList<WorldItem> Read()
+	{
+		var rows = _kernel.QueryItems();
+		return new KernelItemTree(rows).ForLanding([.. rows.Values
 			.Where(item => item.Location.Kind == ItemLocationKind.World)
-			.Select(KernelBatchItemProjection.ToWorldItem)];
+			.Select(KernelBatchItemProjection.ToWorldItem)]);
+	}
 
 	/// <summary>The generation finished reconciling. A refusal makes the restore incomplete, visibly.</summary>
 	internal void Complete(int applied, IReadOnlyList<string> refused)

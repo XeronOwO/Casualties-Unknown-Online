@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.ProjectionHealth;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using CasualtiesUnknownOnline.Application.Kernel;
 
@@ -41,7 +42,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 	private readonly RestoredWorldItemSet _restoredWorldItems;
 	private readonly ItemCommandRejectionRouter _rejections;
 
-	public ItemService(ISessionControl session, ItemArbitration arbitration, ILogger<ItemService> log, ItemKernelAuthority kernelAuthority, IKernelProtocolControl kernelProtocol, ProjectionHealthCoordinator projectionHealth, RefusedItemCreations refusedCreations, ItemIdCoordinator idCoordinator, ItemStateSettlement itemStateSettlement, WorldRestoreAudit? audit = null)
+	public ItemService(ISessionControl session, ItemArbitration arbitration, ILogger<ItemService> log, ItemKernelAuthority kernelAuthority, IKernelProtocolControl kernelProtocol, ProjectionHealthCoordinator projectionHealth, RefusedItemCreations refusedCreations, ItemIdCoordinator idCoordinator, ItemStateSettlement itemStateSettlement, WorldRestoreAudit? audit = null, INativeWorldFacts? native = null)
 	{
 		_session = session;
 		_log = log;
@@ -66,7 +67,8 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 			item => FireCorrectionLocal(item),
 			(sourceId, cooked) => ItemCookedReceived?.Invoke(sourceId, cooked));
 		_itemActionSync = new(session, this, _kernelProtocol);
-		_snapshots = new(session, () => (IReadOnlyCollection<WorldItem>)_worldTable.Items.Values, _kernelProtocol, log);
+		_snapshots = new(session, () => new KernelItemTree(_kernelAuthority.QueryItems()).ForSnapshot(_worldTable.Items),
+			_kernelProtocol, log, native);
 		_idCoordinator = idCoordinator;
 		_blockDrops = new BlockDropSync(session, this);
 		_kernelProjectionWiring = new ItemKernelProjectionWiring(
@@ -436,8 +438,12 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	// ===== Generation-time items =====
 
-	public IReadOnlyList<WorldItem> ResolveGeneratedItems(IReadOnlyList<WorldItem> census, ulong baseRevision) =>
-		_kernelAuthority.CurrentGlobalRevision <= baseRevision ? census : _worldTable.ReadGround(_kernelAuthority.QueryItems());
+	public IReadOnlyList<WorldItem> ResolveGeneratedItems(IReadOnlyList<WorldItem> census, ulong baseRevision)
+	{
+		var rows = _kernelAuthority.QueryItems();
+		var ground = _kernelAuthority.CurrentGlobalRevision <= baseRevision ? census : _worldTable.ReadGround(rows);
+		return new KernelItemTree(rows).ForLanding(ground);
+	}
 
 	public void PublishGeneratedItems(IReadOnlyList<WorldItem> entries)
 	{

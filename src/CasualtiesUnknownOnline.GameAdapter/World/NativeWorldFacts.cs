@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -107,6 +108,19 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 
 	/// <inheritdoc />
 	public float? LiveBuildingHealthAt(EntityPosition position) => CanReadLiveBuildings ? BuildingEntityLookup.HealthAt(position) : null;
+
+	/// <inheritdoc />
+	public float? LiveWorldItemCondition(ulong instanceId, string itemId, ulong parentId)
+	{
+		if (!HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsGenerating()
+			|| !ItemInstanceId.TryFindItem(instanceId, out var item)
+			|| !ItemWorldSync.AtWorldLocation(item, itemId, parentId)
+			|| ItemWorldSync.HasPendingConditionDestroy(item))
+		{
+			return null;
+		}
+		return item.condition;
+	}
 
 	/// <inheritdoc />
 	public NativeRunFields CaptureRunFields()

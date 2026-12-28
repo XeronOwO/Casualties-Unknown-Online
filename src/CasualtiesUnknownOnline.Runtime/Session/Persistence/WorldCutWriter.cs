@@ -82,6 +82,10 @@ internal sealed class WorldCutWriter(
 		var totalClock = Stopwatch.StartNew();
 		var checkpointClock = Stopwatch.StartNew();
 		var checkpoint = CutBuildingHealthReconcile.Apply(_kernel.CreateCheckpoint(), _nativeWorldFacts, request.Reason, _log);
+		if (request.Kind != WorldCutKind.LayerEnd)
+		{
+			checkpoint = WorldItemConditions.Capture(checkpoint, _nativeWorldFacts);
+		}
 		checkpointClock.Stop();
 		if (checkpoint.Run is null)
 		{

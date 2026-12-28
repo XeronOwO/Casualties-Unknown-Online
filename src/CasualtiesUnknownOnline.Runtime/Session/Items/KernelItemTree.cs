@@ -44,4 +44,49 @@ internal sealed class KernelItemTree
 		}
 		return result;
 	}
+
+	// The wire carries one row per item. Keep the kernel's Contained children
+	// attached to the same ground parent without giving them independent motion.
+	internal IReadOnlyCollection<WorldItem> ForSnapshot(IReadOnlyDictionary<ulong, WorldItem> ground)
+	{
+		if (_children.Count == 0 && ground.Values is IReadOnlyCollection<WorldItem> values)
+		{
+			return values;
+		}
+		var result = new List<WorldItem>(ground.Values);
+		for (var i = 0; i < result.Count; i++)
+		{
+			var parent = result[i];
+			if (!_children.TryGetValue(parent.ItemId, out var children))
+			{
+				continue;
+			}
+			foreach (var id in children)
+			{
+				if (!ground.ContainsKey(id))
+				{
+					result.Add(new WorldItem(id, ItemKernelCodec.ToCharacterItem(_rows[id]), parent.Pos,
+						default, parent.ItemId, 0f, false, parent.Pos));
+				}
+			}
+		}
+		return result;
+	}
+
+	// Native restore and generation load a whole container at once.
+	internal IReadOnlyList<WorldItem> ForLanding(IReadOnlyList<WorldItem> ground)
+	{
+		WorldItem[]? updated = null;
+		for (var i = 0; i < ground.Count; i++)
+		{
+			var root = ground[i];
+			if (_children.ContainsKey(root.ItemId) && _rows.TryGetValue(root.ItemId, out var row)
+				&& row.Location.Kind == ItemLocationKind.World && row.Identity.DefinitionId == root.Item.ItemId)
+			{
+				updated ??= [.. ground];
+				updated[i] = root with { Item = Project(row) };
+			}
+		}
+		return updated ?? ground;
+	}
 }

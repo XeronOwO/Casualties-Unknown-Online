@@ -28,6 +28,27 @@ public sealed class RestoredWorldItemContractTests
 	private const ulong HostId = 1001;
 
 	[Fact]
+	public void ContinueRebuildsTheChargedCellAsOneChildOfTheDroppedBelt()
+	{
+		using var w = ItemSimWorld.Create();
+		var kernel = Kernel(w.Host);
+		var belt = new CharacterItemMsg { ItemId = "belt", InstanceId = 100, Condition = 1f };
+		belt.Contents.Add(new CharacterItemMsg { ItemId = "cell", InstanceId = 101, Condition = 0f });
+		w.Items.PublishGeneratedItems([new WorldItem(100, belt, default, default, 0, 0, false)]);
+		var native = new FakeNativeWorldFacts();
+		native.ItemConditions[(100, "belt", 0)] = 0.9f;
+		native.ItemConditions[(101, "cell", 100)] = 0.5f;
+		var saved = WorldItemConditions.Capture(kernel.CreateCheckpoint(), native);
+		Assert.True(kernel.Restore(saved).Success);
+		var root = Assert.Single(w.Items.ReadRestoredWorldItems());
+		Assert.Equal(100UL, root.ItemId);
+		Assert.Equal(0.9f, root.Item.Condition);
+		var child = Assert.Single(root.Item.Contents);
+		Assert.Equal(101UL, child.InstanceId);
+		Assert.Equal(0.5f, child.Condition);
+	}
+
+	[Fact]
 	public void ARestoredCut_ArmsTheReconcileAndPublishesTheRestoredSet()
 	{
 		using var w = ItemSimWorld.Create();

@@ -143,6 +143,19 @@ internal sealed class ItemWorldSync(
 	internal static bool IsWorldItem(Item item) =>
 		!IsInInventoryOrBody(item) && !StandingItems.Is(item);
 
+	internal static bool AtWorldLocation(Item item, string definition, ulong parentId)
+	{
+		if (item.id != definition || !IsWorldItem(item) || IsDisplayProxy(item))
+		{
+			return false;
+		}
+		if (item.TryGetParentContainer(out var container))
+		{
+			return parentId != 0 && container.GetComponent<ItemInstanceId>()?.Id == parentId;
+		}
+		return parentId == 0;
+	}
+
 	/// <summary>The scene half on its own: the item's parent chain ends outside any inventory/body. Not a domain verdict — <see cref="IsWorldItem"/> adds the category to it.</summary>
 	private static bool IsInInventoryOrBody(Item item)
 	{

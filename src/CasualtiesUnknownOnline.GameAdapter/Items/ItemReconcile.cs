@@ -172,8 +172,19 @@ internal sealed class ItemReconcile(
 			// world item only advanced at its last report/correction time, so a
 			// dropped event was not self-healed. Contents are intentionally left
 			// to the content/container message family — this is the periodic
-			// top-level self-heal, not a full recursive reconcile.
+			// top-level self-heal, not a full recursive reconcile. A separately
+			// named child may change condition while it stays in its container.
 			var aligned = 0;
+			foreach (var row in items)
+			{
+				if (row.ParentItemId != 0 && ItemInstanceId.TryFindItem(row.ItemId, out var child)
+					&& ItemWorldSync.AtWorldLocation(child, row.Item.ItemId, row.ParentItemId)
+					&& row.Item.Condition is >= 0f and <= 1f && Mathf.Abs(child.condition - row.Item.Condition) > 0.0005f)
+				{
+					child.condition = row.Item.Condition;
+					aligned++;
+				}
+			}
 			foreach (var item in Item.allItems)
 			{
 				var idComp = item.GetComponent<ItemInstanceId>();

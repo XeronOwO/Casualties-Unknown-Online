@@ -19,6 +19,11 @@ namespace CasualtiesUnknownOnline.Tests.Persistence;
 /// </summary>
 internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 {
+	internal Dictionary<(ulong Id, string Item, ulong Parent), float> ItemConditions { get; } = [];
+
+	public float? LiveWorldItemCondition(ulong instanceId, string itemId, ulong parentId) =>
+		ItemConditions.TryGetValue((instanceId, itemId, parentId), out var value) ? value : null;
+
 	private readonly List<KeypadEntryMsg> _keypads = [];
 	private readonly List<GeyserStateEntryMsg> _geysers = [];
 	private readonly List<BlockDamageEntryMsg> _damages = [];

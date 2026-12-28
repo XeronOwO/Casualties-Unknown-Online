@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Protocol.Wire;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using CasualtiesUnknownOnline.Application.Kernel;
 
@@ -14,7 +15,8 @@ public sealed class ItemSnapshotService(
 	ISessionControl session,
 	Func<IReadOnlyCollection<WorldItem>> worldItems,
 	IKernelProtocolControl kernelProtocol,
-	ILogger log)
+	ILogger log,
+	INativeWorldFacts? native = null)
 {
 	private readonly ISessionControl _session = session;
 	private readonly Func<IReadOnlyCollection<WorldItem>> _worldItems = worldItems;
@@ -47,12 +49,13 @@ public sealed class ItemSnapshotService(
 			return;
 		}
 
+		var entries = _worldItems();
 		_kernelProtocol.SendItemStateStreamTo(
 			targetSteamId,
-			[.. _worldItems().Select(WireItemStateMapper.ToWire)],
+			[.. entries.Select(item => WorldItemConditions.Snapshot(item, native))],
 			WirePayloadType.ItemSnapshotStream,
 			reliable: true);
-		_log.LogInformation("Sent world-item snapshot ({Count} items) to {Peer}.", _worldItems().Count, targetSteamId);
+		_log.LogInformation("Sent world-item snapshot ({Count} items) to {Peer}.", entries.Count, targetSteamId);
 	}
 
 	/// <summary>
@@ -77,11 +80,13 @@ public sealed class ItemSnapshotService(
 			return;
 		}
 
+		var entries = _worldItems();
 		_kernelProtocol.BroadcastItemStateStreamTo(
 			targets,
-			[.. _worldItems().Select(WireItemStateMapper.ToWire)],
+			[.. entries.Select(item => item.ParentItemId == 0
+				? WireItemStateMapper.ToWire(item) : WorldItemConditions.Snapshot(item, native))],
 			WirePayloadType.ItemSnapshotStream,
 			reliable: false);
-		_log.LogDebug("[ItemKeyframe] sent {Count} item(s) to {Targets} in-world member(s).", _worldItems().Count, targets.Count);
+		_log.LogDebug("[ItemKeyframe] sent {Count} item(s) to {Targets} in-world member(s).", entries.Count, targets.Count);
 	}
 }

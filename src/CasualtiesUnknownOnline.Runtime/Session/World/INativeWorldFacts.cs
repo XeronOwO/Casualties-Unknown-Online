@@ -87,6 +87,12 @@ public interface INativeWorldFacts
 	float? LiveBuildingHealthAt(EntityPosition position);
 
 	/// <summary>
+	/// The condition of the matching live ground item, including one inside
+	/// a ground container. Return null during generation or a handoff.
+	/// </summary>
+	float? LiveWorldItemCondition(ulong instanceId, string itemId, ulong parentId);
+
+	/// <summary>
 	/// Capture the live rarity multipliers, run clock, recipe unlocks and layer timer together.
 	///
 	/// Separate from <see cref="Capture"/> because it is safe at every seam — it

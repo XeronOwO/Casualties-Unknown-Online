@@ -4,7 +4,9 @@ using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
+using CasualtiesUnknownOnline.Tests.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -29,6 +31,43 @@ public class ItemSnapshotSimulationTests
 		world.Items.PublishGeneratedItems([]);
 		world.Driver.Tick(50);
 		return world;
+	}
+
+	[Fact]
+	public void WorldEntryAndPeriodicSnapshotsIncludeChargeInsideAGroundContainer()
+	{
+		var native = new FakeNativeWorldFacts();
+		using var w = ItemSimWorld.Create(services => services.AddSingleton<INativeWorldFacts>(native));
+		var belt = Item("belt");
+		belt.InstanceId = 1;
+		belt.Contents.Add(new CharacterItemMsg { InstanceId = 2, ItemId = "battery", Condition = 0.1f });
+		w.Items.PublishGeneratedItems([new WorldItem(1, belt, default, default, 0, 0f, false)]);
+		w.Driver.Tick(50);
+		Assert.Equal(ItemLocationKind.Contained, w.KernelRow(2)!.Value.Location.Kind);
+		var received = new List<IReadOnlyList<WorldItem>>();
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += received.Add;
+		native.ItemConditions[(1, "belt", 0)] = 0.6f;
+		native.ItemConditions[(2, "battery", 1)] = 0.2f;
+		w.Items.SendItemSnapshot(w.G2.SteamId);
+		w.Driver.Tick(50);
+		Assert.Equal(0.6f, Assert.Single(received).Single(i => i.ItemId == 1).Item.Condition);
+		Assert.Equal(0.2f, received[0].Single(i => i.ItemId == 2).Item.Condition);
+
+		received.Clear();
+		native.ItemConditions[(2, "battery", 1)] = 0.7f;
+		w.SetInWorld(w.G2, true);
+		w.Items.SendPeriodicItemSnapshot();
+		w.Driver.Tick(50);
+		var child = Assert.Single(received).Single(i => i.ItemId == 2);
+		Assert.Equal(1UL, child.ParentItemId);
+		Assert.Equal(0.7f, child.Item.Condition);
+
+		w.Pickup(w.G1, 1);
+		w.Driver.Tick(50);
+		received.Clear();
+		w.Items.SendItemSnapshot(w.G2.SteamId);
+		w.Driver.Tick(50);
+		Assert.Empty(Assert.Single(received));
 	}
 
 	[Fact]
@@ -317,6 +356,7 @@ public class ItemSnapshotSimulationTests
 		Assert.Equal(new NetVector2(10, 10), landed[3].Pos);
 		Assert.Equal(new NetVector2(1, 2), landed[4].Vel);
 		Assert.Equal(48f, landed[4].Rotation);
+		Assert.Equal(41UL, Assert.Single(landed[4].Item.Contents).InstanceId);
 		Assert.Equal(12f, landed[4].AngularVelocity);
 		Assert.True(landed[4].FreshItemDrop);
 		Assert.Equal(ItemLocationKind.Contained, guest.QueryJudgedItems()[41].Location.Kind);

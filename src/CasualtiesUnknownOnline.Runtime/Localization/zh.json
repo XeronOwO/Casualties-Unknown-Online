@@ -4,7 +4,7 @@
   "challenge.title": "额外挑战",
   "challenge.desolate": "额外开启七项旧版挑战，详见自定义设置最后一组。",
   "challenge.cannon": "隐藏音波炮方向提示",
-  "challenge.cannon.tip": "音波炮蓄力时，你仍能听到声音，但看不到指向它的箭头。脑损伤造成的幻觉不受影响。",
+  "challenge.cannon.tip": "隐藏音波炮的方向箭头。无论是真实的蓄力声还是脑损伤引起的幻听，你都能听到声音。",
   "challenge.traps": "隐蔽陷阱",
   "challenge.traps.tip": "灌木、尸体等物体可能遮住地雷、圆锯片等陷阱。穿过这些地方时要格外小心。",
   "challenge.fog": "扩大浓雾范围",

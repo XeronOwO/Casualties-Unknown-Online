@@ -30,6 +30,7 @@ internal static class SoundCannonCue
 			return;
 		}
 
-		Sound.Play("sonarcharge", cannon.transform.position, false, false);
+		Sound.Play("sonarcharge", cannon.transform.position, true, false);
+		camera.WarnSoundCannon(cannon.transform.position);
 	}
 }

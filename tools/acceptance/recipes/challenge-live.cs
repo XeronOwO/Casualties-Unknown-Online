@@ -33,6 +33,7 @@
 		typeof(SoundCannon).GetMethod("Update", flags).Invoke(cannon, null);
 		var charging = (bool)typeof(SoundCannon).GetField("charging", flags).GetValue(cannon);
 		var cue = (float)timer.GetValue(camera);
+		timer.SetValue(camera, 0f);
 		camera.WarnSoundCannon(Vector2.right);
 		var direct = (float)timer.GetValue(camera);
 		var saw = new AmputationMinigame(body.limbs[5]);

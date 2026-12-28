@@ -104,7 +104,7 @@ internal sealed class ExtraChallengesCase : AcceptanceCase
 			context.Read(phase + (side == 0 ? " host" : " member"), row);
 			Require(row.GetProperty("mask").GetString() == expected, "wrong challenge values " + row);
 			Require(row.GetProperty("charging").GetBoolean() && row.GetProperty("cue").GetSingle() == (expected[0] == '1' ? 0 : 5)
-				&& row.GetProperty("direct").GetSingle() == 5, "wrong cannon cue " + row);
+				&& row.GetProperty("direct").GetSingle() == (expected[0] == '1' ? 0 : 5), "wrong cannon cue " + row);
 			Require(row.GetProperty("neutralized").GetSingle() == (expected[5] == '1' ? 40 : 60), "wrong injection effect " + row);
 			Require(Math.Abs(row.GetProperty("progress").GetSingle() - (expected[4] == '1' ? 0.005f : 0.007f)) < 0.000001f,
 				"wrong progress per saw stroke " + row);

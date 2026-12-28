@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
@@ -11,49 +12,57 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
 /// Relay one nearby warning and the shared spent flag. Each local charge
-/// finishes its own line-of-sight, water and injury checks. The challenge
-/// hides only the real cannon's visual warning, never Body's hallucination.
+/// finishes its own line-of-sight, water and injury checks.
 /// </summary>
 [HarmonyPatch(typeof(SoundCannon), "Update")]
 internal static class TrapSoundCannonPatch
 {
-	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	// A hallucination and an actual charge both enter here. This choice belongs
+	// to the run, and applies equally to warnings received from a teammate.
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.WarnSoundCannon))]
+	internal static class Direction
+	{
+		private static bool Prefix() => !RunChallenges.Enabled(RunChallenges.HideCannonCue);
+	}
+
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
 	{
 		var code = instructions.ToList();
-		var warn = AccessTools.Method(typeof(PlayerCamera), nameof(PlayerCamera.WarnSoundCannon));
-		var call = code.Single(op => op.Calls(warn));
-		call.opcode = OpCodes.Call;
-		call.operand = AccessTools.Method(typeof(TrapSoundCannonPatch), nameof(Warn));
 		var play = AccessTools.Method(typeof(Sound), nameof(Sound.Play),
 			[typeof(string), typeof(Vector2), typeof(bool), typeof(bool), typeof(Transform), typeof(float), typeof(float), typeof(bool), typeof(bool)]);
 		var charge = code.Single(op => op.opcode == OpCodes.Ldstr && Equals(op.operand, "sonarcharge"));
 		var site = code.FindIndex(code.IndexOf(charge), op => op.Calls(play));
+		// Skip both the tone and the matching arrow if a relay got here first.
+		// Resume before the native charge clock so the local hit still resolves.
+		var warn = AccessTools.Method(typeof(PlayerCamera), nameof(PlayerCamera.WarnSoundCannon));
+		var warning = code.Single(op => op.Calls(warn));
+		var resume = generator.DefineLabel();
+		code[code.IndexOf(warning) + 1].labels.Add(resume);
+		if (site < 0 || code.IndexOf(warning) <= site + 1 || code[site + 1].opcode != OpCodes.Pop)
+		{
+			throw new InvalidOperationException("Unexpected sound cannon warning sequence.");
+		}
+		code[site + 1].opcode = OpCodes.Brfalse;
+		code[site + 1].operand = resume;
 		code[site].operand = AccessTools.Method(typeof(TrapSoundCannonPatch), nameof(PlayCharge));
 		code.Insert(site, new CodeInstruction(OpCodes.Ldarg_0));
 		return code;
 	}
 
-	private static AudioSource? PlayCharge(string clip, Vector2 position, bool twoDimensional, bool pitchShift,
+	private static bool PlayCharge(string clip, Vector2 position, bool twoDimensional, bool pitchShift,
 		Transform follow, float volume, float pitch, bool noReverb, bool ignoreMixer, SoundCannon cannon)
 	{
 		if (PatchBridge.Impl is { IsSessionActive: true } bridge)
 		{
 			if (!SoundCannonCue.TryHear(cannon))
 			{
-				return null;
+				return false;
 			}
 			bridge.OnTrapTriggered(EntityEventKind.SoundCannonCharging, position, 0);
 		}
 
-		return Sound.Play(clip, position, twoDimensional, pitchShift, follow, volume, pitch, noReverb, ignoreMixer);
-	}
-
-	private static void Warn(PlayerCamera camera, Vector2 position)
-	{
-		if (!RunChallenges.Enabled(RunChallenges.HideCannonCue))
-		{
-			camera.WarnSoundCannon(position);
-		}
+		Sound.Play(clip, position, twoDimensional, pitchShift, follow, volume, pitch, noReverb, ignoreMixer);
+		return true;
 	}
 
 	private static void Prefix(bool ___spent, out bool __state) => __state = ___spent;

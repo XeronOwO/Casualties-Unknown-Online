@@ -47,6 +47,12 @@ It never starts an attack on the listener. `SoundCannonFired` closes acquisition
 `spent`, leaving any local charge to finish. A spent cannon is not proof of a personal hit.
 Only the native body check can cause pain sounds, hearing loss or screen effects.
 
+The run's arrow setting applies at `PlayerCamera.WarnSoundCannon` to local charges, nearby
+relays and the injury warning in `Body.HandlePeriodicChecks`. All use the same non-spatial
+charge tone. When arrows are enabled the native five-second indicator points at the cannon
+or the injury's random position. Hearing a relay first suppresses only the duplicate tone
+and arrow on local acquisition. The local damage clock runs independently.
+
 `TurretScript.Update` starts the warning clock at zero on screen and at -0.5 seconds off screen.
 The shot occurs when that clock reaches 0.5 seconds (`TurretScript.cs:37-74`). The warning carries
 the triggering camera's delay. Peers play one warning and one shot from the barrel, unless their

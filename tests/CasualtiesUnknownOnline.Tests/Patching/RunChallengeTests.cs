@@ -175,17 +175,60 @@ public sealed class RunChallengeTests : IDisposable
 		}
 	}
 
+	[Theory]
+	[InlineData(null, true)]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	public void TheCameraAppliesOneRuleToAllCannonDirections(bool? hidden, bool visible)
+	{
+		NativeWorld.runSettings = hidden.HasValue ? new() { ["cuohidecannoncue"] = hidden.Value } : null;
+		var camera = Adapter("Patches.TrapSoundCannonPatch+Direction");
+		Assert.Equal(visible, Call(camera, "Prefix"));
+	}
+
 	[Fact]
-	public void RealCannonIsTheOnlyCueSiteAndLastStandKeepsItsRoll()
+	public void CannonTooltipDescribesBothSourcesAndPreservesSound()
+	{
+		foreach (var (table, sound, imagined) in new[]
+		{
+			(LocalizationCatalog.English, "hear", "hallucinat"),
+			(LocalizationCatalog.Chinese, "听到", "幻听"),
+		})
+		{
+			var labels = new Dictionary<string, string>();
+			Call(Challenges, "FillLabels", labels, (Func<string, string>)(key => table[key]));
+			var tip = labels["runsetcuohidecannoncuedsc"];
+			Assert.Contains(sound, tip);
+			Assert.Contains(imagined, tip);
+			Assert.DoesNotContain("unchanged", tip);
+			Assert.DoesNotContain("不受影响", tip);
+		}
+	}
+
+	[Fact]
+	public void ChargeAndInjuryShareTheNativeCameraAndOnlyDuplicatesSkipTheWholeWarning()
 	{
 		var cannon = Transpile(typeof(GameRef::SoundCannon), "Update", "TrapSoundCannonPatch");
-		Assert.Single(cannon, op => op.operand is MethodInfo { Name: "Warn" });
-		Assert.Contains(cannon, op => Equals(op.operand, "sonarcharge"));
+		var injury = Original(typeof(GameRef::Body), "HandlePeriodicChecks");
+		var relay = Original(Adapter("World.SoundCannonCue"), "Replay");
+		var warn = AccessTools.Method(typeof(GameRef::PlayerCamera), "WarnSoundCannon");
+		foreach (var path in new[] { cannon, injury, relay })
+		{
+			Assert.Contains(path, op => Equals(op.operand, "sonarcharge"));
+			Assert.Single(path, op => op.Calls(warn));
+		}
 		var charge = Assert.Single(cannon, op => op.operand is MethodInfo { Name: "PlayCharge" });
 		Assert.Equal(OpCodes.Ldarg_0, cannon[cannon.IndexOf(charge) - 1].opcode);
+		var branch = cannon[cannon.IndexOf(charge) + 1];
+		Assert.Equal(OpCodes.Brfalse, branch.opcode);
+		Assert.Contains((Label)branch.operand, cannon[cannon.FindIndex(op => op.Calls(warn)) + 1].labels);
 		Assert.Contains(cannon, op => Equals(op.operand, "sonarouchblocked"));
 		Assert.Contains(cannon, op => Equals(op.operand, "sonarmegaouchfixed"));
-		Assert.DoesNotContain(cannon, op => op.operand is MethodInfo { Name: "WarnSoundCannon" });
+	}
+
+	[Fact]
+	public void LastStandKeepsItsRoll()
+	{
 		var stand = Transpile(typeof(GameRef::Body), "TryLastStand", "HostVitalsSuppressionPatches+BodyTryLastStandPatch");
 		var check = Assert.Single(stand, op => op.operand is MethodInfo { Name: "GuaranteeDepth" });
 		Assert.Contains(stand.Take(stand.IndexOf(check)), op => op.operand is MethodInfo { Name: "Evaluate" });
@@ -233,6 +276,12 @@ public sealed class RunChallengeTests : IDisposable
 
 	private static Type Adapter(string name) => GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter." + name, true)!;
 	private static object? Call(Type owner, string method, params object[] args) => owner.GetMethod(method, Static)!.Invoke(null, args);
+
+	private static List<CodeInstruction> Original(Type type, string method)
+	{
+		var generator = new DynamicMethod(method, typeof(void), Type.EmptyTypes).GetILGenerator();
+		return PatchProcessor.GetOriginalInstructions(AccessTools.Method(type, method), generator);
+	}
 
 	private static List<CodeInstruction> Transpile(Type type, string method, string patch)
 	{

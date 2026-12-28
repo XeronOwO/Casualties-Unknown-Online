@@ -4,7 +4,7 @@
   "challenge.title": "Extra challenges",
   "challenge.desolate": "This also enables all seven challenges from earlier versions. See the last section of Custom settings.",
   "challenge.cannon": "Hide cannon arrows",
-  "challenge.cannon.tip": "You can still hear a sound cannon charging, but no arrow points to it. Hallucinations from brain damage are unchanged.",
+  "challenge.cannon.tip": "Hides the direction arrow for both real and hallucinated cannon charges. You still hear the sound.",
   "challenge.traps": "Concealed traps",
   "challenge.traps.tip": "Bushes and bodies can hide mines, saw blades and other traps. Watch your step when crossing them.",
   "challenge.fog": "More fog-prone layers",

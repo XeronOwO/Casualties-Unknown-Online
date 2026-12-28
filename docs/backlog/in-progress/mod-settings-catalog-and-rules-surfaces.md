@@ -1,6 +1,6 @@
 # Mod settings and host rules need clear native settings surfaces
 
-- Status: Done
+- Status: In progress
 - Priority: High
 - Category: Mod API / settings UI / pixel-art assets
 - Source: Owner feedback, 2026-12-27
@@ -16,6 +16,17 @@ From the game's settings, players can find the Mods page, identify a registered 
 - [x] Register icons and links, implement search, local details, return and safe link handling.
 - [x] Separate host rules from the roster and local controls. Align both languages and the API examples.
 - [x] Verify the game menus, input, layout, host and member behavior, then review the original scope.
+- [ ] Make the website action recognizable as an external destination and check it in the running menu.
+
+## Website action
+
+A player comparing two actions on the same row should be able to tell
+which one leaves the game before hovering. Draw a small open window with
+a stepped arrow leaving its upper right corner. Keep the right-facing
+chevron for local settings. The outer button border remains the hit area.
+Check the artwork on rows with both buttons and on rows with only a
+website. Preserve the hover description, destination and confirmation
+behavior. The decoration must not intercept input.
 
 ## Interaction checks
 

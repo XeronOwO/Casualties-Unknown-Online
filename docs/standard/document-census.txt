@@ -1123,6 +1123,6 @@ docs/backlog/done/online-player-and-interaction-surfaces.md | keep | index | doc
 docs/backlog/done/sonic-cannon-direction-cue-leaks-authenticity.md | keep | index | docs/backlog/README.md
 docs/backlog/done/per-player-seasonal-starting-gift.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-configuration-api-and-bepinex-storage.md | keep | index | docs/backlog/README.md
-docs/backlog/done/mod-settings-catalog-and-rules-surfaces.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/mod-settings-catalog-and-rules-surfaces.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-api-capabilities-from-local-assembly-analysis.md | keep | index | docs/backlog/README.md
 docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md

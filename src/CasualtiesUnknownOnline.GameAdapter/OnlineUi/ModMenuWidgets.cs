@@ -76,21 +76,34 @@ internal sealed class ModMenuWidgets(OnlineUiControlTypography typography, ILogg
 
 	internal void Arrow(Transform parent, bool external)
 	{
-		// The game's pixel font has no north-east arrow. Draw both arrows on the same grid.
 		var mark = OnlineUiSurfaceParts.CreateRect("Arrow", parent);
 		mark.anchorMin = mark.anchorMax = mark.pivot = new Vector2(0.5f, 0.5f);
 		mark.anchoredPosition = Vector2.zero;
+		if (external)
+		{
+			// A broken window frame keeps the outward arrow legible beside the editor chevron.
+			mark.sizeDelta = new Vector2(30, 30);
+			Stroke(0, 3, 12, 3);
+			Stroke(0, 3, 3, 27);
+			Stroke(0, 27, 27, 3);
+			Stroke(24, 18, 3, 12);
+			Stroke(15, 0, 15, 3);
+			Stroke(27, 0, 3, 15);
+			for (var step = 0; step < 6; step++)
+			{
+				Stroke(10 + 3 * step, 15 - 3 * step, 5, 5);
+			}
+			return;
+		}
+
 		mark.sizeDelta = new Vector2(24, 24);
 		for (var i = 0; i < 7; i++)
 		{
-			var px = Fill(mark, "Pixel", Color.white);
-			Place(px, external ? 3 * i : 4 + 3 * (3 - Math.Abs(i - 3)), external ? 18 - 3 * i : i * 3, 6, 6);
+			Stroke(4 + 3 * (3 - Math.Abs(i - 3)), i * 3, 6, 6);
 		}
-		if (external)
-		{
-			Place(Fill(mark, "Bar", Color.white), 4, 0, 20, 5);
-			Place(Fill(mark, "Bar", Color.white), 19, 0, 5, 20);
-		}
+
+		void Stroke(int x, int y, int width, int height) =>
+			Place(Fill(mark, "Stroke", Color.white), x, y, width, height);
 	}
 
 	internal void Icon(Transform parent, ModListing mod, float y)

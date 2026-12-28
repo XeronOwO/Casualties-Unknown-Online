@@ -37,6 +37,7 @@ internal static class Program
 				"launch" => LaunchCommand.Run(rest),
 				"run" => RunCommand.Run(rest),
 				"run-pairs" => PairRunCommand.Run(rest),
+				"watch-client-config" => WatchConfiguration(rest),
 				"watch-desktop-display" => DesktopDisplayPreferences.Watch(rest),
 				"capture-hang-dump" => HangDump.Write(rest),
 				"preflight" => PreflightCommand.Run(rest),
@@ -54,6 +55,16 @@ internal static class Program
 			Console.Error.WriteLine(exception.Message);
 			return 1;
 		}
+	}
+
+	private static int WatchConfiguration(string[] args)
+	{
+		if (args.Length != 2 || !Path.IsPathFullyQualified(args[0]) || !Guid.TryParseExact(args[1], "N", out var id))
+		{
+			return 64;
+		}
+		new ClientConfigBackup(args[0], id).Watch();
+		return 0;
 	}
 
 	private static int PrintHelpAndSucceed()

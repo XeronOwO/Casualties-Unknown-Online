@@ -14,6 +14,8 @@ in [Logs](logs.md).
 | What | Where |
 |---|---|
 | The settings file | `BepInEx/config/CasualtiesUnknownOnline.cfg` — BepInEx names it after the plugin GUID, `CasualtiesUnknownOnline` |
+| Standalone plugins, including pinyin search | Each plugin has its own BepInEx file, such as `BepInEx/config/CasualtiesUnknownOnline.PinyinSearch.cfg`. |
+| [CUO mod settings](mod-api-services.md#mod-configuration) | `BepInEx/config/CasualtiesUnknownOnline.Mods/mod.<id>.cfg` by default. A mod with a standalone plugin can share that plugin's file. |
 | Cross-world Mod state (`IModState`) | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | The host's ban list | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
 | [Rule templates](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.cfg` |

@@ -5,12 +5,14 @@ using System.Linq;
 using System.Text;
 using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Configuration;
 
 /// <summary>Local named sets of host rules. No access to general configuration or member data.</summary>
-public sealed class ConfigurationProfileStore(string directory, ILogger<ConfigurationProfileStore> log)
+public sealed class ConfigurationProfileStore(string directory, ILogger<ConfigurationProfileStore> log,
+	ModConfigurationStore? configuration = null)
 {
 	public enum Result
 	{
@@ -51,6 +53,12 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			{
 				template.Bind("Rules", rule.Name, HostRuleValueText.Describe(current, rule));
 			}
+			var count = HostRuleCensus.Rows.Count;
+			foreach (var rule in configuration?.Rules ?? [])
+			{
+				template.Bind("Mod." + rule.ModId, rule.Key, rule.Serialized);
+				count++;
+			}
 			template.Save();
 
 			if (replace)
@@ -63,7 +71,7 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			}
 
 			error = Result.None;
-			log.LogInformation("Saved a template with {Count} multiplayer rules.", HostRuleCensus.Rows.Count);
+			log.LogInformation("Saved a template with {Count} multiplayer rules.", count);
 			return true;
 		}
 		catch (Exception ex) when (IsFileFailure(ex))
@@ -86,9 +94,9 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 	}
 
 	/// <summary>Validate the whole set before making a preview or offering a write.</summary>
-	public bool TryRead(string name, out IReadOnlyDictionary<HostRuleId, string> values, out Result error)
+	public bool TryRead(string name, out ConfigurationProfilePreview values, out Result error)
 	{
-		values = new Dictionary<HostRuleId, string>();
+		values = new ConfigurationProfilePreview();
 		if (!IsValid(name))
 		{
 			error = Result.InvalidName;
@@ -100,7 +108,8 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 		{
 			var path = PathFor(name);
 			using var stream = File.OpenRead(path);
-			if (!HasCompleteKeySet(stream))
+			var modRules = configuration?.Rules.ToArray() ?? [];
+			if (!HasCompleteKeySet(stream, modRules))
 			{
 				return false;
 			}
@@ -110,7 +119,7 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 				return false;
 			}
 
-			var parsed = new Dictionary<HostRuleId, string>();
+			var parsed = new ConfigurationProfilePreview();
 			foreach (var rule in HostRuleCensus.Rows)
 			{
 				var value = template.Bind("Rules", rule.Name, "").Value;
@@ -118,7 +127,17 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 				{
 					return false;
 				}
-				parsed.Add(rule.Id, canonical);
+				parsed.BuiltIn.Add(rule.Id, canonical);
+			}
+
+			foreach (var rule in modRules)
+			{
+				var candidate = template.Bind("Mod." + rule.ModId, rule.Key, "").Value;
+				if (rule.Stage(candidate) == null)
+				{
+					return false;
+				}
+				parsed.Mods.Add(rule, (rule.Serialized, candidate));
 			}
 
 			values = parsed;
@@ -139,10 +158,18 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 
 	// ConfigFile normally accepts unknown keys, merges duplicates and supplies missing
 	// defaults. A template must account for every rule exactly once before preview.
-	private static bool HasCompleteKeySet(Stream stream)
+	private static bool HasCompleteKeySet(Stream stream, IReadOnlyList<IModSettingBinding> modRules)
 	{
-		var pending = new HashSet<string>(HostRuleCensus.Rows.Select(row => row.Name), StringComparer.Ordinal);
-		var version = false;
+		var pending = new HashSet<(string Section, string Key)> { ("[Template]", "Version") };
+		foreach (var rule in HostRuleCensus.Rows)
+		{
+			pending.Add(("[Rules]", rule.Name));
+		}
+		foreach (var rule in modRules)
+		{
+			pending.Add(("[Mod." + rule.ModId + "]", rule.Key));
+		}
+		var sections = new HashSet<string>(pending.Select(pair => pair.Section), StringComparer.Ordinal);
 		var section = "";
 		using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, leaveOpen: true);
 		while (reader.ReadLine() is { } raw)
@@ -152,31 +179,27 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			{
 				continue;
 			}
-			if (line is "[Template]" or "[Rules]")
+			if (sections.Remove(line))
 			{
 				section = line;
 				continue;
 			}
 			var split = line.IndexOf('=');
-			if (split < 1 || split == line.Length - 1)
+			if (split < 1)
 			{
 				return false;
 			}
 			var key = line.Substring(0, split).Trim();
-			if (section == "[Template]" && key == "Version" && !version)
-			{
-				version = true;
-			}
-			else if (section != "[Rules]" || !pending.Remove(key))
+			if (!pending.Remove((section, key)))
 			{
 				return false;
 			}
 		}
-		return version && pending.Count == 0;
+		return pending.Count == 0;
 	}
 
 	/// <summary>Apply exactly the reviewed values in one host update. A changed file needs a fresh preview.</summary>
-	public bool TryApply(string name, IReadOnlyDictionary<HostRuleId, string> preview, HostRuleSet current,
+	public bool TryApply(string name, ConfigurationProfilePreview preview, HostRuleSet current,
 		IHostRulesEditor editor, Action save, out Result error)
 	{
 		if (!TryRead(name, out var values, out error))
@@ -184,10 +207,16 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			return false;
 		}
 
+		if (!values.MatchesMods(preview))
+		{
+			error = Result.Changed;
+			return false;
+		}
+		var modChanges = values.ModChanges.ToArray();
 		var changes = new List<(HostRuleId Id, string Old, string New)>();
 		foreach (var rule in HostRuleCensus.Rows)
 		{
-			if (!preview.TryGetValue(rule.Id, out var expected) || values[rule.Id] != expected)
+			if (!preview.BuiltIn.TryGetValue(rule.Id, out var expected) || values[rule.Id] != expected)
 			{
 				error = Result.Changed;
 				return false;
@@ -200,12 +229,13 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 			}
 		}
 
-		if (changes.Count == 0)
+		if (changes.Count == 0 && modChanges.Length == 0)
 		{
 			return true;
 		}
 
 		var applied = 0;
+		var appliedMods = 0;
 		try
 		{
 			foreach (var change in changes)
@@ -219,8 +249,18 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 				applied++;
 			}
 
+			foreach (var change in modChanges)
+			{
+				if (!change.Entry.TrySetSerialized(change.New))
+				{
+					error = Result.ApplyFailed;
+					return false;
+				}
+				appliedMods++;
+			}
+
 			save();
-			log.LogInformation("Applied {Count} rules from a multiplayer template.", applied);
+			log.LogInformation("Applied {Count} rules from a multiplayer template.", applied + appliedMods);
 			return true;
 		}
 		catch (Exception ex)
@@ -233,6 +273,15 @@ public sealed class ConfigurationProfileStore(string directory, ILogger<Configur
 		{
 			if (error != Result.None)
 			{
+				for (var index = appliedMods - 1; index >= 0; index--)
+				{
+					var change = modChanges[index];
+					if (!change.Entry.TrySetSerialized(change.Old))
+					{
+						log.LogError("Could not restore mod rule {Mod}/{Rule}.", change.Entry.ModId, change.Entry.Key);
+						error = Result.RestoreFailed;
+					}
+				}
 				for (var index = applied - 1; index >= 0; index--)
 				{
 					var change = changes[index];

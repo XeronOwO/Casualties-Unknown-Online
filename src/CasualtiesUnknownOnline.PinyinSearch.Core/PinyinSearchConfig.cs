@@ -1,3 +1,4 @@
+using System;
 using BepInEx.Configuration;
 
 namespace CasualtiesUnknownOnline.PinyinSearch.Core;
@@ -30,6 +31,8 @@ internal static class PinyinSearchConfig
 		+ "单音节或中英混合。改动立即生效，无需重启。";
 
 	private static ConfigEntry<bool>? _enabled;
+	internal static ConfigEntry<bool>? Entry => _enabled;
+	internal static event Action<ConfigEntry<bool>>? Bound;
 
 	/// <summary>Whether pinyin matching extends the native rules right now.</summary>
 	internal static bool IsEnabled => _enabled?.Value ?? false;
@@ -38,6 +41,10 @@ internal static class PinyinSearchConfig
 	/// Creates (or re-reads) the entry. BepInEx writes the default the first time
 	/// the file is created, so an explicit player choice always wins.
 	/// </summary>
-	internal static ConfigEntry<bool> Bind(ConfigFile config, bool defaultEnabled) =>
+	internal static ConfigEntry<bool> Bind(ConfigFile config, bool defaultEnabled)
+	{
 		_enabled = config.Bind(Section, Key, defaultEnabled, Description);
+		Bound?.Invoke(_enabled);
+		return _enabled;
+	}
 }

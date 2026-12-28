@@ -53,7 +53,8 @@ internal sealed class ModLifecycle(
 	ModContentStore contentStore,
 	ModLiquidEffectStore liquidEffectStore,
 	ModItemEffectStore itemEffectStore,
-	ModResourceCompletionStore resourceCompletionStages) : ISessionReset
+	ModResourceCompletionStore resourceCompletionStages,
+	ModConfigurationStore configuration) : ISessionReset
 {
 	private readonly ModCatalog _catalog = catalog;
 	private readonly ModCommandService _commands = commands;
@@ -142,6 +143,7 @@ internal sealed class ModLifecycle(
 		foreach (var mod in _catalog.Mods.AsEnumerable().Reverse())
 		{
 			SafeRun(mod, "Dispose", mod.Instance.Dispose);
+			configuration.Remove(mod.Manifest.Id);
 		}
 	}
 
@@ -213,7 +215,8 @@ internal sealed class ModLifecycle(
 					_contentStore,
 					_liquidEffectStore,
 					_itemEffectStore,
-					_resourceCompletionStages);
+					_resourceCompletionStages,
+					configuration.Open(d.Manifest, () => _session.Role));
 				RegisterDeclarations(d, context);
 				instance.Bind(context);
 				instance.Initialize();
@@ -226,6 +229,7 @@ internal sealed class ModLifecycle(
 			{
 				// Local dispatch and host relays both resolve commands directly from this registry.
 				_consoleCommands.RemoveMod(d.Manifest.Id);
+				configuration.Remove(d.Manifest.Id);
 
 				// A failed load takes its content with it: the entries were filed into the
 				// framework-wide store BEFORE this throw (the declaration scan runs first, and a
@@ -299,6 +303,7 @@ internal sealed class ModLifecycle(
 
 	public void ResetSessionState()
 	{
+		configuration.Reset();
 		_commands.FailAllPending("session ended");
 		foreach (var mod in _catalog.Mods)
 		{

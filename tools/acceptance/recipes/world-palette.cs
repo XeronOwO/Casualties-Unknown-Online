@@ -2,13 +2,12 @@
 // args: action=s choice=n
 // serves: world-palette
 // returns: ok, frame, language, choice, selected, expanded, clipped, unavailable, passes, rendered, saved, languageY, paletteY, languageOpen, languageIndex, enIndex, zhIndex, paired, error
-// Drive the actual TMP dropdown in the isolated client. Never write the installed profile.
+// Drive the actual TMP dropdown only on an acceptance client with a configuration backup.
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
 	var choice = (int){{n:choice}};
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var locale = (CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService));
-	var root = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
 	const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
 	var type = typeof(CasualtiesUnknownOnline.Runtime.CuoBootstrap).Assembly.GetType("CasualtiesUnknownOnline.Runtime.Configuration.WorldPalettePreference", true);
 	var pref = services.GetService(type);
@@ -17,9 +16,9 @@
 	var editor = System.Type.GetType("CasualtiesUnknownOnline.LocalizationConfigEditor, CasualtiesUnknownOnline", true);
 	var config = editor.GetField("_config", fields).GetValue(services.GetService(editor));
 	var file = (string)config.GetType().GetProperty("ConfigFilePath").GetValue(config, null);
-	if (string.IsNullOrEmpty(root) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
-		|| !string.Equals(System.IO.Path.GetFullPath(root), System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), System.StringComparison.OrdinalIgnoreCase))
-		return "{\"ok\":false,\"error\":\"requires-isolated-profile\"}";
+	if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
+		|| !System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), ".cuo-acceptance-config.json")))
+		return "{\"ok\":false,\"error\":\"requires-backed-up-config\"}";
 	var window = GameObject.Find("CUO Online UI Window");
 	TMPro.TMP_Dropdown picker = null;
 	TMPro.TMP_Dropdown language = null;

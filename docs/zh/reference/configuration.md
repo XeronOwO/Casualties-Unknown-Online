@@ -11,6 +11,8 @@
 | 什么 | 在哪 |
 |---|---|
 | 设置文件 | `BepInEx/config/CasualtiesUnknownOnline.cfg` —— BepInEx 按插件 GUID 命名，也就是 `CasualtiesUnknownOnline` |
+| 拼音搜索等独立插件 | BepInEx 为每个插件分别提供文件。例如拼音搜索使用 `BepInEx/config/CasualtiesUnknownOnline.PinyinSearch.cfg`。 |
+| [CUO 模组配置](mod-api-services.md#模组配置) | 默认每个模组一份 `BepInEx/config/CasualtiesUnknownOnline.Mods/mod.<id>.cfg`。兼作独立插件的模组可以沿用自己的插件文件。 |
 | 跨世界模组状态（`IModState`） | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | 主机的封禁名单 | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
 | [规则模板](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.cfg` |

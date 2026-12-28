@@ -53,7 +53,7 @@ public static class CuoBootstrap
 		ManualLogSource bepinExLogSource, string logDirectory, string? legacyLogPath = null,
 		string? modStateFile = null, string? hostBanFile = null, string? cheatPermissionFile = null,
 		string? savesRoot = null, string? gameBuild = null,
-		Action<IServiceCollection>? extraRegistrations = null)
+		Action<IServiceCollection>? extraRegistrations = null, string? modConfigurationRoot = null)
 	{
 		var services = new ServiceCollection();
 
@@ -87,7 +87,7 @@ public static class CuoBootstrap
 		KernelReplicationComposition.AddKernelReplication(services);
 		ItemComposition.AddItemService(services);
 		PlayerInteractionComposition.AddPlayerInteraction(services);
-		ModComposition.AddMods(services, modStateFile);
+		ModComposition.AddMods(services, modStateFile, modConfigurationRoot);
 		// ---- The CUO world archive (docs/architecture/save-archive-format.md) ----
 		SaveArchiveComposition.AddSaveArchive(services, savesRoot, gameBuild);
 

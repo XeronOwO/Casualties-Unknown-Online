@@ -58,6 +58,7 @@ internal sealed class OnlineUiHost
 	private readonly ITimeSource _time;
 	private readonly ModUiDrawing _modUi;
 	private readonly IModUiControl _modUiControl;
+	private readonly ModConfigurationStore _modConfiguration;
 	private readonly ILocalizationService _localization;
 	private readonly ISessionNotices _notices;
 	private readonly HostRulesConfigEditor _rulesEditor;
@@ -136,6 +137,7 @@ internal sealed class OnlineUiHost
 		_locationPings = services.GetRequiredService<ILocationPingControl>();
 		_time = services.GetRequiredService<ITimeSource>();
 		_modUiControl = services.GetRequiredService<IModUiControl>();
+		_modConfiguration = services.GetRequiredService<ModConfigurationStore>();
 		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
 		_worldDebug = new WorldDebugReadout(services.GetRequiredService<IWorldCommandView>(), _localization);
@@ -378,6 +380,7 @@ internal sealed class OnlineUiHost
 		AnnouncedCheats = _announcedCheats,
 		Commands = _commands,
 		ModUi = _modUiControl,
+		ModConfiguration = _modConfiguration,
 		LocationPings = _locationPings,
 		Time = _time,
 		Localization = _localization,

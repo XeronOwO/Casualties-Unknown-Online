@@ -1,3 +1,4 @@
+using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -35,6 +36,14 @@ public sealed class PinyinSearchMod : ICuoMod
 	public void Bind(IModContext context)
 	{
 		_context = context;
+		if (PinyinSearchConfig.Entry is { } entry)
+		{
+			Attach(entry);
+		}
+		else
+		{
+			PinyinSearchConfig.Bound += Attach;
+		}
 		if (context.ResourceCompletion.TryRegisterMatchStage("pinyin", new PinyinSearchStage()))
 		{
 			context.Logger.LogInformation(
@@ -45,6 +54,25 @@ public sealed class PinyinSearchMod : ICuoMod
 		context.Logger.LogWarning(
 			"[Pinyin] the console completion stage was refused; the crafting search box is unaffected.");
 	}
+
+	private void Attach(ConfigEntry<bool> entry)
+	{
+		PinyinSearchConfig.Bound -= Attach;
+		if (_context is not { } context || context.Configuration is not IModConfigurationFile<ConfigFile> files)
+		{
+			return;
+		}
+
+		files.UseFile(entry.ConfigFile);
+		var text = context.Localisation;
+		text.RegisterCatalog("en", """{"cuo.pinyinsearch.label":"Search by pinyin","cuo.pinyinsearch.help":"Match Chinese names by pinyin or initials in crafting searches and console suggestions."}""");
+		text.RegisterCatalog("zh", """{"cuo.pinyinsearch.label":"拼音搜索","cuo.pinyinsearch.help":"在合成搜索和控制台补全中，可用拼音或首字母查找中文名称。"}""");
+		context.Configuration.Toggle(entry.Definition.Key, (bool)entry.DefaultValue,
+			Label, Help);
+	}
+
+	private string Label() => _context!.Localisation.Format("cuo.pinyinsearch.label");
+	private string Help() => _context!.Localisation.Format("cuo.pinyinsearch.help");
 
 	public void Initialize() => _context?.Logger.LogInformation("[Pinyin] initialized.");
 
@@ -62,5 +90,7 @@ public sealed class PinyinSearchMod : ICuoMod
 
 	public void Dispose()
 	{
+		PinyinSearchConfig.Bound -= Attach;
+		_context = null;
 	}
 }

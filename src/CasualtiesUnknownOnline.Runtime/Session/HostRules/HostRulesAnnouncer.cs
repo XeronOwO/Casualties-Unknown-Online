@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -50,6 +51,7 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 	private readonly ILogger<HostRulesAnnouncer> _log;
 	private readonly IDisposable _hostRulesChanges;
 	private readonly IDisposable _respawnChanges;
+	private readonly ModConfigurationStore? _configuration;
 
 	/// <summary>
 	/// A change seen by the monitor, waiting for the next frame. The callback that sets
@@ -69,8 +71,14 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 		PacketSender sender,
 		IOptionsMonitor<HostRulesOptions> hostRulesOptions,
 		IOptionsMonitor<RespawnOptions> respawnOptions,
-		ILogger<HostRulesAnnouncer> log)
+		ILogger<HostRulesAnnouncer> log,
+		ModConfigurationStore? configuration = null)
 	{
+		_configuration = configuration;
+		if (configuration != null)
+		{
+			configuration.RulesChanged += OnRulesChanged;
+		}
 		_session = session;
 		_hostRules = hostRules;
 		_sender = sender;
@@ -89,6 +97,10 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 	/// <summary>The unbind half of the constructor's subscriptions — a process-lifetime singleton in production, and a disposed provider in the tests that build one per case.</summary>
 	public void Dispose()
 	{
+		if (_configuration != null)
+		{
+			_configuration.RulesChanged -= OnRulesChanged;
+		}
 		_session.MemberAdded -= OnMemberAdded;
 		_hostRulesChanges.Dispose();
 		_respawnChanges.Dispose();
@@ -133,7 +145,12 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 	}
 
 	/// <summary>The one place the live rule surface becomes a wire message: the set is read at the SEND point, so an announcement always carries the values in force when it left.</summary>
-	private HostRulesMsg CurrentMessage() => HostRulesMsg.From(HostRuleSet.From(_hostRules));
+	private HostRulesMsg CurrentMessage()
+	{
+		var message = HostRulesMsg.From(HostRuleSet.From(_hostRules));
+		message.ModRules = _configuration?.Snapshot() ?? [];
+		return message;
+	}
 
 	/// <summary>
 	/// The admission edge. The member's handshake completed, so it stays a member for

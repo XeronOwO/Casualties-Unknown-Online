@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -356,7 +357,7 @@ internal static class PluginDependencyRegistrar
 			p.GetRequiredService<ILogger<ConsoleHistoryFile>>()));
 		services.AddSingleton(p => new ConfigurationProfileStore(
 			profileDirectory,
-			p.GetRequiredService<ILogger<ConfigurationProfileStore>>()));
+			p.GetRequiredService<ILogger<ConfigurationProfileStore>>(), p.GetRequiredService<ModConfigurationStore>()));
 
 		// Persist newly bound configuration entries (e.g. a fresh [UI] Language
 		// section on an existing install) so users can see and edit them.

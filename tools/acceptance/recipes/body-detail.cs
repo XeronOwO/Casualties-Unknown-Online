@@ -5,8 +5,8 @@
 ((System.Func<string>)(() => {
 	var subject = {{s:subject}};
 	var phase = {{s:phase}};
-	var profile = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
-	if (string.IsNullOrEmpty(profile) || !System.IO.Path.IsPathRooted(profile)
+	var saves = System.Environment.GetEnvironmentVariable("CUO_SAVE_ROOT");
+	if (string.IsNullOrEmpty(saves) || !System.IO.Path.IsPathRooted(saves)
 		|| !System.Text.RegularExpressions.Regex.IsMatch(phase, @"\A[a-z0-9-]{1,64}\z"))
 	{
 		return "{\"ok\":false,\"error\":\"missing-profile-or-invalid-phase\"}";
@@ -111,7 +111,7 @@
 			size = camera.orthographicSize, originalSize = view.orthographicSize, rigs
 		};
 		// Keep binary data and the limb arrays outside the evaluator's bounded reply.
-		var directory = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(profile, "body-details"));
+		var directory = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(saves)), "body-details-" + System.Diagnostics.Process.GetCurrentProcess().Id));
 		var frame = Time.frameCount;
 		var name = phase + "-" + frame.ToString(System.Globalization.CultureInfo.InvariantCulture);
 		var path = System.IO.Path.Combine(directory.FullName, name);

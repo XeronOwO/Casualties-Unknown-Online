@@ -15,9 +15,8 @@ Read the machine settings from the gitignored [AGENTS.local.md](AGENTS.local.md)
 | `sandbox-extra-root`, `sandbox-extra-box`, `hotrepl-extra-url`, `ip-direct-second-port` | fourth client and second group's game port |
 | `acceptance-artifacts-dir` | where frames, recordings and probe dumps are written (never committed) |
 
-## A repeat-count question is answered by `plays`, never by a `names` diff
-
-The listener instruments (`audio-watch3` and its siblings) record two different things: `names`, which holds each clip ONCE, and `plays`, which counts one per distinct `AudioSource` that played a matching clip — one per playback. A `names` diff therefore answers "has this clip ever been seen", and it is blind to every repeat: on 2026-11-01 a whole defect report was filed on such a diff ("the peer never plays the lockpick pain") while the same client's `plays` counter read 361 for that clip. Read `plays` for any "once", "again" or "how many" question, and treat a `names` diff as evidence of FIRST sighting only.
+For repeated audio, compare `plays` in `audio-watch3`. It counts each playback.
+A change in `names` only identifies the first occurrence of a clip.
 
 ## 1. Entry and scope
 
@@ -131,12 +130,9 @@ channel separately and the example assembly only for `sample-mod`. The launcher 
 extensions in place. Developer installs use `tools/bundled-mods.json` and disable duplicate core
 copies. Verify hashes and check other sandbox shadows on each client.
 
-- **One install, one build, both clients.** `-GameDir` names the install the boxed clients mirror
-  (`AGENTS.local.md`); each boxed client loads the desktop tree's plug-in copied into its own copy of
-  THAT install, so naming a second install (the demo, another copy) makes the host and the member play
-  different game data and the join fails. Before the pair starts, print both clients' executables and
-  require the same install, and require the deployed plug-in to be this tree's `+<sha>`. A pair that
-  fails either check produces no reading.
+Use the same install for both clients. Check the executables against the sandbox mapping
+in `AGENTS.local.md` and both plugin revisions against this tree's `+<sha>`. Mixing
+copies or builds invalidates the run.
 
 ## 5. The two-client session
 
@@ -145,10 +141,13 @@ Run the setups in order in one session and collect each scenario's evidence whil
 - The **host** runs on desktop or in the selected sandbox. Core and full selections drive IP direct.
 - To trace generation differences, launch with `CUO_ACCEPTANCE_BLOCK_TRACE=1`. The acceptance plugin
   writes the first `SetBlock` call chain per cell at `y >= 900` to the BepInEx log.
-- The launcher seeds a separate CUO configuration per role under `saves.config` beside the suite's
-  `saves` directory. A relaunch reuses that role's copy. Command history, profiles, mod state and bans
-  stay with the copy. `-cuo-acceptance` suppresses native settings saves and achievement unlocks.
-  The desktop watcher restores Unity display, locale and native progress values after the process exits.
+- New clients use ordinary BepInEx files. The launcher backs up settings, templates and
+  CUO identity records in each client's private `BepInEx/config/.cuo-acceptance-config.json`.
+  Test identities start fresh and survive managed restarts. The launcher or detached watcher
+  verifies restoration on exit before deleting the backup. A later launch can recover it
+  after both processes exit. Preserve damaged backups. Never publish them.
+  `-cuo-acceptance` suppresses native settings saves and achievements. The desktop watcher
+  restores Unity display, language and progress on exit.
 - The **guest** runs in the Sandboxie sandbox named by `sandbox-guest-root`, started after the deploy.
 - The **third client** uses `sandbox-alt` and `hotrepl-alt-url` to join the same lobby through Online UI.
   Mark third-peer cases `blocked` when this client is unavailable.

@@ -15,6 +15,24 @@ internal sealed class ModUiLayoutBuilder(string prefix, Action<Action<OnlineUiIn
 	internal List<OnlineUiRowModel> Rows { get; } = [];
 	internal Dictionary<string, Action<OnlineUiIntent>> Actions { get; } = [with(StringComparer.Ordinal)];
 
+	internal void ApplyHelp(string? hint)
+	{
+		if (string.IsNullOrWhiteSpace(hint))
+		{
+			return;
+		}
+		for (var i = 0; i < Rows.Count; i++)
+		{
+			var row = Rows[i];
+			var elements = new OnlineUiElementModel[row.Elements.Count];
+			for (var j = 0; j < elements.Length; j++)
+			{
+				elements[j] = row.Elements[j] with { HoverText = hint };
+			}
+			Rows[i] = row with { Elements = elements };
+		}
+	}
+
 	internal void Draw(Action<IModUiLayout> draw)
 	{
 		_drawing = true;

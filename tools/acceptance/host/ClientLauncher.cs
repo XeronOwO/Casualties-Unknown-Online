@@ -27,6 +27,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private readonly StreamWriter? _logFile = OpenLog(options.OutDir);
 	private readonly Dictionary<string, WindowTile> _tiles = [];
 	private Process? _displayWatcher;
+	private readonly Dictionary<string, ClientConfigBackup> _configBackups = [];
+	private readonly HashSet<string> _watched = [];
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
 
@@ -198,6 +200,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				throw new CommandFailure(7, $"The {client.Name} game does not own its driver endpoint.");
 			}
 
+			TrackConfiguration(client.Name, process);
 			var tile = TileFor(client.Name);
 			WindowQuiet.Release(process, tile);
 			Log($"{client.Name} PID {process.Id} first bottom placement verified");
@@ -346,11 +349,12 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private void StartDetached(ProcessStartInfo start, string name, bool desktop = false)
 	{
 		DetachStandardHandles();
-		// Each child inherits its own profile. A relaunch of the same role keeps its identity and settings.
-		var profiles = _options.SaveRoot is { Length: > 0 } root
-			? Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + ".config"
-			: Path.Combine(Path.GetFullPath(_options.OutDir), "config");
-		Environment.SetEnvironmentVariable("CUO_CONFIG_ROOT", Path.Combine(profiles, name));
+		if (!_configBackups.ContainsKey(name))
+		{
+			var root = _clients.Single(client => client.Name == name).Root;
+			_configBackups.Add(name, ClientConfigBackup.Begin(Path.Combine(root, "BepInEx", "config")));
+			Log($"{name} BepInEx configuration backed up");
+		}
 		var commandLine = "\"" + start.FileName + "\"" + (string.IsNullOrWhiteSpace(start.Arguments) ? string.Empty : " " + start.Arguments);
 		// An empty current directory is not "leave it alone": `CreateProcess` refuses the whole call with
 		// ERROR_INVALID_NAME (123). The boxed client passes no working directory, which is how its start failed.
@@ -369,6 +373,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			{
 				desktopProcess = Process.GetProcessById(created.dwProcessId);
 				_ = desktopProcess.SafeHandle;
+				TrackConfiguration(name, desktopProcess);
 				_displayWatcher = DesktopDisplayPreferences.StartWatcher(_options.GameDir, desktopProcess);
 				if (ResumeThread(created.hThread) == uint.MaxValue)
 				{
@@ -397,7 +402,24 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Log($"{name} launch dispatched (PID {created.dwProcessId})");
 	}
 
-	internal static Process StartDetachedDisplayWatcher(string commandLine)
+	private void TrackConfiguration(string name, Process game)
+	{
+		if (!_configBackups.TryGetValue(name, out var backup))
+		{
+			return;
+		}
+
+		backup.Attach(game, detached: !_options.Owned);
+		if (!_watched.Contains(name))
+		{
+			var assembly = typeof(ClientLauncher).Assembly.Location;
+			var directory = Path.GetDirectoryName(backup.Journal);
+			using var watcher = StartDetachedWatcher($"dotnet.exe \"{assembly}\" watch-client-config \"{directory}\" {backup.Id:N}");
+			_watched.Add(name);
+		}
+	}
+
+	internal static Process StartDetachedWatcher(string commandLine)
 	{
 		// A relaunch runs beneath the suite's redirected output. The watcher outlives that launcher, so inheriting
 		// even a nonstandard copy of a pipe handle would keep the completed suite from reaching EOF until the game exits.
@@ -405,7 +427,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		if (!CreateProcess(null, commandLine, nint.Zero, nint.Zero, false, CreateNoWindow,
 			nint.Zero, null, ref info, out var created))
 		{
-			throw new InvalidOperationException($"The desktop display watcher did not start: {Marshal.GetLastWin32Error()}");
+			throw new InvalidOperationException($"The acceptance watcher did not start: {Marshal.GetLastWin32Error()}");
 		}
 
 		try
@@ -665,6 +687,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("The replacement host does not own its endpoint.");
 		}
 		_ownedProcesses[client.Name] = replacement;
+		TrackConfiguration(client.Name, replacement);
 		WindowQuiet.Release(replacement, TileFor(client.Name));
 		WritePids();
 	}
@@ -749,8 +772,52 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 		finally
 		{
-			_displayWatcher?.Dispose();
-			_logFile?.Dispose();
+			try
+			{
+				RestoreConfigurations();
+			}
+			finally
+			{
+				_displayWatcher?.Dispose();
+				_logFile?.Dispose();
+			}
+		}
+	}
+
+	private void RestoreConfigurations()
+	{
+		var failures = new List<Exception>();
+		foreach (var client in _clients.Where(slot => _configBackups.ContainsKey(slot.Name)))
+		{
+			try
+			{
+				// A stand-alone launch outlives this command. Leave the verified game to its watcher.
+				if (!_options.Owned && _watched.Contains(client.Name))
+				{
+					continue;
+				}
+				var active = Candidates(client);
+				if (active.Count != 0)
+				{
+					if (!_options.Owned && active.Count == 1 && WindowQuiet.IsAcceptanceClient(active[0]))
+					{
+						TrackConfiguration(client.Name, active[0]);
+						continue;
+					}
+					throw new InvalidOperationException("A game is still running.");
+				}
+				_configBackups[client.Name].Restore();
+				Log($"{client.Name} BepInEx configuration restored and verified");
+			}
+			catch (Exception error)
+			{
+				failures.Add(error);
+				Log($"{client.Name} configuration backup retained: {error.Message}");
+			}
+		}
+		if (failures.Count > 0)
+		{
+			throw new AggregateException("Could not confirm restoration of all client configurations.", failures);
 		}
 	}
 

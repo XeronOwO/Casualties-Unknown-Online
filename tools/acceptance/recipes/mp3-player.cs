@@ -5,13 +5,13 @@
 // The owned test world gets a silent MPEG fixture. It never enumerates the user's personal library.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
-	var profile = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
-	if (string.IsNullOrEmpty(profile) || !System.IO.Path.IsPathRooted(profile)
+	var saves = System.Environment.GetEnvironmentVariable("CUO_SAVE_ROOT");
+	if (string.IsNullOrEmpty(saves) || !System.IO.Path.IsPathRooted(saves)
 		|| System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0)
 		return "{\"ok\":false,\"error\":\"no-owned-profile\"}";
 	var camera = PlayerCamera.main;
 	var body = camera.body;
-	var root = System.IO.Path.Combine(profile, "mp3-fixture");
+	var root = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(saves)), "mp3-fixture-" + System.Diagnostics.Process.GetCurrentProcess().Id);
 	var leaf = "CUO silent timing check.mp3";
 	var path = System.IO.Path.Combine(root, leaf);
 	const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
@@ -42,6 +42,7 @@
 	if (mode == "load" && menu != null && MP3Menu.dropdownList.Count == 0)
 	{
 		menu.dropdown.ClearOptions();
+		if (System.IO.Directory.Exists(root)) return "{\"ok\":false,\"error\":\"fixture-already-exists\"}";
 		System.IO.Directory.CreateDirectory(root);
 		// 32 kHz mono MPEG-1 Layer III frames, zero side information and no sample data.
 		var empty = new byte[576 * 1500];
@@ -49,13 +50,18 @@
 		{
 			empty[i] = 255; empty[i + 1] = 251; empty[i + 2] = 152; empty[i + 3] = 192;
 		}
-		if (!System.IO.File.Exists(path))
+		using (var stream = System.IO.File.Open(path, System.IO.FileMode.CreateNew))
 		{
-			using (var stream = System.IO.File.Open(path, System.IO.FileMode.CreateNew))
-				stream.Write(empty, 0, empty.Length);
+			stream.Write(empty, 0, empty.Length);
 		}
 		var loader = typeof(MP3Menu).GetMethod("LoadAllMusic", any);
 		menu.StartCoroutine((System.Collections.IEnumerator)loader.Invoke(menu, new object[] { root }));
+	}
+	if (MP3Menu.dropdownList != null && MP3Menu.dropdownList.Count == 1 && MP3Menu.dropdownList[0].text == leaf
+		&& System.IO.File.Exists(path))
+	{
+		System.IO.File.Delete(path);
+		System.IO.Directory.Delete(root);
 	}
 	UnityEngine.UI.Button play = null;
     var layout = "";

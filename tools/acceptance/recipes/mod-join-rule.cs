@@ -2,20 +2,19 @@
 // args: action=s choice=n
 // serves: mod-join-rule
 // returns: ok, frame, picker, open, label, choice, value, saved, fits, expectedHelp
-// Use the live dropdown and its option buttons in the disposable host profile.
+// Use the live dropdown and its option buttons on a host with a verified backup.
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
 	var choice = (int){{n:choice}};
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var locale = (CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService));
-	var root = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
 	const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
 	var editor = System.Type.GetType("CasualtiesUnknownOnline.LocalizationConfigEditor, CasualtiesUnknownOnline", true);
 	var config = editor.GetField("_config", fields).GetValue(services.GetService(editor));
 	var file = (string)config.GetType().GetProperty("ConfigFilePath").GetValue(config, null);
-	if (string.IsNullOrEmpty(root) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
-		|| !string.Equals(System.IO.Path.GetFullPath(root), System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), System.StringComparison.OrdinalIgnoreCase))
-		return "{\"ok\":false,\"error\":\"requires-isolated-profile\"}";
+	if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
+		|| !System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), ".cuo-acceptance-config.json")))
+		return "{\"ok\":false,\"error\":\"requires-backed-up-config\"}";
 	var window = GameObject.Find("CUO Online UI Window");
 	var names = new[] { "allow", "warn", "require" };
 	var current = ((CasualtiesUnknownOnline.Runtime.Session.HostRules.HostRulesService)services.GetService(

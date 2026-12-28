@@ -50,6 +50,7 @@ internal sealed class SettingsPageCase : AcceptanceCase
 			var labels = await context.ActivePageLabelsAsync(cancellationToken).ConfigureAwait(false);
 			context.Note($"active preference labels sampled: {labels.Length}");
 			Require(labels.Length >= 10, $"the preferences page drew only {labels.Length} active text nodes");
+			await CheckOptionalSearchAsync(context, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -58,6 +59,51 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		}
 
 		await CheckDirectionAsync(context, false, 0, "after closing settings", cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task CheckOptionalSearchAsync(CaseContext context, CancellationToken token)
+	{
+		var session = context.Session;
+		var host = session.HostUrl;
+		var guest = session.MemberUrl;
+		var fixture = new RemoteInventoryFixture(context);
+		Task<JsonElement> Read(string url, CancellationToken ct, string action = "read") =>
+			fixture.ReadAsync(url, "pinyin-setting", ct, ("action", action));
+		var before = await Read(host, token);
+		if (!Boolean(before, "installed"))
+		{
+			context.Note("Optional pinyin plugin absent on host.");
+			return;
+		}
+		var other = await Read(guest, token);
+		await session.ActionAsync(host, "click", token, ("-Control", "tab.mods"));
+		var initial = Boolean(before, "enabled");
+		async Task<JsonElement> Wait(bool expected, CancellationToken ct) =>
+			await RemoteInventoryFixture.UntilAsync(() => Read(host, ct),
+				row => Boolean(row, "visible") && Boolean(row, "saved") && Boolean(row, "separate")
+					&& Boolean(row, "enabled") == expected, "pinyin checkbox and standalone file", ct);
+		context.Read("search preference", await Wait(initial, token));
+		try
+		{
+			await Read(host, token, "toggle");
+			context.Read("changed preference", await Wait(!initial, token));
+			if (Boolean(other, "installed"))
+			{
+				var member = await Read(guest, token);
+				context.Read("independent member", member);
+				Require(Boolean(member, "enabled") == Boolean(other, "enabled") && Boolean(member, "separate")
+					&& Boolean(member, "saved"), "host search preference changed the member");
+			}
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+			if (Boolean(await Read(host, cleanup.Token), "enabled") != initial)
+			{
+				await Read(host, cleanup.Token, "toggle");
+			}
+			context.Read("restored preference", await Wait(initial, cleanup.Token));
+		}
 	}
 
 	private static async Task CheckDirectionAsync(CaseContext context, bool modal, int moveY, string phase, CancellationToken cancellationToken)

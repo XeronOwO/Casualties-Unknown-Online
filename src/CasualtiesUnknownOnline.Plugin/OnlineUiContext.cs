@@ -60,6 +60,7 @@ internal sealed class OnlineUiContext
 	internal ICommandControl Commands = null!;
 
 	internal IModUiControl ModUi = null!;
+	internal ModConfigurationStore ModConfiguration = null!;
 
 	/// <summary>Transient middle-click location pings (local only, presentation).</summary>
 	internal ILocationPingControl LocationPings = null!;

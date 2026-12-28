@@ -212,6 +212,7 @@ msg|ModCommandRequestMsg
 msg|ModCommandResultMsg
 msg|ModInfoMsg
 msg|ModMessageMsg
+msg|ModRuleValueMsg
 msg|NetColorRgbaMsg
 msg|NetVector2Msg
 msg|NetworkEntityIdMsg
@@ -702,6 +703,7 @@ member|HostRulesMsg|21|bool|single
 member|HostRulesMsg|22|bool|single
 member|HostRulesMsg|23|bool|single
 member|HostRulesMsg|24|bool|single
+member|HostRulesMsg|25|ModRuleValueMsg|repeated
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single
@@ -855,6 +857,9 @@ member|ModInfoMsg|6|string|single
 member|ModMessageMsg|1|string|single
 member|ModMessageMsg|2|bytes|single
 member|ModMessageMsg|3|string|single
+member|ModRuleValueMsg|1|string|single
+member|ModRuleValueMsg|2|string|single
+member|ModRuleValueMsg|3|string|single
 member|NetColorRgbaMsg|1|float|single
 member|NetColorRgbaMsg|2|float|single
 member|NetColorRgbaMsg|3|float|single

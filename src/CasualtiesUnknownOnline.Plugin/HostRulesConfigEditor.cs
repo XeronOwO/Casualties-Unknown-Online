@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -146,7 +145,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 	private bool _writingTemplate;
 
 	internal bool TryApplyTemplate(ConfigurationProfileStore profiles, string name,
-		IReadOnlyDictionary<HostRuleId, string> preview, HostRuleSet current, out ConfigurationProfileStore.Result error)
+		ConfigurationProfilePreview preview, HostRuleSet current, out ConfigurationProfileStore.Result error)
 	{
 		// Each setting still raises its normal change event. The announcer coalesces
 		// those events on the next update, after the complete set has been written.

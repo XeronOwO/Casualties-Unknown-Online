@@ -21,7 +21,9 @@
 - Trace each mod preference and hosting default to its BepInEx `.cfg` entry and
   back to its consumers. Never import game options as mod preferences. Test
   that changing or resetting either set leaves the other set alone.
-
+- Keep test setup in the acceptance launcher. A plugin binds the ConfigFile
+  BepInEx gives it. A CUO mod can register settings directly. Neither path
+  should read launcher variables, select test directories or manage backups.
 - Read the visible label and value or button text on its own. Can a player tell what
   will change? Replace jargon or an unclear name before adding help.
 - Consider who is affected, prerequisites, timing and how long the change lasts.

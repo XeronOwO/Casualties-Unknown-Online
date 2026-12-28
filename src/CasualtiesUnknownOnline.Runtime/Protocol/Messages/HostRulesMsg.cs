@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using ProtoBuf;
@@ -107,6 +108,10 @@ public sealed class HostRulesMsg
 	[ProtoMember(24)]
 	public bool ShareBlueprintUnlocks { get; set; }
 
+	/// <summary>Dynamic rules are separate from the built-in host rule census.</summary>
+	[ProtoMember(25)]
+	internal List<ModRuleValueMsg> ModRules { get; set; } = [];
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -169,6 +174,22 @@ public sealed class HostRulesMsg
 	/// </summary>
 	public string? Malformed()
 	{
+		if (ModRules == null || ModRules.Count > ModRuleValueMsg.MaxCount)
+		{
+			return "invalid mod rule count";
+		}
+		var seen = new HashSet<(string, string)>();
+		foreach (var rule in ModRules)
+		{
+			if (rule == null || string.IsNullOrWhiteSpace(rule.ModId) || rule.ModId.Length > ModRuleValueMsg.MaxName
+				|| string.IsNullOrWhiteSpace(rule.Key) || rule.Key.Length > ModRuleValueMsg.MaxName
+				|| rule.Value == null || rule.Value.Length > ModRuleValueMsg.MaxValue
+				|| !seen.Add((rule.ModId, rule.Key)))
+			{
+				return "invalid or duplicate mod rule";
+			}
+		}
+
 		if (!Enum.IsDefined(typeof(NativeBindingParity), NativeBindingParity))
 		{
 			return $"NativeBindingParity={NativeBindingParity} is not a level this build knows (allow / warn / require)";

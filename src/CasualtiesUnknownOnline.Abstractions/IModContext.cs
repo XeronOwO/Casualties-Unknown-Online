@@ -18,6 +18,10 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// </summary>
 public interface IModContext
 {
+	/// <summary>Declare local BepInEx preferences and host-owned multiplayer rules.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IModConfiguration Configuration { get; }
+
 	/// <summary>Mod-scoped logger — logs as [Mod:&lt;id&gt;].</summary>
 	ILogger Logger { get; }
 

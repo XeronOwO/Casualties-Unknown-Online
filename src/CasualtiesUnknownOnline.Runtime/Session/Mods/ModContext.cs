@@ -49,7 +49,8 @@ internal sealed class ModContext(
 	ModContentStore contentStore,
 	ModLiquidEffectStore liquidEffectStore,
 	ModItemEffectStore itemEffectStore,
-	ModResourceCompletionStore resourceCompletionStore) : IModContext
+	ModResourceCompletionStore resourceCompletionStore,
+	IModConfiguration configuration) : IModContext
 {
 	private readonly ModManifest _manifest = manifest;
 	private readonly SessionService _sessionService = sessionService;
@@ -106,6 +107,8 @@ internal sealed class ModContext(
 	public IModMoodleRuntime MoodleRuntime => _moodleRuntime;
 
 	public IModBuildingRuntime BuildingRuntime => _buildingRuntime;
+
+	public IModConfiguration Configuration { get; } = configuration;
 
 	public IModUi Ui => _ui;
 

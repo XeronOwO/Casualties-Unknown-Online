@@ -73,6 +73,44 @@ context.Ui.Unregister("status");
   by the plugin; it never breaks the UI frame.
 - **No wire change**: local presentation only.
 
+## Mod configuration
+
+Register settings once in `Bind` through `context.Configuration` (experimental).
+Keep the returned `IModSetting<T>`. Read `Value` where the setting takes effect.
+Use `CanEdit` to decide whether to offer an action. `TrySet(value)` returns false
+for invalid input, a read-only rule, an unloaded mod or a failed write.
+Pass `DefaultValue` to reset an entry.
+
+| Scope | File section | Who controls the value |
+|---|---|---|
+| `ModSettingScope.Local` (default) | `[General]` | Each player. The value stays on that installation. |
+| `ModSettingScope.Rule` | `[Rules]` | The host. Members see the declared default until the first announcement, then the session value. |
+
+Hosts publish a complete set on join and on changes. Members keep their own
+hosting defaults on disk and use them again after leaving. Unknown optional
+mods are skipped. A missing rule loses its session override. An invalid value
+for a known rule rejects the update as a whole. Rule templates include mod
+rules under `[Mod.<id>]`. Only mods in `HostOnly`, `Synchronized`,
+`Authoritative` or `RequiresAllPlayers` mode can register rules.
+
+- Each mod gets its [own BepInEx file](configuration.md). A standalone
+  BepInEx plugin that already owns entries can pass its existing `Config` to
+  `IModConfigurationFile<ConfigFile>.UseFile` on `context.Configuration`
+  before the first registration. Use the same section, key and type.
+  Only this optional bridge needs a reference to `BepInEx.Configuration`.
+- Use 1–96 ASCII letters, digits, underscores, hyphens or dots for ids and
+  keys. Avoid leading, trailing or consecutive dots. Keys in a scope must
+  be unique even when compared without case. The session supports 96 mod
+  rules, each with up to 512 characters in its serialized value.
+- `Toggle` stores a boolean. `Slider` uses a finite float and inclusive
+  bounds. `Dropdown` stores a stable option key. `Text` takes a positive
+  length limit. Strings must fit on one line without control characters
+  or surrounding whitespace. Supply labels and optional hover help as
+  functions so a language change updates the next draw.
+- `Custom<T>` accepts a predicate and a layout callback for `bool`, `int`,
+  `float` or `string`. A failing editor is isolated. See the
+  [editor example](../how-to/add-a-ui-panel.md) for the write path.
+
 ## Read game state
 
 ```csharp

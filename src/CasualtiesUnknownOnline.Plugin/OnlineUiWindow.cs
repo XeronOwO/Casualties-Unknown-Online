@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 namespace CasualtiesUnknownOnline;
@@ -66,12 +68,13 @@ internal sealed class OnlineUiWindow
 
 		var page = new OnlineUiPageBuilder(ctx, actions);
 		var layouts = ctx.ModUi.Layouts;
-		if (layouts.Count == 0 && _state.Page == OnlineUiPage.Mods)
+		var hasMods = layouts.Count > 0 || ctx.ModConfiguration.Mods.Any(mod => mod.Has(ModSettingScope.Local));
+		if (!hasMods && _state.Page == OnlineUiPage.Mods)
 		{
 			_state.Page = OnlineUiPage.Preferences;
 		}
 
-		BuildTabs(page, layouts.Count > 0);
+		BuildTabs(page, hasMods);
 		switch (_state.Page)
 		{
 			case OnlineUiPage.Home:
@@ -93,6 +96,7 @@ internal sealed class OnlineUiWindow
 				OnlineUiPreferencesDrawer.Build(ctx, page);
 				break;
 			case OnlineUiPage.Mods:
+				page.ModSettings(ModSettingScope.Local);
 				page.ModSections(layouts);
 				break;
 		}

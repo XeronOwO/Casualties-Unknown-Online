@@ -5,7 +5,6 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime;
-using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -79,7 +78,7 @@ internal sealed class PluginHost : MonoBehaviour
 		{
 			_startupStage = "configuration";
 			logger.LogInfo($"CUO startup stage: {_startupStage}.");
-			_config = ClientConfiguration.Open(config, Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT"));
+			_config = config;
 			var configRoot = Path.GetDirectoryName(_config.ConfigFilePath)!;
 			// DI owns construction; BepInEx/Unity own the lifecycle. The host
 			// forwards lifecycle notifications into ICuoService (architecture.md 5.5).
@@ -91,6 +90,7 @@ internal sealed class PluginHost : MonoBehaviour
 				Logger,
 				Path.Combine(Paths.BepInExRootPath, "logs"),
 				legacyLogPath: Path.Combine(Paths.BepInExRootPath, "CUO.log"),
+				modConfigurationRoot: configRoot,
 				modStateFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.mod-state.bin"),
 				hostBanFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.host-bans.bin"),
 				cheatPermissionFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.cheat-whitelist.bin"),

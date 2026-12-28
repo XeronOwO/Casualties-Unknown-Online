@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.Composition;
 internal static class ModComposition
 {
 	/// <summary>Registers the mod registry, lifecycle, status projection, native-seam defaults and the content binder.</summary>
-	internal static void AddMods(IServiceCollection services, string? modStateFile)
+	internal static void AddMods(IServiceCollection services, string? modStateFile, string? configurationRoot)
 	{
 		// Discovery registry (pure), the message channel and the coordinator (an
 		// ICuoService — registered after the session it reads; the session's
@@ -25,6 +26,8 @@ internal static class ModComposition
 		// registry with the content store below, so this order stays safe).
 		// The mod-state disk store is a persistence mechanism only (no pump); a
 		// null path keeps it in-memory (the test composition default).
+		services.AddSingleton(p => new ModConfigurationStore(
+			configurationRoot, p.GetRequiredService<ILogger<ModConfigurationStore>>(), p.GetRequiredService<ILocalizationService>()));
 		services.AddSingleton(p => new ModStateFileStore(
 			modStateFile, p.GetRequiredService<ILogger<ModStateFileStore>>()));
 		services.AddSingleton(p => new ModWorldStateStore(

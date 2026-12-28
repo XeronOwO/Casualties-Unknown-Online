@@ -156,6 +156,7 @@
        collection per class by default) instead of relying on framework
        defaults. Must sit beside the test assembly for the runner to read it. -->
   <ItemGroup>
+    <Compile Include="..\..\tools\acceptance\host\ClientConfigBackup.cs" Link="Tooling\ClientConfigBackup.cs" />
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

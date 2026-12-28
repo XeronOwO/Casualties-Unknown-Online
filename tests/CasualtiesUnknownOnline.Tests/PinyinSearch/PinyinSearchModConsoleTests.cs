@@ -4,6 +4,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.PinyinSearch.Core;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -50,6 +51,35 @@ public class PinyinSearchModConsoleTests
 		var suggestion = Assert.Single(suggestions.Suggest(CommandArgumentKind.ResourceLocation, query));
 
 		Assert.Equal("casualties_unknown:fentanyl", suggestion.Text);
+	}
+
+	[Fact]
+	public void AConfigurationEditReachesTheStandalonePluginAndConsoleTogether()
+	{
+		using var host = Host(out var context, enabled: false);
+		var view = Assert.Single(((ModConfigurationAdapter)context.Configuration).Render(ModSettingScope.Local));
+		var action = Assert.Single(view.Actions);
+		action.Value(new OnlineUiIntent(OnlineUiIntentKind.ControlToggled, action.Key, Flag: true));
+		Assert.True(PinyinSearchConfig.IsEnabled);
+		Assert.Single(host.Services.GetRequiredService<ICommandArgumentSuggestions>()
+			.Suggest(CommandArgumentKind.ResourceLocation, "ftn"));
+		var entry = PinyinSearchConfig.Entry!;
+		var file = new ConfigFile(entry.ConfigFile.ConfigFilePath, false);
+		Assert.True(file.Bind("General", "Enabled", false).Value);
+	}
+
+	[Fact]
+	public void StandaloneUsesTheExactFileProvidedByBepInEx()
+	{
+		var path = Path.Combine(TestScratch.Root, $"search-{Guid.NewGuid():N}.cfg");
+		var file = new ConfigFile(path, false);
+		var original = file.Bind("General", "Enabled", true);
+		var bound = PinyinSearchConfig.Bind(file, false);
+		Assert.Same(original, bound);
+		Assert.Same(file, bound.ConfigFile);
+		Assert.True(bound.Value);
+		bound.Value = false;
+		Assert.False(new ConfigFile(path, false).Bind("General", "Enabled", true).Value);
 	}
 
 	[Fact]

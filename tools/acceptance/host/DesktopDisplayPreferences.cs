@@ -50,7 +50,7 @@ internal static class DesktopDisplayPreferences
 
 			var command = FormattableString.Invariant(
 				$"dotnet.exe \"{Assembly.GetExecutingAssembly().Location}\" {WatchCommand} {receipt.Pid} {receipt.Started}");
-			return ClientLauncher.StartDetachedDisplayWatcher(command);
+			return ClientLauncher.StartDetachedWatcher(command);
 		}
 		finally
 		{

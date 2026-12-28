@@ -2,9 +2,12 @@ using System;
 using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Session;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -15,27 +18,52 @@ namespace CasualtiesUnknownOnline.Tests.Configuration;
 public sealed class ConfigurationProfileStoreTests
 {
 	[Fact]
-	public void SeparateClientProfiles_SeedOnceAndKeepChangesOutOfTheInstall()
+	public void TemplatesIncludeModRulesButNeverLocalControlsAndRejectStaleOrMissingMods()
 	{
 		var root = CreateRoot();
 		try
 		{
-			var installed = CreateConfig(root);
-			installed.Bind("IpDirect", "DisplayName", "initial", "display name");
-			installed.Bind("UI", "Language", "zh", "lang");
-			installed.Save();
-			var original = File.ReadAllBytes(installed.ConfigFilePath);
-			Assert.Same(installed, ClientConfiguration.Open(installed, null));
-			var host = Path.Combine(root, "host");
-			var config = ClientConfiguration.Open(installed, host);
-			Assert.Equal("initial", config.Bind("IpDirect", "DisplayName", "", "display name").Value);
-			config.Bind("UI", "Language", "", "lang").Value = "en";
-			config.Save();
-			var restarted = ClientConfiguration.Open(installed, host);
-			var guest = ClientConfiguration.Open(installed, Path.Combine(root, "guest"));
-			Assert.Equal("en", restarted.Bind("UI", "Language", "", "lang").Value);
-			Assert.Equal("zh", guest.Bind("UI", "Language", "", "lang").Value);
-			Assert.Equal(original, File.ReadAllBytes(installed.ConfigFilePath));
+			var mods = new ModConfigurationStore(root, NullLogger<ModConfigurationStore>.Instance);
+			var mod = mods.Open(new ModManifest("sample", "Sample", "1", NetworkMode.Synchronized, null), () => SessionRole.Host);
+			var privateName = mod.Text("Name", "local-only", 32, () => "Name");
+			var rule = mod.Text("Name", "", 8, () => "Title", scope: ModSettingScope.Rule);
+			var weight = mod.Slider("Weight", 1, 0, 8, () => "Weight", scope: ModSettingScope.Rule);
+			var store = new ConfigurationProfileStore(root, NullLogger<ConfigurationProfileStore>.Instance, mods);
+			var current = OnlineUiHostRules.Defaults;
+			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
+			Assert.True(store.TrySave("coop", current, false, out _));
+			var path = Path.Combine(root, "coop.cfg");
+			var original = File.ReadAllText(path);
+			Assert.Contains("[Mod.sample]", original);
+			Assert.DoesNotContain("local-only", original);
+			Assert.True(rule.TrySet("new"));
+			Assert.True(weight.TrySet(4));
+			Assert.True(store.TryRead("coop", out var preview, out _));
+			Assert.Equal(2, preview.ModChanges.Count());
+			Assert.False(store.TryApply("coop", preview, current, editor, () => throw new IOException(), out _));
+			Assert.Equal("new", rule.Value);
+			Assert.Equal(4, weight.Value);
+			Assert.True(store.TryApply("coop", preview, current, editor, () => { }, out _));
+			Assert.Empty(editor.Applied);
+			Assert.Equal("", rule.Value);
+			Assert.Equal(1, weight.Value);
+			Assert.Equal("local-only", privateName.Value);
+			Assert.True(store.TryRead("coop", out preview, out _));
+			Assert.Empty(preview.ModChanges);
+			Assert.True(weight.TrySet(2));
+			Assert.False(store.TryApply("coop", preview, current, editor, () => { }, out var error));
+			Assert.Equal(ConfigurationProfileStore.Result.Changed, error);
+			Assert.True(store.TryRead("coop", out preview, out _));
+			File.WriteAllText(path, original.Replace("Weight = 1", "Weight = 3"));
+			Assert.False(store.TryApply("coop", preview, current, editor, () => { }, out error));
+			Assert.Equal(ConfigurationProfileStore.Result.Changed, error);
+			File.WriteAllText(path, original.Replace("Weight = 1", "Weight = 9"));
+			Assert.False(store.TryRead("coop", out _, out _));
+			File.WriteAllText(path, original + "\n[Mod.sample]\nWeight = 1");
+			Assert.False(store.TryRead("coop", out _, out _));
+			File.WriteAllText(path, original);
+			mods.Remove("sample");
+			Assert.False(store.TryRead("coop", out _, out _));
 		}
 		finally
 		{

@@ -45,6 +45,22 @@ context.Ui.Unregister("status");
 - **失败隔离**：绘制回调抛异常，会在窗口里显示一行错误并由插件记日志；它永远不会破坏界面帧。
 - **不改线上格式**：纯粹是本地表现。
 
+## 模组配置
+
+在 `Bind` 里通过实验性的 `context.Configuration` 注册一次，保留返回的 `IModSetting<T>`。在功能生效处读取 `Value`，用 `CanEdit` 判断当前能否编辑。输入无效、规则只读、模组已卸载或写入失败时，`TrySet(value)` 返回 `false`。传入 `DefaultValue` 即可重置。
+
+| 范围 | 文件分区 | 谁决定实际值 |
+|---|---|---|
+| `ModSettingScope.Local`（默认） | `[General]` | 各自决定，只保存在本机。 |
+| `ModSettingScope.Rule` | `[Rules]` | 房主决定。成员收到首次公告前使用声明的默认值，收到后以本局为准。 |
+
+成员加入或规则变化时，房主会发送完整规则。成员本机的开房默认值始终保留，离开会话后恢复使用。接收端会跳过未安装的可选模组，撤销本次公告中已消失的规则覆盖。已知规则中只要有一项无效，整次更新就会被拒绝。规则模板把模组规则放在 `[Mod.<id>]` 分区。只有 `HostOnly`、`Synchronized`、`Authoritative` 或 `RequiresAllPlayers` 模式可以注册规则。
+
+- 默认每个模组使用[独立的 BepInEx 文件](configuration.md)。如果模组也能作为独立的 BepInEx 插件运行，可在注册首项前通过 `context.Configuration` 上的 `IModConfigurationFile<ConfigFile>.UseFile` 传入已有的 `Config`，沿用相同分区、键名和类型。只有使用这项可选功能时才需要引入 `BepInEx.Configuration`。
+- 模组 ID 和键名长度为 1 至 96 个字符，允许英文字母、数字、下划线、连字符和点。点不能出现在首尾或连续出现。同一范围内的键名忽略大小写后也不能重复。每局最多 96 条模组规则，每条序列化后最多 512 个字符。
+- `Toggle` 保存布尔值。`Slider` 使用有限的浮点数，包含两端边界。`Dropdown` 保存稳定的选项键。`Text` 的字数上限必须为正。字符串只能有一行，首尾不能留空，也不能包含控制字符。用函数提供标签和可选的悬浮说明，切换语言后下次绘制即可更新。
+- `Custom<T>` 支持 `bool`、`int`、`float` 和 `string`，需要提供校验函数和绘制回调。某个编辑器绘制失败时，其他编辑器仍可使用。[编辑器示例](../how-to/add-a-ui-panel.md)展示了如何提交修改。
+
 ## 读取游戏状态
 
 ```csharp

@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
@@ -18,7 +19,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// </para>
 /// </summary>
 [PacketHandler(NetMsg.HostRules, NetMessageDirection.HostToGuest)]
-public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHandlerBase<HostRulesMsg, IHostRulesHandlerContext>
+public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigurationStore? configuration = null) : PacketHandlerBase<HostRulesMsg, IHostRulesHandlerContext>
 {
 	protected override void Handle(ulong sender, HostRulesMsg msg, IHostRulesHandlerContext ctx)
 	{
@@ -48,6 +49,11 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log) : PacketHand
 			return;
 		}
 
+		// The built-in values may repeat while only a mod's rule changed.
+		if (configuration != null && !configuration.Apply(msg.ModRules))
+		{
+			return;
+		}
 		var set = msg.ToSet();
 		if (!ctx.HostRules.Apply(set))
 		{

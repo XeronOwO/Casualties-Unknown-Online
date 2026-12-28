@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using UnityEngine;
@@ -80,6 +81,19 @@ internal sealed class OnlineUiPageBuilder
 
 	/// <summary>One row holding <paramref name="elements"/>, in order.</summary>
 	internal void Row(params OnlineUiElementModel[] elements) => _rows.Add(OnlineUiRowModel.Of(elements));
+
+	internal void ModSettings(ModSettingScope scope)
+	{
+		foreach (var mod in Context.ModConfiguration.Mods)
+		{
+			if (!mod.Has(scope))
+			{
+				continue;
+			}
+			Section($"{mod.DisplayName} ({mod.Id})");
+			_rows.AddRange(mod.Build(scope, _actions, () => Status(T("mods.layout_error"), OnlineUiTheme.Error)));
+		}
+	}
 
 	internal void ModSections(IReadOnlyList<ModUiSection> layouts)
 	{

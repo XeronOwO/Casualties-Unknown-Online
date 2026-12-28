@@ -55,6 +55,16 @@ values. See the [menu check](../../backlog/done/desolate-preset-tooltip.md).
 - The language is a runtime choice (`Language.cs`, `LanguageSelect.cs`, `Locale.cs`); the text catalogue is loaded per
   language at startup, and a missing language logs the game's own "Language missing!" line.
 
+## Mod configuration and rules
+
+The game retains its native preferences and their defaults. CUO and each mod
+own separate BepInEx configuration files. A standalone plugin may share its
+existing file with its CUO editor. The [configuration API](../../en/reference/mod-api-services.md#mod-configuration)
+keeps local values on the player's machine. Hosts send complete rule snapshots
+after joins and changes. Members display the announced values without changing
+their own hosting defaults. Acceptance protects the installed files outside
+the mod lifecycle.
+
 ## Measurement units
 
 `Units.cs` holds the game's unit conversions (temperature, distance, volume); a panel that shows a number uses these

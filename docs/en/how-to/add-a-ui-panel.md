@@ -9,9 +9,10 @@ window may and may not touch. Read [Your first mod](../start/your-first-mod.md) 
 
 ## What a mod window is
 
-Use `context.Ui.Register` for a floating status window. For settings, use the experimental
-`context.Ui.RegisterLayout` to add a section to **Mods** in the Online window.
-Register either in `Bind`. CUO calls the draw callback while that surface is visible. Neither API needs Unity types.
+Use `context.Configuration` for saved preferences and host rules.
+Use `context.Ui.RegisterLayout` for temporary controls on the Mods page,
+or `context.Ui.Register` for a floating window. Register these in `Bind`.
+CUO supplies a fresh layout while the control is visible.
 
 - **No permission is needed.** A window cannot touch the network, the session or authoritative state
   by itself, so every network mode may use it.
@@ -20,34 +21,38 @@ Register either in `Bind`. CUO calls the draw callback while that surface is vis
 - **Floating windows** use `Label`, `Button` (true on the click frame),
   `TextField` (returns the edited text) and `Separator`.
 
-## Add native settings
+## Add persistent settings
 
-In `Bind`, declare the state outside the draw callback. This example keeps it until the mod unloads.
+This example uses a synchronized mod with `CasualtiesUnknownOnline.Abstractions`
+in scope. Place the registrations in `Bind` and keep the handles your mod uses.
+If the mod is local only, omit the final rule.
 
 ```csharp
-var enabled = true;
-var label = "Team";
-var mode = 0;
-var opacity = 0.8f;
-var modes = new[] { "Compact", "Detailed" };
-context.Ui.RegisterLayout("markers", "Map markers", page =>
-{
-    page.Toggle("show", "Show markers", enabled, value => enabled = value);
-    page.Dropdown("style", "Style", modes, mode, index => mode = index);
-    page.Slider("opacity", "Opacity", opacity, 0f, 1f, value => opacity = value);
-    page.Row(row =>
+var settings = context.Configuration;
+var visible = settings.Toggle("Show", true, () => "Show markers");
+var style = settings.Dropdown("Style", "compact", new[] { "compact", "full" },
+    key => key == "compact" ? "Compact" : "Detailed", () => "Marker style");
+var opacity = settings.Slider("Opacity", 0.8f, 0f, 1f, () => "Opacity");
+var label = settings.Text("Caption", "Team", 24, () => "Caption");
+var size = settings.Custom("Size", 1, n => n >= 1 && n <= 3,
+    (page, entry) => page.Row(row =>
     {
-        row.TextField("label", "Label", label, text => label = text, 24);
-        row.Button("reset", "Reset label", () => label = "Team");
-    });
-});
+        row.Button("smaller", "-", () => entry.TrySet(entry.Value - 1));
+        row.Label(entry.Value.ToString());
+        row.Button("larger", "+", () => entry.TrySet(entry.Value + 1));
+    }), () => "Marker size");
+var shared = settings.Toggle("TeamMarkers", true, () => "Allow team markers",
+    () => "Allow everyone in this session to place team markers.",
+    scope: ModSettingScope.Rule);
 ```
 
-`Row` groups controls on one wrapping line; do not nest rows. Other controls start on their own line.
-A standalone slider has a numeric field. Dragging updates the value directly; a typed number is checked
-on Enter or focus loss. Use a finite increasing range, an initial value inside it and a decimal point.
-Dropdowns need nonblank choices and a valid zero-based index. Text fields take one line and a positive limit.
-Use stable, unique control ids within a section. Do not retain `page` or `row` after drawing.
+Read `shared.Value` when accepting a marker and `visible.Value` when drawing
+it locally. The custom editor uses the same validation and persistence as the
+built-in controls. At either size limit the next step beyond the limit is
+rejected. Keep ids unique within the editor. A `Row` wraps when needed and
+cannot contain another row. Never retain the layout after the callback.
+See [mod configuration](../reference/mod-api-services.md#mod-configuration)
+for storage, language changes and guest behavior.
 
 ## Register a floating window
 
@@ -72,19 +77,19 @@ field of its own.
 ## Rules and failure isolation
 
 - Empty ids or titles, `null` callbacks and duplicate ids within a mod are refused. Both kinds share one registry.
-- `context.Ui.Unregister("status")` removes the window; `context.Ui.Unregister("markers")` removes the section.
+- `context.Ui.Unregister("status")` removes the floating window. Registered settings stay available until the mod unloads.
 - A failed draw is logged and displays an inline error. A malformed section publishes no actions. Other mods keep working.
 
 ## Check that it worked
 
-Open **Online → Mods**. Change the marker style, type `0.5`, then switch tabs and return. Both settings
-should survive. The tab disappears after the last section is removed. Close the Online window to see
-the floating status window again. Press its button and check the message handler's log.
+Open **Online → Mods**. Pick a style, type `0.5` for opacity and step the
+size to 3. Try another increment. Restart and check all three values. As
+host, turn off team markers. Join from another client and check that it sees
+the rule but keeps its own style. Close the panel to try the status window.
 
 ## Traps
 
-- **Do not initialise state inside the draw callback.** It runs again next frame. A field or a variable
-  captured from `Bind` lasts across draws; persistence between launches is up to the mod.
+- Register settings once. Drawing a control should never reset its value.
 - **Do not do the work in the window.** A window that sends messages on every frame will hit the
   send rate limit; send on a click or a state change.
 

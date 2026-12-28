@@ -193,6 +193,12 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandResult.Success|pro
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands.IsRegistered(string name)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands.Register(ModCommand command)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands.TryExecute(string name, IReadOnlyList<string> arguments, Action<IModCommandResult> callback)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Custom<T>(string key, T defaultValue, Predicate<T> validate, Action<IModUiLayout, IModSetting<T>> draw, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<T>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Dropdown(string key, string defaultValue, IReadOnlyList<string> options, Func<string, string> optionLabel, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<string>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Slider(string key, float defaultValue, float minimum, float maximum, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<float>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Text(string key, string defaultValue, int maxLength, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<string>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Toggle(string key, bool defaultValue, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<bool>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfigurationFile.UseFile(TFile file)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.IsRegistered(string name)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.Register(ICommandDefinition command)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.Unregister(string name)|method|-> bool
@@ -208,6 +214,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModContentDefinition.SchemaV
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContentOwnerQuery.TryGetOwner(string kind, string id, out string modId)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.BuildingRuntime|property|-> IModBuildingRuntime { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Commands|property|-> IModCommands { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.Configuration|property|-> IModConfiguration { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.ConsoleCommands|property|-> IModConsoleCommands { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Content|property|-> IModContent { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.ContentOwners|property|-> IModContentOwnerQuery { get; }
@@ -582,6 +589,12 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.EndlessLoo
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.IsTutorial|property|-> bool { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.LayerIndex|property|-> int { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.RunId|property|-> ulong { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.CanEdit|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.DefaultValue|property|-> T { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.Key|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.Scope|property|-> ModSettingScope { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.TrySet(T value)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting.Value|property|-> T { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.CanWrite|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.Count|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.Keys|property|-> IReadOnlyCollection<string> { get; }
@@ -1125,6 +1138,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.ItemId|pr
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.MinimumCondition|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.Quality|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.QualityAmount|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope.Local|enumvalue|implicit #0
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope.Rule|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.CustomData|property|-> Dictionary<string, string> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.Description|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.DisplayName|property|-> string { get; set; }
@@ -1300,6 +1315,8 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandContext|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandResult|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfigurationFile|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModContent|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModContentDefinition|interface|-
@@ -1351,6 +1368,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition|interface|
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeIngredient|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModSetting|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModStatusDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime|interface|-
@@ -1422,6 +1440,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ModPermission|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeCategory|static class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeDefinition|sealed class|IModRecipeDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient|sealed class|IModRecipeIngredient
+type|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition|sealed class|IModStatusDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusMoodleRequest|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusPresentation|static class|-

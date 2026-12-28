@@ -32,8 +32,9 @@ CUO refreshes the ingredient status without taking over that preference.
 ## Storage inventory
 
 - The CUO plugin binds client options, session defaults, diagnostics, transport,
-  save preferences and host rules through BepInEx. Client profiles use the
-  selected configuration directory. The game owns its recipe color setting.
+  save preferences and host rules through its BepInEx plugin file. The game
+  owns its recipe color setting. Each mod uses its own file. No mod code or
+  API consumer needs to know how an automated client was launched.
 - The standalone search plugin has its own BepInEx enable switch. Its CUO
   integration must expose that same entry. Rule templates use separate named
   `.cfg` files in the profiles directory and exclude personal preferences.
@@ -68,6 +69,34 @@ targets. The extra client lacked a Steam connection. No Steam lobby was tested.
   trader revival and the recovery multiplier changed together on both clients
   and returned to their original values. Checked the English and Chinese views.
   Repeat with the owned Direct IP suite and fresh disposable profiles.
+
+### Native recipe contrast restored
+
+The owned Direct IP `craft-frames` check passed on
+`0.1.0+3013c7f115ca0ee3194af4d93b4778b3ca890894`. All 58 installed files
+matched. Both clients verified 376 patch targets. The host had one native
+Game entry, off in the defaults and on in the loaded profile. Without closing
+the list the same row went from `800000` to `80FF80` on pickup and back to
+`800000` after withdrawal. The available frame turned `FFFFFF` with contrast
+off. Reload restored the saved value. All sampled rows matched, including
+after reopening. The isolated configuration had no recipe color entry.
+
+The case exercised the game's setting and its apply callback on the host
+with a member connected. It did not click through the settings menu or
+write the game's profile. The host recorded one example-recipe warning,
+the member none, and neither recorded a case error. A temporary member item
+count difference resolved before the case. Reproduce with the owned
+`craft-frames` case on fresh Direct IP profiles.
+
+## Automated clients
+
+An automated client must follow the ordinary BepInEx code path. A mod that
+also works in single player continues to bind the file supplied by BepInEx.
+Configuration tests must protect the development install, restore prior
+values on exit and never require mods to detect a test environment. Keep
+identity, saves, evidence and test input out of settings files. Check a
+normal exit, interrupted writes, a restart, and independent host and guest
+settings. Preserve evidence when recovery cannot be verified.
 
 ## Mod registration and authority plan
 

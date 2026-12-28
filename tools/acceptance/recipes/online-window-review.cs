@@ -1,23 +1,21 @@
 // recipe: online-window-review
 // args: language=s
 // serves: online-window-review, settings-page, worlds-page, host-crash-restart
-// Read the existing window. A language switch is allowed only for an owned
-// acceptance profile and only when the live editor points to that directory.
+// Use the live language editor only while the launcher protects this client configuration.
 ((System.Func<string>)(() => {
 	var requested = {{s:language}};
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var locale = (CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService));
 	var ui = (CasualtiesUnknownOnline.Runtime.Session.Mods.IModUiControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Mods.IModUiControl));
-	var root = System.Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT");
 	if (requested != "read" && locale.Language != requested) {
 		const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
 		var type = System.Type.GetType("CasualtiesUnknownOnline.LocalizationConfigEditor, CasualtiesUnknownOnline", true);
 		var editor = services.GetService(type);
 		var config = type.GetField("_config", flags).GetValue(editor);
 		var file = (string)config.GetType().GetProperty("ConfigFilePath").GetValue(config, null);
-		if (string.IsNullOrEmpty(root) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
-			|| !string.Equals(System.IO.Path.GetFullPath(root), System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), System.StringComparison.OrdinalIgnoreCase))
-			return "{\"ok\":false,\"error\":\"requires-isolated-profile\"}";
+		if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
+			|| !System.IO.File.Exists(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)), ".cuo-acceptance-config.json")))
+			return "{\"ok\":false,\"error\":\"requires-backed-up-config\"}";
 		type.GetMethod("Set", flags).Invoke(editor, new object[] { requested });
 	}
 	var panel = UnityEngine.GameObject.Find("CUO Online UI Window");

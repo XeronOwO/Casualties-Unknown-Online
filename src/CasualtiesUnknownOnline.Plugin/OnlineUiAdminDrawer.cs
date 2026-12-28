@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -26,6 +27,10 @@ internal static class OnlineUiAdminDrawer
 		}
 
 		BuildRules(ctx, page, isHost);
+		if (CanEdit(ctx) || (ctx.Session.Role == SessionRole.Guest && ctx.AnnouncedRules.Current != null))
+		{
+			page.ModSettings(ModSettingScope.Rule);
+		}
 	}
 
 	internal static bool CanEdit(OnlineUiContext ctx) => IsHost(ctx) && ctx.RulesEditor is not null;

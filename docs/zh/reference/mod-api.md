@@ -78,6 +78,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 | `StatusRuntime` | 运行时的逐玩家／逐肢体模组状态值。 |
 | `MoodleRuntime` | 本地逐状态的心情图标（moodle）表现解析器。 |
 | `BuildingRuntime` | 逐模组的建筑预制体／实例钩子。 |
+| `Configuration` | 本模组的[本地配置与主机规则](mod-api-services.md#模组配置)，支持自定义编辑器（实验性）。 |
 | `Ui` | 本地浮窗和[原生设置分区](../how-to/add-a-ui-panel.md)（`RegisterLayout`，实验性）。 |
 | `Content` | 模组内容注册。 |
 | `LiquidEffects` | 为这个模组自己注册的液体内容登记自写效果函数，实验性。 |

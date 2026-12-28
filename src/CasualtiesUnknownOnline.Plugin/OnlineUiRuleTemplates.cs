@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
@@ -16,7 +15,7 @@ internal sealed class OnlineUiRuleTemplates(ConfigurationProfileStore store)
 	private string[] _names = [];
 	private string _draft = "";
 	private string _selected = "";
-	private IReadOnlyDictionary<HostRuleId, string> _preview = new Dictionary<HostRuleId, string>();
+	private ConfigurationProfilePreview _preview = new();
 	private Result _message;
 	private bool _error;
 
@@ -95,13 +94,15 @@ internal sealed class OnlineUiRuleTemplates(ConfigurationProfileStore store)
 	{
 		var current = ctx.HostRules.Current;
 		var changes = HostRuleCensus.Rows.Where(row => HostRuleValueText.Describe(current, row) != _preview[row.Id]).ToArray();
-		if (changes.Length == 0)
+		var modChanges = _preview.ModChanges.ToArray();
+		var count = changes.Length + modChanges.Length;
+		if (count == 0)
 		{
 			page.Muted(ctx.T("admin.template_same"));
 			return;
 		}
 
-		page.Row(page.LabelElement(ctx.F("admin.template_changes", changes.Length)),
+		page.Row(page.LabelElement(ctx.F("admin.template_changes", count)),
 			page.ButtonElement("admin.template_apply", ctx.T("admin.template_apply"), () =>
 			{
 				if (!Active(ctx) || ctx.RulesEditor is not { } editor)
@@ -124,6 +125,12 @@ internal sealed class OnlineUiRuleTemplates(ConfigurationProfileStore store)
 			var to = OnlineUiHostRules.ValueLabel(ctx.Localization, row, _preview[row.Id]);
 			page.Row(page.LabelElement(ctx.T(row.LabelKey), OnlineUiTextStyle.Setting),
 				page.LabelElement(ctx.F("admin.template_change", from, to), alignment: OnlineUiTextAlignment.Trailing));
+		}
+		foreach (var (entry, oldValue, newValue) in modChanges)
+		{
+			page.Row(page.LabelElement($"{entry.Title} ({entry.ModId})", OnlineUiTextStyle.Setting),
+				page.LabelElement(ctx.F("admin.template_change", entry.Describe(oldValue), entry.Describe(newValue)),
+					alignment: OnlineUiTextAlignment.Trailing));
 		}
 	}
 

@@ -216,7 +216,8 @@ internal sealed class ModLifecycle(
 					_liquidEffectStore,
 					_itemEffectStore,
 					_resourceCompletionStages,
-					configuration.Open(d.Manifest, () => _session.Role));
+					configuration.Open(d.Manifest, () => _session.Role),
+					d.Type.Assembly);
 				RegisterDeclarations(d, context);
 				instance.Bind(context);
 				instance.Initialize();

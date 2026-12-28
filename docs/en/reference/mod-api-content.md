@@ -292,6 +292,31 @@ and a mod-authored component owns its own initialization.
 No content bytes and no new `NetMsg` travel for any of these: the Game Adapter binds them locally on
 every side that has the mod.
 
+## Embedded PNG sprites
+
+`ModSprite.Embedded(resourceName, pixelsPerUnit = 16)` returns a path for
+`IModItemVisual.BaseSpritePath`, worn sprites (including multi-limb entries),
+liquid masks, animation frames, `IModTileDefinition.SpritePath` and moodle
+icons or frames. Native resource paths and native moodle icon keys still work.
+A supplied static base sprite takes precedence for previews. Otherwise the
+first valid base frame supplies the preview. A missing frame is skipped.
+Keep a native moodle icon key as a fallback when using an optional animation.
+An unresolved static icon with no usable animation omits that status row.
+
+Use one logical name of 1–240 characters without control characters, slashes
+or colons, and an integer scale from 1 through 1024. Invalid arguments throw
+`ArgumentException` or `ArgumentOutOfRangeException`. `ModSprite.TryParseEmbedded`
+reads a reference without loading it. The declaring mod's assembly must embed
+the PNG directly. Each dimension is at most 512 pixels and each file at most
+1 MiB. Sprites use a centered pivot and point filtering. For a tile, set
+`TemplateTileIndex` to a native tile (1–35) and choose `Grid` or `None` as the
+collider. The provider rejects image-dependent collision for embedded tiles.
+
+The content provider caches images by assembly and name, and sprites by scale,
+until disposal. Every peer, including a late joiner, reads its installed copy.
+The content fingerprint covers identity and schema, so bump the mod version
+when shipping changed art. Image bytes stay out of packets and saves.
+
 ## Related reading
 
 - [The mod API contract](mod-api.md)

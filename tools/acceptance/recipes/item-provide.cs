@@ -215,11 +215,15 @@
 	}
 	var parent = held.transform.parent != null ? held.transform.parent.name : "";
 	var onBody = held.GetComponentInParent<Body>() != null;
+	var renderer = held.GetComponent<UnityEngine.SpriteRenderer>();
+	var sprite = renderer == null ? null : renderer.sprite;
+	var spriteName = sprite == null ? "" : sprite.name;
 	return "{\"ok\":true,\"mode\":\"" + mode + "\",\"type\":\"" + type + "\""
 		+ ",\"found\":true,\"already\":" + (already ? "true" : "false")
 		+ ",\"instanceId\":\"" + itemId + "\""
 		+ ",\"slot\":" + heldSlot.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"picked\":" + (onBody ? "true" : "false") + ",\"parent\":\"" + parent + "\""
+		+ ",\"sprite\":" + System.Text.Json.JsonSerializer.Serialize(spriteName)
 		+ ",\"onBody\":" + (onBody ? "true" : "false")
 		+ ",\"condition\":" + held.condition.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "}";
 }))()

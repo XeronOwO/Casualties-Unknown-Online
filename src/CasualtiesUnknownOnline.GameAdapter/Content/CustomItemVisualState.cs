@@ -15,23 +15,38 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// </summary>
 internal sealed class CustomItemVisualState : MonoBehaviour
 {
+	// Unity clones the inactive template by serialization. Preserve the sprite references,
+	// nullable animation descriptors and limb list for wear, drop and save restoration.
+	[field: SerializeField]
 	internal Sprite? NormalSprite { get; set; }
+	[field: SerializeField]
 	internal Sprite? WornSprite { get; set; }
+	[field: SerializeField]
 	internal Vector2 WornOffset { get; set; }
+	[field: SerializeField]
 	internal bool HasWornSprite { get; set; }
+	[field: SerializeField]
 	internal bool HasWornSortingOrder { get; set; }
+	[field: SerializeField]
 	internal int WornSortingOrder { get; set; }
+	[field: SerializeField]
 	internal int NormalSortingOrder { get; set; }
+	[field: SerializeField]
 	internal Sprite? LiquidMaskSprite { get; set; }
+	[field: SerializeField]
 	internal bool HasLiquidMask { get; set; }
 
+	[SerializeReference]
 	private SpriteAnimationData? _baseAnimation;
+	[SerializeReference]
 	private SpriteAnimationData? _wornAnimation;
+	[SerializeReference]
 	private SpriteAnimationData? _liquidMaskAnimation;
 
-	private readonly List<MultiWornVisualEntry> _multiWornSprites = [];
+	[field: SerializeField]
+	private List<MultiWornVisualEntry> MultiWornSprites { get; set; } = [];
 
-	internal bool HasMultiWornSprites => _multiWornSprites.Count > 0;
+	internal bool HasMultiWornSprites => MultiWornSprites.Count > 0;
 
 	internal void SetBaseAnimation(Sprite[] frames, float framesPerSecond, bool loop) =>
 		_baseAnimation = SpriteAnimationData.Create(frames, framesPerSecond, loop);
@@ -49,7 +64,7 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 			return;
 		}
 
-		_multiWornSprites.Add(new MultiWornVisualEntry(limbName, sprite, offset));
+		MultiWornSprites.Add(new MultiWornVisualEntry(limbName, sprite, offset));
 	}
 
 	private void Start()
@@ -208,7 +223,7 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 			return;
 		}
 
-		var entries = _multiWornSprites
+		var entries = MultiWornSprites
 			.Where(entry => entry.Sprite != null // Unity object — ==
 				&& (body == null || body.LimbByName(entry.LimbName) != null)) // Unity objects — ==
 			.ToArray();
@@ -320,7 +335,7 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 
 	private MultiWornVisualEntry? FindMultiWornSprite(string limbName)
 	{
-		foreach (var entry in _multiWornSprites)
+		foreach (var entry in MultiWornSprites)
 		{
 			if (string.Equals(entry.LimbName, limbName, StringComparison.OrdinalIgnoreCase))
 			{
@@ -347,6 +362,7 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 		return null;
 	}
 
+	[Serializable]
 	private sealed class SpriteAnimationData
 	{
 		private SpriteAnimationData(Sprite[] frames, float framesPerSecond, bool loop)
@@ -366,13 +382,17 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 			return new SpriteAnimationData(frames, framesPerSecond, loop);
 		}
 
-		internal Sprite[] Frames { get; }
-		internal float FramesPerSecond { get; }
-		internal bool Loop { get; }
+		[field: SerializeField]
+		internal Sprite[] Frames { get; private set; }
+		[field: SerializeField]
+		internal float FramesPerSecond { get; private set; }
+		[field: SerializeField]
+		internal bool Loop { get; private set; }
 
 		internal Sprite FirstFrame => Frames[0];
 	}
 
+	[Serializable]
 	private sealed class MultiWornVisualEntry
 	{
 		internal MultiWornVisualEntry(string limbName, Sprite sprite, Vector2 offset)
@@ -382,8 +402,11 @@ internal sealed class CustomItemVisualState : MonoBehaviour
 			Offset = offset;
 		}
 
-		internal string LimbName { get; }
-		internal Sprite Sprite { get; }
-		internal Vector2 Offset { get; }
+		[field: SerializeField]
+		internal string LimbName { get; private set; }
+		[field: SerializeField]
+		internal Sprite Sprite { get; private set; }
+		[field: SerializeField]
+		internal Vector2 Offset { get; private set; }
 	}
 }

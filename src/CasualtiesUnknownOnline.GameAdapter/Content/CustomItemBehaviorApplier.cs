@@ -20,7 +20,7 @@ internal static class CustomItemBehaviorApplier
 {
 	private static Type? _light2DType;
 
-	internal static void Apply(GameObject template, IModItemDefinition definition, ILogger log)
+	internal static void Apply(GameObject template, IModItemDefinition definition, ContentSprites sprites, ILogger log)
 	{
 		if (template == null) // Unity object — ==
 		{
@@ -37,11 +37,6 @@ internal static class CustomItemBehaviorApplier
 			ApplyBattery(template, battery);
 		}
 
-		if (definition.Gun is { } gun)
-		{
-			ApplyGun(template, gun);
-		}
-
 		if (definition.Light is { } light)
 		{
 			ApplyLight(template, light, log);
@@ -49,11 +44,16 @@ internal static class CustomItemBehaviorApplier
 
 		if (definition.Visual is { } visual)
 		{
-			ApplyVisual(template, visual, log);
+			ApplyVisual(template, visual, sprites, log);
+		}
+
+		if (definition.Gun is { } gun)
+		{
+			ApplyGun(template, gun);
 		}
 	}
 
-	private static void ApplyVisual(GameObject template, IModItemVisual visual, ILogger log)
+	private static void ApplyVisual(GameObject template, IModItemVisual visual, ContentSprites sprites, ILogger log)
 	{
 		var state = template.GetComponent<CustomItemVisualState>();
 		if (state == null) // Unity object — ==
@@ -64,13 +64,26 @@ internal static class CustomItemBehaviorApplier
 		var renderer = template.GetComponent<SpriteRenderer>();
 		if (renderer != null) // Unity object — ==
 		{
+			if (!string.IsNullOrWhiteSpace(visual.BaseSpritePath))
+			{
+				var sprite = sprites.Load(template.name, visual.BaseSpritePath);
+				if (sprite != null)
+				{
+					renderer.sprite = sprite;
+				}
+				else
+				{
+					log.LogWarning("[ItemContent] {Id} cannot resolve {Path}, keeping its template sprite.",
+						template.name, visual.BaseSpritePath);
+				}
+			}
 			state.NormalSprite = renderer.sprite;
 			state.NormalSortingOrder = renderer.sortingOrder;
 		}
 
 		if (!string.IsNullOrWhiteSpace(visual.WornSpritePath))
 		{
-			var wornSprite = Resources.Load<Sprite>(visual.WornSpritePath);
+			var wornSprite = sprites.Load(template.name, visual.WornSpritePath);
 			if (wornSprite == null) // Unity object — ==
 			{
 				log.LogWarning(
@@ -100,7 +113,7 @@ internal static class CustomItemBehaviorApplier
 				continue;
 			}
 
-			var sprite = Resources.Load<Sprite>(multi.SpritePath);
+			var sprite = sprites.Load(template.name, multi.SpritePath);
 			if (sprite == null) // Unity object — ==
 			{
 				log.LogWarning(
@@ -120,16 +133,21 @@ internal static class CustomItemBehaviorApplier
 
 		if (visual.BaseSpriteAnimation is { } baseAnimation)
 		{
-			var frames = LoadAnimationFrames(template, baseAnimation, log, "base");
+			var frames = LoadAnimationFrames(template, baseAnimation, sprites, log, "base");
 			if (frames.Length > 0)
 			{
+				if (renderer != null && string.IsNullOrWhiteSpace(visual.BaseSpritePath))
+				{
+					renderer.sprite = frames[0];
+					state.NormalSprite = frames[0];
+				}
 				state.SetBaseAnimation(frames, baseAnimation.FramesPerSecond, baseAnimation.Loop);
 			}
 		}
 
 		if (visual.WornSpriteAnimation is { } wornAnimation)
 		{
-			var frames = LoadAnimationFrames(template, wornAnimation, log, "worn");
+			var frames = LoadAnimationFrames(template, wornAnimation, sprites, log, "worn");
 			if (frames.Length > 0)
 			{
 				state.SetWornAnimation(frames, wornAnimation.FramesPerSecond, wornAnimation.Loop);
@@ -143,7 +161,7 @@ internal static class CustomItemBehaviorApplier
 
 		if (!string.IsNullOrWhiteSpace(visual.LiquidMaskPath))
 		{
-			var liquidMask = Resources.Load<Sprite>(visual.LiquidMaskPath);
+			var liquidMask = sprites.Load(template.name, visual.LiquidMaskPath);
 			if (liquidMask == null) // Unity object — ==
 			{
 				log.LogWarning(
@@ -159,7 +177,7 @@ internal static class CustomItemBehaviorApplier
 
 		if (visual.LiquidMaskAnimation is { } liquidAnimation)
 		{
-			var frames = LoadAnimationFrames(template, liquidAnimation, log, "liquid");
+			var frames = LoadAnimationFrames(template, liquidAnimation, sprites, log, "liquid");
 			if (frames.Length > 0)
 			{
 				state.SetLiquidMaskAnimation(frames, liquidAnimation.FramesPerSecond, liquidAnimation.Loop);
@@ -172,6 +190,7 @@ internal static class CustomItemBehaviorApplier
 	private static Sprite[] LoadAnimationFrames(
 		GameObject template,
 		IModItemSpriteAnimation animation,
+		ContentSprites sprites,
 		ILogger log,
 		string kind)
 	{
@@ -192,7 +211,7 @@ internal static class CustomItemBehaviorApplier
 				continue;
 			}
 
-			var sprite = Resources.Load<Sprite>(path);
+			var sprite = sprites.Load(template.name, path);
 			if (sprite == null) // Unity object — ==
 			{
 				log.LogWarning(

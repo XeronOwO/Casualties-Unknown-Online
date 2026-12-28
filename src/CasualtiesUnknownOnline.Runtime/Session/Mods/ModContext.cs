@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -50,7 +51,8 @@ internal sealed class ModContext(
 	ModLiquidEffectStore liquidEffectStore,
 	ModItemEffectStore itemEffectStore,
 	ModResourceCompletionStore resourceCompletionStore,
-	IModConfiguration configuration) : IModContext
+	IModConfiguration configuration,
+	Assembly ownerAssembly) : IModContext
 {
 	private readonly ModManifest _manifest = manifest;
 	private readonly SessionService _sessionService = sessionService;
@@ -67,7 +69,7 @@ internal sealed class ModContext(
 	private readonly IModBuildingRuntime _buildingRuntime = new ModBuildingRuntimeAdapter(buildingRuntime, manifest, frameworkLog);
 	private ModStatusTransport? _statusTransport;
 	private readonly ModUiAdapter _ui = new(manifest, frameworkLog);
-	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog);
+	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog, ownerAssembly);
 	private readonly IModLiquidEffects _liquidEffects = new ModLiquidEffectsAdapter(manifest, contentStore, liquidEffectStore, frameworkLog);
 	private readonly IModItemActions _itemActions = new ModItemActionsAdapter(manifest, contentStore, itemEffectStore, frameworkLog);
 	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, entities, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog);

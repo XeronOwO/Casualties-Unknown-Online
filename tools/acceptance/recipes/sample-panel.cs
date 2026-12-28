@@ -1,7 +1,7 @@
 // recipe: sample-panel
 // args: role=s host=s
 // serves: sample-mod
-// returns: ok, language, expected, matchingLabels, floatingWindows
+// returns: ok, language, expected, matchingLabels, floatingWindows, spriteName, scale, point
 ((System.Func<string>)(() => {
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var ui = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Mods.IModUiControl)) as CasualtiesUnknownOnline.Runtime.Session.Mods.IModUiControl;
@@ -17,6 +17,14 @@
 			if (parent.name == "CUO Online UI Window") { matchingLabels++; break; }
 		}
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = expected != key && matchingLabels == 1 && floatingWindows == 0,
-		language = loc.Language, expected, matchingLabels, floatingWindows });
+	UnityEngine.Sprite sprite = null;
+	foreach (var recipe in Recipes.recipes) {
+		if (recipe.result.id == "example.dressing") { sprite = recipe.resultSprite.Item1; break; }
+	}
+	var spriteName = sprite == null ? "" : sprite.name;
+	var scale = sprite == null ? 0f : sprite.pixelsPerUnit;
+	var point = sprite != null && sprite.texture.filterMode == UnityEngine.FilterMode.Point;
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = expected != key && matchingLabels == 1 && floatingWindows == 0
+			&& spriteName == "kit.dressing.png" && scale == 16f && point,
+		language = loc.Language, expected, matchingLabels, floatingWindows, spriteName, scale, point });
 }))()

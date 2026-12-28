@@ -108,6 +108,25 @@ context.Content.TryUnregister("wooden.sword");
 
 这些内容既不让内容字节过网络，也不新增 `NetMsg`：Game Adapter 在每个装了该模组的机器上本地绑定。
 
+## 嵌入 PNG 贴图
+
+`ModSprite.Embedded(resourceName, pixelsPerUnit = 16)` 返回的路径可用于
+`IModItemVisual.BaseSpritePath`、穿戴贴图（含多个肢体的附加贴图）、液体遮罩、动画帧、
+`IModTileDefinition.SpritePath` 和状态图标及其动画。原版资源路径和状态图标键仍可使用。
+物品预览优先使用指定的静态基础图，未指定时使用基础动画的首个有效帧。缺失的动画帧会被跳过。
+状态图标使用可选动画时，可以保留原版图标键作为后备。若静态图标与动画均不可用，则跳过该状态行。
+
+资源逻辑名称长度为 1 至 240 个字符，不能包含控制字符、正反斜杠或冒号。每单位像素数为
+1 至 1024 的整数。参数无效时会抛出 `ArgumentException` 或 `ArgumentOutOfRangeException`。
+`ModSprite.TryParseEmbedded` 只解析引用。PNG 必须直接嵌入声明模组的程序集，宽高各不超过
+512 像素，文件不超过 1 MiB。贴图以中心为轴心，采用点采样。方块需要将
+`TemplateTileIndex` 设为原版方块索引（1 至 35），碰撞类型选择 `Grid` 或 `None`。
+嵌入贴图的方块若依赖图片决定碰撞形状，框架会拒绝绑定。
+
+各内容提供器按程序集和名称缓存图片，按缩放比例缓存贴图，销毁时释放。包括中途加入者在内，
+各端都读取本地安装的资源。内容指纹只检查标识和结构版本，更新美术资源时应提升模组版本。
+网络消息和存档都不包含图片数据。
+
 ## 相关阅读
 
 - [模组接口契约](mod-api.md)

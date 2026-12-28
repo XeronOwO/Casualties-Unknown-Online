@@ -19,7 +19,7 @@ cannot drift away from the tree.
 
 | Block | Files | Status |
 |---|---|---|
-| `CasualtiesUnknownOnline.Abstractions` | 171 | read |
+| `CasualtiesUnknownOnline.Abstractions` | 172 | read |
 | `CasualtiesUnknownOnline.Application` | 1 | read |
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
@@ -27,7 +27,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter` | 102 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 111 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Content` | 37 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Content` | 38 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 81 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
@@ -86,7 +86,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 123 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 18 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Items` | 71 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 98 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 99 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Persistence` | 47 | read |

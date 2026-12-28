@@ -25,7 +25,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 public interface IModMoodleAnimation
 {
 	/// <summary>
-	/// Ordered Unity resource paths of the animation frames. The first valid
+	/// Ordered native or <see cref="ModSprite.Embedded"/> paths of the animation frames. The first valid
 	/// frame is also used as the static icon fallback.
 	/// </summary>
 	List<string> FramePaths { get; }

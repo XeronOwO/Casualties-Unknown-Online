@@ -486,6 +486,8 @@ public class ItemAdvancedBehaviorProviderTests
 
 	private sealed class NullVisual(bool nullFrames) : IModItemVisual
 	{
+		public string BaseSpritePath => "";
+
 		public string WornSpritePath => "";
 
 		public float WornSpriteOffsetX => 0f;

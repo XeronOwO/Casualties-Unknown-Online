@@ -236,6 +236,7 @@ public class ModContentTests
 
 		var contentEntries = control.Entries.Where(e => e.ModId == "test.content").ToList();
 		Assert.Equal(2, contentEntries.Count);
+		Assert.All(contentEntries, entry => Assert.Same(typeof(ModContentTests).Assembly, entry.OwnerAssembly));
 		Assert.Contains(contentEntries, e => e.Definition.Id == "wooden.sword" && e.Definition.Kind == ModContentKind.Item);
 		Assert.Contains(contentEntries, e => e.Definition.Id == "healing.recipe" && e.Definition.Kind == ModContentKind.Recipe);
 	}

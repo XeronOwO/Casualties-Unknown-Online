@@ -140,6 +140,7 @@ public class ModItemDefinitionTests
 	{
 		var visual = new ModItemVisual();
 
+		Assert.Empty(visual.BaseSpritePath);
 		Assert.Empty(visual.WornSpritePath);
 		Assert.Empty(visual.LiquidMaskPath);
 

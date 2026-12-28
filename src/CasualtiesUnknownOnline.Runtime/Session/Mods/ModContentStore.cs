@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -83,8 +84,9 @@ public sealed class ModContentStore : IModContentFingerprints
 		Find(modId, id, kind) is not null;
 
 	/// <summary>Files one accepted definition under its owner. The rails that decide acceptance stay in the mod's own adapter.</summary>
-	internal void Add(string modId, string? @namespace, IModContentDefinition definition) =>
-		_entries.Add(new ModContentRegistration(modId, definition, @namespace));
+	internal void Add(string modId, string? @namespace, IModContentDefinition definition,
+		Assembly? ownerAssembly = null) =>
+		_entries.Add(new ModContentRegistration(modId, definition, @namespace) { OwnerAssembly = ownerAssembly });
 
 	/// <summary>Retires one entry; false = this mod has no such id.</summary>
 	internal bool Remove(string modId, string id)

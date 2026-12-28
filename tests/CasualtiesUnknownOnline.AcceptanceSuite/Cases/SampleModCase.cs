@@ -49,6 +49,9 @@ internal sealed class SampleModCase : AcceptanceCase
 		Require(Boolean(dressing, "ok"), "the example mod's item could not be created — the mod's item registry did not reach the game: " + Raw(dressing));
 		Require(IsTrue(dressing, "onBody"), "the example mod's item was created but did not land on the body: " + Raw(dressing));
 
+		Require(Text(dressing, "sprite") == "kit.dressing.png",
+			"the granted dressing lost its authored recipe sprite: " + Raw(dressing));
+
 		var trophy = await context.RecipeAsync("item-provide", cancellationToken, ("type", "example.trophy"), ("mode", "create")).ConfigureAwait(false);
 		context.Read("mod-second-item", trophy);
 		Require(Boolean(trophy, "ok"), "the mod's second item could not be created: " + Raw(trophy));
@@ -94,7 +97,7 @@ internal sealed class SampleModCase : AcceptanceCase
 			Require(Text(state, "page") == "Mods", "the native Mods page did not open: " + state);
 			var panel = guest ? await context.MemberRecipeAsync("sample-panel", token, ("role", "guest"), ("host", hostId)).ConfigureAwait(false)
 				: await context.RecipeAsync("sample-panel", token, ("role", "host"), ("host", hostId)).ConfigureAwait(false);
-			Require(Boolean(panel, "ok"), "expected the current room on the Mods page without a floating example window: " + panel);
+			Require(Boolean(panel, "ok"), "expected the room on the Mods page and the embedded dressing icon in the recipe list: " + panel);
 			return panel;
 		}
 		finally

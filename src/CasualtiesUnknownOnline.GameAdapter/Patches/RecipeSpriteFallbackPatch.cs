@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
 
@@ -14,10 +15,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// (measured 2026-11-14 with the example mod's <c>example.dressing</c>; the game's own recipes all
 /// have prefabs and never take this branch).
 /// <para>
-/// The framework owns content registration, so it owns this guarantee: a recipe whose product has
-/// no prefab still renders — with a placeholder — and says which id it stood in for, once. The
-/// alternative, letting the throw reach the game's list, takes a whole screen away from everyone
-/// because one mod declared an item.
+/// A custom item uses its local runtime template, including any authored sprite.
+/// Keep the diagnostic placeholder for a product with no usable template.
 /// </para>
 /// </summary>
 internal static class RecipeSpriteFallbackPatch
@@ -49,6 +48,16 @@ internal static class RecipeSpriteFallbackPatch
 			if (result.isLiquid)
 			{
 				return true;
+			}
+
+			if (ItemPrefabResolver.TryGetCustomTemplate(result.id, out var template) && template != null)
+			{
+				var renderer = template.GetComponent<SpriteRenderer>();
+				if (renderer != null && renderer.sprite != null)
+				{
+					__result = new ValueTuple<Sprite, Color>(renderer.sprite, Color.white);
+					return false;
+				}
 			}
 
 			if (Resources.Load<GameObject>(result.id) != null)

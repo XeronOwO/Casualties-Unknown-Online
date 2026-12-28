@@ -429,6 +429,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemTool.StructuralDamage
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemTool.SwingSounds|property|-> List<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemTool.Volume|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual.BaseSpriteAnimation|property|-> IModItemSpriteAnimation? { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual.BaseSpritePath|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual.LiquidMaskAnimation|property|-> IModItemSpriteAnimation? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual.LiquidMaskPath|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual.MultiWornSprites|property|-> List<IModItemLimbWornSprite> { get; }
@@ -962,6 +963,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemTool.StructuralDamage|
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemTool.SwingSounds|property|-> List<string> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemTool.Volume|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemVisual.BaseSpriteAnimation|property|-> IModItemSpriteAnimation? { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemVisual.BaseSpritePath|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemVisual.LiquidMaskAnimation|property|-> IModItemSpriteAnimation? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemVisual.LiquidMaskPath|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemVisual.MultiWornSprites|property|-> List<IModItemLimbWornSprite> { get; set; }
@@ -1144,6 +1146,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.Quality|p
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient.QualityAmount|property|-> float { get; set; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope.Local|enumvalue|implicit #0
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope.Rule|enumvalue|implicit #1
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModSprite.Embedded(string resourceName, int pixelsPerUnit = 16)|static method|-> string
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModSprite.TryParseEmbedded(string? path, out string resourceName, out int pixelsPerUnit)|static method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.CustomData|property|-> Dictionary<string, string> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.Description|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.DisplayName|property|-> string { get; set; }
@@ -1445,6 +1449,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeCategory|static class|
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeDefinition|sealed class|IModRecipeDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModRecipeIngredient|sealed class|IModRecipeIngredient
 type|Experimental|CasualtiesUnknownOnline.Abstractions.ModSettingScope|enum|-
+type|Stable|CasualtiesUnknownOnline.Abstractions.ModSprite|static class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition|sealed class|IModStatusDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusMoodleRequest|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModStatusPresentation|static class|-

@@ -28,12 +28,7 @@ public interface IModMoodleDefinition : IModContentDefinition
 	/// <summary>Vanilla moodle background tier.</summary>
 	int Intensity { get; }
 
-	/// <summary>
-	/// Stable icon resource/id key. CUCoreLib accepts either a Sprite or an
-	/// existing MoodleManager icon id; Abstractions cannot contain Unity types,
-	/// so mods use a stable string key that a later local resource/GameAdapter
-	/// binding can resolve.
-	/// </summary>
+	/// <summary>A native moodle icon key or a <see cref="ModSprite.Embedded"/> reference.</summary>
 	string IconId { get; }
 
 	/// <summary>Whether the vanilla critical glow overlay is shown.</summary>

@@ -46,6 +46,7 @@
     <EmbeddedResource Include="Localization\**\*.json" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Icons\dressing.png" LogicalName="kit.dressing.png" />
     <EmbeddedResource Include="Icons\cuo.example.png" LogicalName="cuo.example.png" />
   </ItemGroup>
   <ItemGroup>

@@ -105,6 +105,29 @@ if (context.Content.CanRegister)
 
 `TryRegister` 收的是定义对象本身。它自带 id、自带类别（类别由类型固定，所以你注册的东西不可能被登记到不属于它的类别下），也自带结构版本。`Definitions` 返回你注册进去的那些定义（是同一批实例，不是副本）；`IsRegistered` 回答单个 id，`TryUnregister` 撤掉一条定义。注册要放在 `Bind` 里：注册表在发现与 `Bind` 之前就已经加载过一次，之后再注册就是你自己的竞态。
 
+## 随模组发布物品贴图
+
+把图片放进声明模组的项目，在项目文件的 `ItemGroup` 中加入
+`<EmbeddedResource Include="Art/dressing.png" LogicalName="kit.dressing.png" />`。
+逻辑名称区分大小写。可以在 `Bind` 中注册物品时指定图片，也可以在声明类的 `Visual` 属性里引用。
+
+```csharp
+context.Content.TryRegister(new ModItemDefinition
+{
+	Id = "field.dressing",
+	DisplayName = "Field dressing",
+	TemplateId = "bandage",
+	Visual = new ModItemVisual
+	{
+		BaseSpritePath = ModSprite.Embedded("kit.dressing.png", pixelsPerUnit: 16)
+	}
+});
+```
+
+给 `field.dressing` 添加合成配方，在房主和客机上分别对照合成图标与手中物品的外观。
+图片缺失时物品沿用模板的外观。替换动画帧时，在 `FramePaths` 中使用同样的写法。
+各端安装的模组应使用相同的资源名和缩放比例。
+
 ## 有类型化定义的类别
 
 对框架今天会绑进游戏的类别，`CasualtiesUnknownOnline.Abstractions` 提供一个**类别接口**，以及实现它的自带数据类。每个值都是常量就把数据类填好注册；有值要算就实现那个接口 —— 提供者读的是接口，所以两种交法一样：

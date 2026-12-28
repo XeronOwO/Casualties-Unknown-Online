@@ -33,6 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\src\CasualtiesUnknownOnline.ModExample\Icons\dressing.png" LogicalName="kit.dressing.png" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.GameState\CasualtiesUnknownOnline.GameState.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Protocol\CasualtiesUnknownOnline.Protocol.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Application\CasualtiesUnknownOnline.Application.csproj" />

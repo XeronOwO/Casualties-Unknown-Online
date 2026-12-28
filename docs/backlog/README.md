@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Reusable Mod API capabilities](in-progress/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — resolve embedded sprites on each peer.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Reusable Mod API capabilities](todo/mod-api-capabilities-from-local-assembly-analysis.md) — **High** — turn grounded extension needs into public contracts.
 - [Native challenges](todo/native-challenges.md) — **High** — verify each challenge and display remote pursuers.
 - [Pixel-art location pings](todo/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 ### Future

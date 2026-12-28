@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
@@ -46,6 +47,7 @@ public sealed class GameAdapterItemContentProvider(
 	ModItemEffectStore itemEffectStore,
 	ISessionControl session) : IContentBindingProvider, ICuoService, ICraftingQualitySource, IInjectedItemQuery
 {
+	private readonly ContentSprites _sprites = new(log);
 	private readonly ILogger<GameAdapterItemContentProvider> _log = log;
 	private readonly ModItemEffectStore _itemEffectStore = itemEffectStore;
 	private readonly ItemActionInvoker _actionInvoker = new(itemEffectStore, session, log);
@@ -126,6 +128,7 @@ public sealed class GameAdapterItemContentProvider(
 		}
 
 		_definitions.Add(id, definition);
+		_sprites.Bind(registration);
 		_qualities.Accept(qualities);
 		if (qualities.Count > 0)
 		{
@@ -269,6 +272,16 @@ public sealed class GameAdapterItemContentProvider(
 
 	public void Dispose()
 	{
+		foreach (var template in _templates.Values)
+		{
+			if (template != null)
+			{
+				Object.Destroy(template);
+			}
+		}
+		_templates.Clear();
+		_sprites.Dispose();
+		_definitions.Clear();
 	}
 
 	/// <summary>
@@ -531,7 +544,7 @@ public sealed class GameAdapterItemContentProvider(
 			return;
 		}
 
-		var template = CustomItemTemplateFactory.Create(id, definition, _log);
+		var template = CustomItemTemplateFactory.Create(id, definition, _sprites, _log);
 		if (template is null)
 		{
 			_templateFailures.Add(id);

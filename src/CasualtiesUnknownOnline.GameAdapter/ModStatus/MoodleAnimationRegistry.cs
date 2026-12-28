@@ -14,6 +14,8 @@ internal static class MoodleAnimationRegistry
 {
 	private static readonly Dictionary<string, AnimationData> Animations = [];
 
+	internal static void Clear() => Animations.Clear();
+
 	internal static void Register(string iconKey, Sprite[] frames, float framesPerSecond, bool loop)
 	{
 		if (string.IsNullOrWhiteSpace(iconKey) || frames == null || frames.Length == 0) // Unity object — ==

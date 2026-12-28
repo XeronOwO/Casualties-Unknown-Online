@@ -101,6 +101,15 @@ internal sealed class ModStatusMoodleProjection(
 			}
 
 			var iconKey = moodle.IconId;
+			if (ModSprite.TryParseEmbedded(iconKey, out _, out _))
+			{
+				var icon = _moodleContent.LoadSprite(moodleId, iconKey);
+				if (icon != null)
+				{
+					iconKey = "cuo.moodle." + moodleId;
+					manager.icons[iconKey] = icon;
+				}
+			}
 			if (moodle.IconAnimation is { } iconAnimation)
 			{
 				if (!_animationFrames.TryGetValue(moodleId, out var frames))
@@ -289,7 +298,7 @@ internal sealed class ModStatusMoodleProjection(
 				continue;
 			}
 
-			var sprite = Resources.Load<Sprite>(path);
+			var sprite = _moodleContent.LoadSprite(moodleId, path);
 			if (sprite == null) // Unity object — ==
 			{
 				_log.LogWarning(

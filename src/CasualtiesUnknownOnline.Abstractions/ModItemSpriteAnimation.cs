@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 public sealed class ModItemSpriteAnimation : IModItemSpriteAnimation
 {
 	/// <summary>
-	/// Ordered Unity resource paths of the animation frames. The first valid
+	/// Ordered native or <see cref="ModSprite.Embedded"/> paths of the animation frames. The first valid
 	/// frame is also used as the static fallback when the animation cannot be
 	/// applied.
 	/// </summary>

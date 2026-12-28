@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// </summary>
 internal static class CustomItemTemplateFactory
 {
-	internal static GameObject? Create(string id, IModItemDefinition definition, ILogger log)
+	internal static GameObject? Create(string id, IModItemDefinition definition, ContentSprites sprites, ILogger log)
 	{
 		var templateId = definition.TemplateId;
 		if (string.IsNullOrWhiteSpace(templateId))
@@ -59,7 +59,7 @@ internal static class CustomItemTemplateFactory
 
 		item.id = id;
 
-		CustomItemBehaviorApplier.Apply(template, definition, log);
+		CustomItemBehaviorApplier.Apply(template, definition, sprites, log);
 		CustomComponentAttach.Attach(template, ModDeclarationCollections.OrEmpty(definition.SpawnComponents), log, "ItemContent");
 		return template;
 	}

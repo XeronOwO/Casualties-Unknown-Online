@@ -25,6 +25,7 @@ public sealed class GameAdapterTileContentProvider(
 	private const ushort FirstCustomTileIndex = 36;
 	private const int CustomTileIndexCount = ushort.MaxValue - FirstCustomTileIndex + 1;
 
+	private readonly ContentSprites _sprites = new(log);
 	private readonly ILogger<GameAdapterTileContentProvider> _log = log;
 	private readonly Dictionary<string, IModTileDefinition> _definitions = [];
 	private readonly Dictionary<string, ushort> _indicesById = [];
@@ -72,6 +73,17 @@ public sealed class GameAdapterTileContentProvider(
 			return false;
 		}
 
+		if (definition.SpritePath?.StartsWith("embedded:", StringComparison.Ordinal) == true
+			&& (!ModSprite.TryParseEmbedded(definition.SpritePath, out _, out _)
+				|| definition.TemplateTileIndex is not (> 0 and < FirstCustomTileIndex)
+				|| definition.ColliderType == ModTileColliderType.Sprite))
+		{
+			_log.LogWarning(
+				"[TileContent] {ModId}/{Id} needs a valid embedded sprite, native fallback tile and independent collider.",
+				registration.ModId, id);
+			return false;
+		}
+
 		if (_definitions.ContainsKey(id))
 		{
 			_log.LogWarning(
@@ -86,6 +98,7 @@ public sealed class GameAdapterTileContentProvider(
 		}
 
 		_definitions.Add(id, definition);
+		_sprites.Bind(registration);
 		_log.LogInformation(
 			"[TileContent] accepted {ModId}/{Id} (schema {SchemaVersion}); injection waits for the world tile palette.",
 			registration.ModId, id, registration.Definition.SchemaVersion);
@@ -140,6 +153,8 @@ public sealed class GameAdapterTileContentProvider(
 
 	public void Dispose()
 	{
+		_sprites.Dispose();
+		_definitions.Clear();
 	}
 
 	/// <summary>
@@ -293,7 +308,7 @@ public sealed class GameAdapterTileContentProvider(
 			return;
 		}
 
-		var tile = CustomTileFactory.Create(id, definition, world, _log);
+		var tile = CustomTileFactory.Create(id, definition, world, _sprites, _log);
 		if (tile is null) // Unity object — ==
 		{
 			_failedIds.Add(id);

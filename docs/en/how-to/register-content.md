@@ -137,6 +137,31 @@ what you register cannot be filed under a kind that does not belong to it — an
 answers for one id, and `TryUnregister` removes a definition. Registration belongs in `Bind`: the registry
 is loaded once before discovery and `Bind`, so a definition registered later is a race you own.
 
+## Ship an item sprite
+
+Place the image in the project that declares the mod. In its project file, add
+`<EmbeddedResource Include="Art/dressing.png" LogicalName="kit.dressing.png" />`
+inside an `ItemGroup`. The logical name is case sensitive. Use it in `Bind`
+or in a declaration's `Visual` property.
+
+```csharp
+context.Content.TryRegister(new ModItemDefinition
+{
+	Id = "field.dressing",
+	DisplayName = "Field dressing",
+	TemplateId = "bandage",
+	Visual = new ModItemVisual
+	{
+		BaseSpritePath = ModSprite.Embedded("kit.dressing.png", pixelsPerUnit: 16)
+	}
+});
+```
+
+Make a recipe that produces `field.dressing` and compare its icon with the
+item in hand on each peer. The template supplies the original art if the
+image is missing. To replace a frame, pass the same kind of reference in
+`FramePaths`. Keep the logical name and scale identical in every installation.
+
 ## The kinds with a typed definition
 
 For the kinds the framework binds into the game today, `CasualtiesUnknownOnline.Abstractions` ships a KIND INTERFACE and a

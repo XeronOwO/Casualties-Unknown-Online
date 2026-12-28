@@ -30,10 +30,8 @@ public interface IModTileDefinition : IModContentDefinition
 	int? TemplateTileIndex { get; }
 
 	/// <summary>
-	/// Optional resource path to a <c>Sprite</c>. When set, the Game Adapter
-	/// loads this sprite and it wins over <see cref="TemplateTileIndex"/>.
-	/// Mod-local asset injection is a future Resource API concern; this member is
-	/// the stable seam that such an API can feed.
+	/// A native sprite path or <see cref="ModSprite.Embedded"/>. Embedded art
+	/// requires a native fallback tile and a Grid or None collider.
 	/// </summary>
 	string SpritePath { get; }
 

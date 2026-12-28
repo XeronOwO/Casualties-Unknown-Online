@@ -69,6 +69,25 @@ public class TileWorldGenProviderTests
 			GenerationStyle = ModTileGenerationStyle.Vein
 		};
 
+	[Theory]
+	[InlineData(1, ModTileColliderType.Grid, true)]
+	[InlineData(35, ModTileColliderType.None, true)]
+	[InlineData(36, ModTileColliderType.Grid, false)]
+	[InlineData(1, ModTileColliderType.Sprite, false)]
+	[InlineData(null, ModTileColliderType.None, false)]
+	public void EmbeddedTileKeepsCollisionIndependentOfLocalImage(int? fallback, ModTileColliderType collider, bool allowed)
+	{
+		using var provider = (IDisposable)CreateProvider();
+		var tile = ValidTile("sample.tile");
+		tile.SpritePath = ModSprite.Embedded("tile.png");
+		tile.TemplateTileIndex = fallback;
+		tile.ColliderType = collider;
+
+		Assert.Equal(allowed, TryBind(provider, tile));
+		provider.Dispose();
+		Assert.Empty(SnapshotIds(provider));
+	}
+
 	[Fact]
 	public void GetDefinitionsForWorldGen_ReturnsStableIdOrder()
 	{

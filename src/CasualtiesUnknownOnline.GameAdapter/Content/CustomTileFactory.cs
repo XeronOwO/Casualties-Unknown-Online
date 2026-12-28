@@ -20,9 +20,10 @@ internal static class CustomTileFactory
 		string id,
 		IModTileDefinition definition,
 		WorldGeneration world,
+		ContentSprites sprites,
 		ILogger log)
 	{
-		var sprite = ResolveSprite(id, definition, world, log);
+		var sprite = ResolveSprite(id, definition, world, sprites, log);
 		if (sprite is null) // Unity object — ==
 		{
 			return null;
@@ -44,11 +45,12 @@ internal static class CustomTileFactory
 		string id,
 		IModTileDefinition definition,
 		WorldGeneration world,
+		ContentSprites sprites,
 		ILogger log)
 	{
 		if (!string.IsNullOrWhiteSpace(definition.SpritePath))
 		{
-			var fromResources = Resources.Load<Sprite>(definition.SpritePath);
+			var fromResources = sprites.Load(id, definition.SpritePath);
 			if (fromResources != null) // Unity object — ==
 			{
 				return fromResources;

@@ -12,6 +12,12 @@ namespace CasualtiesUnknownOnline.Abstractions;
 public sealed class ModItemVisual : IModItemVisual
 {
 	/// <summary>
+	/// Static world, inventory and recipe sprite. Accepts a native resource path or
+	/// <see cref="ModSprite.Embedded"/>. The template supplies the default.
+	/// </summary>
+	public string BaseSpritePath { get; set; } = "";
+
+	/// <summary>
 	/// Resource path of the sprite shown while the item is worn on a body.
 	/// Empty disables the worn-sprite override.
 	/// </summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -12,7 +13,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// object a mod hands over is kept as it is — no copy — so a mod registers a
 /// definition it does not mutate afterwards.
 /// </summary>
-internal sealed class ModContentAdapter(ModManifest manifest, ModContentStore store, ILogger log) : IModContent
+internal sealed class ModContentAdapter(ModManifest manifest, ModContentStore store, ILogger log,
+	Assembly? ownerAssembly = null) : IModContent
 {
 	public bool CanRegister => ModPermissionGate.HasPermission(manifest, ModPermission.RegisterContent);
 
@@ -69,7 +71,7 @@ internal sealed class ModContentAdapter(ModManifest manifest, ModContentStore st
 			return false;
 		}
 
-		store.Add(manifest.Id, manifest.Namespace, definition);
+		store.Add(manifest.Id, manifest.Namespace, definition, ownerAssembly);
 		log.LogInformation("[Mods] {ModId} registered content {Id} ({Kind}, schema {SchemaVersion}, {DefinitionType}).",
 			manifest.Id, id, definition.Kind, definition.SchemaVersion, definition.GetType().Name);
 		return true;

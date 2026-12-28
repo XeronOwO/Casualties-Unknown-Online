@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
@@ -15,6 +16,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 public sealed class GameAdapterMoodleContentProvider(
 	ILogger<GameAdapterMoodleContentProvider> log) : IContentBindingProvider, ICuoService
 {
+	private readonly ContentSprites _sprites = new(log);
 	private readonly ILogger<GameAdapterMoodleContentProvider> _log = log;
 	private readonly Dictionary<string, IModMoodleDefinition> _definitions = [];
 
@@ -87,6 +89,7 @@ public sealed class GameAdapterMoodleContentProvider(
 		}
 
 		_definitions.Add(id, definition);
+		_sprites.Bind(registration);
 		_log.LogInformation(
 			"[MoodleContent] accepted {ModId}/{Id} (intensity {Intensity}, icon {Icon}; schema {SchemaVersion}).",
 			registration.ModId, id, definition.Intensity, definition.IconId, registration.Definition.SchemaVersion);
@@ -147,6 +150,8 @@ public sealed class GameAdapterMoodleContentProvider(
 		return true;
 	}
 
+	internal Sprite? LoadSprite(string id, string path) => _sprites.Load(id, path);
+
 	public void Initialize()
 	{
 	}
@@ -165,6 +170,9 @@ public sealed class GameAdapterMoodleContentProvider(
 
 	public void Dispose()
 	{
+		ModStatus.MoodleAnimationRegistry.Clear();
+		_sprites.Dispose();
+		_definitions.Clear();
 	}
 
 	/// <summary>Resolve a bound static moodle descriptor.</summary>

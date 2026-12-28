@@ -18,7 +18,7 @@ docs/en/how-to/write-console-commands.md | e85e52ef7402bed7299ea052284b402b5f08c
 docs/en/how-to/declare-permissions-and-commands.md | a765acdee9217195bd0e3f70b55aedfad9df6264 | docs/zh/how-to/declare-permissions-and-commands.md | 63a73afa25979c29a428aa527c3f88f32de45099
 docs/en/how-to/read-game-state.md | 07e4a0ffd5beedfb68f2434f7fdfb0192077b09f | docs/zh/how-to/read-game-state.md | 4ff3a76b05c89662def094defe5cdd69f09e9bec
 docs/en/how-to/README.md | 1eb250bece57fbb5d54f396f388ef3ebc58ce575 | docs/zh/how-to/README.md | 73b8a9b434b4be61708da660518700c03bc9ab5c
-docs/en/how-to/register-content.md | d55a62c63346bd9814168fd1b35caa0d4392a329 | docs/zh/how-to/register-content.md | 11482cf3acab03d50d6248a78944b19b8f413c92
+docs/en/how-to/register-content.md | 91002c70a18b2e7c358bfd4f9c8e7ad8713a5549 | docs/zh/how-to/register-content.md | 5639027030014479fd46f730af8c84f12f1cdcbd
 docs/en/how-to/save-mod-data-across-sessions.md | 5d77dfc394935b406e1f04e0c4e63f0b5be92d53 | docs/zh/how-to/save-mod-data-across-sessions.md | cb153a4d23e17307c7b61be0adc7ddc49c265ad6
 docs/en/how-to/send-a-network-message.md | d199a20ac1034d973f0111de53c698270a395d18 | docs/zh/how-to/send-a-network-message.md | 64faef4ff3e378306011710be5265415b8b5350a
 docs/en/internals/adapter-and-updates.md | 58687c3937e72d54b02c5934dc5507be2e94b570 | docs/zh/internals/adapter-and-updates.md | 49881a1d5bed9d19f6b515353ec9d3f7c4a3b29d
@@ -40,7 +40,7 @@ docs/en/reference/logs.md | b5490c2bae8348ed00b8865923cb5e8001b4b072 | docs/zh/r
 docs/en/reference/mod-api-capabilities.md | ded6cdd79a37c13c205af6c1d1151e6c3b863cf9 | docs/zh/reference/mod-api-capabilities.md | 08fab2d6ad9cb0c7aa6c2cc88590e0695591984e
 docs/en/reference/mod-api-network.md | 4eb83445df9a9f614c67201a5a14bd0e2bbbe904 | docs/zh/reference/mod-api-network.md | 8bb8b1804f0433e1120dcc8af9e4d230b5cc1149
 docs/en/reference/mod-api-services.md | c7c2d67e8f735b0f24d9df448f81a710b4b2ca2c | docs/zh/reference/mod-api-services.md | 76fc5e8fde53826f7ec4e8a31a757f2da08e3a72
-docs/en/reference/mod-api-content.md | 18adb1a1951933e8ed7faead68f11733378fc814 | docs/zh/reference/mod-api-content.md | fb3c95643b9b2bf016ff509f5919cabfd072d5c4
+docs/en/reference/mod-api-content.md | 70bd8e72cd261c1bdcb19c6425a5356e469f2e1b | docs/zh/reference/mod-api-content.md | 2dc85fc18a2c49474c95d94f8ab43717e3fb1106
 docs/en/reference/mod-api-behavior.md | 458592d8994fafb4b93d95a5e8eacbac1d9c509f | docs/zh/reference/mod-api-behavior.md | 1b0bbb04d2f1ebc0d5f3c54b485c24a93ec884c7
 docs/en/reference/mod-api-data.md | c74deee9caae8a62f76e558e9e4da3c2e69d970c | docs/zh/reference/mod-api-data.md | b8d25a1ebfd80cb7645458c3eb5bc9e088dbbc2d
 docs/en/reference/mod-api.md | 523f52d7b284e273cb91d08997f3224583b3c8f6 | docs/zh/reference/mod-api.md | 99ea7ff1073390cbf3c88a734f4196315d12d75d

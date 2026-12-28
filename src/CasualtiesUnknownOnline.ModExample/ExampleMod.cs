@@ -514,7 +514,10 @@ public sealed class ExampleMod : ICuoMod
 
 		public float DecayMinutes => 0f;
 
-		public IModItemVisual? Visual => null;
+		public IModItemVisual? Visual { get; } = new ModItemVisual
+		{
+			BaseSpritePath = ModSprite.Embedded("kit.dressing.png")
+		};
 
 		/// <summary>The vanilla label the dressing provides, so a vanilla recipe that asks for a dressing matches this item.</summary>
 		public List<IModCraftingQuality> Qualities => [new ModCraftingQuality { Id = "dressing" }];

@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
-using Microsoft.Extensions.Logging;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -114,41 +113,7 @@ internal sealed class ModMenuWidgets(OnlineUiControlTypography typography, ILogg
 		{
 			return value;
 		}
-		Texture2D? image = null;
-		try
-		{
-			using var stream = assembly.GetManifestResourceStream(name);
-			if (stream != null && stream.Length is >= 33 and <= 1048576)
-			{
-				using var reader = new BinaryReader(stream);
-				var bytes = reader.ReadBytes((int)stream.Length);
-				if (ValidPng(bytes))
-				{
-					image = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-					if (ImageConversion.LoadImage(image, bytes, markNonReadable: true))
-					{
-						image.filterMode = FilterMode.Point;
-						return _images[(assembly, name)] = image;
-					}
-				}
-			}
-		}
-		catch (Exception ex)
-		{
-			log.LogWarning(ex, "Could not read an embedded mod icon.");
-		}
-		if (image != null)
-		{
-			Object.Destroy(image);
-		}
-		return _images[(assembly, name)] = null;
-	}
-
-	internal static bool ValidPng(byte[] bytes)
-	{
-		int Size(int offset) => bytes[offset] << 24 | bytes[offset + 1] << 16 | bytes[offset + 2] << 8 | bytes[offset + 3];
-		return bytes.Length >= 33 && Size(0) == unchecked((int)0x89504E47) && Size(4) == 0x0D0A1A0A
-			&& Size(8) == 13 && Size(12) == 0x49484452 && Size(16) is > 0 and <= 512 && Size(20) is > 0 and <= 512;
+		return _images[(assembly, name)] = ContentSprites.LoadImage(assembly, name, log);
 	}
 
 	public void Dispose()

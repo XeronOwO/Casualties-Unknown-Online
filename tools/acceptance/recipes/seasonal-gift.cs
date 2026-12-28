@@ -1,7 +1,7 @@
 // recipe: seasonal-gift
 // args: action=s
 // serves: two-member-seasonal-gifts
-// returns: ok, holiday, ground, visible, target, frozen, clickable, held, hats, toys, variant
+// returns: ok, holiday, ground, visible, target, frozen, clickable, held, hats, toys, variant, recorded
 //
 // Count real ground instances and verify that rendering and hit tests select the same box.
 // Only call the game's pickup and use actions on the local player's visible copy.
@@ -48,6 +48,7 @@
 	var hats = 0;
 	var toys = 0;
 	var variant = -1;
+	var recorded = -1;
 	Item box = null;
 	foreach (var item in body.GetAllItemsThorough()) {
 		if (item == null) { continue; }
@@ -56,12 +57,24 @@
 		if (item.id == "plushie") {
 			toys++;
 			var plush = item.GetComponent<PlushScript>();
-			if (plush != null && plush.index >= 0 && plush.index < plush.possibleSprites.Length && plush.selectedSound == plush.possibleSounds[plush.index]) { variant = plush.index; }
+			if (plush != null && plush.index >= 0 && plush.index < plush.possibleSprites.Length && plush.selectedSound == plush.possibleSounds[plush.index] && item.GetComponent<UnityEngine.SpriteRenderer>().sprite == plush.possibleSprites[plush.index]) { variant = plush.index; }
+			var marker = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+			if (marker != null) {
+				var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+				var kernel = (CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority));
+				var row = kernel.FindItem(marker.Id);
+				if (row.HasValue) {
+					foreach (var part in row.Value.Data.Components) {
+						if (part.TypeName != "PlushScript") { continue; }
+						foreach (var field in part.Fields) { if (field.Name == "index") { recorded = field.IntValue; } }
+					}
+				}
+			}
 		}
 	}
 	if (action == "open") {
 		if (held != 1 || !body.HoldingItem(box)) { return "{\"ok\":false,\"error\":\"no-held-present\"}"; }
 		body.UseItem(box);
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, holiday, ground, visible, clickable, frozen, aligned, same, target = id, held, hats, toys, variant });
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, holiday, ground, visible, clickable, frozen, aligned, same, target = id, held, hats, toys, variant, recorded });
 }))()

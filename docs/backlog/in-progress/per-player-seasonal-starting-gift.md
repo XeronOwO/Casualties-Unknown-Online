@@ -28,7 +28,7 @@ the native event, entering a world does not create a gift.
 ## Run sheet
 
 - [x] Identify the native event, gift, rewards and eligibility and the existing starting supply behavior.
-- [ ] Implement host distribution, interaction, persistence and recovery with focused regressions.
+- [x] Implement host distribution, interaction, persistence and recovery with focused regressions.
 - [ ] Verify opening and pickups, overlap, late entry and recovery on real clients. Record scope and limits.
 
 ## Design
@@ -46,6 +46,16 @@ hit tests. The host checks the claimant. Once collected it is an ordinary item
 that can be dropped or given away. Opening still uses the native hat and random
 plush actions. A save keeps both outstanding allocations and completed claims.
 Normal loot and commands cannot establish a site.
+
+## Verification in progress
+
+On build `e3ee24575` the host and first entrant had distinct pickups at one
+position. After the entrant opened theirs, the remaining box kept its original
+ID through Continue. The plush changed from variant 4 to 21. The character
+snapshot stored 4 while the item row still held -1. Native auto-pickup ran
+before the toy's first Start. Resolve the native selection before the first
+item report and compare the visible variant, sound and recorded index through
+recovery. Late entry still needs a live check.
 
 ## Acceptance
 

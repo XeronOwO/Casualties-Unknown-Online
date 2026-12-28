@@ -30,7 +30,8 @@ internal sealed class TwoMemberSeasonalGiftsCase : TwoMemberCase
 				&& Number(state, "visible") == available && Number(state, "clickable") == available
 				&& (Text(state, "target") != "0") == (available == 1)
 				&& Number(state, "held") == 0 && Number(state, "hats") == opened
-				&& Number(state, "toys") == opened && (opened == 0 || Number(state, "variant") >= 0), label, token);
+				&& Number(state, "toys") == opened && (opened == 0 || (Number(state, "variant") >= 0
+					&& Number(state, "recorded") == Number(state, "variant"))), label, token);
 			context.Read(label, row);
 			return row;
 		}

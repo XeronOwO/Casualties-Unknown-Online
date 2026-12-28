@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Log = Microsoft.Extensions.Logging.ILogger;
@@ -19,10 +20,15 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// the official save's SavedItem + component dictionaries (SaveSystem.SaveGame),
 /// so a capture round-trips a restore exactly. Shared by the character-data
 /// domain (save/restore) and the world-item domain (spawn/drop reports).
-/// Pure conversion, no state.
+/// A newly created plush must finish its native selection before its first report.
 /// </summary>
 internal static class ItemStateCodec
 {
+	// Native use can create and auto-pick a toy before Unity invokes Start. Start draws
+	// only for a negative index, then sets the sprite and sound from that one selection.
+	private static readonly Lazy<Action<PlushScript>> StartPlush = new(() =>
+		AccessTools.MethodDelegate<Action<PlushScript>>(AccessTools.Method(typeof(PlushScript), "Start")));
+
 	private static Log? _log;
 
 	private static Action<Item, string>? _refusedContentDrop;
@@ -215,6 +221,11 @@ internal static class ItemStateCodec
 				continue;
 			}
 
+			if (comp is PlushScript { index: < 0 } plush)
+			{
+				StartPlush.Value(plush);
+			}
+
 			var fields = plan.Capture(comp);
 			if (comp is CustomItemBehaviour custom)
 			{
@@ -403,6 +414,18 @@ internal static class ItemStateCodec
 			foreach (var field in state.Fields)
 			{
 				// Start has already run for an existing proxy. Only Activate updates the open sprite.
+				if (comp is PlushScript plush && field.Name == nameof(PlushScript.index))
+				{
+					// A pre-existing local copy may already have drawn a different toy.
+					if (field.Kind == SaveableFieldKind.Int && field.IntValue >= 0 && field.IntValue != plush.index
+						&& field.IntValue < plush.possibleSprites.Length && field.IntValue < plush.possibleSounds.Length)
+					{
+						plush.index = field.IntValue;
+						StartPlush.Value(plush);
+					}
+					continue;
+				}
+
 				if (comp is FlareScript flare && field.Name == nameof(FlareScript.activated) && field.Kind == SaveableFieldKind.Bool)
 				{
 					if (field.BoolValue && !flare.activated)

@@ -1103,6 +1103,8 @@ public sealed class OnlineUiMemberProjectionTests
 
 		public IReadOnlyCollection<ulong> BannedSteamIds => Banned;
 
+		public string? NameAtBan(ulong steamId) => null;
+
 		public bool Ban(ulong steamId, string reason) => false;
 
 		public bool Unban(ulong steamId) => false;

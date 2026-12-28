@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,9 +22,11 @@ public class HostBanFileStoreTests
 		var path = NewPath();
 		var store = new HostBanFileStore(path, NullLogger<HostBanFileStore>.Instance);
 
-		Assert.True(store.Save([1001UL, 2001UL, 3001UL]));
+		Assert.True(store.Save([1001UL, 2001UL, 3001UL], new Dictionary<ulong, string> { [1001] = "Scout", [9999] = "Removed" }));
 		Assert.False(File.Exists(path + ".tmp"), "a successful atomic write must not leave its temp file");
-		Assert.True(store.TryLoad(out var loaded));
+		Assert.True(store.TryLoad(out var loaded, out var names));
+		Assert.Single(names);
+		Assert.Equal("Scout", names[1001]);
 		Assert.Equal(3, loaded.Count);
 		Assert.Contains(1001UL, loaded);
 		Assert.Contains(2001UL, loaded);
@@ -34,7 +37,7 @@ public class HostBanFileStoreTests
 	public void MissingFile_LoadsEmpty()
 	{
 		var store = new HostBanFileStore(NewPath(), NullLogger<HostBanFileStore>.Instance);
-		Assert.True(store.TryLoad(out var loaded));
+		Assert.True(store.TryLoad(out var loaded, out _));
 		Assert.Empty(loaded);
 	}
 
@@ -46,7 +49,7 @@ public class HostBanFileStoreTests
 		File.WriteAllBytes(path, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
 		var store = new HostBanFileStore(path, NullLogger<HostBanFileStore>.Instance);
-		Assert.False(store.TryLoad(out var loaded), "a corrupt file must be reported as a failed schema load");
+		Assert.False(store.TryLoad(out var loaded, out _), "a corrupt file must be reported as a failed schema load");
 		Assert.Empty(loaded);
 	}
 
@@ -54,8 +57,8 @@ public class HostBanFileStoreTests
 	public void DisabledStore_LoadsEmptyAndSaveIsNoop()
 	{
 		var store = new HostBanFileStore(null, NullLogger<HostBanFileStore>.Instance);
-		Assert.True(store.TryLoad(out var loaded));
+		Assert.True(store.TryLoad(out var loaded, out _));
 		Assert.Empty(loaded);
-		Assert.True(store.Save([42UL]));
+		Assert.True(store.Save([42UL], new Dictionary<ulong, string>()));
 	}
 }

@@ -20,7 +20,8 @@ public sealed class HostBanService : IHostBanService
 	private readonly PacketSender _sender;
 	private readonly HostBanFileStore _persistence;
 	private readonly ILogger<HostBanService> _log;
-	private readonly HashSet<ulong> _banned = [];
+	private readonly HashSet<ulong> _banned;
+	private readonly Dictionary<ulong, string> _names;
 
 	public HostBanService(ISessionControl session, PacketSender sender, HostBanFileStore persistence, ILogger<HostBanService> log)
 	{
@@ -28,10 +29,12 @@ public sealed class HostBanService : IHostBanService
 		_sender = sender;
 		_persistence = persistence;
 		_log = log;
-		_persistence.TryLoad(out _banned);
+		_persistence.TryLoad(out _banned, out _names);
 	}
 
 	public IReadOnlyCollection<ulong> BannedSteamIds => [.. _banned];
+
+	public string? NameAtBan(ulong steamId) => _names.TryGetValue(steamId, out var name) ? name : null;
 
 	public bool IsBanned(ulong steamId) => _banned.Contains(steamId);
 
@@ -39,18 +42,23 @@ public sealed class HostBanService : IHostBanService
 	{
 		if (_session.Role != SessionRole.Host
 			|| steamId == _session.LocalSteamId
-			|| !_session.TryGetMember(steamId, out _)
+			|| !_session.TryGetMember(steamId, out var member)
 			|| _banned.Contains(steamId))
 		{
 			return false;
 		}
 
 		_banned.Add(steamId);
+		if (!string.IsNullOrWhiteSpace(member.DisplayName))
+		{
+			_names[steamId] = member.DisplayName;
+		}
 		if (!Persist())
 		{
 			// The in-memory list stays authoritative for the caller's current
 			// process only if the disk write succeeds; roll back otherwise.
 			_banned.Remove(steamId);
+			_names.Remove(steamId);
 			return false;
 		}
 
@@ -75,9 +83,10 @@ public sealed class HostBanService : IHostBanService
 			return false;
 		}
 
+		_names.Remove(steamId);
 		_log.LogInformation("Host unbanned member {Member}.", steamId);
 		return true;
 	}
 
-	private bool Persist() => _persistence.Save(_banned);
+	private bool Persist() => _persistence.Save(_banned, _names);
 }

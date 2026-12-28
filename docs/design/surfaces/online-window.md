@@ -88,7 +88,8 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   and compares numbers before rounding. If rounding would hide a difference, both views display the exact
   value instead. Grouping does not reorder command completion.
 - **Players owns membership and bans.** Only an active host sees kick, ban and unban actions.
-  A ban remains reachable after the player leaves. Hide the section when it is empty.
+  A ban retains its display name on the host until unban. Only the ID decides access.
+  Hide the section when it is empty.
   The host can grant or revoke current
   cheat access and separately choose whether to grant cheats automatically in future games. A dedicated
   permission row shows both states below connection details. Hover help explains that the automatic

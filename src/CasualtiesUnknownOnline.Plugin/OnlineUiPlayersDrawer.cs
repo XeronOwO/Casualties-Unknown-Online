@@ -76,8 +76,10 @@ internal static class OnlineUiPlayersDrawer
 		page.Section(ctx.T("admin.ban_list"));
 		foreach (var steamId in bans)
 		{
+			var name = ctx.HostBan.NameAtBan(steamId) ?? ctx.DisplayName(steamId);
+			var label = name == $"player-{steamId:X}" ? name : $"{name} [{steamId:X}]";
 			page.Row(
-				page.LabelElement($"{ctx.DisplayName(steamId)} [{steamId:X}]"),
+				page.LabelElement(label),
 				page.ButtonElement($"member.unban.{steamId:X}", ctx.T("admin.unban"), () => ctx.UnbanMember?.Invoke(steamId), width: 104f));
 		}
 	}

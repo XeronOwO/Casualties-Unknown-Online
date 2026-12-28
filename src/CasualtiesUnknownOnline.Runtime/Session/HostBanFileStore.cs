@@ -14,8 +14,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session;
 ///
 /// Degradation contract: a missing file is an empty list; a corrupt or
 /// unknown-version file logs a warning and reads as empty (never a startup
-/// crash, never a guessed migration); a failed write logs a warning and lets
-/// the in-memory list continue for this process. Writes are atomic — serialize
+/// crash, never a guessed migration); a failed write rolls back the requested change. Writes are atomic — serialize
 /// to a temp file in the same directory, flush, then File.Replace (or
 /// File.Move for the first write) so a crash can never leave a half-written
 /// file as the current one.
@@ -33,9 +32,10 @@ public sealed class HostBanFileStore(string? filePath, ILogger<HostBanFileStore>
 	/// this schema. The caller treats the returned list as empty; the next
 	/// successful save replaces the unreadable file.
 	/// </summary>
-	internal bool TryLoad(out HashSet<ulong> banned)
+	internal bool TryLoad(out HashSet<ulong> banned, out Dictionary<ulong, string> names)
 	{
 		banned = [];
+		names = [];
 		if (!IsEnabled || !File.Exists(_filePath))
 		{
 			return true;
@@ -67,6 +67,10 @@ public sealed class HostBanFileStore(string? filePath, ILogger<HostBanFileStore>
 				}
 
 				banned.Add(steamId);
+				if (file.Names.TryGetValue(steamId, out var label) && !string.IsNullOrWhiteSpace(label))
+				{
+					names[steamId] = label;
+				}
 			}
 
 			_log.LogInformation("Loaded {Count} banned SteamID(s) from {Path}.", banned.Count, _filePath);
@@ -76,12 +80,13 @@ public sealed class HostBanFileStore(string? filePath, ILogger<HostBanFileStore>
 		{
 			_log.LogWarning(ex, "Host ban file {Path} is corrupt or unreadable — treated as empty.", _filePath);
 			banned = [];
+			names = [];
 			return false;
 		}
 	}
 
 	/// <summary>Atomically replaces the file with the full ban list. False = the write failed (in-memory state stays authoritative for this process).</summary>
-	internal bool Save(IEnumerable<ulong> banned)
+	internal bool Save(IEnumerable<ulong> banned, IReadOnlyDictionary<ulong, string> names)
 	{
 		if (!IsEnabled)
 		{
@@ -89,6 +94,13 @@ public sealed class HostBanFileStore(string? filePath, ILogger<HostBanFileStore>
 		}
 
 		var file = new HostBanFile { BannedSteamIds = [.. banned] };
+		foreach (var id in file.BannedSteamIds)
+		{
+			if (names.TryGetValue(id, out var label) && !string.IsNullOrWhiteSpace(label))
+			{
+				file.Names[id] = label;
+			}
+		}
 		return WriteAtomically(file);
 	}
 

@@ -102,7 +102,11 @@ public class HostBanTests
 		using (host)
 		using (guest)
 		{
-			Assert.True(host.Services.GetRequiredService<IHostBanService>().Ban(guest.SteamId, "persist"));
+			var member = Assert.Single(host.Session.Members, row => row.SteamId == guest.SteamId);
+			member.DisplayName = "Scout";
+			var bans = host.Services.GetRequiredService<IHostBanService>();
+			Assert.True(bans.Ban(guest.SteamId, "persist"));
+			Assert.Equal("Scout", bans.NameAtBan(GuestId));
 		}
 
 		// A fresh host process using the same file must load the ban.
@@ -112,5 +116,13 @@ public class HostBanTests
 		var loaded = restartedHost.Services.GetRequiredService<IHostBanService>();
 		Assert.True(loaded.IsBanned(GuestId));
 		Assert.Contains(GuestId, loaded.BannedSteamIds);
+		Assert.Equal("Scout", loaded.NameAtBan(GuestId));
+		restartedHost.Steam.FireLobbyEntered(LobbyId);
+		Assert.True(loaded.Unban(GuestId));
+		Assert.Null(loaded.NameAtBan(GuestId));
+		var store = restartedHost.Services.GetRequiredService<HostBanFileStore>();
+		Assert.True(store.TryLoad(out var bansAfterRemoval, out var names));
+		Assert.Empty(bansAfterRemoval);
+		Assert.Empty(names);
 	}
 }

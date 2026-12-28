@@ -18,4 +18,7 @@ internal sealed class HostBanFile
 
 	[ProtoMember(2)]
 	public List<ulong> BannedSteamIds { get; set; } = [];
+
+	[ProtoMember(3)]
+	public Dictionary<ulong, string> Names { get; set; } = [];
 }

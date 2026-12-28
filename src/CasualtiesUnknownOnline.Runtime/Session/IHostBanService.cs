@@ -18,6 +18,9 @@ public interface IHostBanService
 	/// <summary>Read-only snapshot of the current banned SteamIDs (used by admin/testing surfaces).</summary>
 	IReadOnlyCollection<ulong> BannedSteamIds { get; }
 
+	/// <summary>Host-local display text only. The member ID alone determines admission.</summary>
+	string? NameAtBan(ulong steamId);
+
 	/// <summary>
 	/// Host only: ban a current non-local guest, send it the dedicated Banned
 	/// message, remove it from the session and persist the ban. Returns false

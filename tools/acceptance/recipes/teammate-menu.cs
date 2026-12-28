@@ -8,7 +8,19 @@
 	var mode = {{s:mode}};
 	if (!ulong.TryParse({{s:peer}}, out var peer) || peer == 0) { return "{\"ok\":false,\"error\":\"bad-peer\"}"; }
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
-	var plugin = UnityEngine.Object.FindObjectOfType(System.Type.GetType("CasualtiesUnknownOnline.PluginHost, CasualtiesUnknownOnline", true));
+	if (mode == "pan" || mode == "restore")
+	{
+		var camera = PlayerCamera.main;
+		if (!camera || !camera.body || !UnityEngine.Camera.main) { return "{\"ok\":false,\"error\":\"no-world\"}"; }
+		camera.isFreecam = mode == "pan";
+		if (camera.isFreecam)
+		{
+			ConsoleScript.instance.freecamPos = (UnityEngine.Vector2)camera.body.transform.position
+				- UnityEngine.Vector2.up * (UnityEngine.Camera.main.orthographicSize * 3f);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, mode });
+	}
+	var plugin = System.Linq.Enumerable.SingleOrDefault(UnityEngine.Resources.FindObjectsOfTypeAll(System.Type.GetType("CasualtiesUnknownOnline.PluginHost, CasualtiesUnknownOnline", true)));
 	if (!plugin) { return "{\"ok\":false,\"error\":\"no-plugin\"}"; }
 	System.Func<object,string,object> field = (value, name) => value.GetType().GetField(name, flags).GetValue(value);
 	var host = field(plugin, "_onlineUi");

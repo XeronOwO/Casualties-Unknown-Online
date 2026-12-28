@@ -71,4 +71,33 @@ The initial five roster and authority regressions failed against the old surface
 All 8,428 functional tests and 948 normative checks passed, as did full format verification. Removal
 of the separate panel retires its automatic target selection and panel-specific layout tests. The
 remaining checks cover roster order, identity, authority, visibility, input capture and the world
-marker's member identity. Live interactions and visuals remain to be checked.
+marker's member identity. The two-client checks below exposed a remaining label issue.
+
+### Two-client acceptance, 2026-12-28
+
+Both direct IP clients loaded `0.1.0+23175c94af5caa09c1fce0843bcda3ec566b4fa4` with all 376
+patch targets. On two 1280 by 770 windows, open Players in the lobby and again in play.
+The Chinese guest saw their own status change from ungranted to granted and back. The host
+saw kick, ban and separate current and automatic grants in Chinese and English, with no
+clipped permission captions. Neither Admin view had a second roster. Only the host could
+unban after the guest left. Rejoining worked after removal of the ban.
+
+The direct client left the presence table on a ban. The host then showed a generated ID
+twice in place of the name. Keep a display label with the host's ban until unban. This
+label is local, never determines identity and must not be sent to guests.
+
+In a fresh Paradise world, send a right-click to the displayed label using `teammate-menu`.
+Both menus named the correct player and offered medical care, backpack, riding in either
+direction and push. Picking backpack focused the guest's actual inventory and dismissed
+the host menu. Clicking outside on the guest dismissed it. Separate the players behind
+terrain and click the edge arrow. The guest saw the host's name and no physical actions.
+Move the bodies back together, pan the guest camera away and click the arrow again. All
+five actions returned and the guest opened the host's backpack. Returning to a nearby
+teammate menu and disconnecting its target left five buttons until the host detected the
+disconnect about ten seconds later. The menu then closed with zero controls on that client.
+
+The host logged five warnings and no errors. The guest logged five warnings and two Steam
+initialization errors. Warnings covered sample content, the controlled ban, disconnection,
+custody and offline Steam. No menu exception occurred. The checks used the in-process handler
+at rendered marker coordinates. They do not establish controller behavior, physical pointer
+delivery or Steam transport. Permission tests cover other actions beyond the sampled gestures.

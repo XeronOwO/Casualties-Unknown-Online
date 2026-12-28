@@ -4,9 +4,12 @@ The menu a player opens on a teammate, and the actions it offers.
 
 ## What the player does
 
-Right-click a visible teammate to open the menu at the pointer. The title names the selected
-person. Duplicate names include a peer ID. When bodies overlap, actions are immediately
-available for the closest one. Select another name in the same menu if needed.
+Right-click a visible teammate to open the menu at the pointer. A single target has a
+heading. For overlapping bodies, the highlighted name button identifies the closest
+player and their actions are available immediately. Choose another name only if needed.
+For duplicate names, show enough trailing digits of the peer ID before the name to
+distinguish it, including when a long name is shortened. Hover to read the full name
+and ID. All buttons share a column that stays inside the panel and viewport.
 Using an action closes the menu. Click outside to cancel. The Online window's Players page
 lists people and permissions. It has no gameplay buttons.
 

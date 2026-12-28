@@ -56,7 +56,8 @@ internal static class TeammateBackpack
 		RemoteInventoryFixture.Require(HasControl(names, Key(first)) && HasControl(names, Key(second)), "both names must be available");
 		await session.ActionAsync(host, "click", token, ("-Control", Key(other)));
 		context.Read("other name selected", await RemoteInventoryFixture.UntilAsync(() => Gesture("read", other),
-			x => x.GetProperty("targetMatched").GetBoolean(), "other player in same menu", token));
+			x => x.GetProperty("targetMatched").GetBoolean() && x.GetProperty("insideMenu").GetBoolean()
+				&& x.GetProperty("buttons").GetInt32() >= 3, "other player and contained menu buttons", token));
 		var view = $"menu.member.open_backpack.{ulong.Parse(other, CultureInfo.InvariantCulture):X}";
 		var actions = await session.WaitUntilAsync(host, row => HasControl(row, view), TimeSpan.FromSeconds(6), token);
 		RemoteInventoryFixture.Require(HasControl(actions, view), "backpack action did not follow the selected name");

@@ -7,6 +7,17 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiMemberLabelTests
 {
 	[Fact]
+	public void DuplicateNamesUseAUniqueSuffixEvenIfTheLastFourDigitsMatch()
+	{
+		ulong[] peers = [1, 812345, 912345, 5678, 105678];
+		Assert.Equal("#1", OnlineUiMemberLabel.ShortId(1, peers));
+		Assert.Equal("#812345", OnlineUiMemberLabel.ShortId(812345, peers));
+		Assert.Equal("#912345", OnlineUiMemberLabel.ShortId(912345, peers));
+		Assert.Equal("#5678", OnlineUiMemberLabel.ShortId(5678, peers));
+		Assert.Equal("#05678", OnlineUiMemberLabel.ShortId(105678, peers));
+	}
+
+	[Fact]
 	public void DeadMember_AppendsDeadSuffixToContextTitle()
 		=> Assert.Equal("Alice(dead)", OnlineUiMemberLabel.FormatContextTitle("Alice", true, "(dead)"));
 

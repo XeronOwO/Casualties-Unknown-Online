@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
@@ -7,15 +12,26 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public static class OnlineUiMemberLabel
 {
-	/// <summary>
-	/// How many characters the title may carry. The panel is a fixed 240 px wide and the title is drawn on one line, so a
-	/// long display name used to push the dead suffix past the edge and the marker disappeared — the one piece of the title
-	/// that must never be lost. The budget is deliberately coarse: the suffix is short and always survives, and a name that
-	/// fits is never touched.
-	/// </summary>
+	/// <summary>Keep a death marker visible even with a long display name.</summary>
 	public const int MaxTitleChars = 28;
 
 	private const string Ellipsis = "…";
+
+	/// <summary>Keep a distinguishing part of the ID before a name that may be clipped.</summary>
+	internal static string ShortId(ulong id, IEnumerable<ulong> peers)
+	{
+		var text = id.ToString(CultureInfo.InvariantCulture);
+		var digits = Math.Min(4, text.Length);
+		foreach (var peer in peers.Where(other => other != id))
+		{
+			var other = peer.ToString(CultureInfo.InvariantCulture);
+			while (digits < text.Length && other.EndsWith(text.Substring(text.Length - digits), StringComparison.Ordinal))
+			{
+				digits++;
+			}
+		}
+		return "#" + text.Substring(text.Length - digits);
+	}
 
 	/// <summary>
 	/// Formats a member's context-menu title.

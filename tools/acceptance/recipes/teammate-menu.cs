@@ -107,12 +107,33 @@
 		if (!found) { return "{\"ok\":false,\"error\":\"missing-marker\"}"; }
 	}
 	if (mode != "read") { press(point); }
+	var insideMenu = true;
+	var buttons = 0;
+	if (mode == "read")
+	{
+		var panel = UnityEngine.GameObject.Find("CUO Online UI Player Menu");
+		if (panel != null)
+		{
+			var rect = (UnityEngine.RectTransform)panel.transform;
+			foreach (var button in panel.GetComponentsInChildren<UnityEngine.UI.Button>(false))
+			{
+				var corners = new UnityEngine.Vector3[4];
+				((UnityEngine.RectTransform)button.transform).GetWorldCorners(corners);
+				foreach (var corner in corners)
+				{
+					var x = rect.InverseTransformPoint(corner).x;
+					if (x < rect.rect.xMin - 1f || x > rect.rect.xMax + 1f) { insideMenu = false; }
+				}
+				buttons++;
+			}
+		}
+	}
 	var selected = field(menu, "_targetSteamId");
 	var open = selected != null;
 	var targetMatched = open && (ulong)selected == peer;
 	var sessionView = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
 	var visibility = (CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionVisibility)field(ctx, "Visibility");
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, insideMenu, buttons, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
 		watching = field(ctx, "IsSpectator"), sight = visibility.HasLineOfSight(sessionView.LocalSteamId, peer), left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

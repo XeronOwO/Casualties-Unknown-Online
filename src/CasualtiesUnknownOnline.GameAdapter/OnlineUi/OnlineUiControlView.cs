@@ -508,6 +508,16 @@ internal sealed class OnlineUiControlView
 	internal float EffectiveWidth(OnlineUiElementModel element) =>
 		OnlineUiControlSizing.EffectiveWidth(element, _caption, _typography.Size, _controlAuthoredWidth);
 
+	internal void FitMenuButton(OnlineUiElementModel element, float width)
+	{
+		if (_caption != null)
+		{
+			_caption.enableWordWrapping = false;
+			_caption.overflowMode = TextOverflowModes.Ellipsis;
+		}
+		LayOutRow(element, width);
+	}
+
 	internal float InlineWidth(OnlineUiElementModel element, float width)
 	{
 		const float margin = 2f * OnlineUiRowGeometry.RowPadding;

@@ -34,7 +34,9 @@ public sealed class OnlineUiPlayersPagePinTests
 		Assert.DoesNotContain("MemberAtScreenPoint", menu, StringComparison.Ordinal);
 		Assert.True(menu.IndexOf("IsWorldItemUnderPointer(", StringComparison.Ordinal) < menu.IndexOf("FindRemoteTargetsAt(", StringComparison.Ordinal));
 		Assert.Contains("RemoteTargetPicker.Find(", menu, StringComparison.Ordinal);
-		Assert.Contains("if (_hits.Count > 1)", menu, StringComparison.Ordinal);
+		Assert.Contains("_hits.Count < 2 || !DrawOverlappingBodies(", menu, StringComparison.Ordinal);
+		Assert.Contains("remaining.Length < 2", menu, StringComparison.Ordinal);
+		Assert.Contains("selected: id == target, hoverText: fullName", menu, StringComparison.Ordinal);
 		Assert.DoesNotContain("member.watch", PluginSource("OnlineUiMemberListDrawer.cs"), StringComparison.Ordinal);
 		Assert.DoesNotContain("CycleWatch", PluginSource("OnlineUiSleepHudDrawer.cs"), StringComparison.Ordinal);
 		Assert.DoesNotContain("InteractionPanelKey", PluginSource("PluginHost.cs"), StringComparison.Ordinal);

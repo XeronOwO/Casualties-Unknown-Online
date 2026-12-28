@@ -117,10 +117,9 @@ internal sealed class OnlineUiPlayerContextMenu
 
 		var page = new OnlineUiPageBuilder(ctx, actions, IdPrefix);
 
-		page.Section(BuildContextTitle(ctx, row));
-		if (_hits.Count > 1)
+		if (_hits.Count < 2 || !DrawOverlappingBodies(ctx, page, rows, target))
 		{
-			DrawOverlappingBodies(ctx, page, rows, target);
+			page.Section(BuildContextTitle(ctx, row));
 		}
 
 		var menuActions = OnlineUiMemberListDrawer.InteractionActions(ctx, row);
@@ -150,13 +149,13 @@ internal sealed class OnlineUiPlayerContextMenu
 	}
 
 	/// <summary>Only the original hits can be chosen. Never substitute another teammate after departure.</summary>
-	private void DrawOverlappingBodies(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows, ulong target)
+	private bool DrawOverlappingBodies(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows, ulong target)
 	{
 		var remaining = _hits.Where(hit => CanTarget(ctx, hit.SteamId, out _)).ToArray();
 		_hits = remaining;
 		if (remaining.Length < 2)
 		{
-			return;
+			return false;
 		}
 
 		page.Muted(ctx.T("member.select_target"));
@@ -168,15 +167,19 @@ internal sealed class OnlineUiPlayerContextMenu
 			{
 				continue;
 			}
-			page.Button($"target.{id:X}", BuildContextTitle(ctx, row), () =>
+			var prefix = row.PeerIdHex is null ? "" : OnlineUiMemberLabel.ShortId(id, rows.Select(member => member.SteamId)) + " ";
+			var title = prefix + (row.IsDead ? ctx.T("member.context_dead") + " " : "") + row.Name;
+			var fullName = row.PeerIdHex is null ? row.Name : $"{row.Name} ({id})";
+			page.Button($"target.{id:X}", title, () =>
 			{
 				if (_targetSteamId == target && CanTarget(ctx, id, out _))
 				{
 					_targetSteamId = id;
 				}
-			}, RowWidth, selected: id == target);
+			}, RowWidth, selected: id == target, hoverText: fullName);
 		}
 		page.Space();
+		return true;
 	}
 
 	private static bool CanTarget(OnlineUiContext ctx, ulong id, out RemoteScreenTarget target)

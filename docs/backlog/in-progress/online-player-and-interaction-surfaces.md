@@ -173,6 +173,17 @@ shared area on a world pickup. The host had line of sight, with no other UI bloc
 The item took precedence and no context menu appeared. Check priority at that point first,
 then use an uncovered point still within both bodies to exercise selection.
 
+### Overlap layout correction
+
+On `0.1.0+656d0752d366b3fe8657f0a51e9e2dacfa7515bb` the three-client switching case
+passed. Previous, Next and Return shared one baseline. The screenshot showed two long
+duplicate names extending beyond the menu despite successful selection. A click reaching
+an action cannot establish that its layout is usable. Give the entire column the width
+of its longest caption up to the screen limit. Use the selected name as the heading
+when bodies overlap. Put a distinguishing ID suffix before identical names and keep
+their full text available on hover. Verify the button edges as well as the resulting
+target on the next run.
+
 ## Previous implementation evidence
 
 The initial five roster and authority regressions failed against the old surfaces. After integration,

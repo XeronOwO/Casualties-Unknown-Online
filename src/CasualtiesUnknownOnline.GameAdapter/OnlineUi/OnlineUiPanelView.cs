@@ -251,7 +251,14 @@ internal sealed class OnlineUiPanelView
 		}
 
 		bool rowsChanged;
-		if (model.Width == 0f && model.Rows.Count == 1 && _rect.parent is RectTransform parent)
+		if (model.Anchor == OnlineUiPanelAnchor.Point && _rect.parent is RectTransform screen)
+		{
+			var inset = 2f * ContentPadding;
+			var available = Mathf.Max(1f, Mathf.Min(MaxTitleFitWidth, screen.rect.width - 2f * OnlineUiPanelPlacement.ScreenMargin) - inset);
+			rowsChanged = _rows.Apply(model.Rows, available, packInline: false);
+			ApplyWidth(_rows.FitMenuColumn(model.Rows, model.Width - inset, available) + inset);
+		}
+		else if (model.Width == 0f && model.Rows.Count == 1 && _rect.parent is RectTransform parent)
 		{
 			// Wrap only when the actual captions exceed the available canvas, then hug the measured row.
 			var available = Mathf.Max(1f, parent.rect.width - 4f * ContentPadding);

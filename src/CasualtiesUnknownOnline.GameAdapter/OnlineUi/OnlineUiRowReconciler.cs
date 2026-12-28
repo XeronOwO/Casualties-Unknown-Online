@@ -19,6 +19,29 @@ internal sealed class OnlineUiRowReconciler(
 
 	internal float ButtonRowWidth { get; private set; }
 
+	/// <summary>All actions of a point menu share the width of the longest visible caption.</summary>
+	internal float FitMenuColumn(IReadOnlyList<OnlineUiRowModel> rows, float minimum, float available)
+	{
+		var width = minimum;
+		for (var i = 0; i < rows.Count; i++)
+		{
+			if (rows[i].Elements is [var element])
+			{
+				var view = _rows[i].Elements[0];
+				width = Mathf.Max(width, view.InlineWidth(element, view.EffectiveWidth(element)));
+			}
+		}
+		width = Mathf.Min(width, available);
+		for (var i = 0; i < rows.Count; i++)
+		{
+			if (rows[i].Elements is [{ Kind: OnlineUiElementKind.Button } button])
+			{
+				_rows[i].Elements[0].FitMenuButton(button, width);
+			}
+		}
+		return width;
+	}
+
 	internal float NameWidth(int rowIndex, int index, OnlineUiElementModel element) =>
 		rowIndex < _rows.Count && index < _rows[rowIndex].Elements.Count
 			? _rows[rowIndex].Elements[index].NameWidthOf(element)

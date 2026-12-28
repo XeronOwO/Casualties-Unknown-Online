@@ -1,6 +1,6 @@
 # Mod configuration needs one extensible BepInEx-backed contract
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Mod API / configuration / host rules
 - Source: Owner feedback, 2026-12-27
@@ -26,8 +26,8 @@ CUO refreshes the ingredient status without taking over that preference.
 ## Run sheet
 
 - [x] Trace the current stores, public API, built-in settings and authority boundaries.
-- [ ] Implement registration, persistence, rule delivery and modular editors.
-- [ ] Exercise the built-in and custom paths, document both languages and verify the public contract.
+- [x] Implement registration, persistence, rule delivery and modular editors.
+- [x] Exercise the built-in and custom paths, document both languages and verify the public contract.
 
 ## Storage inventory
 
@@ -36,7 +36,7 @@ CUO refreshes the ingredient status without taking over that preference.
   owns its recipe color setting. Each mod uses its own file. No mod code or
   API consumer needs to know how an automated client was launched.
 - The standalone search plugin has its own BepInEx enable switch. Its CUO
-  integration must expose that same entry. Rule templates use separate named
+  integration exposes that same entry. Rule templates use separate named
   `.cfg` files in the profiles directory and exclude personal preferences.
 - Saves, character progress, mod simulation state, account links, bans, grants,
   logs and command history are records of activity or identity. They supply no
@@ -98,7 +98,7 @@ identity, saves, evidence and test input out of settings files. Check a
 normal exit, interrupted writes, a restart, and independent host and guest
 settings. Preserve evidence when recovery cannot be verified.
 
-## Mod registration and authority plan
+## Mod registration and authority
 
 A mod registers controls in its own scope. It may attach the BepInEx file
 already owned by its standalone plugin before registering the first control.
@@ -111,6 +111,70 @@ The member cannot edit it or overwrite a future hosting preference. Each
 complete announcement replaces the session values, including after a rule
 disappears. Local preferences never travel. Registration, validation and
 drawing failures are isolated to the originating mod or control.
+
+## Implemented contract and verification, 2026-12-28
+
+Each mod now owns a BepInEx file. A standalone plugin can use its existing
+file and entries through the optional typed bridge. The pinyin plugin uses
+one entry for crafting, console completion and the local editor. Local mods
+need only the configuration API. Test setup belongs to the acceptance host.
+
+- Exercise `ModConfigurationTests`, `ConfigurationProfileStoreTests`,
+  `PinyinSearchModConsoleTests` and `HostRuleReplicationTests`. All four
+  standard controls and a custom editor received input and persisted changes.
+  Reopening restored them. The test peers received the host's existing rule
+  on join and its later change without a built-in rule change. Guest edits
+  failed, personal settings stayed local and leaving restored the guest's
+  own defaults. Invalid values rejected the entire update. Missing optional
+  mods, broken editors, stale previews and changed templates were exercised.
+- The public API and wire snapshots, sync matrix and four English and Chinese
+  page pairs now cover the contract. The full build had no warnings or errors.
+  All 8,468 functional tests and 949 gates passed. Formatting passed.
+- Run the owned Direct IP suite with the Pinyin edition. The installed build
+  `0.1.0+813721dfbfe6b6f4bed93532b4a495dd67bcae76` matched 62 files.
+  Both clients verified 376 patch targets. The sandbox had no Steam connection.
+  The first join attempt failed. A sandbox with no local identity could read
+  the desktop identity. A regression fixture reproduced the collision.
+  The launcher now prepares a distinct test identity for each role.
+  The client-backup and transport checks passed all 12 tests.
+- `settings-page` passed. The host checkbox, standalone entry and its own
+  file changed together from off to on to off. The member kept its enabled
+  preference. Neither side had a second file for that setting. The host
+  released the movement binding while the settings window was open.
+- `mod-join-rule` and `rule-templates` passed in English and Chinese.
+  The member saw all three host policies but could not change them. The host
+  saved, reviewed, applied, replaced and deleted a template. Three changes
+  reached both peers together. All three cases had zero in-case warnings
+  and errors on both peers.
+
+- `contextual-help` and `host-crash-restart` passed on the same installed
+  build. The first restart attempt had expected a retired inline hint.
+  The separate hover case verified 24 targets in two languages with both
+  peers and no warnings or errors. The restart case checked the current
+  grant and the saved grant separately. After a forced host exit the
+  replacement loaded the saved world and the same member rejoined with
+  automatic access. The host switch still blocked execution. The restart
+  case recorded two host warnings and four member warnings, no errors.
+  The logs included example content, stale state and transient item counts.
+- Before launch, record file names, hashes and modification times in both
+  BepInEx configuration directories. On the failed join, the early stop
+  and the successful restart run, all 25 original files matched after exit.
+  Both clients removed their temporary identity and backup. Detached
+  recovery, locked live clients, damaged backups and incomplete writes
+  were tested with disposable files. The launcher owns this lifecycle.
+
+## Scope check
+
+The API, per-mod files, local controls, host rules, templates, documentation
+and registration failures are covered. The stock game owns recipe contrast.
+No mod configuration path reads game options or depends on launch settings.
+The native catalog remains a separate UI deliverable. The live search
+control was exercised in the existing Mods page. The follow-up settings
+case also opened the game's own menu while the plugin switch was on.
+Resetting native defaults switched recipe contrast off. Reapplying the
+original game settings left the mod switch enabled on screen and on disk.
+The host then turned it back off. No case errors or warnings occurred.
+The acceptance channel suppressed the native profile write.
 
 ## Design
 

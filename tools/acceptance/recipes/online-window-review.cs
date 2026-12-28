@@ -28,7 +28,7 @@
 	var cheats = new System.Collections.Generic.List<string>();
 	var clippedCheats = new System.Collections.Generic.List<string>();
 	var cheatLabels = new System.Collections.Generic.Dictionary<string, string>();
-	foreach (var key in new string[]{"auto_hint","grant","revoke","whitelist","unwhitelist","granted_only","granted_whitelisted","whitelisted","neither","granted","ungranted"}) {
+	foreach (var key in new string[]{"grant","revoke","whitelist","unwhitelist","granted_only","granted_whitelisted","whitelisted","neither","granted","ungranted"}) {
 		cheatLabels[locale.T("admin.cheat." + key)] = key;
 	}
 	// Read active page labels, without the pooled controls, tab captions or the full geometry dump.

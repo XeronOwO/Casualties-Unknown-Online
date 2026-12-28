@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <ProjectReference Include="..\..\..\tests\CasualtiesUnknownOnline.AcceptanceSuite\CasualtiesUnknownOnline.AcceptanceSuite.csproj" />
   </ItemGroup>
 

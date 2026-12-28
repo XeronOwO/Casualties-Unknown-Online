@@ -8,6 +8,8 @@ using System.Threading;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Security;
 
 namespace CasualtiesUnknownOnline.AcceptanceHost;
 
@@ -15,12 +17,13 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 internal sealed class ClientConfigBackup(string directory, Guid id)
 {
 	private const string Marker = ".cuo-acceptance-config.json";
+	private const string IdentityFile = "CasualtiesUnknownOnline.direct.key";
 	private const string Profiles = "CasualtiesUnknownOnline.Profiles";
 	private const string Mods = "CasualtiesUnknownOnline.Mods";
 	private static readonly string[] Subdirectories = [Profiles, Mods];
 	private static readonly string[] State =
 	[
-		"CasualtiesUnknownOnline.direct.key", "CasualtiesUnknownOnline.character-links.json",
+		IdentityFile, "CasualtiesUnknownOnline.character-links.json",
 		"CasualtiesUnknownOnline.command-history.txt", "CasualtiesUnknownOnline.mod-state.bin",
 		"CasualtiesUnknownOnline.host-bans.bin", "CasualtiesUnknownOnline.cheat-whitelist.bin"
 	];
@@ -86,13 +89,17 @@ internal sealed class ClientConfigBackup(string directory, Guid id)
 			var receipt = new Receipt(backup.Id, Identity.Of(launcher), null, original, original.Digest());
 			Write(backup.Journal, JsonSerializer.SerializeToUtf8Bytes(receipt), replace: false);
 			backup.Verify(receipt);
-			// Do not join a test session with the developer's keys, grants or bans.
+			// Test runs need fresh identities and an empty template picker. Keep ordinary settings.
 			try
 			{
-				foreach (var copy in original.Files.Where(file => State.Contains(file.Name, StringComparer.OrdinalIgnoreCase)))
+				foreach (var copy in original.Files.Where(file =>
+					State.Contains(file.Name, StringComparer.OrdinalIgnoreCase) || Path.GetDirectoryName(file.Name) == Profiles))
 				{
 					File.Delete(Path.Combine(config, copy.Name));
 				}
+				// A missing file inside a sandbox can resolve to the desktop host's key.
+				// Materialize a separate, disposable identity before either side connects.
+				CreateIdentity(Path.Combine(config, IdentityFile));
 			}
 			catch
 			{
@@ -101,6 +108,22 @@ internal sealed class ClientConfigBackup(string directory, Guid id)
 			}
 		});
 		return backup;
+	}
+
+	private static void CreateIdentity(string path)
+	{
+		var privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
+		var seed = privateKey.GetEncoded();
+		try
+		{
+			using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+			output.Write(seed);
+			output.Write(privateKey.GeneratePublicKey().GetEncoded());
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(seed);
+		}
 	}
 
 	internal void Attach(Process game, bool detached = false) => Locked(() =>

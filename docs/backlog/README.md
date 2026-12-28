@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [Mod configuration API](in-progress/mod-configuration-api-and-bepinex-storage.md) — **High** — unify local settings and rules in `.cfg` files.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -53,6 +52,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Mod configuration API](done/mod-configuration-api-and-bepinex-storage.md) — **High** — unify local settings and rules in `.cfg` files.
 - [Seasonal starting gifts](done/per-player-seasonal-starting-gift.md) — **High** — one gift each, including late arrivals.
 - [Online UI ownership](done/online-player-and-interaction-surfaces.md) — **High** — retire F6 and separate roster, physical actions and spectating.
 - [Sonic cannon direction cues](done/sonic-cannon-direction-cue-leaks-authenticity.md) — **High** — remove guidance as a real-versus-hallucinated cue.

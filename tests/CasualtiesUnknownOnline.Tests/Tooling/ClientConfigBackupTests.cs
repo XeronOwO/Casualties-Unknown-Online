@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using CasualtiesUnknownOnline.AcceptanceHost;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
@@ -30,13 +31,14 @@ public sealed class ClientConfigBackupTests
 		}
 		var time = File.GetLastWriteTimeUtc(config);
 		var backup = ClientConfigBackup.Begin(root);
-		Assert.False(File.Exists(key));
+		Assert.True(File.Exists(key));
+		Assert.Equal(64, File.ReadAllBytes(key).Length);
 		File.WriteAllText(config, "partial");
 		File.Delete(plugin);
 		File.WriteAllText(history, "test");
 		File.WriteAllText(key, "changed");
 		File.WriteAllText(unrelated, "keep");
-		File.Delete(existing);
+		Assert.False(File.Exists(existing));
 		var generated = Path.Combine(saved.FullName, "fixture.cfg");
 		File.WriteAllText(generated, "test");
 		var mods = Directory.CreateDirectory(Path.Combine(root, "CasualtiesUnknownOnline.Mods"));
@@ -52,6 +54,26 @@ public sealed class ClientConfigBackupTests
 		Assert.False(File.Exists(generated));
 		Assert.False(Directory.Exists(mods.FullName));
 		Assert.False(File.Exists(backup.Journal));
+	}
+
+	[Fact]
+	public void ABoxMustHaveItsOwnReadableIdentityBeforeTheHostStarts()
+	{
+		var desktop = Root();
+		var sandbox = Root();
+		var host = ClientConfigBackup.Begin(desktop);
+		var guest = ClientConfigBackup.Begin(sandbox);
+		var key = "CasualtiesUnknownOnline.direct.key";
+		// A file missing in a Sandboxie shadow resolves to the desktop copy.
+		var source = File.Exists(Path.Combine(sandbox, key)) ? sandbox : desktop;
+		var peer = IpDirectIdentity.Open(Path.Combine(source, key));
+		var owner = IpDirectIdentity.Open(Path.Combine(desktop, key));
+		Assert.NotEqual(owner.Fingerprint, peer.Fingerprint);
+		Assert.Equal(peer.Fingerprint, IpDirectIdentity.Open(Path.Combine(sandbox, key)).Fingerprint);
+		guest.Restore();
+		host.Restore();
+		Assert.False(File.Exists(Path.Combine(sandbox, key)));
+		Assert.False(File.Exists(Path.Combine(desktop, key)));
 	}
 
 	[Fact]

@@ -87,6 +87,13 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		{
 			await Read(host, token, "toggle");
 			context.Read("changed preference", await Wait(!initial, token));
+			await Read(host, token, "open-native");
+			await RemoteInventoryFixture.UntilAsync(() => Read(host, token), r => Boolean(r, "nativeOpen")
+				&& Boolean(r, "enabled") != initial, "native settings open", token);
+			var reset = await Read(host, token, "reset-native");
+			Require(Boolean(reset, "reset") && Boolean(reset, "enabled") != initial && Boolean(reset, "saved"),
+				"native defaults changed a mod preference");
+			context.Read("after native reset and reapply", await Wait(!initial, token));
 			if (Boolean(other, "installed"))
 			{
 				var member = await Read(guest, token);

@@ -1,7 +1,7 @@
 // recipe: pinyin-setting
 // args: action=s
 // serves: settings-page
-// returns: ok, installed, visible, enabled, saved, separate, label
+// returns: ok, installed, visible, enabled, saved, separate, label, nativeOpen, reset
 // Inspect the standalone entry without loading the optional assembly into an installation that lacks it.
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
@@ -24,6 +24,33 @@
 	var separate = System.IO.Path.GetFileName(path) == "CasualtiesUnknownOnline.PinyinSearch.cfg"
 		&& System.IO.File.Exists(System.IO.Path.Combine(directory, "CasualtiesUnknownOnline.cfg"))
 		&& !System.IO.File.Exists(System.IO.Path.Combine(directory, "CasualtiesUnknownOnline.Mods", "mod.cuo.pinyinsearch.cfg"));
+	var protectedClient = separate && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") >= 0
+		&& System.IO.File.Exists(System.IO.Path.Combine(directory, ".cuo-acceptance-config.json"));
+	if (action != "read" && !protectedClient) return "{\"ok\":false,\"error\":\"unprotected-editor\"}";
+	var reset = false;
+	if (action == "open-native")
+	{
+		if (SettingsMenu.instance || !PauseHandler.main) return "{\"ok\":false,\"error\":\"unexpected-settings-menu\"}";
+		SettingsMenu.OpenMenu(PauseHandler.main.transform);
+	}
+	if (action == "reset-native" && SettingsMenu.instance)
+	{
+		var original = Settings.settings;
+		var menu = SettingsMenu.instance;
+		try
+		{
+			menu.SelectTab(Setting.SettingCategory.Game);
+			menu.ResetToDefault();
+			reset = !object.ReferenceEquals(original, Settings.settings) && !PlayerCamera.clearerRecipes;
+		}
+		finally
+		{
+			Settings.settings = original;
+			Settings.ApplyAll();
+			UnityEngine.Object.Destroy(menu.gameObject);
+		}
+	}
+	var nativeOpen = SettingsMenu.instance != null && SettingsMenu.instance.content.childCount > 0;
 	var enabled = (bool)type.GetProperty("IsEnabled", flags).GetValue(null, null);
 	var window = GameObject.Find("CUO Online UI Window");
 	var label = "";
@@ -50,10 +77,8 @@
 	var visible = target && target.IsInteractable() && target.isOn == enabled;
 	if (action == "toggle")
 	{
-		if (!visible || !separate || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-cuo-acceptance") < 0
-			|| !System.IO.File.Exists(System.IO.Path.Combine(directory, ".cuo-acceptance-config.json")))
-			return "{\"ok\":false,\"error\":\"unprotected-editor\"}";
+		if (!visible) return "{\"ok\":false,\"error\":\"hidden-editor\"}";
 		target.OnPointerClick(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, installed = true, visible, enabled, saved, separate, label });
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, installed = true, visible, enabled, saved, separate, label, nativeOpen, reset });
 }))()

@@ -19,7 +19,7 @@ internal sealed class RememberedCheatGrants(CaseContext context)
 		_wasEnabled = (await Rules(Host, token)).GetProperty("allowMemberCheatVerbs").GetBoolean();
 		await SetRule(Host, "allowMemberCheatVerbs", "true", token);
 		await Open(Host, "en", token);
-		await CheckRow(Host, ["auto_hint", "neither", "grant", "whitelist"], token);
+		await CheckRow(Host, ["neither", "grant", "whitelist"], token);
 		await Click("whitelist", token);
 		await CheckRow(Host, ["whitelisted", "grant", "unwhitelist"], token);
 		await CanGive(false, token);
@@ -69,7 +69,7 @@ internal sealed class RememberedCheatGrants(CaseContext context)
 		await SetRule(Host, "allowMemberCheatVerbs", "true", token);
 		await CanGive(true, token);
 		await Open(Host, "zh", token);
-		await CheckRow(Host, ["auto_hint", "granted_whitelisted", "revoke", "unwhitelist"], token);
+		await CheckRow(Host, ["granted_whitelisted", "revoke", "unwhitelist"], token);
 		await Click("unwhitelist", token);
 		await CheckRow(Host, ["granted_only", "revoke", "whitelist"], token);
 		await CanGive(true, token);
@@ -114,6 +114,8 @@ internal sealed class RememberedCheatGrants(CaseContext context)
 		string Center(string key) => (page.GetProperty(key).GetInt32() / 2).ToString(CultureInfo.InvariantCulture);
 	}
 
+	// The contextual-help case checks both languages on the live hover targets.
+	// Here the visible row reports current access and future grants across a restart.
 	private async Task CheckRow(string url, string[] expected, CancellationToken token)
 	{
 		var row = await UntilAsync(() => Review(url, "read", token),

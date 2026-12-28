@@ -32,6 +32,7 @@ internal sealed class CharacterDataSync(
 	WearableRestorer wearables,
 	ICharacterNativeSystem nativeSystem,
 	LocalCharacterRestoreQueue restore,
+	StartingSupplyCoordinator supplies,
 	HealResetReportRetry healResetReports,
 	DescentBodyPreservation descentBody,
 	PlayerDeathCounter deaths,
@@ -370,7 +371,7 @@ internal sealed class CharacterDataSync(
 		// of waiting for the next frame's capture.
 		_vitals.TrackLocalBody(localBody);
 
-		if (RestoreRunner.RestorePending)
+		if (!supplies.CanPublishInventory())
 		{
 			// The injury baseline is dropped too — the restore writes limb state, and a rise it causes is
 			// not an owner-judged wound.
@@ -394,7 +395,7 @@ internal sealed class CharacterDataSync(
 	/// <summary>An inventory-internal move finished (SwapSlots/SwitchHands) — re-report right away (the 1 Hz throttle alone reads as a 1-2 s delay on the peer's clone).</summary>
 	internal void ReportInventoryChanged(Body? localBody)
 	{
-		if (localBody != null && _session.SessionActive && !RestoreRunner.RestorePending) // Unity object — ==
+		if (localBody != null && _session.SessionActive && supplies.CanPublishInventory()) // Unity object — ==
 		{
 			_log.LogInformation("[CloneRender] local body changed — immediate re-report.");
 			Reports.Send(CaptureWithDeaths(localBody, out var nativeFailure), throttled: false, nativeFailure);

@@ -321,6 +321,15 @@ internal sealed class GameAdapterDomains
 		var healResetReports = new HealResetReportRetry(characterData, time, loggerFactory.CreateLogger<HealResetReportRetry>());
 		// The run notes the preserved body at the descent edge; character restore checks it on arrival.
 		DescentBody = new DescentBodyPreservation();
+		StartingSupplies = new StartingSupplyCoordinator(
+			session,
+			world,
+			localRestore,
+			startingSupplies,
+			new GameStartingSupplyTarget(),
+			playerDeaths,
+			time,
+			loggerFactory.CreateLogger<StartingSupplyCoordinator>());
 		CharacterDataSync = new CharacterDataSync(session, world, characterData, mapper,
 			new CloneInventoryRenderer(loggerFactory.CreateLogger<CloneInventoryRenderer>(), items),
 			FactTable,
@@ -328,6 +337,7 @@ internal sealed class GameAdapterDomains
 			wearables,
 			nativeCharacterSystem,
 			localRestore,
+			StartingSupplies,
 			healResetReports,
 			DescentBody,
 			playerDeaths,
@@ -342,15 +352,6 @@ internal sealed class GameAdapterDomains
 		// The starting-supplies grant (S4.3): a player the world has no character for gets
 		// the run's startingsupplies once per body. The shared restore queue above is its
 		// input — a queued character restore means this player is NOT new.
-		StartingSupplies = new StartingSupplyCoordinator(
-			session,
-			world,
-			localRestore,
-			startingSupplies,
-			new GameStartingSupplyTarget(),
-			playerDeaths,
-			time,
-			loggerFactory.CreateLogger<StartingSupplyCoordinator>());
 		HostVitals = new HostVitalsBodies(session, entities, characterData, restoreApplier, time, loggerFactory.CreateLogger<HostVitalsBodies>());
 		Renderer = new RemotePlayerRenderer(session, entities, world.Story, CharacterDataSync, new CloneLimbRenderer(loggerFactory.CreateLogger<CloneLimbRenderer>()), HostVitals, playerInteraction, loggerFactory.CreateLogger<RemotePlayerRenderer>());
 		RemoteBackpack = new RemoteBackpackCoordinator(session, Renderer, InteractionVisibility, hostRules, announced, remoteVitals, BackpackNotice, localization, loggerFactory.CreateLogger<RemoteBackpackCoordinator>());
@@ -390,7 +391,7 @@ internal sealed class GameAdapterDomains
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
-		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
+		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, StartingSupplies);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, time, loggerFactory.CreateLogger<EnemySyncCoordinator>());

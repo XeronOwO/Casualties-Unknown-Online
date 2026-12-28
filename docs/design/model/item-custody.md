@@ -41,6 +41,11 @@ for every item mechanic; the mechanic pages cite it.
   A counter of zero with a nonzero account is valid. When a solo Continue becomes a hosted game,
   `ItemIdCoordinator` resumes the selected account's counter above any IDs restored for it, even if the
   solo process started without a Steam identity.
+- **World entry must finish before a guest replaces the host's inventory record.**
+  The native body can already carry default supplies when the host's saved character
+  is still arriving. Wait for the entry decision and any wipe and restore before
+  sending either a full carried set or a character snapshot. The local fallback
+  for missing supplies cannot authorize retiring saved items.
 - **A rejoined client's counter is resumed, not restarted.** The coordinator keeps "per-guest counter watermarks (guest to
   host reports, host to guest grants on handshake completion)" because "a crashed-and-rejoined guest's counter restarts from
   zero and would reuse ids the host's tables still hold". The registration itself travels as "an ABSOLUTE set and repeated on

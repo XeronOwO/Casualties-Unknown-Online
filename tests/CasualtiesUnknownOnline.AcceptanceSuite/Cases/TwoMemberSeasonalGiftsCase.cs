@@ -55,7 +55,10 @@ internal sealed class TwoMemberSeasonalGiftsCase : TwoMemberCase
 		var second = Text(await Check(guest, "member at start", 2, 1, 0), "target");
 		Require(original != second, "both views selected the same gift");
 		await Open(guest, "member", second);
-		var toy = Number(await Check(guest, "member opened", 1, 0, 1), "variant");
+		var before = await Check(guest, "member opened", 1, 0, 1);
+		var toy = Number(before, "variant");
+		var carried = Text(before, "carried");
+		Require(!carried.Contains("/0", StringComparison.Ordinal), "member still has unnamed items");
 		Require(Text(await Check(host, "host still has a gift", 1, 1, 0), "target") == original, "taking one box replaced the other");
 
 		context.Note(await SaveContinueCycle.LeaveWorldAsync(context, token));
@@ -64,9 +67,13 @@ internal sealed class TwoMemberSeasonalGiftsCase : TwoMemberCase
 		context.Note(await session.WaitForMemberToFollowContinueAsync(member, token));
 		await Task.WhenAll(context.WaitForHostBodyAsync(token), context.WaitForMemberBodyAsync(token));
 		Require(Text(await Check(host, "host after Continue", 1, 1, 0), "target") == original, "Continue changed the reserved box");
-		Require(Number(await Check(guest, "member after Continue", 1, 0, 1), "variant") == toy, "Continue rerolled the toy");
+		var restored = await Check(guest, "member after Continue", 1, 0, 1);
+		Require(Number(restored, "variant") == toy, "Continue rerolled the toy");
+		Require(Text(restored, "carried") == carried, "Continue changed the carried set");
 		await context.RejoinMemberAsync(token);
-		Require(Number(await Check(guest, "member rejoined", 1, 0, 1), "variant") == toy, "rejoining rerolled the toy");
+		var rejoined = await Check(guest, "member rejoined", 1, 0, 1);
+		Require(Number(rejoined, "variant") == toy, "rejoining rerolled the toy");
+		Require(Text(rejoined, "carried") == carried, "rejoining changed the carried set");
 		await Open(host, "host", original);
 		await Check(host, "host opened", 0, 0, 1);
 		await Check(guest, "both opened", 0, 0, 1);

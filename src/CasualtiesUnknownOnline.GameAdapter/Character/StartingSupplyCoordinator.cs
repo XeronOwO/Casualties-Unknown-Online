@@ -90,7 +90,21 @@ internal sealed class StartingSupplyCoordinator(
 	private long? _holdStartedMs;
 
 	private bool _holdLogged;
-	private bool _holdTimeoutLogged;
+	private bool _entryWaitExpired;
+
+	// A generated body may already hold native supplies while its saved inventory is
+	// still in flight. A complete report from that body would retire the saved items.
+	internal bool CanPublishInventory()
+	{
+		if (_restore.HasPending || _restore.WipePending)
+		{
+			return false;
+		}
+
+		return _session.Role != SessionRole.Guest || (_session.SessionActive
+			&& _behaviour.LocalBody is { } body && _tracker.WasSupplied(body)
+			&& (_entryGroupComplete || !_entryWaitExpired));
+	}
 
 	/// <summary>
 	/// An independent run is taking over: the bodies tracked here belong to a world this
@@ -129,7 +143,7 @@ internal sealed class StartingSupplyCoordinator(
 		_entryGroupComplete = true;
 		_holdStartedMs = null;
 		_holdLogged = false;
-		_holdTimeoutLogged = false;
+		_entryWaitExpired = false;
 	}
 
 	/// <summary>
@@ -144,7 +158,7 @@ internal sealed class StartingSupplyCoordinator(
 		_entryGroupComplete = false;
 		_holdStartedMs = null;
 		_holdLogged = false;
-		_holdTimeoutLogged = false;
+		_entryWaitExpired = false;
 	}
 
 	/// <summary>
@@ -263,9 +277,9 @@ internal sealed class StartingSupplyCoordinator(
 			return true;
 		}
 
-		if (!_holdTimeoutLogged)
+		if (!_entryWaitExpired)
 		{
-			_holdTimeoutLogged = true;
+			_entryWaitExpired = true;
 			_log.LogWarning(
 				"The world-entry group did not complete within {WaitMs}ms — judging the body on the restore queue as it stands; a restore the host never sent cannot withhold the supplies forever.",
 				EntryGroupWaitMs);

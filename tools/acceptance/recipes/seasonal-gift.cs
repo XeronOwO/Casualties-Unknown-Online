@@ -1,7 +1,7 @@
 // recipe: seasonal-gift
 // args: action=s
 // serves: two-member-seasonal-gifts
-// returns: ok, holiday, ground, visible, target, frozen, clickable, held, hats, toys, variant, recorded
+// returns: ok, holiday, ground, visible, target, frozen, clickable, held, hats, toys, variant, recorded, carried
 //
 // Count real ground instances and verify that rendering and hit tests select the same box.
 // Only call the game's pickup and use actions on the local player's visible copy.
@@ -49,9 +49,12 @@
 	var toys = 0;
 	var variant = -1;
 	var recorded = -1;
+	var carried = new System.Collections.Generic.List<string>();
 	Item box = null;
 	foreach (var item in body.GetAllItemsThorough()) {
 		if (item == null) { continue; }
+		var identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+		if (item.condition > 0f) { carried.Add(item.id + "/" + (identity == null ? "0" : identity.Id.ToString())); }
 		if (item.id == "present" && item.condition > 0f) { box = item; held++; }
 		if (item.id == "holidayhat") { hats++; }
 		if (item.id == "plushie") {
@@ -76,5 +79,6 @@
 		if (held != 1 || !body.HoldingItem(box)) { return "{\"ok\":false,\"error\":\"no-held-present\"}"; }
 		body.UseItem(box);
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, holiday, ground, visible, clickable, frozen, aligned, same, target = id, held, hats, toys, variant, recorded });
+	carried.Sort(System.StringComparer.Ordinal);
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, holiday, ground, visible, clickable, frozen, aligned, same, target = id, held, hats, toys, variant, recorded, carried = string.Join("|", carried.ToArray()) });
 }))()

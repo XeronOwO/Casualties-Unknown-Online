@@ -177,6 +177,49 @@ public class StartingSupplyCoordinatorTests
 	}
 
 	[Fact]
+	public void CarriedSet_WaitsForTheBodyDecisionAndBothFramesOfRestore()
+	{
+		using var fixture = new Fixture();
+		fixture.RestoreWorld(Supplies(2), totalTraveled: 0, biomeDepth: 0);
+		var coordinator = fixture.Coordinator(SessionRole.Guest);
+		coordinator.Bind();
+		coordinator.Update();
+		Assert.False(coordinator.CanPublishInventory());
+
+		fixture.Restore.Queue(new CharacterDataMsg { Deaths = 2 }, ownRun: false);
+		fixture.World.FireWorldSnapshotCompleteReceived();
+		coordinator.Update();
+		Assert.False(coordinator.CanPublishInventory());
+		fixture.Restore.MarkWipePending();
+		Assert.False(coordinator.CanPublishInventory());
+		fixture.Restore.Clear();
+		Assert.True(coordinator.CanPublishInventory());
+
+		fixture.ReplaceBody();
+		Assert.False(coordinator.CanPublishInventory());
+		coordinator.Update();
+		Assert.True(coordinator.CanPublishInventory());
+		coordinator.Clear();
+		Assert.False(coordinator.CanPublishInventory());
+	}
+
+	[Fact]
+	public void CarriedSet_SupplyTimeoutDoesNotAuthorizeReplacingSavedGear()
+	{
+		using var fixture = new Fixture();
+		fixture.RestoreWorld(Supplies(1), totalTraveled: 4200, biomeDepth: 3);
+		var coordinator = fixture.Coordinator(SessionRole.Guest);
+		coordinator.Bind();
+		coordinator.Update();
+		fixture.Clock.Advance(EntryGroupWaitMs);
+		coordinator.Update();
+		Assert.Single(fixture.Placed);
+		Assert.False(coordinator.CanPublishInventory());
+		fixture.World.FireWorldSnapshotCompleteReceived();
+		Assert.True(coordinator.CanPublishInventory());
+	}
+
+	[Fact]
 	public void Update_AGuestHoldsTheVerdictUntilTheEntryGroupCompletes()
 	{
 		// Batch 20261001-o row 3, as the pump sees it: the host sends a character restore
@@ -708,6 +751,8 @@ public class StartingSupplyCoordinatorTests
 		private readonly MethodInfo _clear = Method("Clear");
 		private readonly MethodInfo? _bind = CoordinatorType.GetMethod(
 			"BindToSession", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+		internal bool CanPublishInventory() => Assert.IsType<bool>(Method("CanPublishInventory").Invoke(instance, null));
 
 		internal void Update() => _update.Invoke(instance, null);
 

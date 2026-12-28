@@ -4,7 +4,6 @@ using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
-using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -45,12 +44,11 @@ internal sealed class CarriedInventoryReporter(
 	IItemControl items,
 	ItemIdAllocator ids,
 	ISessionControl session,
-	LocalCharacterRestoreQueue restore)
+	StartingSupplyCoordinator supplies)
 {
 	private readonly IItemControl _items = items;
 	private readonly ItemIdAllocator _ids = ids;
 	private readonly ISessionControl _session = session;
-	private readonly LocalCharacterRestoreQueue _restore = restore;
 
 	private bool _generating; // last frame's IsGenerating — the falling edge is the generation-finished moment
 
@@ -58,7 +56,7 @@ internal sealed class CarriedInventoryReporter(
 	private bool _hostSessionActive;
 
 	/// <summary>The last frame's restore state — its falling edge is the moment a restored carried set became the body's own.</summary>
-	private bool _restorePending;
+	private bool _entryPending;
 
 	/// <summary>Pump: detect the generation-finished falling edge and open the
 	/// registration opportunity — the report itself goes out on the next frame, when
@@ -98,13 +96,13 @@ internal sealed class CarriedInventoryReporter(
 		// as creation-before-operation (measured 2026-11-18: save/continue, the member's
 		// bandage destroy). The carried-set statement IS that claim (ItemIdCoordinator's
 		// HasJudgedCarriedSet), so the restore finishing re-opens the window it closed.
-		var restorePending = _restore.HasPending || _restore.WipePending;
-		if (_restorePending && !restorePending && _session.Role == SessionRole.Guest && _session.SessionActive)
+		var entryPending = !supplies.CanPublishInventory();
+		if (_entryPending && !entryPending && _session.Role == SessionRole.Guest && _session.SessionActive)
 		{
-			_items.ArmCarriedInventoryRegistration("the local character restore finished");
+			_items.ArmCarriedInventoryRegistration("the local inventory is ready after world entry");
 		}
 
-		_restorePending = restorePending;
+		_entryPending = entryPending;
 
 		if (_items.IsCarriedInventoryRegistrationDue())
 		{
@@ -118,9 +116,9 @@ internal sealed class CarriedInventoryReporter(
 				return;
 			}
 
-			if (_restore.HasPending || _restore.WipePending)
+			if (entryPending)
 			{
-				// A local character restore is in flight, so this body is not what the player ends
+				// Entry or restore is still in flight, so this body is not what the player ends
 				// up carrying: the respawn layer gets its body a frame after the generation edge and
 				// its items two frames later through the wipe/apply, so a capture taken now would
 				// state an empty set (and, for the host, spend the ONE registration it will not get
@@ -135,7 +133,7 @@ internal sealed class CarriedInventoryReporter(
 	/// <summary>First use may precede the inventory pump. An allocated id is not a registered item.</summary>
 	internal ulong EnsureRegistered(Item item, ItemKernelAuthority kernel)
 	{
-		if (!_session.SessionActive || _restore.HasPending || _restore.WipePending || ItemWorldSync.IsDisplayProxy(item))
+		if (!_session.SessionActive || !supplies.CanPublishInventory() || ItemWorldSync.IsDisplayProxy(item))
 		{
 			return 0;
 		}

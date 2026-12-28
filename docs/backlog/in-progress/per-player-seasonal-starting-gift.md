@@ -57,6 +57,14 @@ before the toy's first Start. Resolve the native selection before the first
 item report and compare the visible variant, sound and recorded index through
 recovery. Late entry still needs a live check.
 
+On build `3d55bdd7e` the first member kept variant 13 in the visible toy,
+the character snapshot and the item record through Continue. Rejoining then
+lost all six carried items. During entry the guest sent four temporary native
+supplies as its full inventory before applying the six saved items. The host
+retired the six as absent. Hold both forms of inventory reporting through the
+entry decision and restore, including early device registrations. Check the
+whole carried set on the returning member.
+
 ## Acceptance
 
 1. With multiple players present at the seasonal start area, each can open one gift and receives exactly one festive hat and one toy selected by the native random pool.

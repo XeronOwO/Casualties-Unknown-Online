@@ -36,9 +36,9 @@ take precedence. A revive uses the same character and respects the host's skill 
 Each player has one local pursuer when the immortal snail is enabled. The native Observer
 (`Observer.cs:39-108`) judges pursuit, distance, vision, sound and contact on the target's own client.
 The host records the resulting injuries through the usual player reports. Visible positions travel
-with each player's movement. On other screens the pursuer is a translucent sprite behind the
-local one. It cannot interact or trigger effects. Hidden, stale and departed targets leave no marker.
-See [native challenges](../../backlog/in-progress/native-challenges.md).
+with each player's movement. On other screens the pursuer is a sprite at 25 percent of the local opacity
+behind the local threat. It cannot interact or trigger effects. Hidden, stale and departed targets leave no marker.
+See [native challenges](../../backlog/done/native-challenges.md).
 
 ### Extra challenges in CUO (1.1.0)
 

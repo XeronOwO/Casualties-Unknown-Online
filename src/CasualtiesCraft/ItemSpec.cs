@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
+
+namespace CasualtiesCraft;
+
+internal sealed class ItemSpec
+{
+	public string Id { get; set; } = "";
+	public string Art { get; set; } = "";
+	public string Category { get; set; } = "";
+	public float Weight { get; set; }
+	public int Value { get; set; }
+	public int Recognition { get; set; }
+	public float SlotRotation { get; set; }
+	public bool Usable { get; set; }
+	public bool UsableWithLMB { get; set; }
+	public bool UsableOnLimb { get; set; }
+	public bool DestroyAtZeroCondition { get; set; }
+	public bool Combineable { get; set; }
+	public bool ScaleWeightWithCondition { get; set; }
+	public bool OnlyHoldInHands { get; set; }
+	public bool Secret { get; set; }
+	public bool AutoAttack { get; set; }
+	public string Tags { get; set; } = "";
+	public float LootWeight { get; set; }
+	public float DecayMinutes { get; set; }
+	public int Decay { get; set; }
+	public float Capacity { get; set; }
+	public string Mask { get; set; } = "";
+	public string InitialLiquid { get; set; } = "";
+	public bool AutoFill { get; set; }
+	public string WornSprite { get; set; } = "";
+	public float OffsetX { get; set; }
+	public float OffsetY { get; set; }
+	public Dictionary<string, string> LimbArt { get; set; } = [];
+	public Dictionary<string, float> Qualities { get; set; } = [];
+	public Power? Battery { get; set; }
+	public Storage? Container { get; set; }
+	public Clothing? Wearable { get; set; }
+
+	internal ModItemDefinition Build(Func<string, string> text, bool showBelt)
+	{
+		var key = Catalog.Key("item", Id);
+		return new ModItemDefinition
+		{
+			Id = Id,
+			TemplateId = "bandage",
+			DisplayName = text(key),
+			Description = text(key + "dsc"),
+			Category = Category,
+			Weight = Weight,
+			Value = Value,
+			RecognitionMinimum = Recognition,
+			SlotRotation = SlotRotation,
+			Usable = Usable,
+			UsableWithLmb = UsableWithLMB,
+			UsableOnLimb = UsableOnLimb,
+			DestroyAtZeroCondition = DestroyAtZeroCondition,
+			Combineable = Combineable,
+			ScaleWeightWithCondition = ScaleWeightWithCondition,
+			OnlyHoldInHands = OnlyHoldInHands,
+			Secret = Secret,
+			AutoAttack = AutoAttack,
+			Tags = Tags,
+			DropSources = LootWeight > 0 ? ModItemDropSource.Corpse | ModItemDropSource.AllTraders : ModItemDropSource.None,
+			DecayMinutes = DecayMinutes,
+			DecayConditions = (ModItemDecayCondition)Decay & ModItemDecayCondition.All,
+			Visual = new ModItemVisual
+			{
+				BaseSpritePath = ModSprite.Embedded(Art),
+				LiquidMaskPath = Mask.Length == 0 ? "" : ModSprite.Embedded(Mask),
+				WornSpritePath = WornSprite.Length == 0 ? "" : ModSprite.Embedded(WornSprite),
+				WornSpriteOffsetX = OffsetX,
+				WornSpriteOffsetY = OffsetY,
+				MultiWornSprites = [.. LimbArt.Select(pair => new ModItemLimbWornSprite
+				{
+					LimbName = pair.Key,
+					SpritePath = ModSprite.Embedded(pair.Value)
+				})]
+			},
+			Qualities = Catalog.Qualities(Qualities),
+			Battery = Battery?.Build(),
+			Container = Container?.Build(Id == Catalog.Prefix + "rechargebelt" ? showBelt : null),
+			Wearable = Wearable?.Build()
+		};
+	}
+
+	internal sealed class Power
+	{
+		public string Preset { get; set; } = "";
+		public float Charge { get; set; }
+		public bool Inserted { get; set; }
+
+		internal ModItemBattery Build() => new()
+		{
+			Preset = Enum.Parse<ModBatteryPreset>(Preset),
+			StartCharge = Charge,
+			SpawnWithBattery = Inserted
+		};
+	}
+
+	internal sealed class Storage
+	{
+		public float Capacity { get; set; }
+		public float Limit { get; set; }
+		public float Reduction { get; set; }
+		public bool Visible { get; set; }
+		public List<string> Tags { get; set; } = [];
+
+		internal ModItemContainer Build(bool? show) => new()
+		{
+			Capacity = Capacity,
+			MaxWeightPerItem = Limit,
+			EncumbranceReduction = Reduction,
+			ItemsVisible = show ?? Visible,
+			TagRestriction = Tags
+		};
+	}
+
+	internal sealed class Clothing
+	{
+		public string Limb { get; set; } = "";
+		public string Slot { get; set; } = "";
+		public bool Hold { get; set; }
+		public int Offset { get; set; }
+		public float Armor { get; set; }
+		public float Isolation { get; set; }
+		public float Loss { get; set; }
+
+		internal ModItemWearable Build() => new()
+		{
+			Limb = Limb,
+			SlotId = Slot,
+			CanBeHeld = Hold,
+			VisualOffset = Offset,
+			Armor = Armor,
+			Isolation = Isolation,
+			HitDurabilityLossMultiplier = Loss
+		};
+	}
+}

@@ -53,6 +53,7 @@ internal static class ProjectDirectionPolicy
 				"CasualtiesUnknownOnline.Runtime",
 				"CasualtiesUnknownOnline.GameAdapter",
 			],
+			["CasualtiesCraft"] = ["CasualtiesUnknownOnline.Abstractions"],
 			["CasualtiesUnknownOnline.ModExample"] = ["CasualtiesUnknownOnline.Abstractions"],
 			["CasualtiesUnknownOnline.PinyinSearch.Core"] = ["CasualtiesUnknownOnline.Abstractions"],
 			["CasualtiesUnknownOnline.PinyinSearch"] = ["CasualtiesUnknownOnline.PinyinSearch.Core"],

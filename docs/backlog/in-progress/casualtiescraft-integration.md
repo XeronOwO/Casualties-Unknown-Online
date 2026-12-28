@@ -1,0 +1,84 @@
+# Migrate CasualtiesCraft to the CUO mod framework
+
+- Status: In progress
+- Priority: Medium
+- Category: Mod integration
+
+## Outcome
+
+Players can install CasualtiesCraft as a separate CUO mod, use its features in a shared
+world and retain their progress across joins and saves. Keep the project under `src/`
+with a clear boundary so it can move to its own repository later. No split is scheduled.
+
+## Run sheet
+
+- [x] Import the licensed artwork and port the declarations, translations and recipe data.
+- [ ] Wire the five options, recipe controls, crafting qualities, gating and commands.
+- [ ] Adapt tools, wearables, containers, projectiles, structures and interactions.
+- [ ] Adapt medical effects, surgery, world events and persistence.
+- [ ] Verify the standalone package, restart selection, host and guest behavior and saves.
+
+## Player journey
+
+Players deliberately install the add-on, see it in the Mods tab, and use
+the game's inventory, crafting list, equipment slots and medical screen.
+A player without the add-on can continue to play a base world. A shared
+world using the content requires compatible active copies. Switching off
+the mod must leave the current world untouched until shutdown. A missed
+dependency or a mismatched join must explain the problem before play.
+
+## Source inventory
+
+The 1.4.0 source has 39 item declarations, three liquids, three placed
+objects, two crafting qualities and 138 active recipe declarations. Keep
+repair and alternate outputs distinct. The five options cover wearable
+order, belt contents and three arrow rules. Preserve per-recipe controls.
+There are eight command registrations. The gameplay work includes arrows
+and bows, cutting and salvage, batteries and containers, the fuel dispenser,
+portable cooking, explosives, equipment, the lime pod and note, blue blood,
+mind recovery, the surgical checklist, equipment, operation and aftercare.
+Treat commented examples separately from live registrations. The legacy
+provider for battery saves is commented out at startup. Check real battery
+state through the CUO persistence path.
+
+## Catalog checkpoint
+
+The standalone project embeds 62 referenced sprites and paired English and Chinese
+catalogs. Its own license covers the contribution. No local build output, original
+loader, multiplayer dependency or unrelated library is included. The active source
+contains 943 ingredient slots, 26 repairs, 19 liquid outputs and 25 previously
+crafted flags. Preserve the six per-character surgery gates independently from
+the ten outputs excluded from random blueprints. The plushie recipe starts off.
+
+The old configuration also names five inactive recipes. No active definitions exist
+for cereal from foliage, salvaged circuit boards, opened stone fruit or either
+wood scrap conversion. The two syringe declarations and both main translations
+specify 200 ml. An obsolete translation fragment specified 100 ml.
+
+The assembly tests exercise data loading, content IDs, artwork, text, alternate
+recipes, ingredient retention and references between mod items and recipes.
+Runtime registration, behavior, distribution and game checks are still open.
+
+## Design
+
+Apply `docs/design/mechanics/crafting.md` to the new content. The crafter spends
+materials once and both peers see the same result through the ordinary game controls.
+
+## Scope and acceptance
+
+- Inventory the original features, content, configuration, resources, commands and
+  dependencies. Map each to a CUO implementation and a check. Identify any unresolved
+  feature explicitly. Keep reusable framework changes separate from mod-specific behavior.
+- Keep the root copyright unchanged. Give the imported project its own MIT license
+  with the approved author credit. Check source, asset and dependency rights before
+  publication. Carry notices into distributions. Exclude IDE data, binaries from local
+  builds, local paths and unrelated files.
+- Use the public mod surfaces for registration, discovery and local configuration.
+  Keep shared outcomes authoritative and reconcile late joins, reconnects and restores.
+  Verify that the base game and other mods still work without this mod.
+- Keep this content out of the base distribution. The proposed layout is one base
+  package and independent add-ons for Pinyin Search and CasualtiesCraft. Check that
+  installing or updating one never overwrites another or the player's startup choices.
+  Pinyin is local. Peers need the same active gameplay content to share a world.
+- Build the project, exercise representative recipes and interactions on both peers,
+  check persistence, activation and compatibility, and document installation and limits.

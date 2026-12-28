@@ -21,10 +21,10 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [CasualtiesCraft](in-progress/casualtiescraft-integration.md) — **Medium** — bring the crafting mod into the CUO framework.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [CasualtiesCraft](todo/casualtiescraft-integration.md) — **Medium** — bring the crafting mod into the CUO framework.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.

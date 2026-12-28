@@ -1,0 +1,683 @@
+[
+  {
+    "id": "casualtiescraft_makeshiftworkbench",
+    "art": "makeshift_workbench.png",
+    "category": "tool",
+    "weight": 1,
+    "value": 10,
+    "recognition": 6,
+    "destroyAtZeroCondition": true,
+    "tags": "tool",
+    "lootWeight": 0.5,
+    "qualities": {
+      "casualtiescraft:crafting": 20
+    }
+  },
+  {
+    "id": "casualtiescraft_workbench",
+    "art": "workbench.png",
+    "category": "tool",
+    "weight": 1,
+    "value": 20,
+    "recognition": 8,
+    "destroyAtZeroCondition": true,
+    "tags": "tool",
+    "lootWeight": 0.2,
+    "qualities": {
+      "casualtiescraft:crafting": 80
+    }
+  },
+  {
+    "id": "casualtiescraft_precisionworkbench",
+    "art": "precision_workbench.png",
+    "category": "tool",
+    "weight": 1,
+    "value": 40,
+    "recognition": 12,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "tags": "tool",
+    "qualities": {
+      "casualtiescraft:crafting": 160,
+      "casualtiescraft:precisioncrafting": 40
+    }
+  },
+  {
+    "id": "casualtiescraft_transparentsyringe",
+    "art": "transparent_syringe.png",
+    "category": "medical",
+    "weight": 0.5,
+    "value": 8,
+    "recognition": 4,
+    "slotRotation": -45,
+    "capacity": 200,
+    "usableOnLimb": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "medicine",
+    "mask": "transparent_syringe_inner.png"
+  },
+  {
+    "id": "casualtiescraft_quantitativeinjector",
+    "art": "quantitative_injector.png",
+    "category": "medical",
+    "weight": 0.5,
+    "value": 20,
+    "recognition": 10,
+    "slotRotation": -90,
+    "capacity": 200,
+    "usable": true,
+    "usableOnLimb": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "medicine",
+    "mask": "quantitative_injector_inner.png"
+  },
+  {
+    "id": "casualtiescraft_smallmedicinebottle",
+    "art": "small_medicine_bottle.png",
+    "category": "medical",
+    "weight": 0.5,
+    "value": 10,
+    "recognition": 4,
+    "slotRotation": -45,
+    "capacity": 200,
+    "usable": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "medicine",
+    "mask": "small_medicine_bottle_inner.png"
+  },
+  {
+    "id": "casualtiescraft_makeshiftwaterjug",
+    "art": "makeshift_water_jug.png",
+    "category": "water",
+    "weight": 3,
+    "value": 10,
+    "recognition": 4,
+    "slotRotation": -45,
+    "capacity": 2000,
+    "usable": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "onlyHoldInHands": true,
+    "secret": true,
+    "mask": "makeshift_water_jug_inner.png",
+    "autoFill": true
+  },
+  {
+    "id": "casualtiescraft_batterypack",
+    "art": "batterypack.png",
+    "category": "container",
+    "weight": 0.75,
+    "value": 10,
+    "recognition": 8,
+    "decayMinutes": 300,
+    "destroyAtZeroCondition": true,
+    "decay": 7,
+    "lootWeight": 0.2,
+    "container": {
+      "capacity": 2.000001,
+      "limit": 0.5,
+      "reduction": 0.25,
+      "visible": false,
+      "tags": [
+        "battery"
+      ]
+    },
+    "wearable": {
+      "limb": "ThighF",
+      "slot": "casualtiescraft_batterypack",
+      "hold": false,
+      "offset": -5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    },
+    "qualities": {
+      "rippable": 1
+    }
+  },
+  {
+    "id": "casualtiescraft_largegravbag",
+    "art": "large_gravbag.png",
+    "category": "container",
+    "weight": 1.5,
+    "value": 40,
+    "recognition": 12,
+    "slotRotation": -35,
+    "decayMinutes": 250,
+    "secret": true,
+    "decay": 17,
+    "battery": {
+      "preset": "Large",
+      "charge": 1,
+      "inserted": false
+    },
+    "container": {
+      "capacity": 8.000001,
+      "limit": 8,
+      "reduction": 0,
+      "visible": false
+    }
+  },
+  {
+    "id": "casualtiescraft_transparentspraybottle",
+    "art": "transparent_spray_bottle.png",
+    "category": "medical",
+    "weight": 0.75,
+    "value": 2,
+    "recognition": 6,
+    "slotRotation": -45,
+    "capacity": 300,
+    "usableOnLimb": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "medicine",
+    "mask": "transparent_spray_bottle_inner.png"
+  },
+  {
+    "id": "casualtiescraft_woodbuildingpack",
+    "art": "wood_building_pack.png",
+    "category": "utility",
+    "weight": 1,
+    "value": 5,
+    "recognition": 6,
+    "usable": true,
+    "usableWithLMB": true,
+    "destroyAtZeroCondition": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "placeable"
+  },
+  {
+    "id": "casualtiescraft_fueldispenser",
+    "art": "fuel_dispenser.png",
+    "category": "utility",
+    "weight": 0.5,
+    "value": 5,
+    "recognition": 9,
+    "slotRotation": -45,
+    "capacity": 200,
+    "usable": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "mask": "fuel_dispenser_inner.png",
+    "lootWeight": 0.2,
+    "initialLiquid": "casualtiescraft_fuel"
+  },
+  {
+    "id": "casualtiescraft_portablegrill",
+    "art": "portable_grill.png",
+    "category": "utility",
+    "weight": 1.6,
+    "value": 0,
+    "recognition": 8,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "qualities": {
+      "heatsource": 50
+    }
+  },
+  {
+    "id": "casualtiescraft_cleantowel",
+    "art": "clean_towel.png",
+    "category": "medical",
+    "weight": 0.8,
+    "value": 8,
+    "recognition": 0,
+    "slotRotation": -45,
+    "usable": true,
+    "tags": "medicine",
+    "lootWeight": 0.2
+  },
+  {
+    "id": "casualtiescraft_enhancedlimbwraps",
+    "art": "enhanced_limbwraps_arm.png",
+    "category": "utility",
+    "weight": 0.1,
+    "value": 18,
+    "recognition": 6,
+    "decayMinutes": 300,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "decay": 6,
+    "wearable": {
+      "limb": "DownArmF",
+      "slot": "wraps",
+      "hold": false,
+      "offset": 2,
+      "armor": 0.8,
+      "isolation": 0.08,
+      "loss": 0.1
+    },
+    "limbArt": {
+      "DownArmB": "enhanced_limbwraps_arm.png",
+      "FootF": "enhanced_limbwraps_foot.png",
+      "FootB": "enhanced_limbwraps_foot.png",
+      "HandF": "enhanced_limbwraps_handf.png",
+      "HandB": "enhanced_limbwraps_handb.png"
+    }
+  },
+  {
+    "id": "casualtiescraft_liquidmaterialpack",
+    "art": "liquid_material_pack.png",
+    "category": "utility",
+    "weight": 1.2,
+    "value": 0,
+    "recognition": 6,
+    "capacity": 1000,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "mask": "liquid_material_pack_inner.png",
+    "wearable": {
+      "limb": "ThighB",
+      "slot": "casualtiescraft_liquidmaterialpack",
+      "hold": false,
+      "offset": -5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    }
+  },
+  {
+    "id": "casualtiescraft_arrow",
+    "art": "arrow.png",
+    "category": "custom",
+    "weight": 0.2,
+    "value": 0,
+    "recognition": 3,
+    "slotRotation": 90,
+    "destroyAtZeroCondition": true,
+    "tags": "belttool,bullet",
+    "lootWeight": 0.2
+  },
+  {
+    "id": "casualtiescraft_plasticarrow",
+    "art": "plastic_arrow.png",
+    "category": "custom",
+    "weight": 0.1,
+    "value": 0,
+    "recognition": 3,
+    "slotRotation": 90,
+    "destroyAtZeroCondition": true,
+    "tags": "belttool,bullet",
+    "lootWeight": 0.2
+  },
+  {
+    "id": "casualtiescraft_arrow_broken",
+    "art": "arrow_broken.png",
+    "category": "custom",
+    "weight": 0.05,
+    "value": 0,
+    "recognition": 3,
+    "slotRotation": 90,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "tags": "belttool,bullet"
+  },
+  {
+    "id": "casualtiescraft_plasticarrow_broken",
+    "art": "plastic_arrow_broken.png",
+    "category": "custom",
+    "weight": 0.05,
+    "value": 0,
+    "recognition": 3,
+    "slotRotation": 90,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "tags": "belttool,bullet"
+  },
+  {
+    "id": "casualtiescraft_makeshiftbow",
+    "art": "makeshift_bow.png",
+    "category": "utility",
+    "weight": 1,
+    "value": 10,
+    "recognition": 6,
+    "slotRotation": -90,
+    "usable": true,
+    "usableWithLMB": true,
+    "destroyAtZeroCondition": true,
+    "autoAttack": true,
+    "tags": "belttool,backflip,casualtiescraft_bow",
+    "lootWeight": 0.2
+  },
+  {
+    "id": "casualtiescraft_metalbow",
+    "art": "metal_bow.png",
+    "category": "utility",
+    "weight": 1,
+    "value": 30,
+    "recognition": 6,
+    "slotRotation": -90,
+    "usable": true,
+    "usableWithLMB": true,
+    "destroyAtZeroCondition": true,
+    "autoAttack": true,
+    "tags": "belttool,backflip,casualtiescraft_bow",
+    "lootWeight": 0.2
+  },
+  {
+    "id": "casualtiescraft_titaniumbow",
+    "art": "titanium_bow.png",
+    "category": "utility",
+    "weight": 1,
+    "value": 50,
+    "recognition": 6,
+    "slotRotation": -90,
+    "usable": true,
+    "usableWithLMB": true,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "autoAttack": true,
+    "tags": "belttool,backflip,casualtiescraft_bow"
+  },
+  {
+    "id": "casualtiescraft_quiver",
+    "art": "quiver.png",
+    "category": "container",
+    "weight": 0.8,
+    "value": 30,
+    "recognition": 6,
+    "decayMinutes": 240,
+    "destroyAtZeroCondition": true,
+    "decay": 7,
+    "lootWeight": 0.2,
+    "container": {
+      "capacity": 4.000001,
+      "limit": 0.25,
+      "reduction": 0.3,
+      "visible": true
+    },
+    "wearable": {
+      "limb": "UpTorso",
+      "slot": "back",
+      "hold": false,
+      "offset": -5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    },
+    "qualities": {
+      "rippable": 2
+    }
+  },
+  {
+    "id": "casualtiescraft_smallfoliagebag",
+    "art": "small_foliage_bag.png",
+    "category": "container",
+    "weight": 0.2,
+    "value": 1,
+    "recognition": 0,
+    "decayMinutes": 10,
+    "destroyAtZeroCondition": true,
+    "secret": true,
+    "decay": 5,
+    "container": {
+      "capacity": 2.000001,
+      "limit": 0.5,
+      "reduction": 0.9,
+      "visible": true
+    }
+  },
+  {
+    "id": "casualtiescraft_plasticexplosivepack",
+    "art": "plastic_explosive_pack.png",
+    "category": "utility",
+    "weight": 2,
+    "value": 0,
+    "recognition": 10,
+    "usable": true,
+    "usableWithLMB": true,
+    "destroyAtZeroCondition": true,
+    "combineable": true,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "tags": "placeable"
+  },
+  {
+    "id": "casualtiescraft_wirecutter",
+    "art": "wirecutter.png",
+    "category": "tool",
+    "weight": 0.5,
+    "value": 12,
+    "recognition": 5,
+    "slotRotation": -90,
+    "usable": true,
+    "destroyAtZeroCondition": true,
+    "tags": "tool",
+    "lootWeight": 0.5
+  },
+  {
+    "id": "casualtiescraft_precisioncomponent",
+    "art": "precision_component.png",
+    "category": "custom",
+    "weight": 0.1,
+    "value": 10,
+    "recognition": 12,
+    "destroyAtZeroCondition": true,
+    "secret": true
+  },
+  {
+    "id": "casualtiescraft_electricmachete",
+    "art": "electric_machete.png",
+    "category": "custom",
+    "weight": 1.5,
+    "value": 60,
+    "recognition": 10,
+    "slotRotation": -90,
+    "usable": true,
+    "usableWithLMB": true,
+    "usableOnLimb": true,
+    "secret": true,
+    "autoAttack": true,
+    "tags": "tool,backflip",
+    "battery": {
+      "preset": "Medium",
+      "charge": 1,
+      "inserted": false
+    },
+    "qualities": {
+      "cutting": 800,
+      "hammering": 50,
+      "firestarter": 500
+    }
+  },
+  {
+    "id": "casualtiescraft_antigravcoil",
+    "art": "antigrav_coil.png",
+    "category": "utility",
+    "weight": 0.5,
+    "value": 20,
+    "recognition": 15,
+    "decayMinutes": 150,
+    "secret": true,
+    "tags": "belttool",
+    "decay": 20,
+    "battery": {
+      "preset": "Medium",
+      "charge": 1,
+      "inserted": false
+    }
+  },
+  {
+    "id": "casualtiescraft_mindrebootdevice",
+    "art": "mind_reboot_device.png",
+    "category": "utility",
+    "weight": 0.1,
+    "value": 10,
+    "recognition": 15,
+    "secret": true,
+    "tags": "belttool",
+    "battery": {
+      "preset": "Small",
+      "charge": 1,
+      "inserted": false
+    },
+    "wearable": {
+      "limb": "Head",
+      "slot": "casualtiescraft_mindrebootdevice",
+      "hold": false,
+      "offset": 5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    },
+    "wornSprite": "mind_reboot_device.png",
+    "offsetX": -0.7,
+    "offsetY": -0.2
+  },
+  {
+    "id": "casualtiescraft_rechargebelt",
+    "art": "recharge_belt.png",
+    "category": "container",
+    "weight": 0.7,
+    "value": 0,
+    "recognition": 10,
+    "scaleWeightWithCondition": true,
+    "secret": true,
+    "container": {
+      "capacity": 5.000001,
+      "limit": 5,
+      "reduction": 0.4,
+      "visible": true,
+      "tags": [
+        "tool",
+        "belttool",
+        "gun",
+        "battery"
+      ]
+    },
+    "wearable": {
+      "limb": "DownTorso",
+      "slot": "belt",
+      "hold": false,
+      "offset": 5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    }
+  },
+  {
+    "id": "casualtiescraft_brainsurgerychecklist",
+    "art": "brain_surgery_checklist.png",
+    "category": "unobtainable",
+    "weight": 0.1,
+    "value": 0,
+    "recognition": 21,
+    "slotRotation": -45,
+    "usable": true,
+    "secret": true
+  },
+  {
+    "id": "casualtiescraft_brainsurgerykit",
+    "art": "brain_surgery_kit.png",
+    "category": "unobtainable",
+    "weight": 1,
+    "value": 0,
+    "recognition": 0,
+    "usable": true,
+    "secret": true
+  },
+  {
+    "id": "casualtiescraft_asepticoperatingtable",
+    "art": "aseptic_operating_table.png",
+    "category": "unobtainable",
+    "weight": 6,
+    "value": 0,
+    "recognition": 0,
+    "decayMinutes": 10,
+    "usable": true,
+    "usableWithLMB": true,
+    "secret": true,
+    "tags": "placeable",
+    "decay": 4
+  },
+  {
+    "id": "casualtiescraft_extracorporealcirculationdevice",
+    "art": "extracorporeal_circulation_device.png",
+    "category": "unobtainable",
+    "weight": 1.5,
+    "value": 0,
+    "recognition": 0,
+    "secret": true,
+    "battery": {
+      "preset": "Large",
+      "charge": 1,
+      "inserted": false
+    },
+    "wearable": {
+      "limb": "UpTorso",
+      "slot": "outertorso",
+      "hold": true,
+      "offset": 5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    }
+  },
+  {
+    "id": "casualtiescraft_nutrientsupplydevice",
+    "art": "nutrient_supply_device.png",
+    "category": "unobtainable",
+    "weight": 0.5,
+    "value": 0,
+    "recognition": 0,
+    "secret": true,
+    "battery": {
+      "preset": "Small",
+      "charge": 1,
+      "inserted": false
+    },
+    "wearable": {
+      "limb": "DownTorso",
+      "slot": "torsofront",
+      "hold": true,
+      "offset": 5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    }
+  },
+  {
+    "id": "casualtiescraft_chipjammer",
+    "art": "chip_jammer.png",
+    "category": "unobtainable",
+    "weight": 0.8,
+    "value": 0,
+    "recognition": 0,
+    "secret": true,
+    "battery": {
+      "preset": "Medium",
+      "charge": 1,
+      "inserted": false
+    },
+    "wearable": {
+      "limb": "Head",
+      "slot": "hat",
+      "hold": true,
+      "offset": 5,
+      "armor": 0,
+      "isolation": 0,
+      "loss": 0
+    }
+  },
+  {
+    "id": "casualtiescraft_brain_chip",
+    "art": "chip.png",
+    "category": "unobtainable",
+    "weight": 0.1,
+    "value": 0,
+    "recognition": 21,
+    "slotRotation": -45,
+    "usable": true,
+    "secret": true
+  }
+]

@@ -107,13 +107,36 @@ public sealed class TextEncodingGateTests
 		Assert.False(CarriesMangledGlyph("a sentence — and more"));
 		Assert.False(CarriesMangledGlyph("the Chinese form 联机 is a quotation"));
 		Assert.False(CarriesMangledGlyph("物品状态路径"));
+		Assert.False(CarriesMangledGlyph("从线路中拆下电路板。走几步路就要停下来。"));
+		Assert.True(CarriesMangledGlyph("Alpha\u8DEFBeta"));
 		Assert.True(CarriesMangledGlyph("路径 A \u8DEF B"));
 	}
 
 	private static bool CarriesMangledGlyph(string text) => FirstMangledGlyph(text) != default;
 
-	private static char FirstMangledGlyph(string text) =>
-		text.Replace("路径", string.Empty, StringComparison.Ordinal).FirstOrDefault(MangledGlyphs.Contains);
+	private static char FirstMangledGlyph(string text)
+	{
+		for (var i = 0; i < text.Length; i++)
+		{
+			var glyph = text[i];
+			if (!MangledGlyphs.Contains(glyph))
+			{
+				continue;
+			}
+
+			// The bad middle dot also spells a common Chinese noun in localized text.
+			if (glyph == '\u8DEF' && (IsHan(i - 1) || IsHan(i + 1)))
+			{
+				continue;
+			}
+
+			return glyph;
+		}
+
+		return default;
+
+		bool IsHan(int index) => index >= 0 && index < text.Length && text[index] is >= '\u4e00' and <= '\u9fff';
+	}
 
 	private static string Relative(string path) =>
 		Path.GetRelativePath(RepositoryPaths.Root, path).Replace('\\', '/');

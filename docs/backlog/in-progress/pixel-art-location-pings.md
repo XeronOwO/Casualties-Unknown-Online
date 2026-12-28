@@ -36,6 +36,11 @@ bright inner edge keep the shape readable independently of that color. Only
 the outer marks move during the pulse. Preserve the off-screen bearing.
 No added input, setting, dialog or persistent mark is needed.
 
+In the first guest view a nearby player's name ran across the symbol. Keep
+the target fixed and lift only the obstructing name above the occupied space.
+At the top edge prefer the nearest free side. Return to the normal head
+position when the ping expires or the player moves clear.
+
 A middle press on a loose item still belongs to the native item interaction.
 Point beside it to identify the pickup, or let an item move into the marked
 space. The overlay must leave subsequent pickup and other gameplay input

@@ -23,7 +23,10 @@ Labels and markers drawn on the game's canvas at world positions, belonging to p
 - Middle-click a free world point to show a temporary pixel marker. Four separated
   corners frame the position. A chevron points into the clear center. A second
   click within 400 ms moves the marker and replaces the chevron with an upright
-  warning. The sender's name stays outside the frame. The arrow at a screen edge
+  warning. The sender's name stays outside the frame. If a nearby player's
+  name covers the symbol or its caption, move that name up just far enough
+  to clear the ping. Near the top, use the nearest free side if necessary.
+  Keep the world point fixed as the camera moves. The arrow at a screen edge
   still follows the bearing. Both peers fade the mark in its final second and
   remove it after five seconds. See [location pings](../../backlog/in-progress/pixel-art-location-pings.md).
 - The launcher in the screen corner fades while idle to keep the play area visible.

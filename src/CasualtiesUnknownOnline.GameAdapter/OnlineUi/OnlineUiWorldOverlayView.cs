@@ -52,6 +52,7 @@ internal sealed class OnlineUiWorldOverlayView
 	private readonly TextMeshProUGUI _spectatorStrip;
 	private readonly List<Marker> _markers = [];
 	private readonly OffScreenMarkerLayout _edges = new();
+	private readonly List<NameplateRect> _pingBoxes = [];
 
 	/// <summary>Which one-shot reports have already been written: three separate bools pushed this type over the boolean-state gate, and a set of names says the same thing with one field.</summary>
 	private readonly ReportOnce _reports;
@@ -212,6 +213,7 @@ internal sealed class OnlineUiWorldOverlayView
 		// A frame the surface never built (the struct's default value) carries no list at all: nothing to
 		// show, which is the state an empty list is in.
 		_edges.Clear();
+		_pingBoxes.Clear();
 		if (markers is null || markers.Count == 0 || NativeWorldUi.CoversWorld(PlayerCamera.main))
 		{
 			HideMarkersFrom(0);
@@ -328,6 +330,13 @@ internal sealed class OnlineUiWorldOverlayView
 				// leave the top of the screen while the head itself is inside the guarded rectangle.
 				var centre = OnlineUiWorldOverlayParts.Centre(box.X, box.Y, box.Width, box.Height);
 				var clampedX = OffScreenLabelGeometry.Place(centre.x, centre.y, box.Width, box.Height, bounds.width, bounds.height, ScreenEdgeMargin).X;
+				if (_pingBoxes.Count > 0)
+				{
+					var guarded = box with { X = clampedX - (box.Width * 0.5f) };
+					box = NameplateLayout.ClearPings(guarded, item.NameWidth, bounds.width, _pingBoxes);
+					centre = OnlineUiWorldOverlayParts.Centre(box.X, box.Y, box.Width, box.Height);
+					clampedX = centre.x;
+				}
 				item.PlaceLabel(new Vector2(clampedX, centre.y), new Vector2(box.Width, box.Height), bounds);
 				return;
 			}
@@ -353,6 +362,9 @@ internal sealed class OnlineUiWorldOverlayView
 				ReportLabelPinned(pingWidth, bounds.width);
 			}
 
+			// The plugin submits pings before names. Reserve the whole pulse so the label stays still.
+			_pingBoxes.Add(new NameplateRect(point.x - 36f, point.y - 48f, 72f, 78f));
+			ReserveCaption(pingLabel, pingWidth, PingLabelHeight);
 			item.PlaceLabel(new Vector2(pingLabel.X, pingLabel.Y), new Vector2(pingWidth, PingLabelHeight), bounds);
 			return;
 		}
@@ -369,8 +381,16 @@ internal sealed class OnlineUiWorldOverlayView
 			ReportLabelPinned(labelWidth, bounds.width);
 		}
 
+		if (marker.Kind == OnlineUiWorldMarkerKind.LocationPing)
+		{
+			_pingBoxes.Add(new NameplateRect(arrow.X - 49f, arrow.Y - 49f, 98f, 98f));
+			ReserveCaption(label, labelWidth, labelHeight);
+		}
 		item.PlaceLabel(new Vector2(label.X, label.Y), new Vector2(labelWidth, labelHeight), bounds);
 	}
+
+	private void ReserveCaption(OffScreenLabelPlacement label, float width, float height) =>
+		_pingBoxes.Add(new NameplateRect(label.X - (width * 0.5f), label.Y - (height * 0.5f), width, height));
 
 	private Marker AddMarker()
 	{
@@ -409,6 +429,8 @@ internal sealed class OnlineUiWorldOverlayView
 				Shape.gameObject.SetActive(false);
 			}
 		}
+
+		internal float NameWidth => _label.preferredWidth;
 
 		internal float LabelTextWidth() => OnlineUiControlSizing.CaptionTextWidth(_label);
 

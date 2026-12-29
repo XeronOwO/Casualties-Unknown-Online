@@ -264,10 +264,10 @@ internal sealed class PluginHost : MonoBehaviour
 		if (_frameTiming.Begin(role, start, GC.CollectionCount(0)) is { } stall)
 		{
 			var age = (start - stall.ObservedAt) * 1000d / Stopwatch.Frequency;
-			_log.LogInformation("[FrameGap] {Role} stalls={Count}. Worst {Gap:F1} ms ended {Age:F0} ms ago. "
+			_log.LogInformation("[FrameGap] {Role} frame gap {Gap:F1} ms ended {Age:F0} ms ago. "
 				+ "CUO update {Update:F1} ms, dispatch {Messages} in {Packets:F1} ms, peak {Message} {Longest:F1} ms, "
 				+ "largest total {Group} {Total:F1} ms, collections {Collections}.",
-				role, stall.Count, stall.GapMs, age, stall.UpdateMs, stall.Messages, stall.PacketMs,
+				role, stall.GapMs, age, stall.UpdateMs, stall.Messages, stall.PacketMs,
 				stall.Longest, stall.LongestMs, stall.Heaviest, stall.GroupMs, stall.Collections);
 		}
 

@@ -34,35 +34,27 @@ public sealed class SessionFrameTimingTests
 	}
 
 	[Fact]
-	public void CoalescesBurstsAndResetsOnLeavingTheWorld()
+	public void ReportsEachQualifyingGapAndResetsOnLeavingTheWorld()
 	{
 		var timing = new SessionFrameTiming();
 		Assert.Null(timing.Begin(SessionRole.Host, At(0), 7));
 		timing.End(At(12));
-		Assert.Null(timing.Begin(SessionRole.Host, At(90), 7));
-		timing.End(At(95));
-		Assert.NotNull(timing.Begin(SessionRole.Host, At(200), 7));
+		var first = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Host, At(200), 7));
+		Assert.Equal(200, first.GapMs, 2);
 		timing.End(At(210));
-		Assert.Null(timing.Begin(SessionRole.Host, At(600), 7));
-		timing.End(At(605));
-		Assert.Null(timing.Begin(SessionRole.Host, At(720), 7));
+		var second = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Host, At(600), 7));
+		Assert.Equal(400, second.GapMs, 2);
 		timing.End(At(725));
-		for (var ms = 730; ms < 5200; ms += 10)
-		{
-			Assert.Null(timing.Begin(SessionRole.Host, At(ms), 7));
-			timing.End(At(ms + 1));
-		}
-		var summary = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Host, At(5200), 7));
-		Assert.Equal(2, summary.Count);
-		Assert.Equal(400, summary.GapMs, 2);
-		Assert.Equal(At(600), summary.ObservedAt);
-		Assert.Null(summary.Longest);
-		timing.End(At(5202));
+		var third = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Host, At(900), 7));
+		Assert.Equal(300, third.GapMs, 2);
+		Assert.Null(third.Longest);
+		timing.End(At(902));
 		Assert.Null(timing.Begin(SessionRole.None, At(6300), 8));
 		Assert.False(timing.Recording);
 		Assert.Null(timing.Begin(SessionRole.Guest, At(7500), 11));
 		timing.End(At(7512));
-		Assert.NotNull(timing.Begin(SessionRole.Guest, At(7670), 11));
+		var guestGap = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Guest, At(7670), 11));
+		Assert.Equal(170, guestGap.GapMs, 2);
 		timing.End(At(7671));
 		Assert.Null(timing.Begin(SessionRole.Host, At(9000), 12));
 	}

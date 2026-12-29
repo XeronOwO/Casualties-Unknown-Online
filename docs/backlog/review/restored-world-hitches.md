@@ -103,6 +103,19 @@ included the sample item, a cut missing a report, a snapshot correction,
 stale traffic, disconnection during session changes and temporary custody
 differences. There were no in-case errors in these two regressions.
 
+## Frame-gap logging check on 2026-12-29
+
+`PluginHost` writes `[FrameGap]` at Information level for each measured gap of
+at least 100 ms. `Logging.MinimumLevel=Trace` includes this line, as does the
+default Information setting. Each line includes the previous CUO update and
+packet-dispatch costs, the slowest packet, the largest aggregate packet type,
+and collections. The timing service previously combined gaps within a
+five-second window. That grouping has been removed so nearby pauses keep
+separate measurements. This does not measure GPU time, identify arbitrary
+native asset-loading spans, or reveal network transit delay by itself. Compare
+both peers' logs by timestamp and use the measured CUO work to rule in or out
+that part of the frame.
+
 ## Open dependency
 
 The original guest's fraction-of-a-second movement freeze remains open.

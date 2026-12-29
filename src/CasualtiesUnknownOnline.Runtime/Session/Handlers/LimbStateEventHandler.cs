@@ -44,8 +44,13 @@ public sealed class LimbStateEventHandler(ILogger<LimbStateEventHandler> log) : 
 			return;
 		}
 
-		if (msg.FittedItemId != 0 || msg.FitAttempt != 0 || msg.FitDecision != 0 || msg.FitGeneration is not null
-			|| msg.FittedAtLimb != 0 || msg.RefusedFitItem is not null)
+		var fit = msg.FittedItemId != 0 || msg.FitAttempt != 0 || msg.FitDecision != 0 || msg.FitGeneration is not null
+			|| msg.FittedAtLimb != 0 || msg.RefusedFitItem is not null;
+		if (msg.TreatmentTotals.Count > 0 && (fit || ctx.Session.Role != SessionRole.Host))
+		{
+			return;
+		}
+		if (fit)
 		{
 			if (ctx.Session.Role == SessionRole.Guest && sender == ctx.Session.HostSteamId && msg.OwnerSteamId == ctx.Session.LocalSteamId
 				&& msg.FitDecision is >= 1 and <= 3 && msg.Limbs.Count == 0 && msg.Health is null)
@@ -85,6 +90,11 @@ public sealed class LimbStateEventHandler(ILogger<LimbStateEventHandler> log) : 
 			return;
 		}
 
+		if (msg.TreatmentTotals.Count > 0)
+		{
+			// The existing vitals stream acknowledges the sequence. There is no replica body to replace.
+			return;
+		}
 		ctx.CharacterData.FireLimbStateEventReceived(sender, msg);
 		if (ctx.Session.Role == SessionRole.Host)
 		{

@@ -13,6 +13,7 @@ internal sealed class DisabledModNativeApiProvider : IModNativeApiProvider
 {
 	public bool TryDetonate(ModExplosion blast) => false;
 	public bool TryReplay(ModExplosion blast) => false;
+	public bool TryReduceBleeding(int limbInstanceId, float fraction) => false;
 
 	public bool IsRegistered(string operation) => false;
 

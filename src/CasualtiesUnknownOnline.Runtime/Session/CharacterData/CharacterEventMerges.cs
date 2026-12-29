@@ -103,6 +103,11 @@ internal sealed class CharacterEventMerges
 	/// </summary>
 	internal bool ApplyLimbStateEvent(LimbStateEventMsg msg)
 	{
+		if (msg.TreatmentTotals.Count > 0)
+		{
+			return msg.Limbs.Count == 0 && msg.Health == null && msg.OwnerSequence != 0
+				&& _saved(msg.OwnerSteamId) is { } patient && ContinuousVitals.ApplyTreatment(patient, msg.TreatmentTotals);
+		}
 		var eventData = new CharacterDataMsg { Health = msg.Health, Limbs = msg.Limbs };
 		if (RefuseNonFinite(msg.OwnerSteamId, eventData, "owner limb/injury event"))
 		{

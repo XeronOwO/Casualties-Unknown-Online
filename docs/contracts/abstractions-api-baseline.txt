@@ -254,6 +254,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.StatusRuntime|pro
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.StatusTransport|property|-> IModStatusTransport { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.StructurePlacement|property|-> IModStructurePlacement { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.TilePlacement|property|-> IModTilePlacement { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.Treatments|property|-> IModTreatments { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Ui|property|-> IModUi { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.WorldState|property|-> IModWorldState { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCraftingQuality.Amount|property|-> float { get; }
@@ -703,6 +704,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDrop.MaxCondition|pro
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDrop.MinCondition|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement.CanPlace|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement.TryPlaceBlock(string tileId, int x, int y)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModTreatments.TryReduceBleeding(int limbInstanceId, float fraction)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.IsRegistered(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.Register(string id, string title, Action<IModUiWindow> draw)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUi.RegisterLayout(string id, string title, Action<IModUiLayout> draw)|method|-> bool
@@ -1453,6 +1455,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModStructurePlacement|interfac
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDrop|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModTreatments|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUi|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow|interface|-

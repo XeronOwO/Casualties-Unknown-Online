@@ -557,12 +557,7 @@ internal sealed class CharacterDataSync(
 	internal void ApplyMedicalState(ulong owner, CharacterHealthMsg? health, IReadOnlyList<CharacterLimbMsg>? limbs) =>
 		_factTable.ApplyMedicalState(owner, health, limbs);
 
-	/// <summary>
-	/// Apply a host-authoritative cross-player heal result to the LOCAL body:
-	/// map the post-heal body health and limb state directly, without touching
-	/// inventory or running the restore wipe. Called inside a RemoteApply scope;
-	/// the caller re-reports the full character snapshot immediately afterwards.
-	/// </summary>
+	/// <summary>Apply the heal under RemoteApply without replacing inventory. The caller immediately reports the result.</summary>
 	internal void ApplyHealState(Body body, CharacterHealthMsg health, IReadOnlyList<CharacterLimbMsg> limbs)
 	{
 		_mapper.Map(health, body);
@@ -575,6 +570,7 @@ internal sealed class CharacterDataSync(
 			}
 
 			_mapper.Map(limbData, body.limbs[limbData.Index]);
+			LocalBleedingCare.Restore(body.limbs[limbData.Index], limbData.BleedingStopped);
 			LimbComponentStateCodec.ApplyAuthoritative(body.limbs[limbData.Index], limbData.Components);
 		}
 		OwnerState.ResetInjury();

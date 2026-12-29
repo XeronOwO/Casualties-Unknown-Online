@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using Microsoft.Extensions.Logging;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using UnityEngine;
@@ -8,11 +9,8 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.ModEffects;
 
 /// <summary>
-/// The named limb operations, implemented against the live game limb the native
-/// call named. Like <see cref="ModEffectBody"/> and <see cref="ModEffectItem"/>
-/// beside it, this is a mapping and nothing else: every member is the game's own
-/// field or the game's own method, and no rule of CUO's own sits between a mod and
-/// the write it asked for.
+/// Both item and liquid effects operate on the selected live limb. Record direct
+/// bleeding reductions so that the host can distinguish treatment from natural clotting.
 ///
 /// <para>
 /// It is shared by both families for the same reason the body accessor is: a liquid's
@@ -76,7 +74,7 @@ internal sealed class ModEffectLimb : IModEffectLimb
 			return;
 		}
 
-		access.Write(access.Read() + amount);
+		Write(vital, access, access.Read() + amount);
 	}
 
 	/// <inheritdoc />
@@ -88,7 +86,22 @@ internal sealed class ModEffectLimb : IModEffectLimb
 			return;
 		}
 
-		access.Write(value);
+		Write(vital, access, value);
+	}
+
+	private void Write(ModLimbVital vital, (Func<float> Read, Action<float> Write) access, float value)
+	{
+		if (vital != ModLimbVital.Bleed)
+		{
+			access.Write(value);
+			return;
+		}
+		if (float.IsFinite(value))
+		{
+			var before = access.Read();
+			access.Write(Mathf.Clamp(value, 0, 100));
+			LocalBleedingCare.Record(_limb, before);
+		}
 	}
 
 	/// <inheritdoc />

@@ -44,6 +44,7 @@ internal static class CharacterDataMapper
 		// LimbComponentStateCodec, and Index/IsHead/IsVital are assigned by
 		// the character-data capture loop after the map.
 		TypeAdapterConfig<Limb, CharacterLimbMsg>.NewConfig()
+			.Map(d => d.BleedingStopped, s => LocalBleedingCare.Read(s))
 			.Map(d => d.HasProsthetic, s => s.prostheticInfo.hasProsthetic)
 			.Map(d => d.ProstheticItemId, s => string.IsNullOrEmpty(s.prostheticInfo.itemId) ? null : s.prostheticInfo.itemId)
 			.Map(d => d.ProstheticForceChange, s => s.prostheticInfo.forceChange)

@@ -227,6 +227,23 @@ from 0 to 1 and damage and bleeding amounts from 0 to 100,000. The minimum bleed
 amount cannot exceed the maximum. Invalid inputs and calls on the wrong peer return
 `false`.
 
+### Treating a bleeding limb
+
+During an item or liquid callback, use `SetVital` or `AddVital` on the
+patient's `IModEffectLimb` with `ModLimbVital.Bleed`. CUO reports the amount
+actually stopped on the local body. The host accounts for each reduction
+once and continues to simulate clotting. A raw write to the game's
+`bleedAmount` field bypasses that report.
+
+For a timed procedure outside a callback, run
+`context.Treatments.TryReduceBleeding(limb.GetInstanceID(), 0.8f)` on the
+patient's game thread to stop 80% of the current bleeding. The experimental
+service needs `AuthorEffects`, a shared mod and an active world. Use the live
+Limb component on this client's own body. Never transmit its instance ID.
+The method returns false for an invalid fraction (the range is greater than
+zero through one), a missing or severed limb, a remote copy or no bleeding.
+Use one method per dose. Do not repeat care when replaying an event.
+
 ## Native operations
 
 ```csharp

@@ -157,6 +157,10 @@ public sealed class CharacterLimbMsg
 	[ProtoMember(35)]
 	public float DressingApplied { get; set; }
 
+	/// <summary>Running total removed by direct treatment of this limb, excluding passive clotting and dressings.</summary>
+	[ProtoMember(36)]
+	public float BleedingStopped { get; set; }
+
 	internal CharacterLimbMsg Copy()
 	{
 		var copy = (CharacterLimbMsg)MemberwiseClone();

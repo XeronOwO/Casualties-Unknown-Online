@@ -1,5 +1,6 @@
 using System;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -222,6 +223,57 @@ public class PlayerVitalsOwnershipTests
 	}
 
 	[Fact]
+	public void ADirectCareReceiptChangesOnlyBleedingAndCannotBeReusedOnANewWound()
+	{
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using (host)
+		using (guest)
+		{
+			var store = host.Services.GetRequiredService<CharacterDataStore>();
+			var sender = guest.Services.GetRequiredService<CharacterDataStore>();
+			var data = Snapshot(80f, 10f, 0.5f);
+			data.Limbs[0].MuscleHealth = 12f;
+			store.SaveCharacterData(GuestId, data);
+			var dose = new LimbStateEventMsg { OwnerSteamId = GuestId, OwnerSequence = 5, TreatmentTotals = [8] };
+			Assert.True(sender.SendLimbStateEvent(dose));
+			Assert.Equal(2f, data.Limbs[0].BleedAmount);
+			Assert.Equal(8f, data.Limbs[0].BleedingStopped);
+			Assert.Equal(12f, data.Limbs[0].MuscleHealth);
+			Assert.Equal(80f, data.Health!.BloodVolume);
+			Assert.Equal(0.5f, data.Health.TotalBleedSpeed);
+			Assert.True(((ISessionControl)host.Session).TryGetMember(GuestId, out var member));
+			Assert.Equal(5UL, member.JudgedLimbSequence);
+			var revision = data.LocalRevision;
+			data.Limbs[0].BleedAmount = 15f;
+			Assert.True(sender.SendLimbStateEvent(dose));
+			Assert.Equal(revision, data.LocalRevision);
+			Assert.Equal(15f, data.Limbs[0].BleedAmount);
+			dose.TreatmentTotals = [9];
+			dose.Health = new CharacterHealthMsg { BloodVolume = 1 };
+			Assert.False(store.ApplyLimbStateEvent(dose));
+			Assert.Equal(15f, data.Limbs[0].BleedAmount);
+			Assert.Equal(80f, data.Health.BloodVolume);
+		}
+	}
+
+	[Fact]
+	public void ATreatmentValidatesEveryLimbBeforeApplyingTheFirst()
+	{
+		var data = Snapshot(80, 12);
+		data.Limbs.Add(new CharacterLimbMsg { Index = 1, BleedAmount = 7 });
+		Assert.False(ContinuousVitals.ApplyTreatment(data, [5]));
+		Assert.False(ContinuousVitals.ApplyTreatment(data, [5, float.NaN]));
+		Assert.False(ContinuousVitals.ApplyTreatment(data, [5, -1]));
+		Assert.False(ContinuousVitals.ApplyTreatment(data, [5, 101]));
+		Assert.Equal(12f, data.Limbs[0].BleedAmount);
+		Assert.Equal(7f, data.Limbs[1].BleedAmount);
+		Assert.True(ContinuousVitals.ApplyTreatment(data, [5, 4]));
+		Assert.True(ContinuousVitals.ApplyTreatment(data, [4, 5]));
+		Assert.Equal(7f, data.Limbs[0].BleedAmount);
+		Assert.Equal(2f, data.Limbs[1].BleedAmount);
+	}
+
+	[Fact]
 	public void AnOwnerStateEvent_CannotLowerTheHostLimbBleed()
 	{
 		using var host = TestNode.CreatePair(HostId, GuestId, LobbyId).Host;
@@ -247,7 +299,7 @@ public class PlayerVitalsOwnershipTests
 		var store = host.Services.GetRequiredService<CharacterDataStore>();
 		store.SaveCharacterData(GuestId, Snapshot(bloodVolume: 80f, bleed: 5f, totalBleedSpeed: 0.5f));
 
-		// The amputation is the one downward write: a dismembered limb carries no bleed.
+		// A newly dismembered limb carries no residual bleed.
 		Assert.True(store.ApplyLimbStateEvent(new LimbStateEventMsg
 		{
 			OwnerSteamId = GuestId,

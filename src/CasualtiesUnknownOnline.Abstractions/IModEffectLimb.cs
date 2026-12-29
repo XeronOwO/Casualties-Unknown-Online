@@ -84,7 +84,8 @@ public interface IModEffectLimb
 	/// <summary>
 	/// Sets one limb vital outright — how the game pins a pain value
 	/// (<c>limb.pain *= 0.9f</c> is the read-modify-write form of the same thing).
-	/// Same refusal rule as <see cref="AddVital"/>.
+	/// Same refusal rule as <see cref="AddVital"/>. Direct reductions to
+	/// <see cref="ModLimbVital.Bleed"/> on the local patient are reported as treatment.
 	/// </summary>
 	void SetVital(ModLimbVital vital, float value);
 

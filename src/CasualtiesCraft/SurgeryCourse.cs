@@ -170,7 +170,7 @@ internal sealed class SurgeryCourse
 			_body.strokeAmount -= 10;
 			foreach (var limb in _body.limbs)
 			{
-				limb.bleedAmount *= 0.96f;
+				_mod.Context.Treatments.TryReduceBleeding(limb.GetInstanceID(), 0.04f);
 			}
 		}, 20);
 		Play("syringe");
@@ -343,7 +343,7 @@ internal sealed class SurgeryCourse
 		Head.muscleHealth += 50;
 		Head.infectionAmount -= 10 * Head.infectionSpeedMult;
 		Head.SetDisinfect(600);
-		Head.bleedAmount *= 0.7f;
+		_mod.Context.Treatments.TryReduceBleeding(Head.GetInstanceID(), 0.3f);
 		_body.caffeinated += 60;
 		_body.adrenaline += 90;
 		if (relief != null)
@@ -358,7 +358,7 @@ internal sealed class SurgeryCourse
 				limb.muscleHealth += 40;
 				limb.infectionAmount -= 5 * limb.infectionSpeedMult;
 				limb.SetDisinfect(300);
-				limb.bleedAmount *= 0.85f;
+				_mod.Context.Treatments.TryReduceBleeding(limb.GetInstanceID(), 0.15f);
 			}
 		}
 		Play("syringe");

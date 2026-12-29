@@ -39,6 +39,23 @@ public class ModNativeApiTests
 	}
 
 	[Fact]
+	public void OnlySharedEffectAuthorsCanTreatAnActiveLocalWound()
+	{
+		var fake = new FakeModNativeApiProvider();
+		using var host = HostWith(fake);
+		var care = NativeApiMod(host).Context!.Treatments;
+		Assert.False(care.TryReduceBleeding(-7, 0.8f));
+		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		Assert.False(EchoMod(host).Context!.Treatments.TryReduceBleeding(-7, 0.8f));
+		Assert.False(care.TryReduceBleeding(0, 1f));
+		Assert.False(care.TryReduceBleeding(-7, 0f));
+		Assert.False(care.TryReduceBleeding(-7, 1.1f));
+		Assert.False(care.TryReduceBleeding(-7, float.NaN));
+		Assert.True(care.TryReduceBleeding(-7, 0.8f));
+		Assert.Equal((-7, 0.8f), Assert.Single(fake.Treatments));
+	}
+
+	[Fact]
 	public void BlastsCannotReplayWorldDamageOrRunInMenusOrWithInvalidParameters()
 	{
 		var fake = new FakeModNativeApiProvider();

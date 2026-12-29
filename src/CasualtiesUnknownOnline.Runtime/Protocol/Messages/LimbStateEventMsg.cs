@@ -58,4 +58,7 @@ public sealed class LimbStateEventMsg
 
 	/// <summary>Owner's reliable limb event. The host includes the last judged sequence in its vitals rows.</summary>
 	[ProtoMember(10)] public ulong OwnerSequence { get; set; }
+
+	/// <summary>Guest-only direct care totals in body limb order. Never combined with a body snapshot or fit.</summary>
+	[ProtoMember(11)] public List<float> TreatmentTotals { get; set; } = [];
 }

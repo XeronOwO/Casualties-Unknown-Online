@@ -498,6 +498,7 @@ member|CharacterLimbMsg|32|int32|single
 member|CharacterLimbMsg|33|string|single
 member|CharacterLimbMsg|34|string|single
 member|CharacterLimbMsg|35|float|single
+member|CharacterLimbMsg|36|float|single
 member|CharacterNativeFieldsMsg|1|float|repeated
 member|CharacterNativeFieldsMsg|2|int32|single
 member|CharacterNativeFieldsMsg|3|int32|repeated
@@ -741,6 +742,7 @@ member|LimbStateEventMsg|7|int32|single
 member|LimbStateEventMsg|8|uint64|single
 member|LimbStateEventMsg|9|CharacterItemMsg|single
 member|LimbStateEventMsg|10|uint64|single
+member|LimbStateEventMsg|11|float|repeated
 member|LiquidStackMsg|1|string|single
 member|LiquidStackMsg|2|float|single
 member|LoadingPartyMsg|1|uint64|repeated

@@ -42,8 +42,8 @@ public static class EnemyTerminalStateApplier
 	/// The event is the owner's judgment of its LIMB and non-owned body state; the two continuous
 	/// blood values are the HOST's (the 2026-10-18 ruling) and are preserved from the record being
 	/// updated. A limb's bleed travels with the limb set — that is the injury outcome the host must
-	/// accept — but only UPWARD: the host already holds the last written limb bleed, so a lower
-	/// value (a member claim, or the client's own decay) cannot pull the host model down. A newly
+	/// accept. Only new direct care can reduce the host's value. A lower raw sample or the client's
+	/// own passive clotting cannot pull the host model down. A newly
 	/// severed limb is zeroed; an already absent limb keeps the stored native terminal residual. The clamp
 	/// mutates the event's own limb objects, so the relay carries the host's value on purpose, the
 	/// same way the health block's two blood values below do.
@@ -69,7 +69,9 @@ public static class EnemyTerminalStateApplier
 				}
 				else if (previous is not null)
 				{
-					limb.BleedAmount = Math.Max(limb.BleedAmount, previous.BleedAmount);
+					var stale = limb.BleedingStopped < previous.BleedingStopped;
+					var remaining = ContinuousVitals.AfterTreatment(previous, limb);
+					limb.BleedAmount = stale ? remaining : Math.Max(limb.BleedAmount, remaining);
 					ContinuousVitals.MergeDressing(previous, limb);
 				}
 			}
@@ -128,6 +130,8 @@ public static class EnemyTerminalStateApplier
 		var idx = data.Limbs.FindIndex(l => l.Index == limb.Index);
 		if (idx >= 0)
 		{
+			// A single-limb enemy hit replaces the wound but does not reset previous care.
+			limb.BleedingStopped = Math.Max(data.Limbs[idx].BleedingStopped, limb.BleedingStopped);
 			data.Limbs[idx] = limb;
 		}
 		else

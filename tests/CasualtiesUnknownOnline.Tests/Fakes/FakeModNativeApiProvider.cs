@@ -21,6 +21,13 @@ internal sealed class FakeModNativeApiProvider : IModNativeApiProvider
 
 	public List<ModExplosion> Detonations { get; } = [];
 	public List<ModExplosion> Replays { get; } = [];
+	public List<(int Limb, float Fraction)> Treatments { get; } = [];
+
+	public bool TryReduceBleeding(int limbInstanceId, float fraction)
+	{
+		Treatments.Add((limbInstanceId, fraction));
+		return Available;
+	}
 
 	public bool TryDetonate(ModExplosion blast)
 	{

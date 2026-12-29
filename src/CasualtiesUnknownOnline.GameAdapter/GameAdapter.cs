@@ -68,12 +68,9 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	private readonly RemoteIntentApplier _remoteInventoryApply;
 	private readonly GameAdapterSessionBinding _sessionBinding;
 	private readonly PatchInstallLifecycle _patches;
-	// The Online UI's read-only probe of the game's own UI (ticket online-ui-art-and-controls-overhaul,
-	// S1): it owns the CUO canvas parented under the game's main canvas and the game's settings rows.
+	// Read the native settings rows without creating or changing their controls.
 	private readonly OnlineUiNativeFactsCapture _onlineUiNativeFacts = new();
-	// The Online UI's LIVE surface (ticket online-ui-art-and-controls-overhaul, S2a): CUO's canvas
-	// parented under the game's canvas with the game's own launcher control on it. The probe above READS
-	// the game's UI; this one IS the UI — it renders, takes input and owns the game objects.
+	// Own the CUO canvas, launcher and input beneath the native canvas.
 	private readonly OnlineUiSurfaceHost _onlineUiSurface;
 
 	private readonly FrameTick _frameTick;
@@ -530,6 +527,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool IModExplosions.TryDetonate(ModExplosion blast) => _domains.ModExplosions.TryDetonate(blast);
 	bool IModExplosions.TryReplay(ModExplosion blast) => _domains.ModExplosions.TryReplay(blast);
+	bool IModTreatments.TryReduceBleeding(int limbInstanceId, float fraction) =>
+		LocalBleedingCare.Reduce(_domains.Run.LocalBody, limbInstanceId, fraction);
 
 	bool IModNativeApiProvider.TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId) =>
 		_domains.Renderer.TryGetPlayerBodyOwner(_domains.Run.LocalBody, bodyInstanceId, out playerId);

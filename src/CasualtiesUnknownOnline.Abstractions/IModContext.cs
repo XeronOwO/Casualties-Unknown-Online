@@ -156,6 +156,10 @@ public interface IModContext
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	IModExplosions Explosions { get; }
 
+	/// <summary>Direct care on the local patient's body. Requires AuthorEffects and a shared mod.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IModTreatments Treatments { get; }
+
 	/// <summary>
 	/// Read-only framework-wide content ownership lookup. It resolves which mod
 	/// registered a given content kind + id, without exposing Runtime internals

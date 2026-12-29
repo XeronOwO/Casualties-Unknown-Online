@@ -1,7 +1,7 @@
 // recipe: craft-drive
 // args: mode=s index=n
 // serves: item-creation-registration-first row 7 (the crafting regression: one real craft, its creation registered)
-// returns: ok, mode, index, craftable, result, int, visible, madeBefore, materials, materialsAvailable, beforeCount, afterCount, products, crafted, reason, error, detail
+// returns: ok, mode, index, craftable, result, int, visible, madeBefore, materials, materialsAvailable, beforeCount, afterCount, products, crafted, reason, error, detail, panel, selected, pinned
 //
 // Drives the game's own crafting entry — Recipes.recipes[index].TryMake(), the exact call
 // PlayerCamera.TryCraft makes — with the game's own material matching (GetItemsForRecipe scans the
@@ -81,7 +81,21 @@
 			+ ",\"total\":" + totalCount.ToString(inv) + ",\"specific\":" + specificCount.ToString(inv)
 			+ ",\"ingredients\":[" + ingredients.ToString() + "]}";
 	}
-	if (mode != "make") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be list, materials or make\"}"; }
+	if (mode == "pin" || mode == "read-pin") {
+		if (index < 0 || index >= recipes.Count || recipes[index] == null) { return "{\"ok\":false,\"error\":\"bad-index\"}"; }
+		var camera = PlayerCamera.main;
+		if (mode == "pin") {
+			if (!recipes[index].visible) { return "{\"ok\":false,\"error\":\"hidden-recipe\"}"; }
+			if (!camera.craftingPanel.activeSelf) camera.OpenCraftScreen();
+			camera.SelectRecipe(index);
+			if (camera.pinnedRecipe != index) camera.PinRecipe();
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {
+			ok = true, mode, index, result = recipes[index].result.id, visible = recipes[index].visible,
+			panel = camera.craftingPanel.activeSelf, selected = camera.selectedRecipe, pinned = camera.pinnedRecipe ?? -1
+		});
+	}
+	if (mode != "make") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be list, materials, pin, read-pin or make\"}"; }
 	if (index < 0 || index >= recipes.Count) {
 		return "{\"ok\":false,\"error\":\"bad-index\",\"detail\":\"index must name a recipe in Recipes.recipes (0.." + (recipes.Count - 1).ToString(inv) + ")\"}";
 	}

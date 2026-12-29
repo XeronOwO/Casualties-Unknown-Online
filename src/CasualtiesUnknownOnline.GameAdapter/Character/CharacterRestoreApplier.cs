@@ -140,6 +140,7 @@ internal sealed class CharacterRestoreApplier(
 			if (applyComponents)
 			{
 				LocalDressingProgress.Set(limb, limbData.DressingApplied);
+				LocalBleedingCare.Restore(limb, limbData.BleedingStopped);
 				LimbComponentStateCodec.ApplyAuthoritative(limb, limbData.Components);
 			}
 		}

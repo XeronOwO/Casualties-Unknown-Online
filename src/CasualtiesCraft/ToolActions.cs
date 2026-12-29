@@ -162,7 +162,7 @@ internal static class ToolActions
 		{
 			Drain(blade);
 			limb.skinHealth -= 12f;
-			limb.bleedAmount *= 0.2f;
+			action.Limb!.SetVital(ModLimbVital.Bleed, limb.bleedAmount * 0.2f);
 			limb.pain += 45f;
 			Sound.Play("laser", limb.transform.position);
 			return;

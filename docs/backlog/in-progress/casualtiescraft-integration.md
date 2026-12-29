@@ -15,15 +15,13 @@ repository later. No split is scheduled.
 - [x] Import the licensed artwork and port the declarations, translations and recipe data.
 - [x] Wire the five options, recipe controls, crafting qualities, gating and commands.
 - [ ] Adapt tools, wearables, containers, projectiles, structures and interactions.
-- [ ] Adapt medical effects, surgery, world events and persistence.
-- [ ] Verify the standalone package, restart selection, host and guest behavior and saves.
+- [x] Adapt medical effects, surgery, world events and persistence.
+- [x] Verify the standalone package, restart selection, host and guest behavior and saves.
 
 ## Player journey
 
-Players deliberately install the add-on, see it in the Mods tab, and use the game's inventory, crafting list,
-equipment slots and medical screen. A player without the add-on can continue to play a base world. A shared
-world using the content requires compatible active copies. Switching off the mod must leave the current world
-untouched until shutdown. A missed dependency or a mismatched join must explain the problem before play.
+Use the native inventory, crafting, equipment and treatment screens. Keep base worlds playable without
+this add-on. Explain missing dependencies and mismatched copies before play. See [installation](#installing-and-updating).
 
 Check sustained unconsciousness, early waking, death, removal, transfer and a second blackout with a charged
 reboot device. A wearer can hide the contents of a charging belt independently of observers. The dispenser
@@ -101,27 +99,26 @@ The real chain reader could neither start with fluid alone nor get pristine meta
 
 ## Recipe access and settings
 
-Two local preferences control wearable order in inventory and belt visibility. Three arrow rules and five
-recipe categories belong to the host. Each category stores the shorter list of allowed or disabled names in
-the mod's BepInEx file. Reordering the list, changing language or closing a category must preserve choices.
-Distinguish repairs and variants, explain restrictions to guests and restore their own rules on disconnect.
-Two simulated peers tested disabling and restoring scrap recovery. All 138 controls round-tripped through
-reopen within packet limits. Check the panel, pins and rule changes during play.
+Local preferences control wearable order and belt visibility. Three arrow rules and five recipe categories
+belong to the host. Store the shorter allow or deny list for each category. Preserve choices across language
+and order changes. The simulated pair restored the guest's own rules on disconnect. All 138 switches
+round-tripped within packet limits. Personal unlocks never bypass host restrictions. Keep recipe indices,
+learned blueprints and history. Exclude disabled intermediates and random blueprint results. The policy
+passed 218 focused and 950 repository checks.
 
-Hide disabled entries, clear stale selections and pins, reject queued crafts and exclude disabled intermediate
-steps. Keep indices, learned blueprints and craft history. Personal unlocks can bypass intelligence without
-overriding a host restriction. Exclude restricted outputs from random blueprint rolls without retry loops.
-The optional recipe access policy passed 218 focused and 950 repository checks. The 15 music tests and the
-remaining 8,555 functional checks passed separately before the parallel test repair above.
+On the [treatment build](#direct-treatment), give the guest a scrap cube. Use `craft-drive` to list and
+pin the scrap metal recipe that takes a cube. In Rules open Materials and operate its checkbox through
+`online-toggle`. A generic button intent leaves the checkbox unchanged. Disabling the recipe cleared the
+pin and changed selection from 141 to 0 in the open guest panel. A queued make left the same cube intact.
+Re-enabling restored row 141 without repinning it and crafting succeeded. Each peer counted 358 objects
+and zero missing rows. Both logged six warnings in total, two offline Steam errors and no exceptions.
 
 ## Liquid effects and recovery
 
-The five liquid handlers distinguish drinking, intravenous use and skin contact. Topical use cannot deliver
-a transfusion or food. Drinking concentrated nutrients uses the neutral food type. Injection raises viscosity.
-A transfusion adds blood and an oxygen store. Breathing replenishes the store. A deficit draws from it.
-Five indicators cover the reserve and four lasting stages. The host stores the last accepted balance per
-patient and run. Report doses immediately after initialization and changes every half second. Other members
-receive volume for rendering. Only the returning patient needs the saved oxygen balance.
+Five liquid handlers distinguish ingestion, injection and topical use. Transfusions add blood and oxygen.
+Breathing replenishes the reserve, which covers a deficit. Five indicators show its state. The host stores
+each patient's balance by run. Report doses at initialization and changes every half second. Only the
+returning patient needs oxygen. Observers receive volume for rendering.
 
 `CasualtiesCraftMedicalTests` exposed two wrong topical actions and a missed single guest. A simulated reset
 restored 750 ml and 100 oxygen on the host, 375 ml and 50 on the guest. A 75 ml dose during loading gave
@@ -187,46 +184,30 @@ Both orders passed initial base installation, single and paired add-ons, a base 
 Settings stayed unchanged. Verification rejected both a corrupted add-on and a missing DLL. The manifest checks
 covered all three player packages and all four development and acceptance selections. A temporary
 `-Edition All -Acceptance` deployment matched all 65 files. The loose and packed Mono probes and 950 normative
-tests passed. These checks do not establish whether the game loads the new content.
+tests passed. On the [treatment build](#direct-treatment) use `native-mod-settings` to find the installed
+add-on, disable it and read `mod-startup`. The restart notice appeared while the active list retained it.
+Submitting the switch restored the original choice. `CasualtiesCraftStartupTests` booted the real add-on
+against separate configuration files on simulated peers. Restarting either side disabled it, the mismatch
+prevented entry, and re-enabling it on the next boot admitted both.
 
-## Static building artwork
+## Buildings and explosions
 
-All three use the owner's PNGs. Only the explosive is solid. The optional visual interface rejects ambiguous
-sources, missing or foreign images and invalid health. A binding test failed before the change. Then 76
-focused, 8,649 functional, 950 normative checks and format passed with a workspace warning.
+All three structures use their own sprites. Only the explosive is solid. The visual API rejects ambiguous,
+missing and foreign assets and invalid health. Its failed binding test passed after the fix. The blast
+service checks role, scene, shared mode, permissions and bounds. The host handles terrain and buildings.
+Guests replay live local effects once. A charge spends 0.1 and arms for 0.8 seconds on dynamic contact.
+The host checks hand, distance and 10 INT for disarming. A bag needs a cell and condition at or below
+0.0005. The host derives the blast center from the carrier. Seven cases cover fuses, disarming, thresholds
+and ownership. Simulated peers rejected arbitrary centers, unknown bags, duplicates and foreign scenes.
+The 165 focused tests, 950 repository checks and format passed.
 
-## Blast authority
-
-A charge and a gravity bag have different damage profiles. Each trigger must resolve once. A host applies
-terrain and building damage, while a guest plays the live event and applies local body effects only. The
-experimental explosion service checks the role, scene, shared mode, permissions and parameter bounds. The
-existing replay logic handles local effects. No archived blast is replayed.
-
-The Release solution built cleanly and all 8,650 functional tests passed. After moving the native projection
-into the world domain to meet the source size limit, all 106 affected tests, 950 normative tests and the format
-check passed. The formatter emitted a workspace loading warning. This verifies the framework boundary. The two
-mod triggers require separate game checks.
-
-One charge costs a tenth of the pack at a clear target. A nearby collision arms it for 0.8 seconds. A wrench and
-10 INT let the local player disarm it. The host checks the guest's hand and distance before acting. A bag needs
-an installed cell and condition at or below 0.0005. The host uses the carrier's position for guest reports. A
-visitor cannot choose a blast center by sending a guest packet. A live event carries the run and layer, and
-repeat events and spent bag identities cannot produce a second hit.
-
-Seven new cases cover fuse timing, disarming, bag thresholds, host-only damage and guest replay. The simulated
-pair rejected a guest request for an arbitrary explosion, an unknown bag, a repeated event and a foreign scene.
-All 165 focused tests including patch contracts, 950 normative tests and the solution format check passed.
-Verify physical contact, battery depletion, terrain, dismantling, local injury and late entry in the game.
-
-## First in-game placement check
-
-Release `ae9228a89` verified 61 files on both offline IP clients. Both enabled the add-on, registered three
-buildings and passed `crafting`. Provide a guest pack with `item-provide`, call `item-use` aiming at (6, 3)
-and read `craft-structures` for `plasticexplosive`. One solid 1 × 1 charge at 20 health used 0.1. With a
-wrench, modes `use` and `wrench-10` both failed to disarm at 7 and 10 INT. Host `contact` left one mark
-on each peer. Six host and four guest errors included two offline Steam errors each and unreadable break
-textures. Twelve host and eleven guest warnings included unfinished actions, examples and a refusal.
-Resolve one-based hands against zero-based slots in `HeldItem`. Retain pixel data for break particles.
+Release `ae9228a89` verified 61 files per offline IP client. Both registered three buildings and passed
+`crafting`. Give the guest a pack with `item-provide`, aim `item-use` at (6, 3), then read `craft-structures`
+for `plasticexplosive`. One solid 1 × 1 charge at 20 health used 0.1. Wrench modes `use` and `wrench-10`
+both failed at 7 and 10 INT. Host `contact` left one mark per peer. Six host and four guest errors included
+two offline Steam errors each and unreadable textures. Twelve host and eleven guest warnings included
+unfinished actions, examples and a refusal. Match one-based hands to zero-based slots and keep break
+textures readable.
 
 ## Retest and reverse craft
 
@@ -376,7 +357,32 @@ The 15 host and seven guest warnings included stale streams and temporary invent
 Use `item-provide` and `item-use` on the guest. Cutting a screen returned glass and a board for 0.05 wear.
 Both read block 11 at (514, 1021) after one board cost 0.1. Swinging a powered machete cost 0.01.
 After `wound-seed` on limb 4, select it and use `limb-use`. The blade fell to 0.48 and skin lost 12.
-Bleeding fell from 7.61 to only 7.49. The host overwrites local reductions. Check surgical care too.
+Bleeding fell from 7.61 to only 7.49. The host overwrote the local reduction.
+
+## Direct treatment
+
+The host subtracts each dose once per limb, independently of passive clotting. Use `wound-seed` on limb 4,
+select it with the panel closed and use the powered blade via `limb-use`. Read both sides with `limb-read`.
+Heal, prepare a guest kit and use the table. Read the head throughout surgery and check the patient.
+
+On the first pair based on `9134b8681`, guest bleeding went from 11.47 to 2.24. The host read 2.21.
+The head total reached 6.302. Save and Continue preserved it, the chip and the kit at 0.76383.
+A simultaneous muscle change caused a refused full report.
+
+After separating the report, 241 focused tests, all 8,715 functional and 950 repository checks and format
+passed. Release built cleanly. Format warned while loading the workspace. Both offline IP clients verified
+61 files and passed `crafting`. SHA-256 on the working tree based on `9134b8681` matched across the pair.
+
+- CasualtiesCraft `8E7177DAC4F5EE2F2F210C424FECD0502C5E52D8EA69E19978516064EBB5FBEB`
+- Game Adapter `7DD6C50DD39754B00FB6B536CC0CB6920B441D1EA6241DC05CA56D6F95852F50`
+- Runtime `B546C5D1AB377EE82AAF552F6F3319B7493333FEECE43BA02CCD03861D829BF5`
+
+The injury dropped the blade. After pickup the same blade spent 0.01 and the guest lost 12 skin.
+Bleeding fell from 10.819 to 2.106 locally. The host read 2.07 and credited 8.59 once. After 61 seconds
+of surgery the patient regained control. Both had 357 objects and zero missing rows. Continue kept one
+chip, kit condition 0.612447 and head total 6.291. No refusal or exception. Before Continue the host
+logged four warnings and the guest five, including transient inventory and a stale stream. Both logged
+two offline Steam errors.
 
 ## Player contact under latency
 
@@ -389,9 +395,5 @@ been implemented or tested under delay.
 
 ## Scope and acceptance
 
-- Map the original features and dependencies to implementations and checks. Identify each remaining gap.
-- Keep independent MIT attribution and ship the add-on notice. Exclude IDE data, local builds and private files.
-- Use public mod registration and settings. Verify shared authority, late joins, reconnects and restores.
-- Exercise the separate base, Pinyin and gameplay packages. Updates must preserve startup choices.
-- Test matching and mismatched peers, restart activation, ordinary crafting and shared saves.
-- Document installation and limits.
+Compare all original features against the shipped mod, including attribution, packaging, settings, rules,
+crafting, shared objects, loadouts, joins, saves and restores. Document remaining limits for players.

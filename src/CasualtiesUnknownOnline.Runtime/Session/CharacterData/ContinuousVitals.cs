@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -56,7 +57,7 @@ internal static class ContinuousVitals
 		foreach (var limb in next.Limbs)
 		{
 			var old = FindLimb(previous, limb.Index);
-			limb.BleedAmount = old?.BleedAmount ?? 0f;
+			limb.BleedAmount = old == null ? 0f : AfterTreatment(old, limb);
 			if (old is not null)
 			{
 				MergeDressing(old, limb);
@@ -107,6 +108,58 @@ internal static class ContinuousVitals
 				limb.BleedAmount = limbBleeds[limb.Index];
 			}
 		}
+	}
+
+	internal static bool ApplyTreatment(CharacterDataMsg patient, IReadOnlyList<float> totals)
+	{
+		if (totals.Count != patient.Limbs.Count || totals.Count == 0)
+		{
+			return false;
+		}
+		foreach (var limb in patient.Limbs)
+		{
+			if (limb.Index < 0 || limb.Index >= totals.Count || !float.IsFinite(totals[limb.Index])
+				|| totals[limb.Index] < 0 || totals[limb.Index] - limb.BleedingStopped > 100f)
+			{
+				return false;
+			}
+		}
+		var changed = false;
+		foreach (var limb in patient.Limbs)
+		{
+			var total = totals[limb.Index];
+			if (total > limb.BleedingStopped)
+			{
+				var removed = total - limb.BleedingStopped;
+				limb.BleedingStopped = total;
+				if (!limb.Dismembered)
+				{
+					limb.BleedAmount = Math.Max(0, limb.BleedAmount - removed);
+				}
+				changed = true;
+			}
+		}
+		if (changed)
+		{
+			patient.LocalRevision++;
+		}
+		return true;
+	}
+
+	/// <summary>Subtract only newly accounted direct care. Never copy the owner's passive clotting.</summary>
+	internal static float AfterTreatment(CharacterLimbMsg before, CharacterLimbMsg report)
+	{
+		var removed = report.BleedingStopped - before.BleedingStopped;
+		if (!float.IsFinite(removed) || removed < 0 || removed > 100f)
+		{
+			report.BleedingStopped = before.BleedingStopped;
+			return before.BleedAmount;
+		}
+		if (before.Dismembered || report.Dismembered || removed == 0)
+		{
+			return before.BleedAmount;
+		}
+		return Math.Max(0f, before.BleedAmount - removed);
 	}
 
 	/// <summary>Only new portions add to the host's remaining treatment. A live wound sample can include that same dose.</summary>

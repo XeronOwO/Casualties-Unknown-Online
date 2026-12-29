@@ -1,7 +1,7 @@
 // recipe: limb-read
 // args: source=s limb=n target=s
 // serves: medical-state-names-no-kind, cross-player-item-use-random-determinism, heal-cheat-command-state-reset
-// returns: ok, source, limb, skinHealth, bleedAmount, bandageSlowAmount, pain, muscleHealth, shrapnel, hasShrapnel, splinted,
+// returns: ok, source, limb, skinHealth, bleedAmount, bleedingStopped, bandageSlowAmount, pain, muscleHealth, shrapnel, hasShrapnel, splinted,
 //          dislocated, dismembered, isHead, isVital, distanceToHeart, hasBody, components, error, detail
 //
 // Reads ONE limb through the surface a row names, so a run compares what each side actually holds
@@ -30,6 +30,7 @@
 
 	var skin = 0f;
 	var bleed = 0f;
+	float? stopped = null;
 	float? bandageSlowAmount = null;
 	var pain = 0f;
 	var muscle = 0f;
@@ -115,6 +116,7 @@
 		skin = row.SkinHealth;
 		bleed = row.BleedAmount;
 		bandageSlowAmount = row.BandageSlowAmount;
+		stopped = row.BleedingStopped;
 		pain = row.Pain;
 		muscle = row.MuscleHealth;
 		shrapnel = row.Shrapnel;
@@ -135,6 +137,7 @@
 	return "{\"ok\":true,\"source\":\"" + source + "\",\"limb\":" + limbIndex
 		+ ",\"skinHealth\":" + num(skin) + ",\"bleedAmount\":" + num(bleed) + ",\"pain\":" + num(pain)
 		+ (jumpSpeed.HasValue && armor.HasValue ? ",\"jumpSpeed\":" + num(jumpSpeed.Value) + ",\"armorReduction\":" + num(armor.Value) : "")
+		+ (stopped.HasValue ? ",\"bleedingStopped\":" + num(stopped.Value) : "")
 		+ (bandageSlowAmount.HasValue ? ",\"bandageSlowAmount\":" + num(bandageSlowAmount.Value) : "")
 		+ ",\"muscleHealth\":" + num(muscle) + ",\"shrapnel\":" + shrapnel
 		+ ",\"hasShrapnel\":" + (hasShrapnel ? "true" : "false")

@@ -286,7 +286,8 @@ public class HostVitalsSuppressionPinTests
 		Assert.Contains("data.Health.BloodVolume = blood;", apply, StringComparison.Ordinal);
 		Assert.Contains("data.Health.TotalBleedSpeed = total;", apply, StringComparison.Ordinal);
 		Assert.Contains("previousLimbs.TryGetValue(limb.Index, out var previous)", apply, StringComparison.Ordinal);
-		Assert.Contains("limb.BleedAmount = Math.Max(limb.BleedAmount, previous.BleedAmount);", apply, StringComparison.Ordinal);
+		Assert.Contains("var remaining = ContinuousVitals.AfterTreatment(previous, limb);", apply, StringComparison.Ordinal);
+		Assert.Contains("limb.BleedAmount = stale ? remaining : Math.Max(limb.BleedAmount, remaining);", apply, StringComparison.Ordinal);
 		Assert.Contains("ContinuousVitals.MergeDressing(previous, limb);", apply, StringComparison.Ordinal);
 
 		var mutated = Mutate(apply, "data.Health.BloodVolume = blood;", "// dropped");

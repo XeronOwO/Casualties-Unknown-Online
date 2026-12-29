@@ -89,6 +89,63 @@ public class ContinuousVitalsTests
 	}
 
 	[Fact]
+	public void TreatmentSurvivesVitalsCorrectionsAndDoesNotPayTwiceAfterAnInjury()
+	{
+		var data = Snapshot(90f, 0f, [(1, 10f), (2, 7f)]);
+		var cautery = new CharacterLimbMsg { Index = 1, BleedAmount = 2, BleedingStopped = 8 };
+		var other = new CharacterLimbMsg { Index = 2 };
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(data, new LimbStateEventMsg { Limbs = [cautery, other] });
+		Assert.Equal(2f, data.Limbs[0].BleedAmount);
+		Assert.Equal(7f, data.Limbs[1].BleedAmount);
+		Assert.Equal(0, data.Limbs[0].BandageSlowAmount);
+		var delayed = new CharacterLimbMsg { Index = 1, BleedAmount = 10f };
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(data, new LimbStateEventMsg { Limbs = [delayed] });
+		Assert.Equal(2f, data.Limbs[0].BleedAmount);
+		Assert.Equal(8f, data.Limbs[0].BleedingStopped);
+
+		var wounded = new CharacterLimbMsg { Index = 1, BleedAmount = 11f, BleedingStopped = 8f };
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(data, new LimbStateEventMsg { Limbs = [wounded] });
+		var stale = Snapshot(20f, 0f, [(1, 0f)]);
+		ContinuousVitals.Preserve(data, stale);
+		Assert.Equal(8f, stale.Limbs[0].BleedingStopped);
+		ContinuousVitals.Preserve(stale, data);
+		Assert.Equal(11f, data.Limbs[0].BleedAmount);
+		Assert.Equal(90f, data.Health!.BloodVolume);
+	}
+
+	[Fact]
+	public void RegularReportsRecoverOnlyTheUnseenTreatmentEvenIfAnInjuryArrivedFirst()
+	{
+		var before = Snapshot(60f, 1f, [(1, 17f)]);
+		before.Limbs[0].BleedingStopped = 3;
+		var report = Snapshot(1f, 0f, [(1, 2f)]);
+		report.Limbs[0].BleedingStopped = 11;
+		ContinuousVitals.Preserve(before, report);
+		Assert.Equal(9f, report.Limbs[0].BleedAmount);
+		var duplicate = new CharacterLimbMsg { Index = 1, BleedAmount = 2, BleedingStopped = 11 };
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(report, new LimbStateEventMsg { Limbs = [duplicate] });
+		Assert.Equal(9f, report.Limbs[0].BleedAmount);
+		Assert.Equal(60f, report.Health!.BloodVolume);
+	}
+
+	[Fact]
+	public void AStaleTotalOrAnImpossibleDoseCannotTreatAnotherWound()
+	{
+		var before = Snapshot(90f, 0f, [(1, 14f)]);
+		before.Limbs[0].BleedingStopped = 15;
+		foreach (var total in new[] { 0f, float.NaN, 116f, float.PositiveInfinity })
+		{
+			var next = Snapshot(90f, 0f, [(1, 0f)]);
+			next.Limbs[0].BleedingStopped = total;
+			ContinuousVitals.Preserve(before, next);
+			Assert.Equal(14f, next.Limbs[0].BleedAmount);
+			Assert.Equal(15f, next.Limbs[0].BleedingStopped);
+		}
+		Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimb(before, new CharacterLimbMsg { Index = 1, BleedAmount = 17 });
+		Assert.Equal(15f, before.Limbs[0].BleedingStopped);
+	}
+
+	[Fact]
 	public void SlowWrapCreditsEveryNewPortionOnlyOnceEvenIfTheLocalDoseExpired()
 	{
 		var prior = Snapshot(90f, 0f, [(1, 22f), (2, 22f)]);

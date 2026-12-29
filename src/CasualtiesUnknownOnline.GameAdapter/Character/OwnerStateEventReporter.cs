@@ -12,7 +12,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// that decides when a rise in a limb's bleed is an injury the owner must report.
 /// </summary>
 /// <remarks>
-/// Tracks the current body's bleed baseline and captures the same owner-state payload for each trigger.
+/// Tracks the current body's bleed baseline. A guest can report isolated bleeding treatment without
+/// reporting unrelated changes to tissue health.
 /// Host writes advance the baseline explicitly; a frame counter cannot distinguish a local wound from a host write.
 /// </remarks>
 internal sealed class OwnerStateEventReporter(
@@ -28,6 +29,7 @@ internal sealed class OwnerStateEventReporter(
 	private ulong _nextSequence;
 	private ulong _sentSequence;
 	private bool _retryInjury;
+	private bool _retryCare;
 	private readonly PlayerInjuryRule _injuries = new();
 	private readonly StreamLogWindow<ulong> _injuryReports = new();
 
@@ -108,11 +110,13 @@ internal sealed class OwnerStateEventReporter(
 	internal bool TrySend(LimbStateEventMsg report)
 	{
 		report.OwnerSequence = ++_nextSequence;
-		_retryInjury = !characterData.SendLimbStateEvent(report);
-		if (_retryInjury)
+		if (!characterData.SendLimbStateEvent(report))
 		{
+			_retryCare = report.TreatmentTotals.Count != 0;
+			_retryInjury = !_retryCare;
 			return false;
 		}
+		_retryInjury = _retryCare = false;
 		_injuries.Sent(Environment.TickCount);
 		_sentSequence = report.OwnerSequence;
 		return true;
@@ -120,15 +124,29 @@ internal sealed class OwnerStateEventReporter(
 
 	// Old unreliable rows can arrive even after the first matching row. Keep the sequence until
 	// another reliable event or a new body, including when the host refused the change.
-	internal bool CoversLocalEvent(ulong sequence) => !_retryInjury && !_injuries.Pending && (_sentSequence == 0 || sequence == _sentSequence);
+	internal bool CoversLocalEvent(ulong sequence) => !_retryInjury && !_retryCare && !_injuries.Pending && (_sentSequence == 0 || sequence == _sentSequence);
 
-	/// <summary>Report a local bleed rise on the frame pump or before a host write can erase it.</summary>
+	/// <summary>Report a local injury or explicit treatment before a host write can erase it.</summary>
 	internal void ReportInjury(Body body)
 	{
 		var previous = _injuryBleedBaseline;
 		var comparable = ReferenceEquals(_injuryBody, body) && previous.Length == body.limbs.Length;
 		RebaseInjury(body);
-		if (comparable && (_retryInjury || _injuries.Due(PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline), Environment.TickCount)))
+		var care = LocalBleedingCare.TakePending(body) || _retryCare;
+		var injury = comparable && PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline);
+		if (care && session.Role == SessionRole.Guest && !_retryInjury && !_injuries.Pending && !injury)
+		{
+			// A surgical dose can coincide with other effects that are not limb injuries.
+			// Send just the totals. The next normal snapshot also carries them if delivery fails.
+			var report = new LimbStateEventMsg { OwnerSteamId = session.LocalSteamId };
+			foreach (var limb in body.limbs)
+			{
+				report.TreatmentTotals.Add(LocalBleedingCare.Read(limb));
+			}
+			TrySend(report);
+			return;
+		}
+		if (_retryInjury || _injuries.Due(injury || care, Environment.TickCount))
 		{
 			ReportOwnerStateEvent(body, "injury");
 		}
@@ -161,6 +179,7 @@ internal sealed class OwnerStateEventReporter(
 		_injuryBody = null;
 		_sentSequence = 0;
 		_retryInjury = false;
+		_retryCare = false;
 	}
 
 	private LimbStateEventMsg Capture(Body body) =>

@@ -19,7 +19,7 @@ The normal deployment is unchanged when the switch is absent.
 Includes the separate driver for development input and automated acceptance.
 
 .PARAMETER Edition
-Standard skips pinyin search. Pinyin adds the same search extension as the Pinyin ZIP.
+Standard deploys the development base. Select Pinyin, CasualtiesCraft or All to include add-ons.
 
 .PARAMETER Configuration
 Build and deploy Debug (default) or Release. Both include CUO symbols.
@@ -45,7 +45,7 @@ param(
     [switch]$Packed,
     # The input driver is a separate plug-in, not a dependency of the shipped mod.
     [switch]$Acceptance,
-    [ValidateSet('Standard', 'Pinyin')][string]$Edition = 'Standard',
+    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'All')][string]$Edition = 'Standard',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$Sandboxed
 )
@@ -62,7 +62,7 @@ if ([string]::IsNullOrWhiteSpace($GameDir)) {
 }
 
 $GameDir = [IO.Path]::GetFullPath($GameDir)
-if ($Packed -and ($Sandboxed -or $Acceptance -or $Edition -eq 'Pinyin')) { throw 'Packed deployment includes only the core plugin.' }
+if ($Packed -and ($Sandboxed -or $Acceptance -or $Edition -ne 'Standard')) { throw 'Packed deployment includes only the core plugin.' }
 $shadow = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
 Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
@@ -126,7 +126,7 @@ $mods = @(Get-CuoSelectedMods $Edition)
 $projects = @('Plugin')
 if ($Acceptance) { $projects += 'Acceptance' }
 if (-not $Packed) { $projects += $mods.Project }
-$targets = ($projects | ForEach-Object { 'CasualtiesUnknownOnline_' + $_.Replace('.', '_') }) -join ','
+$targets = ($projects | ForEach-Object { (Get-CuoProjectName $_).Replace('.', '_') }) -join ','
 Write-Host "Building $Configuration $($projects -join ', ')..."
 dotnet build (Join-Path $RepoRoot 'CasualtiesUnknownOnline.slnx') "-target:$targets" -c $Configuration --verbosity quiet -nodeReuse:false -p:UseSharedCompilation=false
 if ($LASTEXITCODE -ne 0) {

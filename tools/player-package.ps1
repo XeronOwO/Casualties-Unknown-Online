@@ -4,8 +4,17 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]$Layout, [string]$BepInExDir) {
-    $mods = Get-CuoSelectedMods $Edition -Release
-    $plugins = Get-CuoInstallFiles $Configuration $mods
+    $mods = @(Get-CuoSelectedMods $Edition -Release)
+    $addon = $Edition -ne 'Standard'
+    if ($addon) {
+        if ($mods.Count -ne 1 -or $mods[0].Addon -ne $Edition) { throw "Unknown add-on: $Edition" }
+        $Edition = $mods[0].Addon
+        $Layout = 'Addon'
+        $plugins = @{}
+        Add-CuoModFiles $plugins $Configuration $mods
+    } else {
+        $plugins = Get-CuoInstallFiles $Configuration $mods
+    }
     $base = 'BepInEx/plugins/CasualtiesUnknownOnline'
     $sources = @{}
     foreach ($name in $plugins.Keys) { $sources.Add("$base/$name", $plugins[$name]) }
@@ -26,19 +35,45 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         $text['steam_appid.txt'] = '4576490'
     }
 
-    $version = (Get-Item -LiteralPath $plugins['CasualtiesUnknownOnline.dll']).VersionInfo.ProductVersion
+    $core = Get-CuoRequiredFile (Get-CuoProjectOutput 'Plugin' $Configuration) 'CasualtiesUnknownOnline.dll'
+    $version = (Get-Item -LiteralPath $core).VersionInfo.ProductVersion
+    $labelsZh = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-package.zh-CN.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($addon) {
+        $note = @(
+            "Casualties Unknown: Online | $Edition | $version"
+            ''
+            'Install the matching CUO base first. Close the game and extract this ZIP next to CasualtiesUnknown.exe.'
+            'Keep the DLLs, matching PDBs and any license files together. No settings are included.'
+            'New mods start enabled. Change this in Settings > Mods, then restart the game.'
+            if ($Edition -eq 'Pinyin') {
+                'Pinyin Search works locally. Other players can join without it.'
+            } else {
+                'Everyone in a CasualtiesCraft world must install and enable the same version of the add-on.'
+            }
+        )
+        $noteZh = @(
+            ($labelsZh.header -f $Edition, $labelsZh.layoutAddon, $version)
+            ''
+            $labelsZh.addonInstall
+            $labelsZh.addonFiles
+            $labelsZh.addonStartup
+            $labelsZh.$Edition
+        )
+        $text["CUO-$Edition-install.txt"] = ($note -join "`r`n") + "`r`n"
+        $text["CUO-$Edition-install.zh-CN.txt"] = ($noteZh -join "`r`n") + "`r`n"
+        return [pscustomobject]@{ Sources = $sources; Text = $text; Plugins = $plugins }
+    }
     $note = @(
-        "Casualties Unknown: Online | $Edition | $Layout | $version"
+        "Casualties Unknown: Online | Base | $Layout | $version"
         'Casualties Unknown 1.1.0 (Steam build 27388784), Windows x64'
         ''
         (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-install.txt') -Raw -Encoding UTF8).TrimEnd()
         ''
-        'Optional extensions in this ZIP:'
+        'Included mods'
         foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
     )
     $text['CUO-install.txt'] = ($note -join "`r`n") + "`r`n"
-    $labelsZh = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-package.zh-CN.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $editionZh = if ($Edition -eq 'Pinyin') { $labelsZh.editionPinyin } else { $labelsZh.editionStandard }
+    $editionZh = $labelsZh.editionStandard
     $layoutZh = if ($Layout -eq 'Full') { $labelsZh.layoutFull } else { $labelsZh.layoutPlugins }
     $noteZh = @(
         ($labelsZh.header -f $editionZh, $layoutZh, $version)
@@ -46,7 +81,7 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         ''
         (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-install.zh-CN.txt') -Raw -Encoding UTF8).TrimEnd()
         ''
-        $labelsZh.optionalExtensions
+        $labelsZh.includedMods
         foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
     )
     $text['CUO-install.zh-CN.txt'] = ($noteZh -join "`r`n") + "`r`n"

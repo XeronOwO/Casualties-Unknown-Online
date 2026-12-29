@@ -11,7 +11,8 @@
   executable path. Development, acceptance and player ZIPs share one flat
   `BepInEx/plugins/CasualtiesUnknownOnline/` directory. Select modules through
   `bundled-mods.json`; do not deploy a second copy into a sibling directory.
-  For pinyin search, pass `-Edition Pinyin` to both deploy and verify. Both
+  For an add-on, pass `-Edition Pinyin` or `-Edition CasualtiesCraft` to both
+  deploy and verify. Use `-Edition All` for both add-ons. Both commands
   default to Debug; use `-Configuration Release` on both to test Release.
   The normal launcher syncs that directory before boxed startup.
   Dirty builds carry a `-dirty` revision marker. For live input use `-Acceptance`.
@@ -56,11 +57,15 @@
   directory and cleans it on success or failure. Never use a pre-existing
   directory as scratch. Keep any evidence that needs review outside it.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
-  both game-root ZIPs. Select `-Edition Standard|Pinyin` for one version or
-  `-Layout Plugins` to omit the loader and app ID. Ship matching portable PDBs
+  one base ZIP and separate Pinyin Search and CasualtiesCraft add-ons.
+  Select `-Edition Standard|Pinyin|CasualtiesCraft` for one archive or
+  `-Layout Plugins` to omit the loader and app ID from the base. Add-ons
+  include only their files and unique instructions. Ship matching portable PDBs
   for every CUO assembly in Debug and Release, including bundled mods. Keep
   symbols inside the single-file build. After a build, check the file lists
   and matching symbol IDs with `./tools/test-plugin-files.ps1 -Configuration Release`.
+  Add `-BepInExDir <game-dir>` to test both add-on orders, updates and
+  damaged or missing add-on files in temporary installations.
   Run `./tools/mono-smoke/Run.ps1
   -GameDir <game-dir> -Configuration Release` (also with `-Packed`) to check
   exception locations on the game's Mono. Never overwrite a tested ZIP.

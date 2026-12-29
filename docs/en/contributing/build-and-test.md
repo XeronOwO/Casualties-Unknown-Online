@@ -79,7 +79,7 @@ rules. They are binding, not preferences:
 
 ## Target and packages
 
-- All 15 projects under `src/`, including the in-game acceptance driver, target `netstandard2.1`.
+- All 17 projects under `src/`, including the in-game acceptance driver, target `netstandard2.1`.
   The SDK supplies the reference assemblies. BepInEx 5 loads the plugin on the game's Mono runtime.
 - The five standalone projects under `tests/` and `tools/` target `net10.0`, except the Windows
   acceptance host (`net10.0-windows`). None of those outputs belongs in the plugin directory.
@@ -106,8 +106,9 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 ```
 
 - Pass `-GameDir` explicitly and close the target game instance first. To target a sandbox directly,
-  add `-Sandboxed` to both commands. Both default to Debug and Standard. Add `-Edition Pinyin` to both
-  for pinyin search or `-Configuration Release` to both for a Release build.
+  add `-Sandboxed` to both commands. Both default to Debug and Standard. For optional add-ons,
+  pass `-Edition Pinyin`, `-Edition CasualtiesCraft` or `-Edition All` to both commands.
+  Use `-Configuration Release` on both for a Release build.
 - Development, acceptance and player ZIPs put the plugin, dependencies and bundled mods together in
   `BepInEx/plugins/CasualtiesUnknownOnline/`. Development includes the example mod. `-Acceptance` adds
   the driver. Player ZIPs include neither. When upgrading a split development install, move duplicate

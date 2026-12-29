@@ -304,6 +304,29 @@ workspace loading warning. Repeat the root checks and focus on
 and `LimbTool`. Live salvage, combat, board placement and peer presentation
 remain open.
 
+## Installing and updating
+
+Publish a base archive and two independent add-ons. A player extracts
+the base once, then adds Pinyin Search locally or CasualtiesCraft on all
+peers in the world. A new add-on follows the normal enabled-by-default
+startup rule. Changing that choice takes effect after restarting. The
+archives must have disjoint paths including instructions and notices,
+carry matching symbols and leave configuration and saves alone. Test
+each add-on independently, both installation orders and a base update.
+The development and acceptance profiles select the same content through
+the deployment manifest.
+
+Release checks on the working tree based on `ead63fd60` passed with no
+build warnings or errors. Run `tools/test-plugin-files.ps1 -Configuration
+Release -BepInExDir <game-dir>` to create disposable full installs. Both
+orders passed initial base installation, single and paired add-ons, a
+base update and an add-on update. Settings stayed unchanged. Verification
+rejected both a corrupted add-on and a missing DLL. The manifest checks
+covered all three player packages and all four development and acceptance
+selections. A temporary `-Edition All -Acceptance` deployment matched all
+65 files. The loose and packed Mono probes and 950 normative tests passed.
+These checks do not establish whether the game loads the new content.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese
@@ -320,7 +343,7 @@ specify 200 ml. An obsolete translation fragment specified 100 ml.
 
 The assembly tests exercise data loading, content IDs, artwork, text, alternate
 recipes, ingredient retention and references between mod items and recipes.
-Runtime registration, behavior, distribution and game checks are still open.
+The checks above extend this initial catalog inventory. In-game behavior and shared saves remain open.
 
 ## Design
 

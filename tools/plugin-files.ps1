@@ -1,8 +1,15 @@
 #Requires -Version 5.1
 # Shared by the release ZIP, loose deployment and single-file packer. Never glob
 # bin/: incremental builds can leave unrelated or superseded assemblies there.
+function Get-CuoProjectName([string]$Project) {
+    $source = Join-Path (Split-Path -Parent $PSScriptRoot) "src\$Project\$Project.csproj"
+    if (Test-Path -LiteralPath $source -PathType Leaf) { return $Project }
+    return "CasualtiesUnknownOnline.$Project"
+}
+
 function Get-CuoProjectOutput([string]$Project, [string]$Configuration = 'Debug') {
-    Join-Path (Split-Path -Parent $PSScriptRoot) "src\CasualtiesUnknownOnline.$Project\bin\$Configuration\netstandard2.1"
+    $name = Get-CuoProjectName $Project
+    Join-Path (Split-Path -Parent $PSScriptRoot) "src\$name\bin\$Configuration\netstandard2.1"
 }
 
 function Get-CuoRequiredFile([string]$Directory, [string]$Name) {
@@ -118,8 +125,10 @@ function Get-CuoBundledMods {
 
 function Get-CuoSelectedMods([string]$Edition, [switch]$Release) {
     Get-CuoBundledMods | Where-Object {
-        if ($_.Project -eq 'PinyinSearch') { $Edition -eq 'Pinyin' -and $_.Release }
-        elseif ($Release) { $_.Release }
+        if ($_.PSObject.Properties['Addon']) {
+            $_.Release -and ($_.Addon -eq $Edition -or (-not $Release -and $Edition -eq 'All'))
+        }
+        elseif ($Release) { $Edition -eq 'Standard' -and $_.Release }
         else { $_.Deploy }
     }
 }
@@ -139,19 +148,23 @@ function Get-CuoManagedNames([hashtable]$PluginFiles) {
 }
 
 # Loose deployments and player ZIPs use the same flat plugin directory.
-function Get-CuoInstallFiles([string]$Configuration, [object[]]$Mods, [switch]$Acceptance) {
-    $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$Acceptance
+function Add-CuoModFiles([hashtable]$Files, [string]$Configuration, [object[]]$Mods) {
     foreach ($mod in $Mods) {
         $directory = Get-CuoProjectOutput $mod.Project $Configuration
         if ($mod.PSObject.Properties['Dependencies']) {
             foreach ($name in $mod.Dependencies) {
-                $files.Add($name, (Get-CuoRequiredFile $directory $name))
+                $Files.Add($name, (Get-CuoRequiredFile $directory $name))
             }
         }
         foreach ($name in $mod.Assemblies) {
-            Add-CuoAssembly $files $directory $name -Symbols
+            Add-CuoAssembly $Files $directory $name -Symbols
         }
     }
+}
+
+function Get-CuoInstallFiles([string]$Configuration, [object[]]$Mods, [switch]$Acceptance) {
+    $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$Acceptance
+    Add-CuoModFiles $files $Configuration $Mods
     $files.Add('LICENSE.txt', (Get-CuoRequiredFile (Split-Path -Parent $PSScriptRoot) 'LICENSE'))
     return $files
 }

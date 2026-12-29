@@ -3,13 +3,16 @@
 <#
 .SYNOPSIS
 Checks the selected build's development, acceptance and player manifests without installing anything.
+.PARAMETER BepInExDir
+Read the pinned loader files here to exercise ZIP updates in temporary installs (Release only).
 .EXAMPLE
 ./tools/test-plugin-files.ps1 -Configuration Release
 #>
 [CmdletBinding()]
 param(
     [Alias('h')][switch]$Help, [ValidateSet('--help')][string]$Argument,
-    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug'
+    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
+    [string]$BepInExDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,31 +38,54 @@ function Assert-SymbolPair([string]$Dll, [string]$Pdb) {
 function Assert-Manifest([hashtable]$Files, [string[]]$Expected) {
     $difference = Compare-Object @($Files.Keys) $Expected
     if ($difference) { throw "Unexpected file set: $($difference.InputObject -join ', ')" }
-    foreach ($name in $Files.Keys -like 'CasualtiesUnknownOnline*.dll') {
+    foreach ($name in $Files.Keys | Where-Object { $_ -like 'CasualtiesUnknownOnline*.dll' -or $_ -eq 'CasualtiesCraft.dll' }) {
         Assert-SymbolPair $Files[$name] $Files[[IO.Path]::ChangeExtension($name, '.pdb')]
     }
 }
 
 $core = Get-CuoPluginFiles -Configuration $Configuration
 $base = @($core.Keys -like '*.dll') + 'LICENSE.txt'
-$mods = Get-CuoBundledMods
-foreach ($edition in 'Standard', 'Pinyin') {
+$common = @(Get-CuoBundledMods | Where-Object { $_.Release -and $_.Deploy } |
+    ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
+$base += $common
+$base += @($base -like 'CasualtiesUnknownOnline*.dll' | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
+$expectedParts = @{
+    Standard = $base
+    Pinyin = @('CasualtiesUnknownOnline.PinyinSearch.dll', 'CasualtiesUnknownOnline.PinyinSearch.pdb',
+        'CasualtiesUnknownOnline.PinyinSearch.Core.dll', 'CasualtiesUnknownOnline.PinyinSearch.Core.pdb')
+    CasualtiesCraft = @('CasualtiesCraft.dll', 'CasualtiesCraft.pdb', 'CasualtiesCraft.LICENSE')
+}
+$paths = @{}
+foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft') {
     $player = Get-CuoPlayerPackage $Configuration $edition 'Plugins' ''
-    $development = Get-CuoSelectedMods $edition
-    $expected = $base + @($mods | Where-Object { $_.Release -and ($_.Deploy -or $edition -eq 'Pinyin') } |
-        ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
-    $expected += @($expected -like 'CasualtiesUnknownOnline*.dll' | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
+    $expected = $expectedParts[$edition]
     Assert-Manifest $player.Plugins $expected
+    foreach ($path in @($player.Sources.Keys) + @($player.Text.Keys)) {
+        if ($paths.ContainsKey($path)) { throw "Package collision between $($paths[$path]) and $edition at $path" }
+        if ($path -match '(^|/)config/|\.cfg$|(^|/)saves/') { throw "Player-owned path: $path" }
+        $paths[$path] = $edition
+    }
     foreach ($name in $expected) {
         if ($player.Sources["BepInEx/plugins/CasualtiesUnknownOnline/$name"] -ne $player.Plugins[$name]) {
             throw "Unexpected plugin layout: $name"
         }
     }
-    $expected += 'CasualtiesUnknownOnline.ModExample.dll', 'CasualtiesUnknownOnline.ModExample.pdb'
+    if ($edition -ne 'Standard') {
+        $addon = Get-CuoPlayerPackage $Configuration $edition 'Full' ''
+        Assert-Manifest $addon.Plugins $expected
+        if ($addon.Sources.Count -ne $expected.Count) { throw "Unexpected files in $edition add-on." }
+    }
+    Write-Output "PASS: $Configuration $edition player files and symbols"
+}
+foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft', 'All') {
+    $development = @(Get-CuoSelectedMods $edition)
+    $expected = $base + 'CasualtiesUnknownOnline.ModExample.dll' + 'CasualtiesUnknownOnline.ModExample.pdb'
+    if ($edition -in 'Pinyin', 'All') { $expected += $expectedParts.Pinyin }
+    if ($edition -in 'CasualtiesCraft', 'All') { $expected += $expectedParts.CasualtiesCraft }
     Assert-Manifest (Get-CuoInstallFiles $Configuration $development) $expected
     $expected += 'CasualtiesUnknownOnline.Acceptance.dll', 'CasualtiesUnknownOnline.Acceptance.pdb'
     Assert-Manifest (Get-CuoInstallFiles $Configuration $development -Acceptance) $expected
-    Write-Output "PASS: $Configuration $edition player, developer and acceptance files and symbols"
+    Write-Output "PASS: $Configuration $edition developer and acceptance files and symbols"
 }
 
 try {
@@ -67,4 +93,48 @@ try {
     throw 'Unrelated symbols were accepted.'
 } catch {
     if ($_.Exception.Message -notlike 'Mismatched symbols:*') { throw }
+}
+
+if ($BepInExDir) {
+    if ($Configuration -ne 'Release') { throw 'ZIP tests require -Configuration Release.' }
+    . (Join-Path $PSScriptRoot 'scratch.ps1')
+    Invoke-CuoScratch 'package-update' {
+        param($dir)
+        & "$PSScriptRoot/package-release.ps1" -BepInExDir $BepInExDir -OutputDir $dir -Version test
+        $baseZip = Join-Path $dir 'CUO-test-Base-Full.zip'
+        foreach ($first in 'Pinyin', 'CasualtiesCraft') {
+            $other = if ($first -eq 'Pinyin') { 'CasualtiesCraft' } else { 'Pinyin' }
+            $target = Join-Path $dir $first
+            $managed = New-Item -ItemType Directory -Path "$target/CasualtiesUnknown_Data/Managed" -Force
+            Copy-Item -LiteralPath "$PSScriptRoot/../references/Assembly-CSharp.dll" -Destination $managed.FullName
+            $null = New-Item -ItemType Directory -Path "$target/BepInEx/config" -Force
+            $settings = Join-Path $target 'BepInEx/config/startup.cfg'
+            [IO.File]::WriteAllText($settings, 'preserve')
+            $one = Join-Path $dir "CUO-test-Addon-$first.zip"
+            $two = Join-Path $dir "CUO-test-Addon-$other.zip"
+            $installed = @()
+            foreach ($zip in $baseZip, $one, $two, $baseZip, $one) {
+                [IO.Compression.ZipFile]::ExtractToDirectory($zip, $target, $true)
+                if ($zip -notin $installed) { $installed += $zip }
+                & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $installed 6>$null
+                if ([IO.File]::ReadAllText($settings) -ne 'preserve') { throw 'Configuration overwritten.' }
+            }
+            $dll = Join-Path $target 'BepInEx/plugins/CasualtiesUnknownOnline/CasualtiesCraft.dll'
+            [IO.File]::WriteAllText($dll, 'corrupt')
+            try {
+                & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $baseZip 6>$null
+                throw 'Corrupt add-on accepted during base verification.'
+            } catch {
+                if ($_.Exception.Message -notlike 'Content does not match *CasualtiesCraft.dll') { throw }
+            }
+            Remove-Item -LiteralPath $dll
+            try {
+                & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $installed 6>$null
+                throw 'Missing add-on accepted.'
+            } catch {
+                if ($_.Exception.Message -notlike 'Missing required file: *CasualtiesCraft.dll') { throw }
+            }
+            Write-Output "PASS: base, $first, $other, base update, $first update, damaged and missing add-on detection"
+        }
+    }
 }

@@ -8,7 +8,8 @@ The folder containing winhttp.dll and BepInEx/core. Only pinned loader files are
 .PARAMETER Layout
 Full includes the loader and Steam app ID. Plugins requires both to be installed already.
 .PARAMETER Edition
-Standard omits pinyin search. Pinyin includes it. Both builds the solution just once.
+All builds one base and two separate add-ons. Standard builds the base only.
+Pinyin and CasualtiesCraft each produce only the named add-on.
 .PARAMETER OutputDir
 Destination directory. Existing ZIP files are never replaced.
 .PARAMETER Version
@@ -21,7 +22,7 @@ Optional filename label. The installed version always comes from the actual asse
 param(
     [string]$BepInExDir = $env:CUO_GAME_DIR,
     [ValidateSet('Full', 'Plugins')][string]$Layout = 'Full',
-    [ValidateSet('Both', 'Standard', 'Pinyin')][string]$Edition = 'Both',
+    [ValidateSet('All', 'Standard', 'Pinyin', 'CasualtiesCraft')][string]$Edition = 'All',
     [string]$OutputDir,
     [string]$Version
 )
@@ -35,12 +36,15 @@ if (-not $Version) { $Version = git -C $repo rev-parse --short HEAD }
 if (-not $Version -or $Version.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
     throw 'The version label must be valid as part of a file name.'
 }
-if ($Layout -eq 'Full' -and -not $BepInExDir) { throw 'Specify -BepInExDir <game-dir> or use -Layout Plugins.' }
+if ($Layout -eq 'Full' -and $Edition -in 'All','Standard' -and -not $BepInExDir) {
+    throw 'Specify -BepInExDir <game-dir> or use -Layout Plugins.'
+}
 $Layout = if ($Layout -eq 'Full') { 'Full' } else { 'Plugins' }
-$editions = 'Standard', 'Pinyin' | Where-Object { $Edition -eq 'Both' -or $_ -eq $Edition }
+$editions = 'Standard', 'Pinyin', 'CasualtiesCraft' | Where-Object { $Edition -eq 'All' -or $_ -eq $Edition }
 $destinations = [ordered]@{}
 foreach ($variant in $editions) {
-    $zip = Join-Path $OutputDir "CUO-$Version-$Layout-$variant.zip"
+    $part = if ($variant -eq 'Standard') { "Base-$Layout" } else { "Addon-$variant" }
+    $zip = Join-Path $OutputDir "CUO-$Version-$part.zip"
     if (Test-Path -LiteralPath $zip) { throw "An archive already exists at $zip. Choose a new label or output directory." }
     $destinations.Add($variant, $zip)
 }

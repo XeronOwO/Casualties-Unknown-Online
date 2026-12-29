@@ -31,16 +31,20 @@ files to move out of `BepInEx/plugins/` to disable each one.
 
 ## Install
 
-1. On a clean Windows x64 game install, pick **Full-Standard** or **Full-Pinyin**. Pinyin adds
-   [pinyin search](../reference/glossary.md) for Chinese names on your client only.
-2. Close the game. Extract the contents of one ZIP next to `CasualtiesUnknown.exe`. You should see
-   `BepInEx`, `winhttp.dll`, `doorstop_config.ini` and `steam_appid.txt` there, not another ZIP folder.
-3. Start Steam and the game. Open CUO at the main menu.
+1. Close the game and back up existing mods and settings. On a clean Windows x64 install,
+   extract **Base-Full** beside `CasualtiesUnknown.exe`. Check that `BepInEx`, `winhttp.dll`,
+   `doorstop_config.ini` and `steam_appid.txt` are next to the executable.
+   Use **Base-Plugins** instead if you already have BepInEx 5.4.23.4 x64 and
+   `steam_appid.txt` containing `4576490`.
+2. Extract any matching add-ons into the same directory. **Addon-Pinyin** provides local
+   [pinyin search](../reference/glossary.md) for Chinese names. **Addon-CasualtiesCraft**
+   adds gameplay content and must be installed and enabled at the same version by everyone
+   in a world that uses it.
+3. Start Steam and the game. Newly installed mods start enabled. To change which ones load,
+   open **Settings → Mods**, then restart the game. Open CUO at the main menu.
 
-Already using mods? Back them up first. **Plugins** omits the loader and app ID. Use it only with
-BepInEx 5.4.23.4 x64 and `steam_appid.txt` containing `4576490` already in place. When updating,
-move the old `CasualtiesUnknownOnline` folder out of `BepInEx/plugins/` before extracting.
-Do not stack packages. Everyone needs the same CUO build and matching synchronized mods.
+To update, close the game and extract each package you use over its previous files.
+Keep your settings and other add-ons. Everyone needs the same CUO build and matching synchronized mods.
 
 ## Host a session
 

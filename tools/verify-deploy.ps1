@@ -16,7 +16,7 @@ Path to the game installation whose deployed plugin folder is verified.
 Build configuration to compare against. Default: Debug.
 
 .PARAMETER Edition
-Select the loose deployment's Standard or Pinyin mod set. Player ZIPs identify their own edition.
+Select Standard, Pinyin, CasualtiesCraft or All for a loose deployment.
 
 .PARAMETER Packed
 Checks the packed plugin, its original module identity, every embedded managed dependency and the
@@ -26,7 +26,7 @@ loose native Steam runtime. Standalone mods are outside the single-file deployme
 Verifies required build files in an explicit Sandboxie shadow root and reports, but does not validate, extra DLLs.
 
 .PARAMETER ReleaseZip
-Verify a player ZIP against Release outputs and the installed plugin folder. The optional
+Verify one or more player ZIPs against Release outputs and the installed plugin folder. The optional
 acceptance channel is checked against its own build output, never against the player archive.
 
 .EXAMPLE
@@ -39,10 +39,10 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$GameDir,
     [string]$Configuration = 'Debug',
-    [ValidateSet('Standard', 'Pinyin')][string]$Edition = 'Standard',
+    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'All')][string]$Edition = 'Standard',
     [switch]$Packed,
     [switch]$Sandboxed,
-    [string]$ReleaseZip
+    [string[]]$ReleaseZip
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,7 +51,7 @@ if ($ReleaseZip) {
     if ($Packed) { throw 'A release ZIP is not a single-file deployment.' }
     if (-not $PSBoundParameters.ContainsKey('Configuration')) { $Configuration = 'Release' }
 }
-if ($Packed -and $Edition -eq 'Pinyin') { throw 'Packed deployment includes only the core plugin.' }
+if ($Packed -and $Edition -ne 'Standard') { throw 'Packed deployment includes only the core plugin.' }
 
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
     throw "Game directory '$GameDir' does not exist."
@@ -84,22 +84,36 @@ foreach ($mod in Get-CuoBundledMods) {
     }
 }
 if ($ReleaseZip) {
-    $archive = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $ReleaseZip).FullName)
-    try {
-        $layout = if ($archive.GetEntry('winhttp.dll')) { 'Full' } else { 'Plugins' }
-        $edition = if ($archive.GetEntry('BepInEx/plugins/CasualtiesUnknownOnline/CasualtiesUnknownOnline.PinyinSearch.dll')) { 'Pinyin' } else { 'Standard' }
-        $package = Get-CuoPlayerPackage $Configuration $edition $layout $GameDir
-        Assert-CuoPlayerZip $archive $package
-    } finally {
-        $archive.Dispose()
+    $addons = @(Get-CuoBundledMods | Where-Object { $_.PSObject.Properties['Addon'] })
+    $checked = @{}
+    foreach ($zip in $ReleaseZip) {
+        $archive = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $zip).FullName)
+        try {
+            $layout = if ($archive.GetEntry('winhttp.dll')) { 'Full' } else { 'Plugins' }
+            $part = 'Standard'
+            foreach ($mod in $addons) {
+                if ($archive.GetEntry("BepInEx/plugins/CasualtiesUnknownOnline/$($mod.Assemblies[0])")) {
+                    $part = $mod.Addon
+                }
+            }
+            if ($checked.ContainsKey($part)) { throw "Duplicate package: $part" }
+            $package = Get-CuoPlayerPackage $Configuration $part $layout $GameDir
+            Assert-CuoPlayerZip $archive $package
+            $checked[$part] = $true
+        } finally {
+            $archive.Dispose()
+        }
+        Write-Host "Verified $part ZIP SHA-256 $((Get-FileHash -LiteralPath $zip).Hash)"
+    }
+    $plugins = Get-CuoInstallFiles $Configuration @(Get-CuoSelectedMods 'Standard' -Release) -Acceptance:$acceptance
+    foreach ($mod in $addons) {
+        if ($checked.ContainsKey($mod.Addon) -or (Test-Path -LiteralPath (Join-Path $deployDir $mod.Assemblies[0]))) {
+            Add-CuoModFiles $plugins $Configuration @($mod)
+        }
     }
     $appId = Get-CuoRequiredFile $GameDir 'steam_appid.txt'
     if ((Get-Content -LiteralPath $appId -Raw).Trim() -ne '4576490') { throw 'Incorrect installed Steam app ID.' }
-    if ($acceptance) {
-        Add-CuoAssembly $package.Plugins (Get-CuoProjectOutput 'Acceptance' $Configuration) 'CasualtiesUnknownOnline.Acceptance.dll' -Symbols
-    }
-    Assert-InstalledFiles $deployDir $package.Plugins -AllowExtras:$Sandboxed
-    Write-Host "Verified $layout $edition against ZIP SHA-256 $((Get-FileHash -LiteralPath $ReleaseZip).Hash)"
+    Assert-InstalledFiles $deployDir $plugins -AllowExtras:$Sandboxed
 } elseif ($Packed) {
     $files = Get-CuoPluginFiles -Configuration $Configuration
     $packOut = Join-Path (Get-CuoProjectOutput 'Plugin' $Configuration) 'packed'

@@ -15,10 +15,20 @@
   },
   {
     "Project": "PinyinSearch",
+    "Addon": "Pinyin",
     "Folder": "PinyinSearch",
     "Deploy": false,
     "Release": true,
     "Assemblies": ["CasualtiesUnknownOnline.PinyinSearch.dll", "CasualtiesUnknownOnline.PinyinSearch.Core.dll"]
+  },
+  {
+    "Project": "CasualtiesCraft",
+    "Folder": "CasualtiesCraft",
+    "Addon": "CasualtiesCraft",
+    "Deploy": false,
+    "Release": true,
+    "Assemblies": ["CasualtiesCraft.dll"],
+    "Dependencies": ["CasualtiesCraft.LICENSE"]
   },
   {
     "Project": "Music",

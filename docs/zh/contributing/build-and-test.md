@@ -63,7 +63,7 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 
 ## 目标框架与包
 
-- `src/` 下的 15 个工程都面向 `netstandard2.1`，包括游戏进程内的验收驱动。编译时由 SDK 提供引用程序集，
+- `src/` 下的 17 个工程都面向 `netstandard2.1`，包括游戏进程内的验收驱动。编译时由 SDK 提供引用程序集，
   运行时由 BepInEx 5 在游戏自带的 Mono 上加载插件。
 - `tests/` 和 `tools/` 下共有 5 个独立工程。Windows 验收宿主面向 `net10.0-windows`，其余面向 `net10.0`。
   这些工程的产物不放进插件目录。
@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 ```
 
 - 显式指定 `-GameDir`，先退出目标游戏实例。单独部署到沙盒时，部署和校验都加 `-Sandboxed`。
-  默认部署 Debug 常规版。需要拼音搜索时，两条命令都加 `-Edition Pinyin`。测试 Release 时，两条命令都加 `-Configuration Release`。
+  默认部署 Debug 基础版。要附带扩展，两条命令都加 `-Edition Pinyin`、`-Edition CasualtiesCraft` 或 `-Edition All`。测试 Release 时，两条命令都加 `-Configuration Release`。
 - 开发、验收和玩家 ZIP 都把插件、依赖和随附模组放在 `BepInEx/plugins/CasualtiesUnknownOnline/`。
   开发部署包含示例模组，`-Acceptance` 另带验收驱动，玩家 ZIP 不含这两项。从旧版开发布局升级时，先把旧目录中的同一模组移出插件目录，避免重复加载。
 - Debug 和 Release 都为每个 CUO 程序集生成同名的可移植 PDB。它们帮助[日志](../reference/logs.md)标出源码行，不会关闭 Release 优化。

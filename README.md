@@ -32,8 +32,8 @@ Game projects target `netstandard2.1` and run under BepInEx 5 on the game's own 
 
 ## Install (players)
 
-1. On a clean Windows x64 install, choose **Full-Standard** or **Full-Pinyin**. The latter adds local pinyin search for Chinese names.
-2. Close the game. Extract one ZIP beside `CasualtiesUnknown.exe`. Full includes BepInEx 5.4.23.4 and `steam_appid.txt`.
+1. Close the game. For a clean Windows x64 install, extract **Base-Full** beside `CasualtiesUnknown.exe`. It includes BepInEx 5.4.23.4 and `steam_appid.txt`.
+2. Extract optional add-ons there too. **Addon-Pinyin** adds local pinyin search. Everyone playing with **Addon-CasualtiesCraft** needs the same version enabled.
 3. Start the game and open CUO on the main menu. See [Install and play](docs/en/start/install-and-play.md) for updates and existing mod setups.
 
 Two players meet either through a Steam lobby (one hosts, the other joins from the Online UI) or by IP: one hosts on a port and the other joins by address. The IP path skips Steam lobbies; the game itself still initialises Steam on each side.

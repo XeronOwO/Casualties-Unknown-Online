@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 
@@ -13,6 +14,39 @@ internal sealed class WorldCommandCompletion(
 	IWorldSummon? anchors = null,
 	INativeGameplay? gameplay = null)
 {
+	internal bool ExpandPositions(ConsoleCommandTree? path, ref IReadOnlyList<string> tokens)
+	{
+		if (path is null)
+		{
+			return true;
+		}
+		for (var i = 0; i < path.Nodes.Count; i++)
+		{
+			var node = path.Nodes[i];
+			if (node.Kind != CommandArgumentKind.WorldPosition)
+			{
+				continue;
+			}
+			var index = i + 1;
+			if (index == tokens.Count && node.IsOptional && index == path.Nodes.Count)
+			{
+				tokens = [.. tokens, "cursor"];
+			}
+			if (index >= tokens.Count || tokens[index].ToLowerInvariant() is not ("cursor" or "player" or "random"))
+			{
+				continue;
+			}
+			if (!Resolve(tokens[index].ToLowerInvariant(), out var point))
+			{
+				return false;
+			}
+			var expanded = tokens.ToArray();
+			expanded[index] = NativeGameplayPolicy.Coordinates(point);
+			tokens = expanded;
+		}
+		return true;
+	}
+
 	internal bool ExpandCursor(string command, ref IReadOnlyList<string> tokens)
 	{
 		var index = NativeGameplayPolicy.PositionIndex(command);

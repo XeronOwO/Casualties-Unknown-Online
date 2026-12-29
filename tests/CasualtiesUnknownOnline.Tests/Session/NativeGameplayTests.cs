@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -15,6 +17,32 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 public sealed class NativeGameplayTests
 {
+	[Fact]
+	public void ADeclaredPositionUsesOnlyTheIssuersViewAndOnlyOnTheSelectedSyntax()
+	{
+		var (_, guest, _) = Pair();
+		var view = Port(guest);
+		var input = new WorldCommandCompletion(view, null);
+		var target = CommandArgument.Value("point", CommandArgumentKind.WorldPosition).Optional();
+		var position = new ConsoleCommandTree([CommandArgument.Literal("at"), target]);
+		IReadOnlyList<string> tokens = ["mod", "at"];
+		Assert.False(input.ExpandPositions(position, ref tokens));
+		view.Pointer = new NetVector2(-3.25f, 16);
+		tokens = ["mod", "at"];
+		Assert.True(input.ExpandPositions(position, ref tokens));
+		Assert.Equal("-3.25,16.0", tokens[2]);
+		tokens = ["mod", "at", "player"];
+		Assert.True(input.ExpandPositions(position, ref tokens));
+		Assert.Equal("0.0,0.0", tokens[2]);
+		tokens = ["mod", "at", "1,2"];
+		Assert.True(input.ExpandPositions(position, ref tokens));
+		Assert.Equal("1,2", tokens[2]);
+		tokens = ["mod", "say", "cursor"];
+		var text = new ConsoleCommandTree([CommandArgument.Literal("say"), CommandArgument.Value("message")]);
+		Assert.True(input.ExpandPositions(text, ref tokens));
+		Assert.Equal("cursor", tokens[2]);
+	}
+
 	[Fact]
 	public void NativeUtilityRepliesUseTheSamePlayerButTheFirstCheatWarningIsASystemNotice()
 	{

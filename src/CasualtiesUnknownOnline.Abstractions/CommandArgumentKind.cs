@@ -18,4 +18,9 @@ public enum CommandArgumentKind
 	Json,
 	Selector,
 	ResourceLocation,
+	/// <summary>
+	/// Expand cursor, player and random to one invariant x,y token on the sender before relay.
+	/// An omitted final optional position defaults to cursor. The handler validates all other input.
+	/// </summary>
+	WorldPosition,
 }

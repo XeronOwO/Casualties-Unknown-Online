@@ -48,6 +48,7 @@ Completion merges the matching branches in declaration order and removes duplica
 | `Literal("red")` or `Choice("size", "small", "large")` | Only the listed values. Matching ignores case; `Arguments` includes the literal and preserves the player's spelling. |
 | `Value("name")` | One argument. For example, `"two words"` becomes `two words` without the surrounding quotes. |
 | `Value("who", CommandArgumentKind.Selector)` | A player target. Like `PlayerOrSteamId`, it keeps quotes so a name cannot become a selector or an ID. |
+| `Value("where", CommandArgumentKind.WorldPosition)` | The caller's client expands `cursor`, `player` or `random` to a single `x,y` token before relay. A missing final optional position defaults to the cursor. Validate coordinates and permissions on the host. |
 | `RemainingText("text")` | One final argument from its first token to the end of the line, including quotes, internal spaces and trailing spaces. |
 | `Literal("all").Optional()` | The argument only if supplied. Only trailing arguments can be optional. |
 

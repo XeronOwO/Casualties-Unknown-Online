@@ -34,6 +34,10 @@ internal sealed record CommandDefinition(
 	internal IReadOnlyList<ConsoleCommandTree> Syntax { get; init; } = [];
 
 	internal bool TryBind(string line, IReadOnlyList<CommandLineTokenizer.Token> tokens, out IReadOnlyList<string> values)
+		=> TryBind(line, tokens, out values, out _);
+
+	internal bool TryBind(string line, IReadOnlyList<CommandLineTokenizer.Token> tokens, out IReadOnlyList<string> values,
+		out ConsoleCommandTree? path)
 	{
 		var arguments = tokens.Skip(1).Select(token => token.Unquoted).ToList();
 		var accepted = Syntax.Where(branch => branch.Accepts(arguments, alreadyBound: false)).ToArray();
@@ -41,7 +45,7 @@ internal sealed record CommandDefinition(
 			.Where(index => tokens[index + 1].Quoted
 				&& accepted.Any(branch => branch.GetNode(index)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
 			.ToArray();
-		var path = accepted.FirstOrDefault(branch => quotedSelectorPositions.Length > 0
+		path = accepted.FirstOrDefault(branch => quotedSelectorPositions.Length > 0
 			&& quotedSelectorPositions.All(index => branch.GetNode(index)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
 			?? accepted.FirstOrDefault();
 		if (Syntax.Count > 0 && path is null)

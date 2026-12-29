@@ -351,6 +351,8 @@ internal sealed class CommandConsoleCompletion(
 		CommandArgumentKind.Selector => selectors.Suggest(prefix),
 		CommandArgumentKind.Json => [.. JsonSuggestions.Where(s => s.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))],
 		CommandArgumentKind.ResourceLocation => SuggestResourceLocations(prefix),
+		CommandArgumentKind.WorldPosition => [.. new[] { "cursor", "player", "random" }
+			.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))],
 		_ => [],
 	};
 

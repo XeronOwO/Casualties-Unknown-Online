@@ -48,6 +48,7 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 | `Literal("red")` 或 `Choice("size", "small", "large")` | 只接受列出的值。匹配时忽略大小写，`Arguments` 包含 `red` 这样的固定词，并保留玩家输入的大小写。 |
 | `Value("name")` | 单个参数。比如输入 `"two words"`，收到的是去掉外层引号的 `two words`。 |
 | `Value("who", CommandArgumentKind.Selector)` | 玩家目标。与 `PlayerOrSteamId` 一样，会保留玩家输入的引号，以区分名字、选择器和 ID。 |
+| `Value("where", CommandArgumentKind.WorldPosition)` | 发起命令的客户端在转发前将 `cursor`、`player` 或 `random` 转为单个 `x,y` 参数。最后一个可选的位置参数省略时，默认使用光标位置。主机仍须校验坐标和权限。 |
 | `RemainingText("text")` | 从正文第一个词到行尾，合成最后一个参数，保留引号、词间空格和行尾空格。 |
 | `Literal("all").Optional()` | 玩家填写时才会收到该参数。可选参数必须连续放在末尾。 |
 

@@ -38,6 +38,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.ResourceL
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.Selector|enumvalue|implicit #7
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.SteamId|enumvalue|implicit #3
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.Text|enumvalue|implicit #5
+member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.WorldPosition|enumvalue|implicit #9
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.HintArgs|property|-> IReadOnlyList<object?> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.HintKey|property|-> string? { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandCompletion.ResetCycle|property|-> bool { get; set; }

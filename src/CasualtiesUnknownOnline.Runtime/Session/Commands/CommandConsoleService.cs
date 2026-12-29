@@ -252,7 +252,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			return false;
 		}
 
-		if (!command.TryBind(commandLine, spans, out var tokens))
+		if (!command.TryBind(commandLine, spans, out var tokens, out var path))
 		{
 			var usage = CommandDescriptions.UsageOf(_localization, command);
 			AddReply("console.hint.usage", $"Usage: {usage}", ConsoleLineKind.Error, usage);
@@ -261,7 +261,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 		// A member's HostRelayed command runs on the HOST: this line goes over the wire, and the answer prints here when it arrives (user direction 2026-10-30:
 		// a declared non-local command is declared, gated and run by the host, never silently run locally).
-		if (!_worldInput.ExpandCursor(command.Name, ref tokens))
+		if (!_worldInput.ExpandPositions(path, ref tokens) || !_worldInput.ExpandCursor(command.Name, ref tokens))
 		{
 			AddReply("travel.cursor_unavailable", "Point to a cell inside the current layer.", ConsoleLineKind.Error);
 			return true;

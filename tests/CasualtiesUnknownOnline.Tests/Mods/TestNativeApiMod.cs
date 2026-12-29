@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 /// </summary>
 [CuoMod("test.nativeapi", "Test Native API", "1.0.0",
 	NetworkMode = NetworkMode.Synchronized,
-	Permissions = ModPermission.AccessNativeApi)]
+	Permissions = ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.SpawnEntity)]
 public sealed class TestNativeApiMod : ICuoMod
 {
 	public IModContext? Context { get; private set; }

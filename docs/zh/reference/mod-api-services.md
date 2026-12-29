@@ -120,6 +120,12 @@ if (context.GameState.CanRead)
 
 预制体 id 非法、坐标不是有限值、会话不在世界内、缺权限，或适配器拒绝（预制体未知或不是 `BuildingEntity`），都会返回 false 并留日志；适配器创建出来的非实体预制体会被销毁，绝不留成只在本地存在的幽灵。这些接口面都不新增 `NetMsg`。
 
+### 联机世界中的爆炸
+
+`context.Explosions` 需要 `AuthorEffects` 和 `SpawnEntity` 权限。模组应使用 `Synchronized`、`Authoritative` 或 `RequiresAllPlayers` 模式，并在进入世界后调用。主机核实触发条件后调用一次 `TryDetonate(blast)`。成功后，通过仅主机可发送的模组数据包通知客机，附上事件的唯一标识和约定的伤害参数。每台客机对这次事件调用一次 `TryReplay(blast)`，播放声效和画面效果，并计算本地角色受到的影响。地形和建筑的变化沿用 CUO 的同步机制。这两个方法本身都不发包。中途加入和读档时不要重放已经发生的爆炸。
+
+`ModExplosion` 使用世界坐标，默认伤害参数与原版一致。数值必须有限。半径须大于 0 且不超过 100，速度范围为 0 到 1,000，概率范围为 0 到 1，伤害和出血量范围为 0 到 100,000。出血量下限不能大于上限。参数无效或调用方身份不符时返回 `false`。
+
 ## 原生操作
 
 ```csharp

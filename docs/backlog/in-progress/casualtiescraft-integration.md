@@ -347,6 +347,20 @@ The binding test failed before support was added. All 76 focused checks,
 then passed. The formatter reported its workspace loading warning. Actual
 rendering, interactions and replication still need game checks.
 
+## Blast authority
+
+A charge and a gravity bag have different damage profiles. Each trigger must
+resolve once. A host applies terrain and building damage, while a guest plays
+the live event and applies local body effects only. The experimental explosion
+service checks the role, scene, shared mode, permissions and parameter bounds.
+The existing replay logic handles local effects. No archived blast is replayed.
+
+The Release solution built cleanly and all 8,650 functional tests passed.
+After moving the native projection into the world domain to meet the source
+size limit, all 106 affected tests, 950 normative tests and the format check
+passed. The formatter emitted a workspace loading warning. This verifies
+the framework boundary. The two mod triggers require separate game checks.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese

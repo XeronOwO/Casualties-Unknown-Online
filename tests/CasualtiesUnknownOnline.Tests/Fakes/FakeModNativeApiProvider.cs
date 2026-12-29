@@ -19,6 +19,21 @@ internal sealed class FakeModNativeApiProvider : IModNativeApiProvider
 
 	public bool Available { get; set; } = true;
 
+	public List<ModExplosion> Detonations { get; } = [];
+	public List<ModExplosion> Replays { get; } = [];
+
+	public bool TryDetonate(ModExplosion blast)
+	{
+		Detonations.Add(blast);
+		return Available;
+	}
+
+	public bool TryReplay(ModExplosion blast)
+	{
+		Replays.Add(blast);
+		return Available;
+	}
+
 	public IModNativeLocalPlayerState? Result { get; set; }
 
 	public HashSet<string> RegisteredOperations { get; } =

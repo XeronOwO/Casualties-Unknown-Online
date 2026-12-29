@@ -210,6 +210,23 @@ rejection (unknown or non-`BuildingEntity` prefab) return false and are logged; 
 created by the adapter is destroyed, never left as a local-only ghost. No new `NetMsg` is used by any
 of these surfaces.
 
+### Explosions in a shared world
+
+`context.Explosions` requires `AuthorEffects`, `SpawnEntity` and an active world
+in `Synchronized`, `Authoritative` or `RequiresAllPlayers` mode. The host validates
+the trigger and calls `TryDetonate(blast)` once. On success, send a live event with
+a unique ID and the agreed damage profile through the mod's host-only packet route.
+Each guest calls `TryReplay(blast)` once for that event. This plays the sound and
+visuals and affects the local body. The host's terrain and building changes follow
+CUO's usual channels. Neither method sends packets. Keep expired blasts out of
+join snapshots and saves.
+
+`ModExplosion` uses world coordinates and the game's default damage values. Supply
+finite numbers, a positive radius up to 100, velocity from 0 to 1,000, probabilities
+from 0 to 1 and damage and bleeding amounts from 0 to 100,000. The minimum bleeding
+amount cannot exceed the maximum. Invalid inputs and calls on the wrong peer return
+`false`.
+
 ## Native operations
 
 ```csharp

@@ -11,6 +11,9 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// </summary>
 internal sealed class DisabledModNativeApiProvider : IModNativeApiProvider
 {
+	public bool TryDetonate(ModExplosion blast) => false;
+	public bool TryReplay(ModExplosion blast) => false;
+
 	public bool IsRegistered(string operation) => false;
 
 	public bool TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId)

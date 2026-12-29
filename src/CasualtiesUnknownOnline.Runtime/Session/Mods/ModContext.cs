@@ -128,6 +128,8 @@ internal sealed class ModContext(
 
 	public IModEntitySpawn EntitySpawn => _entitySpawn;
 
+	public IModExplosions Explosions { get; } = new ModExplosionsAdapter(manifest, sessionService, nativeApiProvider, frameworkLog);
+
 	public IModItemSpawn ItemSpawn => _itemSpawn;
 	public IModTilePlacement TilePlacement => _tilePlacement;
 	public IModStructurePlacement StructurePlacement => _structurePlacement;

@@ -230,6 +230,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Content|property|
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.ContentOwners|property|-> IModContentOwnerQuery { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Data|property|-> IModData { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.EntitySpawn|property|-> IModEntitySpawn { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.Explosions|property|-> IModExplosions { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.GameState|property|-> IModGameState { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.ItemActions|property|-> IModItemActions { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.ItemSpawn|property|-> IModItemSpawn { get; }
@@ -309,6 +310,8 @@ member|Advanced|CasualtiesUnknownOnline.Abstractions.IModEffectLimb.NativeObject
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModEffectLimb.SetVital(ModLimbVital vital, float value)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn.CanSpawn|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn.TrySpawn(string prefabId, float x, float y, float rotation)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModExplosions.TryDetonate(ModExplosion blast)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModExplosions.TryReplay(ModExplosion blast)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.CanRead|property|-> bool { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetItem(ulong instanceId, out IModItemState item)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayer(ulong steamId, out IModPlayerState player)|method|-> bool
@@ -856,6 +859,22 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModDataScope.LocalOnly|enumva
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModDataScope.Shared|enumvalue|= 2
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModDeclarationCollections.OrEmpty<T>(List<T>? values)|static method|-> List<T>
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModDeclarationCollections.OrEmpty<TKey, TValue>(Dictionary<TKey, TValue>? values)|static method|-> Dictionary<TKey, TValue> where TKey : notnull
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.BleedChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.BoneBreakChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.DisfigureChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.DislocationChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.DismemberChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.MaxBleeding|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.MaxMuscleDamage|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.MaxSkinDamage|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.MinBleeding|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.Radius|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.ShrapnelChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.SkinDamageChance|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.StructuralDamage|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.Velocity|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.X|property|-> float { get; set; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion.Y|property|-> float { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModGunAmmoType.Pistol|enumvalue|= 0
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModGunAmmoType.Rifle|enumvalue|= 1
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModGunAmmoType.Shotgun|enumvalue|= 2
@@ -1372,6 +1391,7 @@ type|Advanced|CasualtiesUnknownOnline.Abstractions.IModEffectBody|interface|-
 type|Advanced|CasualtiesUnknownOnline.Abstractions.IModEffectItem|interface|-
 type|Advanced|CasualtiesUnknownOnline.Abstractions.IModEffectLimb|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModExplosions|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemActionContext|interface|-
@@ -1447,6 +1467,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ModContentKind|static class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModCraftingQuality|sealed class|IModCraftingQuality
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModDataScope|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModDeclarationCollections|static class|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.ModExplosion|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModGunAmmoType|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModGunFeedType|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModGunFiringMode|enum|-

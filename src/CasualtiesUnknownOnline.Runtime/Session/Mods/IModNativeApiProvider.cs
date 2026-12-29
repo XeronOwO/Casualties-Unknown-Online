@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// that registers an operation and then refuses its projection — or the reverse
 /// — makes the mod-visible availability probe lie.
 /// </summary>
-public interface IModNativeApiProvider
+public interface IModNativeApiProvider : IModExplosions
 {
 	/// <summary>True when the Game Adapter has a registered implementation for this operation id.</summary>
 	bool IsRegistered(string operation);

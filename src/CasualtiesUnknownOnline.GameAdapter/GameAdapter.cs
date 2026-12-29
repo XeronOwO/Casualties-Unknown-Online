@@ -528,6 +528,9 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	bool IModNativeApiProvider.IsRegistered(string operation) =>
 		operation is ModNativeApiOperations.LocalPlayerState or ModNativeApiOperations.PlayerBodyOwner;
 
+	bool IModExplosions.TryDetonate(ModExplosion blast) => _domains.ModExplosions.TryDetonate(blast);
+	bool IModExplosions.TryReplay(ModExplosion blast) => _domains.ModExplosions.TryReplay(blast);
+
 	bool IModNativeApiProvider.TryGetPlayerBodyOwner(int bodyInstanceId, out ulong playerId) =>
 		_domains.Renderer.TryGetPlayerBodyOwner(_domains.Run.LocalBody, bodyInstanceId, out playerId);
 

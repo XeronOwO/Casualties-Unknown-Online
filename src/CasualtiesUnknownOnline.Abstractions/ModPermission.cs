@@ -51,7 +51,8 @@ public enum ModPermission
 	AccessNativeApi = 1 << 7,
 
 	/// <summary>
-	/// Register a mod-authored effect for content this mod registered, through
+	/// Apply a live blast through <see cref="IModExplosions"/> with SpawnEntity,
+	/// or register a mod-authored effect for content this mod registered through
 	/// <see cref="IModLiquidEffects"/> and <see cref="IModItemActions"/> (enforced at
 	/// registration). A separate capability from <see cref="WriteGameState"/> on
 	/// purpose: that one writes host-persistent mod state, this one writes a LIVE

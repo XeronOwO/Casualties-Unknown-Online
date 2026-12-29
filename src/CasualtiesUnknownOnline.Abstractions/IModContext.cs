@@ -152,6 +152,10 @@ public interface IModContext
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	IModItemActions ItemActions { get; }
 
+	/// <summary>Host world damage and guest-local replay. Requires AuthorEffects and SpawnEntity.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IModExplosions Explosions { get; }
+
 	/// <summary>
 	/// Read-only framework-wide content ownership lookup. It resolves which mod
 	/// registered a given content kind + id, without exposing Runtime internals

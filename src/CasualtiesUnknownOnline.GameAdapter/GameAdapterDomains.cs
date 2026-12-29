@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
@@ -152,6 +153,7 @@ internal sealed class GameAdapterDomains
 	internal readonly ScrapEaterSync ScrapEater;
 	internal readonly BatteryChargerSync BatteryCharger;
 	internal readonly DynamiteExplosionSync DynamiteExplosionSync;
+	internal readonly IModExplosions ModExplosions;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
 	internal readonly WorldItemSimulation WorldItemSimulation;
@@ -411,6 +413,7 @@ internal sealed class GameAdapterDomains
 		// world-entry write (GameRestoredWorldFactSink) must replay a trap fact the
 		// same way, or a restore would present facts the live path never would.
 		var trapVisualReplay = new TrapVisualReplay(itemKernel, session, loggerFactory.CreateLogger<TrapVisualReplay>());
+		ModExplosions = new ModExplosionEffects(session, trapVisualReplay);
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());

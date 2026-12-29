@@ -1,5 +1,6 @@
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,33 @@ public class ModNativeApiTests
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId,
 			extraRegistrations: s => s.Replace(ServiceDescriptor.Singleton<IModNativeApiProvider>(fake)));
 		return host;
+	}
+
+	[Fact]
+	public void BlastsCannotReplayWorldDamageOrRunInMenusOrWithInvalidParameters()
+	{
+		var fake = new FakeModNativeApiProvider();
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId,
+			extraRegistrations: s => s.Replace(ServiceDescriptor.Singleton<IModNativeApiProvider>(fake)));
+		using var hostScope = host;
+		using var guestScope = guest;
+		var authority = NativeApiMod(host).Context!.Explosions;
+		var replica = NativeApiMod(guest).Context!.Explosions;
+		var blast = new ModExplosion { X = 3, Y = 5, Radius = 6 };
+		Assert.False(authority.TryDetonate(blast));
+		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		guest.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		Assert.False(EchoMod(host).Context!.Explosions.TryDetonate(blast));
+		Assert.False(authority.TryReplay(blast));
+		Assert.False(replica.TryDetonate(blast));
+		Assert.False(authority.TryDetonate(new ModExplosion { X = float.NaN }));
+		Assert.False(authority.TryDetonate(new ModExplosion { Radius = float.PositiveInfinity }));
+		Assert.False(replica.TryReplay(new ModExplosion { BleedChance = 1.01f }));
+		Assert.False(replica.TryReplay(new ModExplosion { MaxBleeding = 3f }));
+		Assert.True(authority.TryDetonate(blast));
+		Assert.True(replica.TryReplay(blast));
+		Assert.Same(blast, Assert.Single(fake.Detonations));
+		Assert.Same(blast, Assert.Single(fake.Replays));
 	}
 
 	[Fact]

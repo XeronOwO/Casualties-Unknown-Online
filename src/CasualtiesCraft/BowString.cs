@@ -63,6 +63,20 @@ internal sealed class BowString : MonoBehaviour
 		{
 			return;
 		}
+		if (body.idleTime > 12f)
+		{
+			// The native seated clips loop until movement explicitly leaves them.
+			// Starting a draw needs both arms above the floor even when aiming in place.
+			LeaveIdle(body.bodyAnimator, "ExperimentSit");
+			LeaveIdle(body.armsAnimator, "ArmsSit");
+			body.standLerpTime = 0f;
+		}
+		body.idleTime = 0f;
+		var aim = body.targetLookPos.x - body.transform.position.x;
+		if (!body.forceNoMovement && Mathf.Abs(aim) > 0.01f && (aim > 0f) != body.isRight)
+		{
+			body.SwitchDir();
+		}
 		if (draw._arrow != arrow)
 		{
 			draw.Cancel();
@@ -82,6 +96,15 @@ internal sealed class BowString : MonoBehaviour
 		{
 			mod.Bows.Change(draw._shaft, frame, 0f);
 			draw.SetFrame(mod, frame);
+		}
+	}
+
+	private static void LeaveIdle(Animator animator, string sitting)
+	{
+		var clips = animator.GetCurrentAnimatorClipInfo(0);
+		if (clips.Length != 0 && clips[0].clip.name == sitting)
+		{
+			animator.Play("Grounded");
 		}
 	}
 

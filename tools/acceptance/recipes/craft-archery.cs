@@ -21,7 +21,20 @@
 		var holder = owner == null ? "world" : owner == body ? "local" : "peer";
 		var id = item.GetComponent<CasualtiesUnknownOnline.Abstractions.IModItemIdentity>();
 		var behaviour = item.GetComponent(bow ? "BowString" : "ArrowFlight") as UnityEngine.MonoBehaviour;
+		var tip = WorldGeneration.world.WorldToBlockPos((UnityEngine.Vector2)(p + item.transform.up));
+		var nearby = new System.Collections.Generic.List<object>();
+		if (!bow && item.rb.bodyType == UnityEngine.RigidbodyType2D.Static) {
+			var cell = WorldGeneration.world.WorldToBlockPos((UnityEngine.Vector2)p);
+			for (var dx=-1; dx<=1; dx++) for (var dy=-1; dy<=1; dy++) {
+				var pos = new UnityEngine.Vector2Int(cell.x+dx,cell.y+dy);
+				var row = WorldGeneration.world.GetBlockDamage(pos);
+				if (row != null) nearby.Add(new {pos.x,pos.y,row.damage});
+			}
+		}
+		var support = WorldGeneration.world.GetBlockDamage(tip);
 		var report = new { type=item.id, instance=id == null ? "" : id.Id.ToString(), holder,
+			tipX=tip.x, tipY=tip.y, block=(int)WorldGeneration.world.GetBlock(tip),
+			damage=support == null ? 0f : support.damage, nearby,
 			enabled=behaviour != null && behaviour.enabled, raised=owner != null && owner.armsAnimator.GetBool("gun"),
 			inSlot=slot != null, selected=owner != null && owner.GetItem(owner.handSlot) == item,
 			x=p.x, y=p.y, angle=item.transform.eulerAngles.z, speed=item.rb.velocity.magnitude,
@@ -30,6 +43,6 @@
 		if (bow) bows.Add(report); else shafts.Add(report);
 	}
 	var point = body.transform.position;
-	return System.Text.Json.JsonSerializer.Serialize(new {ok=true, x=point.x, y=point.y, direction=body.isRight,
+	return System.Text.Json.JsonSerializer.Serialize(new {ok=true, x=point.x, y=point.y, direction=body.isRight, body.idleTime,
 		guide=camera.throwRenderer != null && camera.throwRenderer.enabled, bows, shafts});
 }))()

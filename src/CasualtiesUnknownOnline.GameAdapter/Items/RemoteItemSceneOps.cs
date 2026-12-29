@@ -416,6 +416,10 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			BindToContainer(item, w.ParentItemId, w.ParentPosition);
 		}
 
+		if (item.rb.bodyType == RigidbodyType2D.Static)
+		{
+			return;
+		}
 		item.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
 		item.rb.angularVelocity = w.AngularVelocity;
 		if (_session.Role == SessionRole.Guest)
@@ -542,8 +546,11 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			// ("item in the wrong place / overlapping" class of bugs).
 			existing.transform.position = new Vector3(w.Pos.X, w.Pos.Y, 0f);
 			existing.transform.eulerAngles = new Vector3(0f, 0f, w.Rotation);
-			existing.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
-			existing.rb.angularVelocity = w.AngularVelocity;
+			if (existing.rb.bodyType != RigidbodyType2D.Static)
+			{
+				existing.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
+				existing.rb.angularVelocity = w.AngularVelocity;
+			}
 			MaterializeRowContents(existing, w);
 
 			_log.LogInformation("[ItemBind] bound existing {Type} at ({X:F1}, {Y:F1}) to id {ItemId} (no materialization).",

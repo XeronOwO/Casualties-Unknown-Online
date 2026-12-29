@@ -13,7 +13,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 	private float _age;
 	private bool _pinned;
 	private bool _spent;
-	private bool _inFlight;
+	private Vector2 _incoming;
 	private static readonly int Targets = LayerMask.GetMask("Body", "Limb", "Descriptor", "Ground");
 
 	internal bool Launching { get; set; }
@@ -36,7 +36,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 			Unstick();
 		}
 		_id = 0;
-		_inFlight = false;
+		_incoming = Vector2.zero;
 		_shot = default;
 		_age = 0f;
 	}
@@ -89,7 +89,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 		{
 			return;
 		}
-		_inFlight = true;
+		_incoming = _rigid.velocity.normalized;
 		_rigid.MoveRotation(Vector2.SignedAngle(Vector2.right, _rigid.velocity) - 90f);
 		if (_age > Archery.Grace)
 		{
@@ -189,8 +189,17 @@ internal sealed class ArrowFlight : MonoBehaviour
 		{
 			return;
 		}
-		var point = contact.point + contact.normal * 0.5f;
-		var angle = _inFlight ? _rigid.rotation : Vector2.SignedAngle(Vector2.right, -contact.normal) - 90f;
+		// The collision solver may already have spun the body. Keep the incoming
+		// angle when the tip reaches this cell, otherwise align to the surface.
+		var direction = _incoming;
+		var world = WorldGeneration.world;
+		if (Vector2.Dot(direction, contact.normal) >= -0.1f
+			|| world.WorldToBlockPos(contact.point + direction * 0.5f) != world.WorldToBlockPos(block))
+		{
+			direction = -contact.normal;
+		}
+		var point = contact.point - direction * 0.5f;
+		var angle = Vector2.SignedAngle(Vector2.up, direction);
 		var pin = new ArrowPins.Pin(point.x, point.y, angle, block.x, block.y, _item.condition);
 		mod.Pins.Set(_id, pin);
 		Stick(pin);
@@ -217,7 +226,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 		_rigid.velocity = Vector2.zero;
 		_rigid.angularVelocity = 0f;
 		_shot = default;
-		_inFlight = false;
+		_incoming = Vector2.zero;
 	}
 
 	[HarmonyPatch(typeof(Container), nameof(Container.LoadItem))]

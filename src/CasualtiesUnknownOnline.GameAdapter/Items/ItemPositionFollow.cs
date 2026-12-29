@@ -113,6 +113,13 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			}
 
 			var rb = item.rb;
+			// A supported item owns its pose until detached. A motion sample
+			// from before the impact must not wake or move a static body.
+			if (rb.bodyType == RigidbodyType2D.Static)
+			{
+				FinishDivergence(key);
+				continue;
+			}
 			if (d.Mode is FollowMode.Settled or FollowMode.Spinning)
 			{
 				var pose = d.RestPose;
@@ -306,6 +313,10 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		}
 
 		var rb = item.rb;
+		if (rb.bodyType == RigidbodyType2D.Static)
+		{
+			return;
+		}
 		var wasFrozen = rb.bodyType == RigidbodyType2D.Kinematic;
 		if (wasFrozen)
 		{

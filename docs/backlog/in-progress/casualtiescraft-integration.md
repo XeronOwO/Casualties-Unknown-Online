@@ -305,6 +305,23 @@ relocation had both dropped velocity, angle and spin. Carry these through the ex
 all throws. Use the display proxy's read-only item ID without registering another world item. Set the arm
 pose in the native visuals pass, before the animator runs. Retest both directions with physical shots.
 
+## Moving shots
+
+Release `816cc22fb` passed 8,680 functional and 950 repository tests and format verification. Both isolated
+offline IP clients verified 61 files, loaded the add-on and passed `crafting`. Repeat the draw above after a
+short step on each archer. Both saw the final draw sprite, with a guide only on the shooter. The host's
+plastic arrow left at (121.8, -79.2) and stuck at (24.75, 423.44) with 0.721 condition on both sides.
+Breaking the supporting block with `block-break-at` freed both copies. A guest's metal bow sent one arrow
+at (-109.6, 74.7). Both peers saw the same shaft at (-13.37, 429.22), with 0.881 condition. Pickup retained
+its ID and condition. The two velocity pairs matched the receiving spawn logs.
+
+After twelve seconds at rest the native seated animation put the bow at floor level. An idle guest shot
+at (137.9, -32.0) now arrived with the correct velocity but fell at the archer's feet. The plastic arrow also
+pointed away from its support after the collision spun it. Both endpoints logged two offline errors. Seven
+host and twenty guest warnings included twelve guest writes to a static body. Leave the seated animation
+when drawing, align the tip with the struck cell and skip static velocity writes on every incoming path.
+Retest from rest, including recovery and persistence.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese catalogs. Its own license

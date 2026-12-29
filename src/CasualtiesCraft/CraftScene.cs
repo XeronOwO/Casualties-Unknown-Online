@@ -50,19 +50,6 @@ internal static class CraftScene
 		return (px - x) * (px - x) + (py - y) * (py - y) <= distance * distance;
 	}
 
-	internal static bool Holding(IModContext context, ulong sender, string item)
-	{
-		if (!context.GameState.TryGetPlayer(sender, out var state) || state.Inventory is not { } inventory)
-		{
-			return false;
-		}
-		foreach (var entry in inventory.Items)
-		{
-			if (entry.SlotIndex == inventory.HandSlot && entry.ItemId == item)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
+	internal static bool Holding(IModContext context, ulong sender, string item) =>
+		context.GameState.TryGetPlayer(sender, out var state) && state.Inventory?.HeldItem?.ItemId == item;
 }

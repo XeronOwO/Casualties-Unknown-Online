@@ -16,7 +16,7 @@ docs/en/how-to/add-a-ui-panel.md | 276cf023266c5599c60126410082a303da01e82a | do
 docs/en/how-to/decide-which-side-judges-an-action.md | e0ab441854218be7b7686134b7cf5e3c549df16d | docs/zh/how-to/decide-which-side-judges-an-action.md | b04de63ffdc65068d9174a9c1f9ebcc39f3aa1f5
 docs/en/how-to/write-console-commands.md | e85e52ef7402bed7299ea052284b402b5f08c8ae | docs/zh/how-to/write-console-commands.md | 59799edee8feb53a45f8ad885a10b8390dfa5f49
 docs/en/how-to/declare-permissions-and-commands.md | a765acdee9217195bd0e3f70b55aedfad9df6264 | docs/zh/how-to/declare-permissions-and-commands.md | 63a73afa25979c29a428aa527c3f88f32de45099
-docs/en/how-to/read-game-state.md | 07e4a0ffd5beedfb68f2434f7fdfb0192077b09f | docs/zh/how-to/read-game-state.md | 4ff3a76b05c89662def094defe5cdd69f09e9bec
+docs/en/how-to/read-game-state.md | 2682b6a82b4a716e9b5dc338ca1fa333742a6693 | docs/zh/how-to/read-game-state.md | 3b80169798657f83195a94e3f08130bddf640bf1
 docs/en/how-to/README.md | 1eb250bece57fbb5d54f396f388ef3ebc58ce575 | docs/zh/how-to/README.md | 73b8a9b434b4be61708da660518700c03bc9ab5c
 docs/en/how-to/register-content.md | 1c3c6e5a2bdd60a9f35f981a403a08f1dd82b1b0 | docs/zh/how-to/register-content.md | 70f403f645ec18bda989f5743691a2de2b3349c9
 docs/en/how-to/save-mod-data-across-sessions.md | 5d77dfc394935b406e1f04e0c4e63f0b5be92d53 | docs/zh/how-to/save-mod-data-across-sessions.md | cb153a4d23e17307c7b61be0adc7ddc49c265ad6

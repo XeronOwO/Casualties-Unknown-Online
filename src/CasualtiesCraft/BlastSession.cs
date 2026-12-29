@@ -25,6 +25,7 @@ internal sealed class BlastSession
 		_mod = mod;
 		_context = mod.Context;
 		if (!_context.Packets.Register(new ModPacket(Request, ModPacketSender.GuestOnly, ModPacketDelivery.HostOnly,
+				new ModPacketHandler(ModPacketStage.Validate, ValidateRequest),
 				new ModPacketHandler(ModPacketStage.Apply, HandleRequest)))
 			|| !_context.Packets.Register(new ModPacket(Event, ModPacketSender.HostOnly, ModPacketDelivery.EveryOtherMember,
 				new ModPacketHandler(ModPacketStage.Apply, HandleEvent))))
@@ -112,16 +113,29 @@ internal sealed class BlastSession
 		return true;
 	}
 
-	private void HandleRequest(IModPacketContext packet)
+	private void ValidateRequest(IModPacketContext packet)
 	{
 		var sender = packet.SenderSteamId;
-		if (!Read(packet.Value, out var action, out var x, out var y, out var id, out var sequence)
+		if (!Read(packet.Value, out var action, out var x, out var y, out _, out var sequence)
 			|| sequence != 0 || action == Charge)
 		{
 			packet.Refuse("Invalid demolition request.");
 			return;
 		}
+		if (action != Bag && (!CraftScene.Nearby(_context, sender, x, y, action == Arm ? 5f : 10f)
+			|| action == Remove && !CraftScene.Holding(_context, sender, "wrench")))
+		{
+			packet.Refuse("Only a nearby player with the required tool can interact with a charge.");
+		}
+	}
 
+	private void HandleRequest(IModPacketContext packet)
+	{
+		var sender = packet.SenderSteamId;
+		if (!Read(packet.Value, out var action, out var x, out var y, out var id, out _))
+		{
+			return;
+		}
 		if (action == Bag)
 		{
 			// Derive the center from the carrier. A report never chooses a world target.
@@ -135,12 +149,6 @@ internal sealed class BlastSession
 			return;
 		}
 
-		if (!CraftScene.Nearby(_context, sender, x, y, action == Arm ? 5f : 10f)
-			|| action == Remove && !CraftScene.Holding(_context, sender, "wrench"))
-		{
-			packet.Refuse("Only a nearby player can interact with a charge.");
-			return;
-		}
 		_mod.Game?.TouchCharge(action, x, y);
 	}
 

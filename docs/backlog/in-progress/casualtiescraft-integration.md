@@ -303,6 +303,24 @@ pair rejected a guest request for an arbitrary explosion, an unknown bag, a repe
 All 165 focused tests including patch contracts, 950 normative tests and the solution format check passed.
 Verify physical contact, battery depletion, terrain, dismantling, local injury and late entry in the game.
 
+## First in-game placement check
+
+Release `ae9228a89`, two isolated offline IP clients with the CasualtiesCraft add-on. Each deployment matched
+61 files. Both endpoints reported verified patches, an active mod and all three building templates. The
+`crafting` case passed. On the guest, use `item-provide` to create the pack, then `item-use` with aim (6, 3).
+Use `craft-structures` with type `plasticexplosive` and mode `read` on both peers. Both had one identical solid
+1 × 1 charge at 20 health. The pack went from 1 to 0.9. Equip a wrench, then use modes `use` and `wrench-10`.
+At 7 INT the charge remained as expected, but the 10 INT request also left it in place. Mode `contact` on the
+host triggered one blast mark on each peer and both copies disappeared. The release run recorded six errors
+and twelve warnings on the host, four errors and eleven warnings on the guest. Both had two offline Steam
+errors. Other errors were unreadable textures used by break particles. Warnings included unfinished actions,
+example content and the refused request. Preserve the distinction between this result and later checks.
+
+The hand value in a character snapshot is one-based while item slots are zero-based. `HeldItem` now resolves
+the selection in the framework and excludes nested and worn items. Refuse invalid packets during validation.
+Keep pixel data for item, building and block break particles. Other UI textures can discard CPU copies.
+Recheck disarming on both peers and repeat the collision once with fresh clients.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese catalogs. Its own license

@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>Resolves each content kind against the registering assembly, never the DTO's assembly.</summary>
-internal sealed class ContentSprites(ILogger log) : IDisposable
+internal sealed class ContentSprites(ILogger log, bool usedByBreakParticles = false) : IDisposable
 {
 	private readonly Dictionary<string, Assembly> _owners = [];
 	private readonly Dictionary<(Assembly Owner, string Name), Texture2D?> _images = [];
@@ -44,7 +44,7 @@ internal sealed class ContentSprites(ILogger log) : IDisposable
 		}
 		if (!_images.TryGetValue((owner, name), out var texture))
 		{
-			texture = LoadImage(owner, name, log);
+			texture = LoadImage(owner, name, log, usedByBreakParticles);
 			_images[(owner, name)] = texture;
 		}
 		if (texture == null)
@@ -63,7 +63,7 @@ internal sealed class ContentSprites(ILogger log) : IDisposable
 		return sprite;
 	}
 
-	internal static Texture2D? LoadImage(Assembly owner, string name, ILogger log)
+	internal static Texture2D? LoadImage(Assembly owner, string name, ILogger log, bool usedByBreakParticles = false)
 	{
 		Texture2D? image = null;
 		try
@@ -71,7 +71,9 @@ internal sealed class ContentSprites(ILogger log) : IDisposable
 			if (ModPngResource.Read(owner, name) is { } bytes)
 			{
 				image = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-				if (ImageConversion.LoadImage(image, bytes, markNonReadable: true))
+				// Native break particles sample the pixels when the object is destroyed,
+				// long after the renderer uploaded its texture.
+				if (ImageConversion.LoadImage(image, bytes, markNonReadable: !usedByBreakParticles))
 				{
 					image.filterMode = FilterMode.Point;
 					image.wrapMode = TextureWrapMode.Clamp;

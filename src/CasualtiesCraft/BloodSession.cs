@@ -26,6 +26,7 @@ internal sealed class BloodSession
 		if (!context.Packets.Register(new ModPacket(Request, ModPacketSender.GuestOnly, ModPacketDelivery.HostOnly,
 				new ModPacketHandler(ModPacketStage.Apply, Reply)))
 			|| !context.Packets.Register(new ModPacket(Report, ModPacketSender.GuestOnly, ModPacketDelivery.HostOnly,
+				new ModPacketHandler(ModPacketStage.Validate, ValidateReport),
 				new ModPacketHandler(ModPacketStage.Apply, ReceiveReport)))
 			|| !context.Packets.Register(new ModPacket(Snapshot, ModPacketSender.HostOnly, ModPacketDelivery.EveryOtherMember,
 				new ModPacketHandler(ModPacketStage.Apply, ReceiveSnapshot))))
@@ -219,14 +220,20 @@ internal sealed class BloodSession
 			&& value.TryGetField("blood", out var blood) && Sample.TryRead(blood, out sample);
 	}
 
-	private void ReceiveReport(IModPacketContext report)
+	private void ValidateReport(IModPacketContext report)
 	{
-		if (!_ready || !ReadFrame(report.Value, out var sample) || report.Value.Fields?.Count != 2)
+		if (!_ready || !ReadFrame(report.Value, out _) || report.Value.Fields?.Count != 2)
 		{
 			report.Refuse("Invalid transfusion report for the current run.");
-			return;
 		}
-		Commit(report.SenderSteamId, sample);
+	}
+
+	private void ReceiveReport(IModPacketContext report)
+	{
+		if (ReadFrame(report.Value, out var sample))
+		{
+			Commit(report.SenderSteamId, sample);
+		}
 	}
 
 	private void ReceiveSnapshot(IModPacketContext update)

@@ -572,6 +572,7 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModPackets.SendToPeer(
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModPackets.Unregister(string packetId)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerInventory.Count|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerInventory.HandSlot|property|-> int { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerInventory.HeldItem|property|-> IModInventoryEntry? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerInventory.Items|property|-> IReadOnlyList<IModInventoryEntry> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerState.InWorld|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerState.Inventory|property|-> IModPlayerInventory? { get; }

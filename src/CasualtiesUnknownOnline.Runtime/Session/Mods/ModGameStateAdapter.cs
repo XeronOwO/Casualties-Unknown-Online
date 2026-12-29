@@ -190,6 +190,9 @@ internal sealed class ModGameStateAdapter(
 	{
 		public int Count => Items.Count;
 
+		public IModInventoryEntry? HeldItem =>
+			HandSlot > 0 ? Items.FirstOrDefault(item => item.SlotIndex == HandSlot - 1) : null;
+
 		internal ModPlayerInventory(RemoteInventorySnapshot source)
 			: this([.. source.Items.Select(Project)], source.HandSlot)
 		{

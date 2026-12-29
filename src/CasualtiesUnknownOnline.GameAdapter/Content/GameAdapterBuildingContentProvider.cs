@@ -24,7 +24,7 @@ public sealed class GameAdapterBuildingContentProvider(
 {
 	private readonly ILogger<GameAdapterBuildingContentProvider> _log = log;
 	private readonly ModBuildingRuntimeStore _buildingRuntime = buildingRuntime;
-	private readonly ContentSprites _sprites = new(log);
+	private readonly ContentSprites _sprites = new(log, usedByBreakParticles: true);
 	private readonly Dictionary<string, IModBuildingDefinition> _definitions = [];
 	private readonly Dictionary<string, string> _owners = [];
 	private readonly Dictionary<string, GameObject> _templates = [];

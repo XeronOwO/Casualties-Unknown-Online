@@ -35,10 +35,14 @@ as "no data", never as a crash.
 | `Inventory` | `IModPlayerInventory`, or `null` before the first item snapshot arrives |
 
 `Vitals` carries `BrainHealth`, `Hunger`, `Thirst`, `Stamina`, `Energy`, `Temperature` and the
-derived `Alive` and `Conscious` flags. `Inventory` holds the top-level `Items`, the raw `HandSlot`
-value and `Count`; each `IModInventoryEntry` gives `InstanceId`, `ItemId`, `SlotIndex`, `Condition`,
-`Favourited` and a recursive `Contents` list, so a container's contents are walked as a tree. A
-negative `SlotIndex` is a worn item — that is the game's own encoding, not a CUO invention.
+derived `Alive` and `Conscious` flags. Read `Inventory?.HeldItem` to find what the player holds.
+An empty hand returns `null`. For example, `player.Inventory?.HeldItem?.ItemId == "wrench"`
+checks the selected item even if a second wrench is in the backpack. The raw `HandSlot` is one
+plus the selected slot index, or zero when no slot is selected.
+
+`Inventory.Items` and `Count` describe the top level. Each `IModInventoryEntry` gives `InstanceId`,
+`ItemId`, `SlotIndex`, `Condition`, `Favourited` and a recursive `Contents` list. A negative
+`SlotIndex` identifies a worn item.
 
 ## Locate a moving sound
 

@@ -25,7 +25,7 @@ public sealed class GameAdapterTileContentProvider(
 	private const ushort FirstCustomTileIndex = 36;
 	private const int CustomTileIndexCount = ushort.MaxValue - FirstCustomTileIndex + 1;
 
-	private readonly ContentSprites _sprites = new(log);
+	private readonly ContentSprites _sprites = new(log, usedByBreakParticles: true);
 	private readonly ILogger<GameAdapterTileContentProvider> _log = log;
 	private readonly Dictionary<string, IModTileDefinition> _definitions = [];
 	private readonly Dictionary<string, ushort> _indicesById = [];

@@ -135,11 +135,34 @@ public class ModGameStateTests
 		Assert.NotNull(player.Inventory);
 		Assert.Equal(2, player.Inventory.Count);
 		Assert.Equal(1, player.Inventory.HandSlot);
+		Assert.Same(player.Inventory.Items[0], player.Inventory.HeldItem);
 		Assert.Equal("medkit", player.Inventory.Items[0].ItemId);
 		Assert.Equal(75.5f, player.Inventory.Items[0].Condition);
 		Assert.True(player.Inventory.Items[0].Favourited);
 		Assert.Equal(1234UL, player.Inventory.Items[0].InstanceId);
 		Assert.Equal("inner", player.Inventory.Items[1].Contents[0].ItemId);
+	}
+
+	[Theory]
+	[InlineData(0, null)]
+	[InlineData(1, "wrench")]
+	[InlineData(2, "backpack")]
+	[InlineData(3, null)]
+	[InlineData(6, "spare")]
+	public void HandLookupDecodesTheSelectedSlotAndIgnoresWornAndNestedItems(int hand, string? expected)
+	{
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using var hostScope = host;
+		using var guestScope = guest;
+		var snapshot = InventorySnapshot(0, Item("shirt", -2), Item("backpack", 1, Item("inner", 2)),
+			Item("wrench", 0), Item("spare", 5));
+		snapshot.HandSlot = hand;
+		host.Services.GetRequiredService<ICharacterDataControl>().FireCharacterDataReceived(GuestId, snapshot);
+		var game = GameStateMod(host).Context!.GameState;
+		Assert.True(game.TryGetPlayer(GuestId, out var player));
+		Assert.NotNull(player.Inventory);
+		Assert.Equal(hand, player.Inventory.HandSlot);
+		Assert.Equal(expected, player.Inventory.HeldItem?.ItemId);
 	}
 
 	[Fact]

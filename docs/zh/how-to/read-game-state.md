@@ -29,7 +29,9 @@ if (context.GameState.CanRead && context.GameState.TryGetPlayer(steamId, out var
 | `Vitals` | `IModPlayerVitals`；第一份健康数据到达之前是 `null` |
 | `Inventory` | `IModPlayerInventory`；第一份物品快照到达之前是 `null` |
 
-`Vitals` 带 `BrainHealth`、`Hunger`、`Thirst`、`Stamina`、`Energy`、`Temperature`，以及派生出来的 `Alive`、`Conscious` 两个标志。`Inventory` 带顶层 `Items`、原始的 `HandSlot` 值和 `Count`；每一条 `IModInventoryEntry` 给出 `InstanceId`、`ItemId`、`SlotIndex`、`Condition`、`Favourited` 和可递归的 `Contents`，所以容器的内容物是按树走的。`SlotIndex` 为负表示这件物品穿在身上 —— 那是游戏自己的编码，不是 CUO 的发明。
+`Vitals` 提供 `BrainHealth`、`Hunger`、`Thirst`、`Stamina`、`Energy`、`Temperature`，以及派生的 `Alive` 和 `Conscious` 标志。用 `Inventory?.HeldItem` 读取玩家手中的物品，空手时返回 `null`。例如，`player.Inventory?.HeldItem?.ItemId == "wrench"` 只判断手里是否拿着扳手，背包里另有一把也不影响结果。原始的 `HandSlot` 等于选中槽位的索引加一，零表示没有选中槽位。
+
+`Inventory.Items` 和 `Count` 描述顶层物品。每条 `IModInventoryEntry` 提供 `InstanceId`、`ItemId`、`SlotIndex`、`Condition`、`Favourited` 和可递归遍历的 `Contents` 列表。负数 `SlotIndex` 表示穿戴中的物品。
 
 ## 确定移动中的声源位置
 

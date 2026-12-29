@@ -48,7 +48,7 @@ public sealed class GameAdapterItemContentProvider(
 	ISessionControl session,
 	GameAdapterLiquidContentProvider liquids) : IContentBindingProvider, ICuoService, ICraftingQualitySource, IInjectedItemQuery
 {
-	private readonly ContentSprites _sprites = new(log);
+	private readonly ContentSprites _sprites = new(log, usedByBreakParticles: true);
 	private readonly ILogger<GameAdapterItemContentProvider> _log = log;
 	private readonly ModItemEffectStore _itemEffectStore = itemEffectStore;
 	private readonly ItemActionInvoker _actionInvoker = new(itemEffectStore, session, log);

@@ -13,8 +13,11 @@ public interface IModPlayerInventory
 	/// <summary>The top-level carried/worn items in snapshot order.</summary>
 	IReadOnlyList<IModInventoryEntry> Items { get; }
 
-	/// <summary>The raw hand-slot wire value (0 = none in the game's save encoding).</summary>
+	/// <summary>One plus the selected slot index, or zero for no slot. Use HeldItem to inspect the selection.</summary>
 	int HandSlot { get; }
+
+	/// <summary>The item occupying the selected top-level slot, or null for an empty hand.</summary>
+	IModInventoryEntry? HeldItem { get; }
 
 	/// <summary>The number of top-level carried/worn items.</summary>
 	int Count { get; }

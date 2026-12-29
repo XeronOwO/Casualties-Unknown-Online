@@ -7,6 +7,9 @@ internal static class EquipmentRules
 {
 	private const float BeltEnergy = 500f;
 	internal const float TankMl = 100f;
+	internal const float EmptyBag = 0.0005f;
+
+	internal static bool UnstableBag(bool inserted, float condition) => inserted && condition <= EmptyBag;
 
 	internal static bool CanSimulate(bool host, ModItemLocation location, ulong owner, ulong local, bool onLocalBody) =>
 		location switch

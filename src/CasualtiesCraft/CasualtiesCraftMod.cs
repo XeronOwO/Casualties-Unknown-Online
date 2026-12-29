@@ -9,15 +9,16 @@ namespace CasualtiesCraft;
 [CuoMod(Catalog.ModId, "CasualtiesCraft", "1.4.0", Namespace = Catalog.ModId,
 	NetworkMode = NetworkMode.RequiresAllPlayers, Permissions = ModPermission.RegisterContent
 		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
-		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage,
+		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage | ModPermission.SpawnEntity,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
-	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem and powered equipment",
+	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem, powered equipment, BuildingEntity and UsableObject",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
 public sealed class CasualtiesCraftMod : ICuoMod
 {
 	internal GameBindings? Game { get; private set; }
 	internal BloodReserve Blood { get; } = new();
 	internal BloodSession BloodSync { get; private set; } = null!;
+	internal BlastSession Blasts { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
 	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
@@ -52,6 +53,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		LiquidEffects.Register(this);
 		Blood.Bind(this);
 		BloodSync = new BloodSession(context, Blood);
+		Blasts = new BlastSession(this);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, ShowBelt.Value));

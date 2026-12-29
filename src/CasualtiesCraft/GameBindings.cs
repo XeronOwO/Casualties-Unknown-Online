@@ -13,8 +13,22 @@ internal sealed class GameBindings(BloodSession blood)
 	internal static CasualtiesCraftMod? Active => _active;
 	internal static BloodDisplay? Display => _active?.Game?._display;
 	private readonly BloodDisplay _display = new(blood);
+	internal List<WallCharge> Charges { get; } = [];
 	private bool _patched;
 	private bool _lastOrder;
+
+	internal void TouchCharge(string action, float x, float y)
+	{
+		var point = new Vector2(x, y);
+		foreach (var charge in Charges)
+		{
+			if (charge != null && ((Vector2)charge.transform.position - point).sqrMagnitude < 0.0001f)
+			{
+				charge.Apply(action);
+				return;
+			}
+		}
+	}
 
 	internal string ItemName(string path, bool liquid) =>
 		Locale.currentLang == null ? path : liquid ? Locale.GetOther(path) : Locale.GetItem(path);
@@ -49,6 +63,7 @@ internal sealed class GameBindings(BloodSession blood)
 		{
 			_active = null;
 			_display.Clear();
+			Charges.Clear();
 		}
 	}
 

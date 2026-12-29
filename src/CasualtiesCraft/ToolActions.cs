@@ -17,7 +17,8 @@ internal static class ToolActions
 		if (!actions.TryRegisterUse("wirecutter", action => Cut(action, salvage))
 			|| !actions.TryRegisterUse("electricmachete", Swing)
 			|| !actions.TryRegisterLimbUse("electricmachete", Treat)
-			|| !actions.TryRegisterUse("woodbuildingpack", PlaceBoard))
+			|| !actions.TryRegisterUse("woodbuildingpack", Place)
+			|| !actions.TryRegisterUse("plasticexplosivepack", Place))
 		{
 			throw new InvalidOperationException("Cannot register CasualtiesCraft tool actions.");
 		}
@@ -168,7 +169,7 @@ internal static class ToolActions
 		Item.DoAmputate(blade, limb);
 	}
 
-	private static void PlaceBoard(IModItemActionContext action)
+	private static void Place(IModItemActionContext action)
 	{
 		if (!Local(action, out var body, out var pack) || pack.condition <= 0f || !body.canPlaceBlock)
 		{
@@ -186,10 +187,21 @@ internal static class ToolActions
 		{
 			return;
 		}
-		world.SetBlock(cell, WoodBoard);
-		if (world.GetBlock(cell) != WoodBoard)
+		var charge = pack.id == "plasticexplosivepack";
+		if (charge)
 		{
-			return;
+			if (GameBindings.Active?.Context.EntitySpawn.TrySpawn("plasticexplosive", position.x, position.y, 0f) != true)
+			{
+				return;
+			}
+		}
+		else
+		{
+			world.SetBlock(cell, WoodBoard);
+			if (world.GetBlock(cell) != WoodBoard)
+			{
+				return;
+			}
 		}
 		pack.condition = AfterUse(pack.condition, 10);
 		if (pack.condition == 0f)
@@ -197,6 +209,6 @@ internal static class ToolActions
 			body.attackCooldown = 0.5f;
 		}
 		body.armsAnimator.Play("ArmsSwing", -1, 0f);
-		Sound.Play("wood", position);
+		Sound.Play(charge ? "rubber" : "wood", position);
 	}
 }

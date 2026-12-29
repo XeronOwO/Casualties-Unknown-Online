@@ -46,6 +46,7 @@ public sealed class CasualtiesCraftTests
 				Check("wirecutter", ModVesselActions.None, true, false);
 				Check("electricmachete", ModVesselActions.None, true, true);
 				Check("woodbuildingpack", ModVesselActions.None, true, false);
+				Check("plasticexplosivepack", ModVesselActions.None, true, false);
 
 				void Check(string id, ModVesselActions kind, bool inventory, bool limb)
 				{

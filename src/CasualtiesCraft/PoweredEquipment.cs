@@ -8,6 +8,7 @@ internal sealed class PoweredEquipment : MonoBehaviour
 {
 	private Item _item = null!;
 	private RebootTimer _timer;
+	private float _nextReport;
 
 	private void Awake()
 	{
@@ -39,7 +40,41 @@ internal sealed class PoweredEquipment : MonoBehaviour
 				break;
 			case "largegravbag":
 				_item.container.encumberanceMult = Powered(_item) ? 0f : 1f;
+				CheckBag(mod);
 				break;
+		}
+	}
+
+	private void CheckBag(CasualtiesCraftMod mod)
+	{
+		var id = _item.GetComponent<IModItemIdentity>()?.Id ?? 0;
+		if (id == 0)
+		{
+			return;
+		}
+		if (mod.Blasts.Spent(id))
+		{
+			Destroy(gameObject);
+			return;
+		}
+		if (!EquipmentRules.UnstableBag(_item.battery != null && _item.battery.hasBattery, _item.condition)
+			|| Time.time < _nextReport || !CanSimulate(mod.Context))
+		{
+			return;
+		}
+		var pos = transform.position;
+		if (mod.Context.Session.IsHost)
+		{
+			if (mod.Blasts.Publish(BlastSession.Bag, pos.x, pos.y, id))
+			{
+				Destroy(gameObject);
+			}
+		}
+		else
+		{
+			// The owner's condition report may arrive after the first request.
+			_nextReport = Time.time + 0.5f;
+			mod.Blasts.RequestHost(BlastSession.Bag, pos.x, pos.y, id);
 		}
 	}
 

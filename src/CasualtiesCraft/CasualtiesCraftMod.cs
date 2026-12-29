@@ -9,7 +9,8 @@ namespace CasualtiesCraft;
 [CuoMod(Catalog.ModId, "CasualtiesCraft", "1.4.0", Namespace = Catalog.ModId,
 	NetworkMode = NetworkMode.RequiresAllPlayers, Permissions = ModPermission.RegisterContent
 		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
-		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage | ModPermission.SpawnEntity,
+		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage | ModPermission.SpawnEntity
+		| ModPermission.RegisterLocalCommand | ModPermission.ExecuteHostAction,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
 	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.HandleVisuals, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem, powered equipment, BuildingEntity, UsableObject, PlayerCamera.HandleThrowLine, Body.DropItem, Body.ThrowVelocity, arrow collisions, Body.Stand, Body.Ragdoll, Body.UseItem, Body.UseItemInHand, PlayerCamera.HandleDragging, PlayerCamera.ToggleWoundView, PlayerCamera.OpenCraftScreen and WorldGeneration.SetUnchipped",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
@@ -66,6 +67,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		Tables = new TableSession(this);
 		Buildings = new BuildingJournal(context);
 		Pod = new LimePod(this);
+		_ = new CraftCommands(this);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, ShowBelt.Value));

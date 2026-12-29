@@ -16,6 +16,8 @@ internal sealed class BloodSession
 	private ulong _run;
 	private ulong _localId;
 	private bool _ready;
+	private bool _volumeReplaced;
+	private bool _oxygenCleared;
 	private int? _lastTick;
 	private Sample _sent;
 
@@ -69,10 +71,37 @@ internal sealed class BloodSession
 		_run = 0;
 		_localId = 0;
 		_ready = false;
+		_volumeReplaced = false;
+		_oxygenCleared = false;
 		_lastTick = null;
 		_sent = default;
 		_members.Clear();
 		_local.Reset();
+	}
+
+	internal void SetVolume(float amount, bool add = false)
+	{
+		if (!float.IsFinite(amount) || amount < 0)
+		{
+			return;
+		}
+		Update(Environment.TickCount, true);
+		var next = add ? _local.Volume + amount : amount;
+		if (!float.IsFinite(next))
+		{
+			return;
+		}
+		_local.Restore(next, next == 0 ? 0 : _local.StoredOxygen);
+		if (_ready)
+		{
+			Publish(_context.Session);
+		}
+		else if (!add)
+		{
+			// A command can arrive before the first saved balance on a returning client.
+			_volumeReplaced = true;
+			_oxygenCleared |= amount == 0;
+		}
 	}
 
 	internal void Infuse(float ml)
@@ -134,7 +163,8 @@ internal sealed class BloodSession
 	private void Restore(Sample previous)
 	{
 		_sent = previous;
-		_local.Restore(previous.Volume + _local.Volume, previous.Oxygen + _local.StoredOxygen);
+		_local.Restore((_volumeReplaced ? 0 : previous.Volume) + _local.Volume,
+			(_oxygenCleared ? 0 : previous.Oxygen) + _local.StoredOxygen);
 		_ready = true;
 	}
 
@@ -251,6 +281,7 @@ internal sealed class BloodSession
 		else if (!_ready)
 		{
 			Restore(sample);
+			Publish(_context.Session);
 		}
 	}
 

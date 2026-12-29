@@ -13,7 +13,7 @@ repository later. No split is scheduled.
 ## Run sheet
 
 - [x] Import the licensed artwork and port the declarations, translations and recipe data.
-- [ ] Wire the five options, recipe controls, crafting qualities, gating and commands.
+- [x] Wire the five options, recipe controls, crafting qualities, gating and commands.
 - [ ] Adapt tools, wearables, containers, projectiles, structures and interactions.
 - [ ] Adapt medical effects, surgery, world events and persistence.
 - [ ] Verify the standalone package, restart selection, host and guest behavior and saves.
@@ -25,13 +25,10 @@ equipment slots and medical screen. A player without the add-on can continue to 
 world using the content requires compatible active copies. Switching off the mod must leave the current world
 untouched until shutdown. A missed dependency or a mismatched join must explain the problem before play.
 
-Wearing a charged reboot device should wake its wearer after a sustained blackout. Recovery, death, removal or a
-change of wearer cancels a pending shock. A second blackout shortly after a shock needs a shorter delay. A
-charging belt powers loose cells and installed batteries until it runs out of fuel. Each viewer can hide or show
-the contents without affecting any other player. Using the dispenser fills the jetpack, then the belt, then the
-fuel-powered tool in hand. Other liquids stay in the bottle. A charged coil offsets carried weight and a powered
-gravity bag cancels its contents' weight. Check loss of power, handoffs, drops and restores on both peers.
-Observing a copy of the equipment must never spend fuel or repeat effects.
+Check sustained unconsciousness, early waking, death, removal, transfer and a second blackout with a charged
+reboot device. A wearer can hide the contents of a charging belt independently of observers. The dispenser
+fills the jetpack, belt and held tool in order and leaves other liquids alone. Check battery depletion,
+transfers, drops and restores. Observing someone else's equipment must never spend fuel or repeat effects.
 
 When treating someone, a syringe should start its usual injection activity, a metered injector should give one
 dose or draw blood from inventory, and a spray should stay on the skin. Drinking should retain each bottle's
@@ -65,14 +62,15 @@ one chip and keeps the resulting personal story state. No other player's control
 
 ## Source inventory
 
-The 1.4.0 source has 39 item declarations, three liquids, three placed objects, two crafting qualities and 138
-active recipe declarations. Keep repair and alternate outputs distinct. The five options cover wearable order,
-belt contents and three arrow rules. Preserve per-recipe controls. There are eight command registrations. The
-gameplay work includes arrows and bows, cutting and salvage, batteries and containers, the fuel dispenser,
-portable cooking, explosives, equipment, the lime pod and note, blue blood, mind recovery, the surgical
-checklist, equipment, operation and aftercare. Treat commented examples separately from live registrations. The
-legacy provider for battery saves is commented out at startup. Check real battery state through the CUO
-persistence path.
+The 1.4.0 port includes 39 items, three liquids, three placed objects, two crafting qualities, 62 sprites
+and English and Chinese catalogs. Its MIT notice covers the contribution. Exclude local builds, the old
+loader and multiplayer libraries. Keep the 138 active [recipes](../../design/mechanics/crafting.md) distinct,
+including 943 ingredient slots, 26 repairs, 19 liquid outputs and 25 prior-craft checks. The plushie starts
+disabled. Six personal surgery gates are independent of ten exclusions from random blueprints.
+
+Five inactive recipes have no definition (foliage cereal, salvaged circuits, open stone fruit and both wood
+scrap conversions). Both syringes hold 200 ml despite one obsolete translation. Check CUO battery saves
+independently of the unused legacy provider. Test the eight commands alongside the five options and recipe rules.
 
 ## Content identity and registration
 
@@ -137,16 +135,16 @@ size. At 2,500 ml turn new bleeding blue, leaving old stains and vomit alone. Re
 through the registered native API and send the liquid's canonical ID with each stain. Three simulated
 peers received one stain per observer, no echo. Invalid or replaced definitions fell back to normal blood.
 Release based on `b47d8b834` passed 74 focused, 8,599 functional and 950 normative checks and format.
-Use `WorldBlood`, `CasualtiesCraft`, `CraftingQualityLabel` and native API tests. Live patient changes,
-gauge and indicators, air and underwater stains, layer changes and saves still need checks.
+On the [command build](#commands-and-inventory), open the guest's chart locally and on the host.
+After Continue and a descent, `craft-blood` read a full overlay and 15 blue air and water emitters on
+each chart. At 1,250 ml both read 5/19 fill and no blue emitters. Removal hid both overlays. The host's
+own chart stayed clear. The images never took input. This measures emitters, not rendered stains in water.
 
 ## Equipment and vessel checks
 
-The charging belt spends up to 500 charge units per tank on installed batteries and loose cells. Each viewer
-controls belt visibility. The wearer owns the reboot timer. A sustained blackout triggers a shock after three
-seconds, or one second on a relapse within five seconds. A charged coil offsets five units of carried weight
-while keeping its physics mass positive. The large bag suppresses its contents' weight while powered. A depleted
-battery now uses the shared blast path.
+The belt delivers up to 500 units per tank. A sustained blackout triggers a shock after three seconds,
+or one on a relapse within five. A powered coil offsets five weight units with positive physics mass.
+A powered bag cancels contents weight. A depleted battery can trigger a blast.
 
 The dispenser fills equipment in order and consumes fuel only. The towel, medicine bottle, jug, syringe, metered
 injector and spray use native actions. Ten failing admission cases exposed ambiguity between inventory and
@@ -158,40 +156,30 @@ on periodic updates and at a save. A simulated guest received a ground battery a
 removed both ground rows. Restoring a kernel checkpoint produced one belt containing one charged cell. These
 tests substitute scene readings.
 
-Release built with no warnings or errors. All 226 focused checks, 8,634 functional tests and 950 repository
-checks passed. Solution format passed with a workspace loading warning. Reproduce with the root commands, using
-Release for build and test. Focus on `CasualtiesCraft`, `ItemDeclarationParity`, `ItemSnapshotSimulation`,
-`RestoredWorldItem` and `WorldItemCondition`. See the carried power and surgery checks below.
+Release passed 226 focused, 8,634 functional and 950 repository checks and format (workspace load warning).
+Use `CasualtiesCraft`, `ItemDeclarationParity`, `ItemSnapshotSimulation`, `RestoredWorldItem` and
+`WorldItemCondition`. See the carried power and surgery checks below.
 
 ## Salvage, cutting and placement
 
-Use the wire cutter in inventory while holding the device to dismantle. A protected, unsupported or inaccessible
-target stays in hand with no wear on the cutter. With at least 10 INT, recover the battery, contents and liquid
-before breaking down one device. Return the specified parts in order and charge one use. The electric machete
-swings under normal attack controls. On a bleeding limb a powered blade cauterizes, otherwise it follows the
-game's amputation rules. A wood pack places one board in an empty cell within reach, up to ten times. Check
-occupied cells, empty batteries, full hands, failed attempts and what the other peer sees.
+Cut the main-hand device from inventory at 10 INT or higher. Protect favorites. Recover batteries, contents
+and liquids before dismantling. A powered machete can cauterize a bleeding limb. Other cases use native
+amputation. Check empty cells, occupied inventory slots and placement refusal.
 
 The 26 salvage recipes contain 83 parts. Comparing the catalog against the declarations confirmed every part,
 its condition and its order. Tests cover the skill threshold, favorites, missing owners, namespaces, final use
 and action registration. A charged machete uses the native attack and medical routes. A successful board
 placement uses the game's block writer.
 
-The placement feedback tests first reproduced a missing swing and sound on tagged items. Direct placement now
-recognizes the game's exact `placeable` tag on usable hand items. Only a condition cost triggers the swing. The
-placement sound scope admits wood, rubber and steel alongside the original clips. All 253 focused tests and 950
-repository checks passed. The Release solution built with no warnings or errors. Format passed with a workspace
-loading warning. Repeat the root checks and focus on `CasualtiesCraft`, `CharacterSound`, `DirectPlaceable`,
-`ItemDeclarationParity` and `LimbTool`. Live salvage, combat, board placement and peer presentation remain open.
+Two failing tests identified missing placement sounds and swing. Recognize the native placeable tag and
+swing only on a condition cost. Admit wood, rubber and steel sounds. The Release build, 253 focused and
+950 repository tests and format passed. See the [live checks](#commands-and-inventory).
 
 ## Installing and updating
 
-Publish a base archive and two independent add-ons. A player extracts the base once, then adds Pinyin Search
-locally or CasualtiesCraft on all peers in the world. A new add-on follows the normal enabled-by-default startup
-rule. Changing that choice takes effect after restarting. The archives must have disjoint paths including
-instructions and notices, carry matching symbols and leave configuration and saves alone. Test each add-on
-independently, both installation orders and a base update. The development and acceptance profiles select the
-same content through the deployment manifest.
+Extract the base once. Install Pinyin Search locally and CasualtiesCraft on every peer using that world.
+New add-ons start enabled. Change that preference under Mods and restart. Paths including symbols,
+instructions and notices must not overlap. Updates must leave settings and saves alone.
 
 Release checks on the working tree based on `ead63fd60` passed with no build warnings or errors. Run
 `tools/test-plugin-files.ps1 -Configuration Release -BepInExDir <game-dir>` to create disposable full installs.
@@ -203,12 +191,9 @@ tests passed. These checks do not establish whether the game loads the new conte
 
 ## Static building artwork
 
-The three declarations now use the owner's actual PNGs. Only the explosive is solid. Static sprite buildings use
-an optional visual interface that leaves the existing building content contract intact. The adapter rejects
-ambiguous sources, missing or foreign images and invalid starting health. The binding test failed before support
-was added. All 76 focused checks, 8,649 functional tests, 950 normative tests and the solution format check then
-passed. The formatter reported its workspace loading warning. Actual rendering, interactions and replication
-still need game checks.
+All three use the owner's PNGs. Only the explosive is solid. The optional visual interface rejects ambiguous
+sources, missing or foreign images and invalid health. A binding test failed before the change. Then 76
+focused, 8,649 functional, 950 normative checks and format passed with a workspace warning.
 
 ## Blast authority
 
@@ -370,19 +355,37 @@ and no replacement, note or table. Each side logged two offline Steam errors and
 warnings on descent, with no exception. Layer staging skipped travel. The note pool checks cover repeated
 loading and preservation of prior entries, not random selection frequencies.
 
-## Catalog checkpoint
+## Commands and inventory
 
-The standalone project embeds 62 referenced sprites and paired English and Chinese catalogs. Its own license
-covers the contribution. No local build output, original loader, multiplayer dependency or unrelated library is
-included. The active source contains 943 ingredient slots, 26 repairs, 19 liquid outputs and 25 previously
-crafted flags. Preserve the six per-character surgery gates independently from the ten outputs excluded from
-random blueprints. The plushie recipe starts off.
+The working tree based on `73548ecb2` passed 104 focused tests, 950 repository checks and format. Two
+offline IP clients verified 61 Release files each and passed `crafting`. The add-on hash was
+`7E8E1B2BDB5AD3B5728933124E76DBF74A16AE43C73F1587A06612087C685CEF` before copy edits.
+Use `/casualties_craft_` followed by the action. Omitted positions use the issuer's cursor. Both cheat
+gates refused guests independently. After a grant the overlapping host used `level_18 player`, the guest
+`level_25 @s` then `level_21 player`. Each changed only their skills. A multi-target unlock was refused.
+Guest `blueblood` set 250, added 125 and removed the reserve. Host queries read 373.59 after decay and
+zero on the host. Only the guest learned from `unlock_brainsurgery`. Use `brainsurgery_prepared @s`
+and read `craft-surgery` and `craft-structures`. Both saw one table. A duplicate was refused.
+Host `oploots`, save and Continue retained 203 carried entries on both, including three powered bags,
+60 shells, the guest's kit, three full devices, 5,001 ml and personal discovery. On layer five
+`locate_lime_lifepod` matched both pod readings at (-257, -141.5). No pod was reported on layer one.
+The guest's loadout left the held machete in place. Both counted six bags and 120 shells across 1,223
+live items without duplicates or missing rows. Each logged two offline Steam errors and no exceptions.
+The 15 host and seven guest warnings included stale streams and temporary inventory discrepancies.
 
-The old configuration also names five inactive recipes. No active definitions exist for cereal from foliage,
-salvaged circuit boards, opened stone fruit or either wood scrap conversion. The two syringe declarations and
-both main translations specify 200 ml. An obsolete translation fragment specified 100 ml.
+Use `item-provide` and `item-use` on the guest. Cutting a screen returned glass and a board for 0.05 wear.
+Both read block 11 at (514, 1021) after one board cost 0.1. Swinging a powered machete cost 0.01.
+After `wound-seed` on limb 4, select it and use `limb-use`. The blade fell to 0.48 and skin lost 12.
+Bleeding fell from 7.61 to only 7.49. The host overwrites local reductions. Check surgical care too.
 
-Apply [crafting](../../design/mechanics/crafting.md) to shared results and ingredient consumption.
+## Player contact under latency
+
+With friendly fire enabled the host currently consumes the arrow on contact with a replica. The recipient
+then chooses a limb using the position at delivery. This can override a visible dodge or wound the wrong
+limb. Proposed test cases include ducking before passage, ducking after contact, two players in a line,
+a wall, delayed and duplicate reports. Compare the locally displayed flight and body at passage against
+the host's ordered path and rules. Confirm injuries and impact feedback together. This proposal has not
+been implemented or tested under delay.
 
 ## Scope and acceptance
 

@@ -48,4 +48,8 @@ public sealed class HandshakeAckMsg
 	/// <summary>The host's save/kernel archive schema (`SaveManifest.CurrentSchemaVersion`).</summary>
 	[ProtoMember(10)]
 	public int SaveSchema { get; set; }
+
+	/// <summary>Connection generation for discarding late speech after rejoining.</summary>
+	[ProtoMember(11)]
+	public ulong VoiceLink { get; set; }
 }

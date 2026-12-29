@@ -81,6 +81,13 @@ Use `CanEdit` to decide whether to offer an action. `TrySet(value)` returns fals
 for invalid input, a read-only rule, an unloaded mod or a failed write.
 Pass `DefaultValue` to reset an entry.
 
+For a rebindable action, call `context.Configuration.Keybind("Inspect", "K", () => "Inspect item")`
+in `Bind`. Keep the experimental `IModKeybind` handle. In `Update` use `Pressed` for
+a single action or `Held` for continuous use. Show `KeyName` in hints. Use Unity
+key names. The game's Input tab shows the mod name and your label. Changing
+or resetting the binding updates `[Input]` in that mod's BepInEx file. Text entry,
+rebinding and loss of focus interrupt a hold. A fresh press resumes it.
+
 | Scope | File section | Who controls the value |
 |---|---|---|
 | `ModSettingScope.Local` (default) | `[General]` | Each player. The value stays on that installation. |

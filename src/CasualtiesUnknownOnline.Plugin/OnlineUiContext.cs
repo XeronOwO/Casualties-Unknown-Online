@@ -61,6 +61,8 @@ internal sealed class OnlineUiContext
 
 	internal IModUiControl ModUi = null!;
 	internal ModConfigurationStore ModConfiguration = null!;
+	internal Runtime.Session.Voice.VoiceChannel Voice = null!;
+	internal string TalkKey = "";
 
 	/// <summary>Transient middle-click location pings (local only, presentation).</summary>
 	internal ILocationPingControl LocationPings = null!;
@@ -229,6 +231,10 @@ internal sealed class OnlineUiContext
 				{
 					return member.DisplayName;
 				}
+			}
+			if (Voice.Members.TryGetValue(id, out var speaker))
+			{
+				return speaker.Name;
 			}
 		}
 

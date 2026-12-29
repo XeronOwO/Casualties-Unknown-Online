@@ -16,6 +16,10 @@ internal static class OnlineUiPlayersDrawer
 		}
 
 		page.Section(ctx.T("players.section"));
+		if (ctx.Session.SessionActive)
+		{
+			page.Muted(ctx.F("voice.hint", ctx.TalkKey));
+		}
 		BuildMembers(ctx, page);
 		if (IsHost(ctx))
 		{
@@ -39,6 +43,13 @@ internal static class OnlineUiPlayersDrawer
 			page.Muted(row.CanSee && !row.IsLocal
 				? OnlineUiMemberListDrawer.Status(ctx, row)
 				: OnlineUiMemberListDrawer.RosterStatus(ctx, row));
+			if (!row.IsLocal && ctx.Session.SessionActive)
+			{
+				var id = row.SteamId;
+				var gain = ctx.Voice.Level(id);
+				page.Slider($"member.voice.{id:X}", ctx.T("voice.volume"), gain, 0, 1,
+					gain == 0 ? ctx.T("voice.muted") : $"{gain * 100:0}%", value => ctx.Voice.SetLevel(id, value));
+			}
 			if (IsHost(ctx))
 			{
 				if (!row.IsLocal && row.Handshaken)

@@ -206,6 +206,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands.Register(ModComm
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands.TryExecute(string name, IReadOnlyList<string> arguments, Action<IModCommandResult> callback)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Custom<T>(string key, T defaultValue, Predicate<T> validate, Action<IModUiLayout, IModSetting<T>> draw, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local, Func<T, string>? valueLabel = null)|method|-> IModSetting<T>
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Dropdown(string key, string defaultValue, IReadOnlyList<string> options, Func<string, string> optionLabel, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<string>
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Keybind(string key, string defaultKey, Func<string> label)|method|-> IModKeybind
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Slider(string key, float defaultValue, float minimum, float maximum, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<float>
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Text(string key, string defaultValue, int maxLength, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<string>
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Toggle(string key, bool defaultValue, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<bool>
@@ -463,6 +464,9 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.Isolation|pr
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.Limb|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.SlotId|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable.VisualOffset|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModKeybind.Held|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModKeybind.KeyName|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModKeybind.Pressed|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLimbMoodleBinding.LimbName|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLimbMoodleBinding.MoodleId|property|-> string { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition.BloodAppearance|property|-> IModBloodAppearance? { get; }
@@ -1423,6 +1427,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemTool|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemVisual|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemWearable|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModKeybind|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModLimbMoodleBinding|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidDefinition|interface|IModContentDefinition
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModLiquidEffectContext|interface|-

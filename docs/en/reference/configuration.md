@@ -208,6 +208,21 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 | `LatencyLogIntervalSeconds` | 1.0 | 0.1–60.0 | Seconds between aggregated hot-path latency log lines. |
 | `SlowFrameThresholdMs` | 25.0 | 0.0–1000.0 | A whole frame whose total GameAdapter update time reaches this many milliseconds counts as a slow/frame-drop sample. |
 
+## `[Input]`
+
+| Key | Default | What it does |
+|---|---|---|
+| `PushToTalk` | `V` | Hold to speak to session members. Change or reset this and the spectator key in the game's **Settings → Input** tab. |
+
+The default microphone opens on a fresh press. Release the key, switch away from
+the game, type in a text field or leave the session to stop. After an interruption
+or a device error, release and press again. CUO does not save or log audio.
+
+Speech is centred in the main menu. In the world, listen for direction, distance
+and reflections. Walls and liquid around either player's head muffle the sound.
+On **Players**, adjust **Voice volume** under a member's name. Zero mutes that
+person for you. These levels last until you leave the session.
+
 ## `[Session]`
 
 | Key | Default | What it does |

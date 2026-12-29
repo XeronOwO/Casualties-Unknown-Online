@@ -14,6 +14,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session.Voice;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Runtime.Time;
@@ -60,6 +61,10 @@ internal sealed class OnlineUiHost
 	private readonly IModUiControl _modUiControl;
 	private readonly ModConfigurationStore _modConfiguration;
 	private readonly IModSettingsSurface _nativeSettings;
+	private readonly IModInput _modInput;
+	private readonly ModKeybind _talk;
+	private readonly IRoomAudio _roomAudio;
+	private readonly VoiceChannel _voice;
 	private readonly ModSettingsPage _settingsPage;
 	private readonly ILocalizationService _localization;
 	private readonly ISessionNotices _notices;
@@ -144,6 +149,12 @@ internal sealed class OnlineUiHost
 		_settingsPage = new ModSettingsPage(services.GetRequiredService<ModRegistry>(), freeFlyKey.ConfigFile);
 		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
+		_modInput = services.GetRequiredService<IModInput>();
+		_voice = services.GetRequiredService<VoiceChannel>();
+		_roomAudio = services.GetRequiredService<IRoomAudio>();
+		_talk = _modConfiguration.AddBinding("@room", freeFlyKey.ConfigFile.Bind("Input", "PushToTalk", "V",
+			"Hold this key to speak to room members. Change it on the game's Input tab."), () => _localization.T("voice.bind"));
+		_modConfiguration.AddBinding("@room", freeFlyKey, () => _localization.T("voice.fly_bind"));
 		_worldDebug = new WorldDebugReadout(services.GetRequiredService<IWorldCommandView>(), _localization);
 		_notices = services.GetRequiredService<ISessionNotices>();
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
@@ -344,9 +355,18 @@ internal sealed class OnlineUiHost
 		_surfaceCoordinator.PushSurfaceFrame(ctx);
 		_settingsPage.Context = ctx;
 		_nativeSettings.Tick(_settingsPage);
+		_roomAudio.Tick(_talk, _onlineUi.IsCommandConsoleOpen || _modUi.HasTextFocus);
 	}
 
-	internal void TickSurface() => _surfaceCoordinator.TickSurface();
+	internal void TickSurface()
+	{
+		_surfaceCoordinator.TickSurface();
+		_modInput.Sample(_onlineUi.IsCommandConsoleOpen || _modUi.HasTextFocus);
+		if (!_session.SessionActive)
+		{
+			_talk.Clear();
+		}
+	}
 
 	/// <summary>
 	/// Drains the runtime's pending session-liveness notice into the delayed status line:
@@ -387,6 +407,8 @@ internal sealed class OnlineUiHost
 		Commands = _commands,
 		ModUi = _modUiControl,
 		ModConfiguration = _modConfiguration,
+		Voice = _voice,
+		TalkKey = _talk.KeyName,
 		LocationPings = _locationPings,
 		Time = _time,
 		Localization = _localization,

@@ -181,7 +181,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | Id | Message | Direction | What it carries |
 |---|---|---|---|
 | 16 | `Handshake` | guest → host | protocol version, identity, mod list and an optional character-link proof in Steam sessions |
-| 17 | `HandshakeAck` | host → guest | acknowledges every handshake, repeats included |
+| 17 | `HandshakeAck` | host → guest | acknowledges each handshake or retry and assigns the voice link for this connection |
 | 58 | `HandshakeAckAck` | guest → host | end-to-end confirmation; the host marks the member handshaken only on this |
 | 18 | `SceneState` | host → guest | scene/loading state |
 | 20 | `WorldJoin` | host → guest | start loading the world; carries the run identity checkpoint sets are validated against, and — when the host holds a run — promises the run-baseline checkpoint set sent right after it |
@@ -270,6 +270,8 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 115 | `TraderSwing` | report plus relay | a trader's hostile swing animation |
 | 74 | `SpeechMsg` | report plus relay | one spoken bubble (the text is data: the speaker applied localization, random and distortion) |
 | 109 | `Chat` | guest → host report, host → guest relay | one text-chat line |
+| 179 | `VoiceFrame` | speaker → host → other listeners | One 20 ms mono Opus frame with the current link, speaker, stream and sequence. Steam uses unreliable delivery. IP direct uses TCP. |
+| 180 | `VoiceMember` | host → guest | Reliable admission or departure of another speaker. The link and first permitted stream exclude speech from older connections. |
 
 **Enemies and crafting**
 

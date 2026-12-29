@@ -128,3 +128,5 @@ applied item | 已装物品 | 已装物品（applied item） | 装备物品，�
 recognition gate | 识别门槛 | 识别门槛（recognition） | 认知门，识别检查，认知识别 | the game's INT gate on whether an item's own name and description are shown (`ItemInfo.rec`); below it the hover reads `unknownobject` and the tooltip prints the level it asks for
 mindwipe | 洗脑 | 洗脑（mindwipe） | 记忆清除，洗脑装置 | the game's own effect that resets a body's INT to 0 and clears every recipe's made-before flag
 single-file package | 单文件包 | 单文件包（single-file package） | 打包文件，整合包 | one plugin DLL carrying the core's libraries inside it, deployed with the native `steam_api64.dll` beside it; extension mods stay separate
+push to talk | 按住说话 | 按住说话 | 一键开麦 | capture the default microphone only during a deliberate hold in a session
+spatial voice | 空间语音 | 空间语音 | 立体声聊天 | speech shaped by head positions, terrain and immersion at the listener

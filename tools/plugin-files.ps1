@@ -104,7 +104,7 @@ function Get-CuoPluginFiles {
     foreach ($name in @('CasualtiesUnknownOnline.dll', 'CasualtiesUnknownOnline.Runtime.dll',
         'CasualtiesUnknownOnline.GameAdapter.dll', 'CasualtiesUnknownOnline.Abstractions.dll',
         'CasualtiesUnknownOnline.Application.dll', 'CasualtiesUnknownOnline.GameState.dll',
-        'CasualtiesUnknownOnline.Protocol.dll')) {
+        'CasualtiesUnknownOnline.Protocol.dll', 'Concentus.dll')) {
         if (-not $files.ContainsKey($name)) { throw "Missing $name in $manifest" }
     }
 
@@ -112,6 +112,7 @@ function Get-CuoPluginFiles {
     foreach ($name in @('Steamworks.NET.dll', 'steam_api64.dll')) {
         $files.Add($name, (Get-CuoRequiredFile $references $name))
     }
+    $files.Add('Concentus.LICENSE.txt', (Get-CuoRequiredFile $PluginOut 'Concentus.LICENSE.txt'))
     if ($Acceptance) {
         $name = 'CasualtiesUnknownOnline.Acceptance.dll'
         Add-CuoAssembly $files (Get-CuoProjectOutput 'Acceptance' $Configuration) $name -Symbols

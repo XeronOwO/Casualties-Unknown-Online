@@ -10,6 +10,9 @@ namespace CasualtiesUnknownOnline.Abstractions;
 [ApiStability(ApiStabilityLevel.Experimental)]
 public interface IModConfiguration
 {
+	/// <summary>Register a local action on the game's Input tab. Use a Unity KeyCode name or None.</summary>
+	IModKeybind Keybind(string key, string defaultKey, Func<string> label);
+
 	/// <summary>Register an on/off switch.</summary>
 	IModSetting<bool> Toggle(string key, bool defaultValue, Func<string> label,
 		Func<string>? description = null, ModSettingScope scope = ModSettingScope.Local);

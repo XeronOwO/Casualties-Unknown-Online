@@ -518,4 +518,6 @@ public enum NetMsg : byte
 	GameplayInstruction = 176, // host to the selected owner or each participant in this layer
 	LoadingParty = 177, // host to entrants, including those still choosing a character
 	PlayerStrike = 178, // instant contact from attacker via host to struck body
+	VoiceFrame = 179, // transient room speech, including the main menu
+	VoiceMember = 180, // reliable room roster before world entry
 }

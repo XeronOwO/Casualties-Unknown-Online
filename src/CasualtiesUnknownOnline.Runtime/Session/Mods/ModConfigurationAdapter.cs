@@ -14,6 +14,7 @@ internal sealed class ModConfigurationAdapter(
 	: IModConfiguration, IModConfigurationFile<ConfigFile>
 {
 	private readonly List<IModSettingBinding> _entries = [];
+	private readonly List<ModKeybind> _bindings = [];
 	private ConfigFile? _file;
 	private bool _closed;
 
@@ -31,6 +32,20 @@ internal sealed class ModConfigurationAdapter(
 			throw new InvalidOperationException("Choose the mod's BepInEx file before registering settings.");
 		}
 		_file = file ?? throw new ArgumentNullException(nameof(file));
+	}
+
+	public IModKeybind Keybind(string key, string defaultKey, Func<string> label)
+	{
+		if (_closed || !ModConfigurationStore.SafeName(key) || label == null || string.IsNullOrEmpty(defaultKey)
+			|| defaultKey.Length > 48 || !char.IsLetter(defaultKey[0]) || !defaultKey.All(char.IsLetterOrDigit))
+		{
+			throw new ArgumentException("Supply a unique action key, a Unity key name and a label.");
+		}
+		var file = _file ??= store.OpenFile(Id);
+		var entry = file.Bind("Input", key, defaultKey, "Key for this action in the game's Input tab.");
+		var binding = store.AddBinding(Id, entry, () => DisplayName + " · " + label());
+		_bindings.Add(binding);
+		return binding;
 	}
 
 	public IModSetting<bool> Toggle(string key, bool defaultValue, Func<string> label,
@@ -187,6 +202,11 @@ internal sealed class ModConfigurationAdapter(
 	internal void Close()
 	{
 		_closed = true;
+		foreach (var binding in _bindings)
+		{
+			store.RemoveBinding(binding);
+		}
+		_bindings.Clear();
 		foreach (var entry in _entries)
 		{
 			entry.Dispose();

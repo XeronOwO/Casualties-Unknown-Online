@@ -155,8 +155,13 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 
 		// Build the ack on every admitted handshake. The pump can resend it until AckAck.
 		var hostColor = _steam.LocalPlayerColor;
+		if (member.VoiceLink == 0 || member.Handshaken)
+		{
+			member.VoiceLink = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0) | 1UL;
+		}
 		var ack = new HandshakeAckMsg
 		{
+			VoiceLink = member.VoiceLink,
 			Protocol = ProtocolVersion.Current,
 			GameBuild = _identity.GameBuild,
 			CuoBuild = _identity.CuoBuild,

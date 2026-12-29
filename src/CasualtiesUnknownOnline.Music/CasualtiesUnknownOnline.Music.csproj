@@ -16,8 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Concentus" GeneratePathProperty="true" />
-    <None Include="$(PkgConcentus)/LICENSE" Link="Concentus.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Concentus" />
     <PackageReference Include="BepInEx.Core" />
     <PackageReference Include="BepInEx.PluginInfoProps" />
   </ItemGroup>

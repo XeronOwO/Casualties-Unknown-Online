@@ -27,6 +27,7 @@ public sealed class MemberPresenceTable
 		public ulong SteamId;
 		public bool Handshaken; // protocol handshake completed
 		public bool InWorld; // in the world (menu/loading = false)
+		internal ulong VoiceLink;
 		internal ulong JudgedLimbSequence;
 		internal ulong HealInstructionId;
 

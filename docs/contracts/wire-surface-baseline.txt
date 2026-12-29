@@ -126,6 +126,8 @@ id|StoryDecision=175
 id|GameplayInstruction=176
 id|LoadingParty=177
 id|PlayerStrike=178
+id|VoiceFrame=179
+id|VoiceMember=180
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -274,6 +276,8 @@ msg|TrapLayoutEntryMsg
 msg|TrapLayoutSnapshotMsg
 msg|TravelInstructionMsg
 msg|TutorialClawStateMsg
+msg|VoiceFrameMsg
+msg|VoiceMemberMsg
 msg|WorldBloodSpawnMsg
 msg|WorldGenerationMsg
 msg|WorldJoinMsg
@@ -653,6 +657,7 @@ member|HandshakeAckMsg|7|NetColorRgbaMsg|single
 member|HandshakeAckMsg|8|string|single
 member|HandshakeAckMsg|9|string|single
 member|HandshakeAckMsg|10|int32|single
+member|HandshakeAckMsg|11|uint64|single
 member|HandshakeMsg|1|int32|single
 member|HandshakeMsg|2|SceneStateMsg|single
 member|HandshakeMsg|3|ModInfoMsg|repeated
@@ -1175,6 +1180,15 @@ member|TutorialClawStateMsg|5|float|single
 member|TutorialClawStateMsg|6|uint32|single
 member|TutorialClawStateMsg|7|uint32|single
 member|TutorialClawStateMsg|8|bool|single
+member|VoiceFrameMsg|1|uint64|single
+member|VoiceFrameMsg|2|uint64|single
+member|VoiceFrameMsg|3|uint64|single
+member|VoiceFrameMsg|4|uint32|single
+member|VoiceFrameMsg|5|bytes|single
+member|VoiceMemberMsg|1|uint64|single
+member|VoiceMemberMsg|2|uint64|single
+member|VoiceMemberMsg|3|string|single
+member|VoiceMemberMsg|4|uint64|single
 member|WorldBloodSpawnMsg|1|NetVector2Msg|single
 member|WorldBloodSpawnMsg|2|bool|single
 member|WorldBloodSpawnMsg|3|string|single

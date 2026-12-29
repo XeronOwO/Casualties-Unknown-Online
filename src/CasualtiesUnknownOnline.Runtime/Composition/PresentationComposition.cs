@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Session.Chat;
+using CasualtiesUnknownOnline.Runtime.Session.Voice;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,7 @@ internal static class PresentationComposition
 	/// <summary>Registers the text-chat and location-ping domains.</summary>
 	internal static void AddCommunication(IServiceCollection services)
 	{
+		services.AddSingleton<VoiceChannel>();
 		// Text-chat domain: the bounded recent-message buffer + send path (no
 		// pump — it only reacts to the world channel's receive event and session end).
 		services.AddSingleton<ChatService>();

@@ -15,6 +15,8 @@ its first use in a page. The exact Chinese rendering of each term is registered 
 - **Client** — one machine in a session. It is a machine, never a role: the roles are host and guest.
 - **Session** — one host together with the guests connected to it.
 - **Lobby** — the Steam room that carries the group before and during a session.
+- **Push to talk** — hold a key during a session to send speech. Release it to stop.
+- **Spatial voice** — each listener hears speech from the speaker's head, shaped by distance, surrounding terrain and liquid.
 - **World** — the saved place you play in; it survives between sessions.
 - **Layer** — one level of the world; a run moves through layers.
 - **Run** — one playthrough, from entering the world to dying or finishing it.

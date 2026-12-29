@@ -49,6 +49,8 @@ context.Ui.Unregister("status");
 
 在 `Bind` 里通过实验性的 `context.Configuration` 注册一次，保留返回的 `IModSetting<T>`。在功能生效处读取 `Value`，用 `CanEdit` 判断当前能否编辑。输入无效、规则只读、模组已卸载或写入失败时，`TrySet(value)` 返回 `false`。传入 `DefaultValue` 即可重置。
 
+想让玩家自行改键，可以在 `Bind` 中调用 `context.Configuration.Keybind("Inspect", "K", () => "检查物品")`，保存返回的实验性接口 `IModKeybind`。在 `Update` 中用 `Pressed` 判断刚按下的那一帧，用 `Held` 判断是否仍按住，提示文字用 `KeyName` 显示当前按键。默认键填写 Unity 的按键名。原版按键绑定页会显示模组名称和你提供的标签。改键和重置都会写回该模组的 BepInEx 文件，分区为 `[Input]`。输入文字、改键或切出游戏会中断持续按键，回来后需重新按下。
+
 | 范围 | 文件分区 | 谁决定实际值 |
 |---|---|---|
 | `ModSettingScope.Local`（默认） | `[General]` | 各自决定，只保存在本机。 |

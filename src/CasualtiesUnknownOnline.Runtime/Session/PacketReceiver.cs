@@ -45,6 +45,10 @@ public sealed class PacketReceiver : IDisposable
 
 		var msgId = (NetMsg)frame[0];
 		_traffic.RecordReceive(sender, msgId, frame.Length);
+		if (msgId == NetMsg.VoiceFrame && frame.Length > Voice.VoiceChannel.MaxBytes + 48)
+		{
+			return;
+		}
 		if (!NetMessageRegistry.TryGet(msgId, out var metadata))
 		{
 			_log.LogWarning("Dropping {Raw} from {Sender}: unregistered message id.",

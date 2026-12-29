@@ -204,7 +204,7 @@ docs/backlog/done/private-playtest-restore.md | keep | index | docs/backlog/READ
 docs/backlog/done/filled-container-ingredients.md | keep | index | docs/backlog/README.md
 docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md
-docs/backlog/future/push-to-talk.md | keep | index | docs/backlog/README.md
+docs/backlog/done/push-to-talk.md | keep | index | docs/backlog/README.md
 docs/backlog/done/phase5-tooling-ecosystem.md | keep | index | docs/backlog/README.md
 docs/backlog/done/pvp.md | keep | index | docs/backlog/README.md
 docs/backlog/done/retail-difficulty-options.md | keep | index | docs/backlog/README.md

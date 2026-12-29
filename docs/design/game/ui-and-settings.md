@@ -117,6 +117,13 @@ converters, so a mod that prints a number should use the same units as the game'
 `iteminteract` = 324 (Mouse1, `:396`), `craft` = 99 (C, `:436`). `KeyBinds.GetBind(name)` resolves a name to its current
 code, and the player can rebind it, so a patch that reads input must ask the bind, never a literal code.
 
+CUO appends its actions and each mod's registered actions to the Input list returned to
+`SettingsMenu`. The game renders a normal `SettingKeybind` and runs its own key capture.
+Its backing settings list stays unchanged. Apply and reset write to the owning BepInEx
+file. Sample each binding before mod updates, suppress text entry and capture, and
+require a fresh press after focus returns. For room voice the microphone follows this
+hold only while the session is active. Listeners change their own mix on Players.
+
 ## What the mod must respect
 
 - A CUO surface that shows a number uses the game's own unit conversion and the game's own label wording.

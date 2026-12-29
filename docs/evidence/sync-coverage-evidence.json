@@ -3306,7 +3306,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PacketSender.cs",
 
-      "quote": "/// semantics + snapshot sequence make drops harmless and avoid head-of-line"
+      "quote": "/// A listener conceals short audio gaps. A newer snapshot replaces a lost one."
 
     },
 
@@ -7134,7 +7134,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PacketSender.cs",
 
-      "quote": "/// Send a message. Reliable by default — only the 20 Hz state stream"
+      "quote": "/// Send a message. Live voice and 20 Hz player snapshots opt out of reliable delivery."
 
     },
 

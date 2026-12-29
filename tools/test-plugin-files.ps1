@@ -44,7 +44,7 @@ function Assert-Manifest([hashtable]$Files, [string[]]$Expected) {
 }
 
 $core = Get-CuoPluginFiles -Configuration $Configuration
-$base = @($core.Keys -like '*.dll') + 'LICENSE.txt'
+$base = @($core.Keys -like '*.dll') + 'LICENSE.txt' + 'Concentus.LICENSE.txt'
 $common = @(Get-CuoBundledMods | Where-Object { $_.Release -and $_.Deploy } |
     ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
 $base += $common

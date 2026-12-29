@@ -24,6 +24,45 @@ public sealed class ModConfigurationTests
 	private static ModManifest Mod(string id = "demo", NetworkMode mode = NetworkMode.Synchronized) => new(id, id, "1.0.0", mode, null);
 
 	[Fact]
+	public void KeybindsUseTheirOwnFileAndRequireANewPressAfterCaptureOrFocusLoss()
+	{
+		var root = Root();
+		var store = Store(root);
+		var mod = store.Open(Mod(), () => SessionRole.Guest);
+		var other = store.Open(Mod("second"), () => SessionRole.None);
+		var key = (ModKeybind)mod.Keybind("Talk", "V", () => "Talk");
+		var second = other.Keybind("Talk", "V", () => "Speak");
+		Assert.Throws<InvalidOperationException>(() => mod.Keybind("talk", "B", () => "Duplicate"));
+		Assert.Throws<ArgumentException>(() => mod.Keybind("a", "123", () => "Invalid"));
+		Assert.Empty(store.Rules);
+		Assert.False(mod.Has(ModSettingScope.Local));
+		key.Sample(true, false, true);
+		Assert.False(key.Held);
+		key.Sample(true, true, true);
+		Assert.True(key.Pressed && key.Held);
+		key.Sample(true, false, true);
+		Assert.True(key.Held && !key.Pressed);
+		key.Sample(false, false, true);
+		key.Sample(true, false, true);
+		Assert.False(key.Held);
+		key.Sample(true, false, false);
+		key.Sample(false, true, true);
+		// A deferred key-down after leaving chat is still part of the blocked hold.
+		key.Sample(true, true, true);
+		Assert.False(key.Pressed || key.Held);
+		key.Sample(true, false, false);
+		key.Sample(true, true, true);
+		Assert.True(key.Pressed && key.Held);
+		key.Rebind("Mouse4");
+		Assert.False(key.Held);
+		Assert.Equal("V", second.KeyName);
+		Assert.Equal("Mouse4", key.KeyName);
+		store.Remove("demo");
+		Assert.Single(store.Bindings);
+		Assert.Equal("Mouse4", Store(root).Open(Mod(), () => SessionRole.None).Keybind("Talk", "V", () => "Talk").KeyName);
+	}
+
+	[Fact]
 	public void ControlsDispatchToTheSameValidatedEntriesAndReopenWithStableKeys()
 	{
 		var root = Root();

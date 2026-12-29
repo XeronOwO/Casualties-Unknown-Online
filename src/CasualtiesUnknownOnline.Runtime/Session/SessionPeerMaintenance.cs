@@ -161,6 +161,10 @@ internal sealed class SessionPeerMaintenance(
 				var ack = new HandshakeAckMsg
 				{
 					Protocol = sent.Protocol,
+					VoiceLink = sent.VoiceLink,
+					GameBuild = sent.GameBuild,
+					CuoBuild = sent.CuoBuild,
+					SaveSchema = sent.SaveSchema,
 					Scene = new SceneStateMsg { State = (byte)(_state.LocalInWorld ? SceneStateType.InWorld : SceneStateType.InMenu) },
 					HasWorldParams = sent.HasWorldParams,
 					AssignedPeerId = sent.AssignedPeerId,

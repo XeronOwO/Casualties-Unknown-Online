@@ -26,7 +26,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Todo
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
-- [Push-to-talk](future/push-to-talk.md) — **Low** — optional voice chat for teammates.
 
 ### Resolved
 
@@ -45,6 +44,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Room voice](done/push-to-talk.md) — **Medium** — Hold a rebindable key to talk in the lobby and hear nearby voices in the cave.
 - [Player combat](done/pvp.md) — **Low** — support PvP with weapon-specific injuries and attack recovery, including CasualtiesCraft.
 - [CasualtiesCraft](done/casualtiescraft-integration.md) — **Medium** — run the optional crafting mod in shared worlds.
 - [Mod activation](done/mod-startup-toggle.md) — **Medium** — choose which mods load on the next launch.

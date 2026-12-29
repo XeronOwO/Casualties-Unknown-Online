@@ -32,6 +32,12 @@
       emit-based like protobuf-net — smoke-tested at runtime.
     -->
     <PackageReference Include="Mapster" />
+    <PackageReference Include="Concentus" GeneratePathProperty="true" />
+    <None Include="$(PkgConcentus)/LICENSE" Link="Concentus.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="System.Memory" GeneratePathProperty="true" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
+    <Reference Include="System.Memory" HintPath="$(PkgSystem_Memory)/lib/netstandard2.0/System.Memory.dll"
+               Aliases="CodecMemory" Private="false" />
   </ItemGroup>
 
   <!--
@@ -134,4 +140,10 @@
   <ItemGroup>
     <EmbeddedResource Include="Icons\unknown.png" LogicalName="unknown.png" />
   </ItemGroup>
+  <!-- The codec uses System.Memory on Unity Mono, as in Music.Core. -->
+  <Target Name="UseUnityCodecMemory" AfterTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'System.Memory' and '%(Reference.Aliases)' != 'CodecMemory'" />
+    </ItemGroup>
+  </Target>
 </Project>

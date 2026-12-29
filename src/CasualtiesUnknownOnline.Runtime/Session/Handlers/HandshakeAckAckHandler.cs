@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Voice;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
@@ -12,7 +13,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// means "the handshake protocol completed" (see HandshakeAckAckMsg).
 /// </summary>
 [PacketHandler(NetMsg.HandshakeAckAck, NetMessageDirection.GuestToHost)]
-public sealed class HandshakeAckAckHandler(ILogger<HandshakeAckAckHandler> log) : PacketHandlerBase<HandshakeAckAckMsg, IEntitySessionHandlerContext>
+public sealed class HandshakeAckAckHandler(ILogger<HandshakeAckAckHandler> log, VoiceChannel voice) : PacketHandlerBase<HandshakeAckAckMsg, IEntitySessionHandlerContext>
 {
 	private readonly ILogger<HandshakeAckAckHandler> _log = log;
 
@@ -46,6 +47,7 @@ public sealed class HandshakeAckAckHandler(ILogger<HandshakeAckAckHandler> log) 
 			session.FireMemberAdded(sender); // the item domain grants the id watermark on this (reconnects included)
 		}
 
+		voice.Confirm(member);
 		ctx.Entities.MaybeStartEntitySync(); // a confirmed member may be ready for its entity stream
 		_log.LogInformation("Handshake confirmed end-to-end with {Peer}.", sender);
 	}

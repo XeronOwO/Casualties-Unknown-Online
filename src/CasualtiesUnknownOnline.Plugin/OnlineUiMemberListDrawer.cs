@@ -28,7 +28,7 @@ internal static class OnlineUiMemberListDrawer
 	internal static IReadOnlyList<OnlineUiMemberRow> BuildRows(OnlineUiContext ctx)
 	{
 		IReadOnlyList<ulong> lobbyMembers = ctx.IpDirectActive
-			? [ctx.Session.LocalSteamId, .. ctx.Session.Members.Select(m => m.SteamId)]
+			? [ctx.Session.LocalSteamId, .. ctx.Session.Members.Select(m => m.SteamId).Union(ctx.Voice.Members.Keys)]
 			: ctx.Steam.GetLobbyMembers();
 		var lobbyOwner = ctx.IpDirectActive ? ctx.Session.HostSteamId : ctx.Steam.GetLobbyOwner();
 		return OnlineUiMemberProjection.Build(
@@ -75,7 +75,7 @@ internal static class OnlineUiMemberListDrawer
 		var state = ctx.T(row.InWorld ? "member.status_in_world" : "member.status_menu");
 		if (!row.IsLocal)
 		{
-			state = ctx.T(row.Handshaken ? "member.status_handshake" : "member.status_no_handshake") + ", " + state;
+			state = ctx.T(row.Handshaken || ctx.Voice.Members.ContainsKey(row.SteamId) ? "member.status_handshake" : "member.status_no_handshake") + ", " + state;
 		}
 
 		return row.RttMs >= 0f ? state + $", {row.RttMs:F0} ms" : state;

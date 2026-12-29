@@ -22,10 +22,8 @@ public sealed class PacketSender(INetworkTransport transport, NetworkTrafficMoni
 	private readonly NetworkTrafficMonitor _traffic = traffic;
 
 	/// <summary>
-	/// Send a message. Reliable by default — only the 20 Hz state stream
-	/// (PlayerState/PlayerStateReport) goes unreliable, where overwrite
-	/// semantics + snapshot sequence make drops harmless and avoid head-of-line
-	/// blocking of the newest snapshot behind retransmissions.
+	/// Send a message. Live voice and 20 Hz player snapshots opt out of reliable delivery.
+	/// A listener conceals short audio gaps. A newer snapshot replaces a lost one.
 	/// </summary>
 	public void Send(ulong steamId, NetMsg msg, object? payload = null, bool reliable = true)
 		=> TrySend(steamId, msg, payload, reliable);

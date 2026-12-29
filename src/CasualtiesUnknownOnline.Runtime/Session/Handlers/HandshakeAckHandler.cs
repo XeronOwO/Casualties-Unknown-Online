@@ -33,6 +33,7 @@ public sealed class HandshakeAckHandler(PacketSender sender, ILogger<HandshakeAc
 		var wasInWorld = member.InWorld;
 		member.InWorld = hostState == SceneStateType.InWorld;
 		member.Handshaken = true;
+		member.VoiceLink = msg.VoiceLink;
 		member.DisplayName = IpDisplayNamePolicy.Normalize(msg.DisplayName);
 		member.SelectedColor = msg.HasColor ? msg.Color.ToNetColorRgba() : (NetColorRgba?)null;
 

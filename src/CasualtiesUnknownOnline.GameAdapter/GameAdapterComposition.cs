@@ -99,6 +99,9 @@ public static class GameAdapterComposition
 		// The Online UI's live surface (S2a): the adapter owns CUO's canvas under the game's canvas and
 		// the game's own launcher control on it, and the plugin drives it with frames over this port.
 		services.AddSingleton<IModSettingsSurface, OnlineUi.NativeModSettingsSurface>();
+		services.AddSingleton<IModInput, OnlineUi.NativeKeybinds>();
+		services.AddSingleton<Voice.VoiceEnvironment>();
+		services.AddSingleton<IRoomAudio, Voice.RoomAudio>();
 		services.AddSingleton<IOnlineUiSurface>(p => p.GetRequiredService<GameAdapter>());
 		// The console /heal cheat verb's body half: the full reset of the local body. A port on the
 		// aggregate rather than a standalone seam because the reset must re-report the character

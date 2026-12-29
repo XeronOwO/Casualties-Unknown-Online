@@ -46,6 +46,29 @@ public sealed class ModConfigurationStore
 		}
 	}
 
+	internal List<ModKeybind> Bindings { get; } = [];
+	internal int BindingRevision { get; private set; }
+
+	internal ModKeybind AddBinding(string owner, ConfigEntry<string> entry, Func<string> label)
+	{
+		var id = $"cuo:{owner}:{entry.Definition.Key}";
+		if (Bindings.Any(binding => string.Equals(binding.Id, id, StringComparison.OrdinalIgnoreCase)))
+		{
+			throw new InvalidOperationException("Duplicate action name.");
+		}
+		var binding = new ModKeybind(id, entry, label);
+		Bindings.Add(binding);
+		BindingRevision++;
+		return binding;
+	}
+
+	internal void RemoveBinding(ModKeybind binding)
+	{
+		binding.Clear();
+		Bindings.Remove(binding);
+		BindingRevision++;
+	}
+
 	internal IEnumerable<ModConfigurationAdapter> Mods => _mods.Values;
 
 	internal ConfigFile OpenFile(string id)

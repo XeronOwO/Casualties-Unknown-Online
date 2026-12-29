@@ -14,8 +14,59 @@ internal sealed class GameBindings(BloodSession blood)
 	internal static BloodDisplay? Display => _active?.Game?._display;
 	private readonly BloodDisplay _display = new(blood);
 	internal List<WallCharge> Charges { get; } = [];
+	internal BowArtwork Bows { get; } = new();
 	private bool _patched;
 	private bool _lastOrder;
+
+	internal void Impact(CasualtiesCraftMod mod, ulong victim, float x, float y, float dx, float dy, float damage)
+	{
+		var point = new Vector2(x, y);
+		Sound.Play("gore" + Random.Range(1, 6), point);
+		if (victim == 0)
+		{
+			WorldGeneration.CreateDamageNumber(point, (int)damage);
+			return;
+		}
+		// Only the struck player owns the live body. Remote clones never apply a second wound.
+		if (mod.Context.Session.LocalSteamId != victim || PlayerCamera.main == null || PlayerCamera.main.body == null)
+		{
+			return;
+		}
+		var body = PlayerCamera.main.body;
+		var impulse = new Vector2(dx, dy).normalized * 15f;
+		body.rb.velocity += impulse;
+		body.lastTimeStepVelocity += impulse;
+		var limb = body.GetClosestLimb(point);
+		var wound = damage / limb.GetArmorReduction();
+		limb.pain += Random.Range(0.4f, 0.5f) * wound;
+		body.adrenaline = 100f;
+		limb.skinHealth -= Random.Range(0.3f, 0.5f) * wound;
+		limb.muscleHealth -= Random.Range(0.1f, 0.2f) * wound;
+		limb.bleedAmount += Random.Range(0.15f, 0.2f) * wound;
+		limb.shrapnel++;
+		limb.DamageWearables(0.01f * damage);
+		if (limb.isVital || limb.isHead)
+		{
+			body.internalBleeding += Random.Range(0.09f, 0.11f) * wound;
+		}
+		if (Random.value < 0.001f * damage)
+		{
+			limb.BreakBone();
+		}
+		if (limb.isHead)
+		{
+			body.consciousness = 0f;
+			body.brainHealth -= Random.Range(0.05f, 0.3f) * wound;
+			if (Random.value < 0.002f * damage)
+			{
+				body.Disfigure();
+			}
+			else
+			{
+				body.RemoveEye();
+			}
+		}
+	}
 
 	internal void TouchCharge(string action, float x, float y)
 	{
@@ -64,6 +115,7 @@ internal sealed class GameBindings(BloodSession blood)
 			_active = null;
 			_display.Clear();
 			Charges.Clear();
+			Bows.Clear();
 		}
 	}
 

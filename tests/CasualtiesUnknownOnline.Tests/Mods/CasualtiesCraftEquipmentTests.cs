@@ -12,7 +12,7 @@ public sealed class CasualtiesCraftEquipmentTests
 	public void OnlyPoweredGearInstallsTheEquipmentBehaviour()
 	{
 		var items = Catalog.Rows<ItemSpec>("items.json").Select(row => row.Build(key => key, false)).ToArray();
-		var gear = items.Where(item => item.SpawnComponents.Count > 0).ToArray();
+		var gear = items.Where(item => item.SpawnComponents.Contains(typeof(PoweredEquipment).AssemblyQualifiedName!)).ToArray();
 		Assert.Equal(new[] { "antigravcoil", "largegravbag", "mindrebootdevice", "rechargebelt" },
 			gear.Select(item => item.Id).OrderBy(id => id, StringComparer.Ordinal));
 		Assert.All(gear, item => Assert.NotNull(Type.GetType(Assert.Single(item.SpawnComponents))));

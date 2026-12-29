@@ -45,6 +45,12 @@ facing. It loses sterility over time and when dismantled. The table and note can
 movement. They must display their own art and have no inherited crate behavior. Check rejected placement, late
 arrival, removal and restore.
 
+Holding a bow and an arrow should let the archer draw, aim and release in one action. A free second hand
+can take a shaft from suitable worn storage, without displacing another item. Other players should see the
+draw and one shot. Changing hands or losing the bow must cancel the draw. A wall can hold a surviving arrow
+until it is collected or its support breaks. Check damage, wear, breakage and the host's separate loading,
+friendly fire and self-hit rules. A spectator cannot fire a second copy of the same shot.
+
 ## Source inventory
 
 The 1.4.0 source has 39 item declarations, three liquids, three placed objects, two crafting qualities and 138
@@ -320,6 +326,22 @@ The hand value in a character snapshot is one-based while item slots are zero-ba
 the selection in the framework and excludes nested and worn items. Refuse invalid packets during validation.
 Keep pixel data for item, building and block break particles. Other UI textures can discard CPU copies.
 Recheck disarming on both peers and repeat the collision once with fresh clients.
+
+## Retest and reverse craft
+
+Release `094cb4448` passed 8,662 functional and 950 normative tests and format verification. Both isolated
+offline IP installs matched 61 files, with identical CasualtiesCraft assembly SHA-256
+`0413DC7F0EF7D7FD2E0375C45516AC5D176DD24164C28550BFBD1AD20984AB72`. Both verified patches and enabled
+the add-on. `crafting` passed. Repeating the placement steps above left one charge at 7 INT and removed it on
+both peers at 10 INT with no mark. The guest picked up the same pack at 0.9, placed another charge aiming
+(-6, 3) and retained 0.8. Host contact left zero charges and one mark per peer. No texture or packet errors.
+Each client logged two Steam errors in offline mode. Ten host and eleven guest warnings included offline mode,
+examples and seven actions still to port. Four guest objects briefly awaited custody rows at join, then matched.
+
+Give the guest one scrap cube. In `craft-drive` list the visible scrap metal recipe using that cube and make
+its reported index. One cube disappeared. The guest held one new piece at 0.90 and the host recorded the
+same instance and condition on the guest. Both `item-row-check` reads counted 404 live objects and zero
+missing rows. These actions exercise the actual game methods, without testing pointer hit areas.
 
 ## Catalog checkpoint
 

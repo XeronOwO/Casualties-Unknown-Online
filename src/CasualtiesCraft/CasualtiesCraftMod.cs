@@ -11,7 +11,7 @@ namespace CasualtiesCraft;
 		| ModPermission.AccessNativeApi | ModPermission.AuthorEffects | ModPermission.ReadGameState
 		| ModPermission.WriteGameState | ModPermission.SendNetworkMessage | ModPermission.SpawnEntity,
 	Icon = "precision_workbench.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesCraft",
-	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem, powered equipment, BuildingEntity and UsableObject",
+	NativeBinding = "Locale, CraftingQuality, PlayerCamera.UpdateWearables, Body.Update, Body.Eat, Body.talker, WoundView.UpdateView, Limb.Awake, Item.totalWeight, Container.LoadItem, powered equipment, BuildingEntity, UsableObject, PlayerCamera.HandleThrowLine, Body.DropItem, Body.ThrowVelocity and arrow collisions",
 	Description = "Build workbenches, craft bows and medical equipment, and discover a new surgical path.")]
 public sealed class CasualtiesCraftMod : ICuoMod
 {
@@ -19,6 +19,8 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	internal BloodReserve Blood { get; } = new();
 	internal BloodSession BloodSync { get; private set; } = null!;
 	internal BlastSession Blasts { get; private set; } = null!;
+	internal ArcherySession Bows { get; private set; } = null!;
+	internal ArrowPins Pins { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
 	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
@@ -54,6 +56,8 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		Blood.Bind(this);
 		BloodSync = new BloodSession(context, Blood);
 		Blasts = new BlastSession(this);
+		Bows = new ArcherySession(this);
+		Pins = new ArrowPins(context, Bows);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, ShowBelt.Value));
@@ -61,6 +65,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		}
 		GearActions.Register(context.ItemActions);
 		ToolActions.Register(context.ItemActions);
+		BowString.Register(context.ItemActions);
 		foreach (var building in Catalog.Buildings(Text))
 		{
 			Register(building);
@@ -119,6 +124,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	public void Update()
 	{
 		BloodSync.Update(Environment.TickCount);
+		Pins.Update();
 		Game?.Update(this);
 	}
 

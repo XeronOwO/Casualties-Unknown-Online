@@ -47,8 +47,14 @@ internal sealed class ItemSpec
 		{
 			Id = Id,
 			TemplateId = "bandage",
-			SpawnComponents = Id is "antigravcoil" or "rechargebelt" or "mindrebootdevice" or "largegravbag"
-				? [typeof(PoweredEquipment).AssemblyQualifiedName!] : [],
+			SpawnComponents = Id switch
+			{
+				"antigravcoil" or "rechargebelt" or "mindrebootdevice" or "largegravbag" =>
+					[typeof(PoweredEquipment).AssemblyQualifiedName!],
+				"makeshiftbow" or "metalbow" or "titaniumbow" => [typeof(BowString).AssemblyQualifiedName!],
+				"arrow" or "plasticarrow" => [typeof(ArrowFlight).AssemblyQualifiedName!],
+				_ => []
+			},
 			DisplayName = text(key),
 			Description = text(key + "dsc"),
 			Category = Category,

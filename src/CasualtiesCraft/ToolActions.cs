@@ -30,7 +30,7 @@ internal static class ToolActions
 		return remaining < 0.000001f ? 0f : remaining;
 	}
 
-	private static bool Local(IModItemActionContext action, out Body body, out Item item)
+	internal static bool Local(IModItemActionContext action, out Body body, out Item item)
 	{
 		body = null!;
 		item = null!;

@@ -31,6 +31,7 @@ internal sealed class OperatingTable : MonoBehaviour
 	private void Start()
 	{
 		GameBindings.Active?.Game?.Tables.Add(this);
+		GameBindings.Active?.Buildings.Track(_building);
 		_lamp = SurgeryLamp.Create(transform);
 	}
 
@@ -38,10 +39,7 @@ internal sealed class OperatingTable : MonoBehaviour
 	{
 		var mod = GameBindings.Active;
 		mod?.Game?.Tables.Remove(this);
-		if (mod != null && Key != null && _building != null && _building.health <= 0 && mod.Context.WorldState.CanWrite)
-		{
-			mod.Context.WorldState.TryRemove(Key);
-		}
+		mod?.Buildings.Forget(_building);
 	}
 
 	private void Update()
@@ -139,10 +137,6 @@ internal sealed class OperatingTable : MonoBehaviour
 
 	internal void Dismantle(float condition)
 	{
-		if (Key != null)
-		{
-			GameBindings.Active?.Context.WorldState.TryRemove(Key);
-		}
 		var pack = Utils.Create(SurgeryActions.Table, transform.position, 0).GetComponent<Item>();
 		pack.condition = condition;
 		_building.health = 0;

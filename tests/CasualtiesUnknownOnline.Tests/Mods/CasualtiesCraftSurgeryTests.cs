@@ -14,6 +14,26 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 public sealed class CasualtiesCraftSurgeryTests
 {
 	[Theory]
+	[InlineData("asepticoperatingtable_building")]
+	[InlineData("lime_note")]
+	[InlineData("plasticexplosive")]
+	public void OnlyInstalledObjectsFromTheSameVisitCanBeReconstructed(string id)
+	{
+		var prefix = BuildingJournal.Prefix(4, 5, 0);
+		var key = BuildingJournal.Key(prefix, id, -4.1251f, 509.1f);
+		Assert.True(BuildingJournal.Decode(prefix, key, out var type, out var x, out var y));
+		Assert.Equal(id, type);
+		Assert.Equal(-4.13f, x);
+		Assert.Equal(509.1f, y);
+		Assert.False(BuildingJournal.Decode(BuildingJournal.Prefix(5, 5, 0), key, out _, out _, out _));
+		Assert.False(BuildingJournal.Decode(BuildingJournal.Prefix(4, 6, 0), key, out _, out _, out _));
+		Assert.False(BuildingJournal.Decode(BuildingJournal.Prefix(4, 5, 1), key, out _, out _, out _));
+		Assert.False(BuildingJournal.Decode(prefix, key.Replace(id, "mine"), out _, out _, out _));
+		Assert.False(BuildingJournal.Decode(prefix, key + ".0", out _, out _, out _));
+		Assert.False(BuildingJournal.Decode(prefix, key.Replace("-413", "NaN"), out _, out _, out _));
+	}
+
+	[Theory]
 	[InlineData(17, 0f)]
 	[InlineData(18, 0.342857f)]
 	[InlineData(20, 0.380952f)]

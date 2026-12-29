@@ -22,6 +22,7 @@ internal sealed class WallCharge : MonoBehaviour
 		if (GameBindings.Active?.Game is { } game)
 		{
 			game.Charges.Add(this);
+			GameBindings.Active.Buildings.Track(_building);
 		}
 	}
 
@@ -47,6 +48,7 @@ internal sealed class WallCharge : MonoBehaviour
 	{
 		var mod = GameBindings.Active;
 		mod?.Game?.Charges.Remove(this);
+		mod?.Buildings.Forget(_building);
 		if (_live && mod != null && mod.Context.Session.IsHost && _building != null
 			&& _building.health < 0.5f && Playing() && _fuse.Finish())
 		{

@@ -11,8 +11,20 @@ internal sealed class LimeNote : MonoBehaviour
 		use.toggleString = Locale.GetOther("read");
 	}
 
-	private void Start() => GameBindings.Active?.Game?.Notes.Add(this);
-	private void OnDestroy() => GameBindings.Active?.Game?.Notes.Remove(this);
+	private BuildingEntity _building = null!;
+
+	private void Start()
+	{
+		_building = GetComponent<BuildingEntity>();
+		GameBindings.Active?.Game?.Notes.Add(this);
+		GameBindings.Active?.Buildings.Track(_building);
+	}
+
+	private void OnDestroy()
+	{
+		GameBindings.Active?.Game?.Notes.Remove(this);
+		GameBindings.Active?.Buildings.Forget(_building);
+	}
 
 	public void OnUse()
 	{

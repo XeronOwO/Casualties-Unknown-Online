@@ -23,6 +23,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	internal ArrowPins Pins { get; private set; } = null!;
 	internal SurgeryJournal Journal { get; private set; } = null!;
 	internal TableSession Tables { get; private set; } = null!;
+	internal BuildingJournal Buildings { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
 	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
@@ -62,6 +63,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		Pins = new ArrowPins(context, Bows);
 		Journal = new SurgeryJournal(this);
 		Tables = new TableSession(this);
+		Buildings = new BuildingJournal(context);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, ShowBelt.Value));
@@ -128,9 +130,12 @@ public sealed class CasualtiesCraftMod : ICuoMod
 
 	public void Update()
 	{
-		BloodSync.Update(Environment.TickCount);
-		Journal.Update(Environment.TickCount);
-		Pins.Update();
+		if (Game == null || GameBindings.Playing)
+		{
+			BloodSync.Update(Environment.TickCount);
+			Journal.Update(Environment.TickCount);
+			Pins.Update();
+		}
 		Game?.Update(this);
 	}
 
@@ -138,6 +143,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	{
 		BloodSync?.Reset();
 		Journal?.Reset();
+		Buildings?.Clear();
 		Game?.Deactivate(this);
 	}
 

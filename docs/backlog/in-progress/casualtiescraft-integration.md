@@ -335,8 +335,24 @@ cells and chip removal without another reward. This exercise used prepared gear 
 
 The kit ended at 71.89% locally but both ledgers retained 100%. Continue lost the table and dismantling a
 second one left a guest copy. Delayed wear now uses the carrier's revision-checked report for the kit and
-all three bows. Even small losses count. The host refuses repairs through this path. Recheck all three
-failures in the game after implementing building recovery and removal.
+all three bows. Even small losses count. The host refuses repairs through this path.
+
+## Installed objects and delayed wear
+
+The host records the three installed objects in the current visit, including depth and endless loop.
+Continue clears the old scene as usual. The host reconstructs surviving objects only after entry.
+Destruction retires the saved row and reaches current peers. A disarmed charge cannot detonate on return.
+
+Both offline IP clients ran Release based on `77a734f8a` with the building changes, 61 verified files each,
+loaded add-on SHA-256 `F3D82853E45CE48849F61F8E560C3A82EF213C6DAEE894BB77BEE5B9AF0FEA3B`.
+Repeat the surgical check, place a wall charge and summon a lime note. Save, return to the menu and
+continue. The kit read 0.764899254 on both ledgers before and after. The patient kept one chip. Each end
+had one right-facing table with decreasing sterility, one charge at 20 health and one note at 50.
+Use a wrench to pack the table at 67% and disarm the charge at INT 10. Both disappeared on both ends.
+A second Continue kept the single pack at 47.4% and just the note in the world. An INT 7 reader learned
+from the note as in the source. The lower skill changes its ending. Each client logged two offline Steam
+errors and no exceptions. Warnings included transient inventory, vitals and stale epoch reports during
+the run. There were no invalid transfusion reports. Wording was refined after this run.
 
 ## Catalog checkpoint
 

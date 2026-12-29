@@ -44,6 +44,15 @@ a spray should stay on the skin. Drinking should retain each bottle's dose.
 Filling equipment with fuel should never offer to feed another player.
 Use the same declaration to identify these actions on the operator and host.
 
+Placing an explosive uses one charge at the aimed surface. A dynamic
+collision arms it. Removing it with a wrench and sufficient intelligence
+must not detonate it. Damage or an expired fuse must produce one blast,
+including for a nearby guest. Placing the table consumes the carried
+table and preserves its sterility and facing. It loses sterility over
+time and when dismantled. The table and note can be selected without
+blocking movement. They must display their own art and have no inherited
+crate behavior. Check rejected placement, late arrival, removal and restore.
+
 ## Source inventory
 
 The 1.4.0 source has 39 item declarations, three liquids, three placed
@@ -326,6 +335,17 @@ covered all three player packages and all four development and acceptance
 selections. A temporary `-Edition All -Acceptance` deployment matched all
 65 files. The loose and packed Mono probes and 950 normative tests passed.
 These checks do not establish whether the game loads the new content.
+
+## Static building artwork
+
+The three declarations now use the owner's actual PNGs. Only the explosive
+is solid. Static sprite buildings use an optional visual interface that
+leaves the existing building content contract intact. The adapter rejects
+ambiguous sources, missing or foreign images and invalid starting health.
+The binding test failed before support was added. All 76 focused checks,
+8,649 functional tests, 950 normative tests and the solution format check
+then passed. The formatter reported its workspace loading warning. Actual
+rendering, interactions and replication still need game checks.
 
 ## Catalog checkpoint
 

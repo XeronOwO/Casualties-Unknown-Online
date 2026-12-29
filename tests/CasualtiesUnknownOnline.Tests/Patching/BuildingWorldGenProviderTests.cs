@@ -35,13 +35,31 @@ public class BuildingWorldGenProviderTests
 		return Activator.CreateInstance(ProviderType, [logger, buildingRuntime])!;
 	}
 
-	private static bool TryBind(object provider, ModBuildingDefinition definition)
+	private static bool TryBind(object provider, ModBuildingDefinition definition, Assembly? owner = null)
 	{
 		var bind = provider.GetType().GetMethod(
 			"TryBind", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
 			?? throw new InvalidOperationException("TryBind not found.");
-		var registration = new ModContentRegistration("mod.a", definition);
+		var registration = new ModContentRegistration("mod.a", definition) { OwnerAssembly = owner };
 		return (bool)bind.Invoke(provider, [registration])!;
+	}
+
+	[Fact]
+	public void SpriteBuildingsRequireExactlyOneSourceAndAnImageFromTheirOwner()
+	{
+		var provider = CreateProvider();
+		var owner = typeof(CasualtiesCraft.CasualtiesCraftMod).Assembly;
+		var row = new ModBuildingDefinition { Id = "note", SpritePath = ModSprite.Embedded("lime_note.png"), Solid = false, Health = 50f };
+		Assert.False(TryBind(provider, row));
+		Assert.False(TryBind(provider, row, typeof(ModBuildingDefinition).Assembly));
+		row.TemplateId = "crate";
+		Assert.False(TryBind(provider, row, owner));
+		row.TemplateId = "";
+		row.Health = float.NaN;
+		Assert.False(TryBind(provider, row, owner));
+		row.Health = 50f;
+		Assert.True(TryBind(provider, row, owner));
+		Assert.Empty(SnapshotIds(provider));
 	}
 
 	private static string[] SnapshotIds(object provider)

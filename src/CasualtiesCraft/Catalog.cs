@@ -58,16 +58,17 @@ internal static class Catalog
 
 	internal static IEnumerable<ModBuildingDefinition> Buildings(Func<string, string> text)
 	{
-		yield return Wall("plasticexplosive", 20, false);
-		yield return Wall("asepticoperatingtable_building", 5000, true);
-		yield return Wall("lime_note", 50, false);
+		yield return Wall("plasticexplosive", "plastic_explosive_pack.png", 20, false, true);
+		yield return Wall("asepticoperatingtable_building", "aseptic_operating_table.png", 5000, true, false);
+		yield return Wall("lime_note", "lime_note.png", 50, false, false);
 
-		ModBuildingDefinition Wall(string name, int health, bool metal) => new()
+		ModBuildingDefinition Wall(string name, string art, int health, bool metal, bool solid) => new()
 		{
 			Id = name,
 			DisplayName = text(Domain + "building." + name),
 			Description = text(Domain + "building." + name + "dsc"),
-			TemplateId = "crate",
+			SpritePath = ModSprite.Embedded(art),
+			Solid = solid,
 			Health = health,
 			Metallic = metal,
 			RequireGround = false,

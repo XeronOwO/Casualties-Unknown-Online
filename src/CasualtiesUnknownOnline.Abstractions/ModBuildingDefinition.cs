@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// mod-facing helpers a declaration is authored with; the rule that reads the
 /// mask is <see cref="ModLayerSpawnRule"/>.
 /// </summary>
-public sealed class ModBuildingDefinition : IModBuildingDefinition
+public sealed class ModBuildingDefinition : IModBuildingDefinition, IModBuildingVisual
 {
 	/// <inheritdoc />
 	public string Id { get; set; } = "";
@@ -35,6 +35,12 @@ public sealed class ModBuildingDefinition : IModBuildingDefinition
 
 	/// <inheritdoc />
 	public string TemplateId { get; set; } = "";
+
+	/// <inheritdoc />
+	public string SpritePath { get; set; } = "";
+
+	/// <inheritdoc />
+	public bool Solid { get; set; } = true;
 
 	/// <inheritdoc />
 	public float? Health { get; set; }

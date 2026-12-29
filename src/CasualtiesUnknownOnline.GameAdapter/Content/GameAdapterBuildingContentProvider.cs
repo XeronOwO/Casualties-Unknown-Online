@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
@@ -23,6 +24,7 @@ public sealed class GameAdapterBuildingContentProvider(
 {
 	private readonly ILogger<GameAdapterBuildingContentProvider> _log = log;
 	private readonly ModBuildingRuntimeStore _buildingRuntime = buildingRuntime;
+	private readonly ContentSprites _sprites = new(log);
 	private readonly Dictionary<string, IModBuildingDefinition> _definitions = [];
 	private readonly Dictionary<string, string> _owners = [];
 	private readonly Dictionary<string, GameObject> _templates = [];
@@ -53,10 +55,23 @@ public sealed class GameAdapterBuildingContentProvider(
 			return false;
 		}
 
-		if (string.IsNullOrWhiteSpace(definition.TemplateId))
+		if (definition is IModBuildingVisual { SpritePath.Length: > 0 } visual)
+		{
+			if (!string.IsNullOrWhiteSpace(definition.TemplateId)
+				|| definition.Health is not (>= 0.5f and <= float.MaxValue)
+				|| !ModSprite.TryParseEmbedded(visual.SpritePath, out var name, out _)
+				|| registration.OwnerAssembly is not { } owner || ModPngResource.Read(owner, name) is null)
+			{
+				_log.LogWarning(
+					"[BuildingContent] {ModId}/{Id} requires an embedded sprite from its owner, finite health >= 0.5 and no base prefab.",
+					registration.ModId, id);
+				return false;
+			}
+		}
+		else if (string.IsNullOrWhiteSpace(definition.TemplateId))
 		{
 			_log.LogWarning(
-				"[BuildingContent] {ModId}/{Id} has no TemplateId — refused (a vanilla base prefab is required for a safe runtime template).",
+				"[BuildingContent] {ModId}/{Id} requires either a TemplateId or an embedded sprite.",
 				registration.ModId, id);
 			return false;
 		}
@@ -77,6 +92,7 @@ public sealed class GameAdapterBuildingContentProvider(
 
 		_definitions.Add(id, definition);
 		_owners.Add(id, registration.ModId);
+		_sprites.Bind(registration);
 		_log.LogInformation(
 			"[BuildingContent] accepted {ModId}/{Id} (schema {SchemaVersion}); template construction waits for the first update.",
 			registration.ModId, id, registration.Definition.SchemaVersion);
@@ -113,6 +129,15 @@ public sealed class GameAdapterBuildingContentProvider(
 
 	public void Dispose()
 	{
+		foreach (var template in _templates.Values)
+		{
+			if (template != null)
+			{
+				Object.Destroy(template);
+			}
+		}
+		_templates.Clear();
+		_sprites.Dispose();
 	}
 
 	internal bool OwnsTemplate(ModContentRegistration registration) =>
@@ -242,7 +267,7 @@ public sealed class GameAdapterBuildingContentProvider(
 			return;
 		}
 
-		var template = CustomBuildingTemplateFactory.Create(id, definition, _log);
+		var template = CustomBuildingTemplateFactory.Create(id, definition, _sprites, _log);
 		if (template is null)
 		{
 			_templateFailures.Add(id);

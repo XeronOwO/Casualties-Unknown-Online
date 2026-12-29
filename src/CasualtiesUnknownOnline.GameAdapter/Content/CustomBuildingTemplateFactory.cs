@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>
 /// Builds the in-memory GameObject template for a custom building definition.
-/// The template clones a vanilla prefab (the mod's <c>TemplateId</c>), renames
-/// it to the custom building id, applies optional <c>BuildingEntity</c> field
+/// The template clones a vanilla prefab or builds a static sprite-backed object,
+/// names it for the custom building id, applies optional <c>BuildingEntity</c> field
 /// overrides, and attaches the requested mod component types. The template
 /// stays inactive and is cached by
 /// <see cref="GameAdapterBuildingContentProvider"/>; every materialization path
@@ -18,8 +18,32 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// </summary>
 internal static class CustomBuildingTemplateFactory
 {
-	internal static GameObject? Create(string id, IModBuildingDefinition definition, ILogger log)
+	private static GameObject? CreateBase(string id, IModBuildingDefinition definition, ContentSprites sprites, ILogger log)
 	{
+		if (definition is IModBuildingVisual { SpritePath.Length: > 0 } visual)
+		{
+			var sprite = sprites.Load(id, visual.SpritePath);
+			if (sprite == null)
+			{
+				log.LogWarning("[BuildingContent] cannot load the sprite for {Id}.", id);
+				return null;
+			}
+			// Layer 10 is selectable without joining the ground collision mask.
+			var layer = visual.Solid ? LayerMask.NameToLayer("Ground") : 10;
+			if (layer < 0)
+			{
+				log.LogWarning("[BuildingContent] no ground layer for {Id}.", id);
+				return null;
+			}
+			var root = new GameObject(id);
+			root.SetActive(false);
+			root.layer = layer;
+			root.AddComponent<SpriteRenderer>().sprite = sprite;
+			root.AddComponent<BoxCollider2D>().size = sprite.bounds.size;
+			root.AddComponent<BuildingEntity>();
+			return root;
+		}
+
 		var templateId = definition.TemplateId;
 		if (string.IsNullOrWhiteSpace(templateId))
 		{
@@ -35,12 +59,14 @@ internal static class CustomBuildingTemplateFactory
 			return null;
 		}
 
-		var template = Object.Instantiate(basePrefab) as GameObject;
+		return Object.Instantiate(basePrefab) as GameObject;
+	}
+
+	internal static GameObject? Create(string id, IModBuildingDefinition definition, ContentSprites sprites, ILogger log)
+	{
+		var template = CreateBase(id, definition, sprites, log);
 		if (template == null) // Unity object — ==
 		{
-			log.LogWarning(
-				"[BuildingContent] cannot build runtime template {Id}: base prefab {Template} could not be instantiated.",
-				id, templateId);
 			return null;
 		}
 
@@ -55,7 +81,7 @@ internal static class CustomBuildingTemplateFactory
 			Object.Destroy(template);
 			log.LogWarning(
 				"[BuildingContent] cannot build runtime template {Id}: base prefab {Template} has no BuildingEntity component.",
-				id, templateId);
+				id, definition.TemplateId);
 			return null;
 		}
 

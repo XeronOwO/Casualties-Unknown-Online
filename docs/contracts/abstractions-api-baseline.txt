@@ -187,6 +187,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryRegist
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryRegisterPrefabHook(string buildingId, Func<ModBuildingPrefabRequest, IReadOnlyList<string>?> hook)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryUnregisterInstanceHook(string buildingId)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryUnregisterPrefabHook(string buildingId)|method|-> bool
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingVisual.Solid|property|-> bool { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingVisual.SpritePath|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandContext.Arguments|property|-> IReadOnlyList<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandContext.Logger|property|-> ILogger { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandContext.Name|property|-> string { get; }
@@ -806,11 +808,13 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.Placeme
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.RandomFlip|property|-> bool? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.RequireGround|property|-> bool? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SchemaVersion|property|-> int { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.Solid|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpawnComponents|property|-> List<string> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpawnInGround|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpawnLayers|property|-> int { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpawnMaxPerChunk|property|-> float? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpawnMinPerChunk|property|-> float? { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SpritePath|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.SurfaceOffset|property|-> float? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.TemplateId|property|-> string { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDrop.Chance|property|-> float { get; set; }
@@ -1351,6 +1355,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.IModBloodAppearance|inter
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingDrop|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime|interface|-
+type|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingVisual|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandContext|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommandResult|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModCommands|interface|-
@@ -1429,7 +1434,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ISessionInfo|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBatteryPreset|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBodyFormulaProjection|sealed class|-
 type|Advanced|CasualtiesUnknownOnline.Abstractions.ModBodyVital|enum|-
-type|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition|sealed class|IModBuildingDefinition
+type|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition|sealed class|IModBuildingDefinition, IModBuildingVisual
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingDrop|sealed class|IModBuildingDrop
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingGenerationStyle|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBuildingInstanceRequest|sealed class|-

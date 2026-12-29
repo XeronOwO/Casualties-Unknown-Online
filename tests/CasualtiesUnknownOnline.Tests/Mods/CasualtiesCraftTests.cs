@@ -249,6 +249,13 @@ public sealed class CasualtiesCraftTests
 		Assert.Equal(3, liquids.Length);
 		Assert.All(liquids.SelectMany(liquid => liquid.Qualities), q => Assert.True(ModContentPolicy.TryReference(q.Id, out _)));
 		Assert.Equal(3, buildings.Length);
+		Assert.All(buildings, building =>
+		{
+			Assert.Empty(building.TemplateId);
+			CheckSprite(building.SpritePath);
+			Assert.Equal(building.Id == "plasticexplosive", building.Solid);
+			Assert.Equal(ModBuildingGenerationStyle.None, building.GenerationStyle);
+		});
 		var ids = new HashSet<string>();
 		foreach (var entry in items.Cast<IModContentDefinition>().Concat(liquids).Concat(buildings)
 			.Concat(Catalog.Rows<RecipeSpec>("recipes.json").Select(recipe => recipe.Build())))

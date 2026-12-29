@@ -141,7 +141,7 @@ public static class CompatibilityReport
 	{
 		builder.AppendLine("## Limits");
 		builder.AppendLine();
-		builder.AppendLine("- **Structural only.** This report answers whether the SHAPE moved. Whether a member that is shaped the same still MEANS the same thing needs the live game and stays in `future/adapter-shell-verification-harness.md`; neither half substitutes for the other.");
+		builder.AppendLine("- **Structural only.** Behaviour can change even when signatures match. Check affected paths in the running game using `docs/acceptance/workflow.md`.");
 		builder.AppendLine("- **The hand-declared dynamic contracts are not in this lens.** `PatchInventory` declares nine contracts by hand (their patch-class names carry `\"(dynamic)\"`) and there is no attribute for metadata to read. They are covered by the patch-contract tests and by the update-day runbook's contract-test step.");
 		builder.AppendLine("- **A contract whose target type is outside the snapshotted assembly has no rows here.** A snapshot covers one assembly; a hook on a Unity type (for example `SceneManager.LoadScene`) reports as unresolved in the lens, and the patch-contract tests — which resolve against every referenced assembly — are what judge it.");
 		builder.AppendLine("- **Enum member ORDER is not compared** (values are), and no method body is compared: a method whose body changed keeps its signature and, when a contract targets it, lands under \"unchanged, still needs a semantic look\".");

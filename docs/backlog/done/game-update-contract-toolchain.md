@@ -4,7 +4,7 @@
 - Priority: High
 - Category: Verification tooling / game-update adaptation
 - Source: Loomi architecture review (2026-09-20), item 2
-- Related: `future/adapter-shell-verification-harness.md` (keeps the live-game half), `docs/evidence/normative-gates.md`
+- Related: [Game-update runbook](../../development/game-update-runbook.md), [normative gates](../../evidence/normative-gates.md)
 
 ## Problem (evidence)
 
@@ -51,9 +51,8 @@ A read-only toolchain that answers that question for two game builds, without th
 
 ## Limits
 
-The structural half is what this ticket delivers. The semantic half — "the members are all still
-there, but do they still mean the same thing?" — needs the live game and stays in
-`future/adapter-shell-verification-harness.md`. Neither half is a substitute for the other.
+An unchanged signature can hide a change in behaviour. Check affected paths in the
+running game using the [acceptance workflow](../../acceptance/workflow.md).
 
 ## What landed
 
@@ -88,9 +87,9 @@ built executable as a process and pins its exit codes; `ContractDiffClassificati
 
 Boundaries, stated rather than implied: the hand-declared dynamic contracts carry no attribute and
 stay the contract tests' business; a contract whose target type is outside the snapshotted assembly
-(the `SceneManager.LoadScene` hook) reports unresolved for the same reason; no method BODY is
-compared, so the semantic half stays in the future harness; enum member order is not compared
-(values are). Snapshots and reports are gitignored artifacts under `artifacts/contract/` — they carry
+(the `SceneManager.LoadScene` hook) reports unresolved for the same reason. The tool compares
+enum values but skips enum member order and method bodies.
+Snapshots and reports are gitignored artifacts under `artifacts/contract/` — they carry
 game-assembly content and are never committed.
 
 Verification numbers (from the frozen worktree, reproducible by the commands named): contract-tool

@@ -4,7 +4,7 @@
 - Priority: High
 - Category: Process / verification tooling
 - Source: User instruction (2026-09-27): build the agent's own acceptance workflow so the tickets in `review/` are accepted automatically; the technical documents live in a dedicated area under `docs/`; local machine information stays out of git and uses `AGENTS.local.md`; a missing acceptance dependency (Steam, the game, Sandboxie, HotRepl, and anything else the run needs) is raised with the user instead of silently weakening the run. Same day, two further instructions: the run must **capture its own lessons** (pitfalls, experience) so the acceptance area keeps improving, and acceptance must **not be bound to the single-ticket workflow** — it is expensive, so one run accepts a **batch** of tickets instead of starting a develop/accept loop per ticket.
-- Related: `future/adapter-shell-verification-harness.md` (its live-game half is promoted by this work), `docs/acceptance/AGENTS.md`, `docs/acceptance/workflow.md`, `docs/acceptance/dependencies.md`, `tools/acceptance/preflight.ps1`
+- Related: `docs/acceptance/AGENTS.md`, `docs/acceptance/workflow.md`, `docs/acceptance/dependencies.md`, `tools/acceptance/preflight.ps1`
   (batch `20260927-a`: every Stage 1 criterion `pass`, no residuals)
 
 ## What landed

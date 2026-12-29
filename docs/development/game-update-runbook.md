@@ -141,10 +141,8 @@ refused with `names no build`. The recorded baseline moved to `full-41` on
 - Fix or deliberately retarget every broken hook in the SAME change that
   refreshes `references/`; when a hook is dropped on purpose, delete its contract
   with it, or the contract tests keep reporting a target nobody patches.
-- The structural half stops here. "The members are all still there — do they
-  still MEAN the same thing?" needs the live game and stays in
-  `future/adapter-shell-verification-harness.md`; neither half substitutes for
-  the other.
+- A method can change behaviour without changing its signature. Use the live
+  results from step 6 to judge affected paths and list any that remain unverified.
 - Record the update in the delivery self-check, and in
   `docs/decisions/active.md` if it changed an architectural fact.
 

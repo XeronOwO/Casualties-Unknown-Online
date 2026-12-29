@@ -19,10 +19,8 @@ namespace CasualtiesUnknownOnline.ContractTool.Diff;
 ///     serialized status moved (save-state surface);
 ///   - <see cref="EnumValueChanged"/>: an enum member kept its name and changed
 ///     its value (wire/save tables keyed on it silently renumber);
-///   - <see cref="UnchangedNeedsReview"/>: a contract target is structurally
-///     identical, which is exactly the case the structural half CANNOT clear —
-///     the members are all still there, and whether they still mean the same
-///     thing needs the live game (the future adapter-shell harness);
+///   - <see cref="UnchangedNeedsReview"/>: a contract target has the same
+///     signature in both builds. Check its behaviour in the running game.
 ///   - <see cref="Added"/>: something new that breaks no contract (recorded so the
 ///     report never hides a change by omission).
 /// </summary>

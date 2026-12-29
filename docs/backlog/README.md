@@ -24,11 +24,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
+- [Player combat](todo/pvp.md) — **Low** — support PvP with weapon-specific injuries and attack recovery, including CasualtiesCraft.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
-- [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
-- [Optional multiplayer features](future/krokmp-candidates.md) — **Low** — voice and vote-kick.
-- [Adapter-shell verification harness](future/adapter-shell-verification-harness.md) — **Low** — keeps the live-game half.
+- [Push-to-talk](future/push-to-talk.md) — **Low** — optional voice chat for teammates.
 
 ### Resolved
 

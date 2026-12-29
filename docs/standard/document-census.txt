@@ -193,7 +193,6 @@ docs/backlog/done/world-layer-generation-identity.md | keep | attribution | docs
 docs/backlog/done/world-state-message-service-split.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/world-time-local-initiation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/world-time-manual-acceleration.md | keep | attribution | docs/backlog/README.md
-docs/backlog/future/adapter-shell-verification-harness.md | keep | index | docs/backlog/README.md
 docs/backlog/done/enemy-combat-order-policy-kernel.md | keep | index | docs/backlog/README.md
 docs/backlog/done/retail-multiplayer-audit.md | keep | index | docs/backlog/README.md
 docs/evidence/acceptance/retail-1.1-inventory-and-continue.md | keep | claim | docs/backlog/done/retail-multiplayer-audit.md
@@ -205,9 +204,9 @@ docs/backlog/done/private-playtest-restore.md | keep | index | docs/backlog/READ
 docs/backlog/done/filled-container-ingredients.md | keep | index | docs/backlog/README.md
 docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md
-docs/backlog/future/krokmp-candidates.md | keep | index | docs/backlog/README.md
+docs/backlog/future/push-to-talk.md | keep | index | docs/backlog/README.md
 docs/backlog/done/phase5-tooling-ecosystem.md | keep | index | docs/backlog/README.md
-docs/backlog/future/pvp.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/pvp.md | keep | index | docs/backlog/README.md
 docs/backlog/done/retail-difficulty-options.md | keep | index | docs/backlog/README.md
 docs/backlog/done/strict-validation-anti-cheat.md | keep | index | docs/backlog/README.md
 docs/backlog/done/wire-surface-baseline.md | keep | index | docs/backlog/README.md

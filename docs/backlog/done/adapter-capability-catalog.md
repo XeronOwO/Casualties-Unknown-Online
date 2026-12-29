@@ -4,7 +4,7 @@
 - Priority: High
 - Category: Architecture / game-update adaptation
 - Source: Loomi architecture review (2026-09-20), item 1; degradation ruling by the user, 2026-09-20
-- Related: `done/game-update-contract-toolchain.md`, `future/adapter-shell-verification-harness.md`
+- Related: [Game-assembly contract checks](game-update-contract-toolchain.md), [live acceptance](../../acceptance/workflow.md)
 
 ## Problem (evidence)
 

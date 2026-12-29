@@ -52,9 +52,8 @@ cycle lands the catalog and the probe that answers it, with installation behavio
   (`AdapterCapabilityCatalogTests` pins only that every class has exactly one home). `ProbeGame`'s
   `MISSING` branch is unreachable for a compile-time reference, so its pin can only fail if the TEXT
   moves — the ticket's own subject is what will make that branch mean something. The member probe
-  covers only members the catalog declares; the structural half of "what did the game change" stays
-  with the contract toolchain and the semantic half with
-  `future/adapter-shell-verification-harness.md`. The install path itself (`PatchInstallLifecycle.Install`)
+  covers only members the catalog declares. The contract tool compares assembly structure.
+  Verifying behaviour requires the running game. The install path itself (`PatchInstallLifecycle.Install`)
   cannot run outside the game process — it is a Harmony `PatchAll` — so its all-or-nothing rule is pinned
   at the seam (`RefusesInstall` ⇔ the report's verdict) plus by the message texts, not by driving it.
 

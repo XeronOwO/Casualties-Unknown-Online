@@ -42,8 +42,7 @@ between two builds against the adapter's patch contracts, and writes the update-
   turned into hook work it is not.
 - **Recorded boundaries.** The nine hand-declared dynamic contracts carry no attribute; a contract
   whose target type lives outside the snapshotted assembly (the `SceneManager.LoadScene` hook)
-  reports unresolved; no method BODY is compared, so the semantic half stays in
-  `future/adapter-shell-verification-harness.md`; enum member ORDER is not compared (values are).
+  reports unresolved. The tool compares enum values but skips enum member order and method bodies.
   All four are stated in the report's own limits section. Where the tool is deliberately STRICTER
   than the runtime guard — a re-typed parameter on a name-resolved target installs fine but is
   reported as a signature change — the report says so, because the guard's silence there is exactly
@@ -67,9 +66,8 @@ What the machine proves, and how:
   (`GameAssemblySnapshotTests`);
 - the one-source-of-facts claim (`PatchContractRowParityTests`).
 
-What the machine CANNOT prove, stated so nothing is over-claimed: whether a member that is still
-shaped the same MEANS the same thing. That is the live-game half
-(`future/adapter-shell-verification-harness.md`), and this cycle does not claim it.
+These checks did not establish whether members with unchanged signatures still behaved
+the same way in the running game.
 
 ## Self-check table
 

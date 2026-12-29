@@ -41,4 +41,10 @@ public interface IKernelItemUseFacts
 
 	/// <summary>Whether native decay reduces the item's condition directly, independently of charges and liquid volume.</summary>
 	bool DecaysCondition(string definitionId);
+
+	/// <summary>Whether this definition uses condition as a refillable fuel tank.</summary>
+	bool UsesFuel(string definitionId);
+
+	/// <summary>Can this container charge a direct child of this type and socket state?</summary>
+	bool CanRecharge(string containerId, string definitionId, bool installed);
 }

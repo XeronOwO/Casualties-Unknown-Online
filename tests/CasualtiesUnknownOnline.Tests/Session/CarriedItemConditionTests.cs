@@ -68,6 +68,104 @@ public class CarriedItemConditionTests
 		Assert.Equal(0.4f, old.Items[0].Condition);
 	}
 
+	[Theory]
+	[InlineData(HostId)]
+	[InlineData(GuestId)]
+	public void WornPower_ReportsFuelAndSocketChangesTogetherAndRestoresTheNewCharge(ulong owner)
+	{
+		var pair = Pair();
+		using var host = pair.Host;
+		using var guest = pair.Guest;
+		WorldGenerationReports.CommitRun(host, 1);
+		var items = host.Services.GetRequiredService<ItemArbitration>();
+		var belt = Item(31, "charger", -4);
+		var device = Device(32);
+		var child = Device(33);
+		var cell = Item(34, "cell");
+		belt.Contents.AddRange([child, cell]);
+		items.RegisterCarried(owner, [belt, device]);
+		var old = Snapshot(owner, true, Item(31, "charger", -4), Device(32));
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var before = kernel.CurrentGlobalRevision;
+		belt.Condition = 0.748f;
+		device.Condition = 0.65f;
+		child.Condition = 0.76f;
+		cell.Condition = 0.76f;
+		var data = new CharacterDataMsg { OwnerSteamId = owner, Items = [belt, device], Generation = WorldGenerationReports.StampOf(host) };
+		if (owner == HostId)
+		{
+			host.Services.GetRequiredService<CharacterDataStore>().BroadcastHostCharacterData(data);
+		}
+		else
+		{
+			guest.Services.GetRequiredService<CharacterDataStore>().ReportCharacterData(data);
+		}
+		Assert.Equal(before + 1, kernel.CurrentGlobalRevision);
+		foreach (var side in new[] { host, guest })
+		{
+			var rows = side.Services.GetRequiredService<ItemKernelAuthority>();
+			Assert.Equal(0.748f, rows.FindItem(31)!.Value.Data.Condition);
+			Assert.Equal(0.65f, rows.FindItem(32)!.Value.Data.Condition);
+			Assert.Equal(0.76f, rows.FindItem(33)!.Value.Data.Condition);
+			Assert.Equal(0.76f, rows.FindItem(34)!.Value.Data.Condition);
+		}
+		TransferTableRestoreMerge.Apply(old, items.GetTransferredItems(owner));
+		Assert.Equal(0.748f, old.Items[0].Condition);
+		Assert.Equal(0.65f, old.Items[1].Condition);
+	}
+
+	[Fact]
+	public void OnlyACommittedSocketOrCellInTheActualChargerCanGainCharge()
+	{
+		var pair = Pair();
+		using var host = pair.Host;
+		using var guest = pair.Guest;
+		WorldGenerationReports.CommitRun(host, 1);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var store = host.Services.GetRequiredService<CharacterDataStore>();
+		var bag = Item(40, "bag");
+		bag.Contents.Add(Device(41));
+		var charger = Item(42, "charger");
+		charger.Contents.AddRange([Item(43, "wrench"), Item(44, "device"), Item(45, "cell")]);
+		host.Services.GetRequiredService<ItemArbitration>().RegisterCarried(GuestId, [bag, charger, Device(46)]);
+		var before = kernel.CurrentGlobalRevision;
+		Report(GuestId, 40, "bag", Device(41));
+		Report(GuestId, 42, "charger", Device(41));
+		Report(GuestId, 42, "charger", Item(43, "wrench"));
+		Report(GuestId, 42, "charger", Device(44));
+		Report(GuestId, 42, "charger", Item(45, "cell"), 2);
+		Report(HostId, 42, "charger", Item(45, "cell"));
+		Report(GuestId, 0, "", Device(46));
+		Assert.Equal(before, kernel.CurrentGlobalRevision);
+		Report(GuestId, 42, "charger", Item(45, "cell"));
+		Assert.Equal(0.95f, kernel.FindItem(45)!.Value.Data.Condition);
+
+		void Report(ulong owner, ulong parent, string container, CharacterItemMsg sample, ulong revision = 1)
+		{
+			sample.Condition = 0.95f;
+			sample.ObservedDecayRevision = revision;
+			var root = Item(parent, container);
+			root.Contents.Add(sample);
+			store.SaveReportedCharacterData(owner, new CharacterDataMsg
+			{
+				OwnerSteamId = owner,
+				Items = [parent == 0 ? sample : root],
+				Generation = WorldGenerationReports.StampOf(host)
+			});
+		}
+	}
+
+	private static CharacterItemMsg Device(ulong id)
+	{
+		var item = Item(id, "device", -3);
+		item.Components.Add(new ComponentStateMsg
+		{
+			TypeName = "BatteryItem",
+			Fields = [new ComponentFieldMsg { Name = "batteryType", Kind = 4, StringValue = "cell" }]
+		});
+		return item;
+	}
+
 	[Fact]
 	public void Reports_CannotSpendMovedOrChangedRowsOrOverrideAnotherOperation()
 	{

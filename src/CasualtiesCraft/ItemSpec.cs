@@ -98,6 +98,8 @@ internal sealed class ItemSpec
 			},
 			Qualities = Catalog.Qualities(Qualities),
 			Battery = Battery?.Build(),
+			UsesFuel = Id is "rechargebelt" or "portablegrill",
+			ChargesBatteries = Id == "rechargebelt",
 			Container = Container?.Build(Id == "rechargebelt" ? showBelt : null),
 			Wearable = Wearable?.Build()
 		};

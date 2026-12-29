@@ -109,6 +109,12 @@ context.Content.TryUnregister("wooden.sword");
 物品提供的数值必须达到配方要求。液体的数值随体积变化，因此只检查是否有液体提供该标签。因冲突而未注入的
 声明不能提供标签。
 
+**随身设备。** 如果物品用耐久值表示可补充的燃料余量，请在 `ModItemDefinition` 或自定义的
+`IModItemPower` 上启用 `UsesFuel`。如果容器能给直接放在里面的电池或设备充电，请启用
+`ChargesBatteries`。持有者一端负责模拟油耗和充电，CUO 将实际余量同步给主机，微小的变化也会记录。
+只有单独存放的电池和已装电池的设备可以这样充电。设备离开充电容器后仍可耗电。装卸电池请走游戏原有的
+操作流程。这两个标志本身不会消耗燃料、转移液体或提供电力。
+
 **盛液容器。** 在 `ModItemDefinition` 上通过 `LiquidCapacity` 按毫升设置容量，也可以让物品实现
 `IModLiquidVessel`。容量为零表示普通物品。`AutoFill` 允许浸入液体时自动灌装。新容器若需预装液体，
 将 `InitialLiquidId` 设为液体完整地址，`InitialLiquidAmount` 设为不超过容量的正数。空容器保留两者默认值。

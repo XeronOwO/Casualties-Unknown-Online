@@ -48,7 +48,7 @@ public sealed class CharacterItemMsg
 	[ProtoMember(10)]
 	public int ColorSwatch { get; set; }
 
-	/// <summary>Item revision observed by the owner for a passive condition loss. Consumed before archive or relay.</summary>
+	/// <summary>Item revision observed for passive wear or equipment power. Consumed before archive or relay.</summary>
 	[ProtoMember(11)]
 	public ulong ObservedDecayRevision { get; set; }
 }

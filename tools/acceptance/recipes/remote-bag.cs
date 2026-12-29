@@ -49,7 +49,8 @@
 			}
 		}
 		var location = row.Value.Location;
-		rows.Add(new { id = key, owner = location.Owner.Value.ToString(), place = location.Kind.ToString(), parent = location.ParentItemId.ToString(), local, at, contents });
+		rows.Add(new { id = key, owner = location.Owner.Value.ToString(), place = location.Kind.ToString(), parent = location.ParentItemId.ToString(),
+			condition = row.Value.Data.Condition, revision = row.Value.Revision, local, at, contents });
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, rows });
 }))()

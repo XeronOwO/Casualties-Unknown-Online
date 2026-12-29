@@ -106,61 +106,25 @@ remaining 8,555 functional checks passed separately before the parallel test rep
 
 ## Liquid effects and recovery
 
-Someone receiving an injection gains its effects on their own body, including when another player operates the
-syringe. Drinking the same liquid has a different cost. Topical use cannot deliver a transfusion or intravenous
-food. A concentrated drink uses the neutral food type, while injection raises viscosity over time. Fuel tastes
-bad even in a small dose.
+The five liquid handlers distinguish drinking, intravenous use and skin contact. Topical use cannot deliver
+a transfusion or food. Drinking concentrated nutrients uses the neutral food type. Injection raises viscosity.
+A transfusion adds blood and an oxygen store. Breathing replenishes the store. A deficit draws from it.
+Five indicators cover the reserve and four lasting stages. The host stores the last accepted balance per
+patient and run. Report doses immediately after initialization and changes every half second. Other members
+receive volume for rendering. Only the returning patient needs the saved oxygen balance.
 
-A transfusion increases blood volume and stores oxygen. During normal play the recipient sees a reserve
-indicator while oxygen remains and a second indicator once the transfusion reaches the lasting threshold for
-that character. A breathing character can replenish the store. When breathing stops it can supply a deficit
-until depleted. Another player's body must never draw from it. Verify the four transplant stages, depletion,
-later joins, layer changes and reopening the same world. A new character in a different world starts empty.
+`CasualtiesCraftMedicalTests` exposed two wrong topical actions and a missed single guest. A simulated reset
+restored 750 ml and 100 oxygen on the host, 375 ml and 50 on the guest. A 75 ml dose during loading gave
+450 ml and 60 on the guest. The host rejected another player's row. A new world reset both. Release based
+on `552bb1bbe` passed 125 focused, 8,583 functional and 950 normative checks and changed-file format.
 
-The mod registers five liquid handlers and five HUD indicators. The patient simulates their own reserve. The
-host stores each patient's volume and oxygen in that world's mod data. The sender determines the save row and
-the run id must match. A dose is reported immediately after initialization. During play, changed balances are
-sampled every half second. Other members receive volume for rendering. The host sends the saved oxygen balance
-only to the returning patient. The world-state readiness query no longer reports a denied write when no
-operation was attempted. Unauthorized operations still log a refusal.
-
-The focused tests first caught two injectable liquids incorrectly marked for topical use. A two-node test then
-caught a missing host update when only one guest was present. The peer list excludes the local member. The
-corrected test restored 750 ml and 100 units of oxygen on the host and 375 ml and 50 units on the guest. A 75 ml
-dose before the host finished loading yielded 450 ml and 60 units on the guest. A report naming another member
-was refused. An empty world carried over neither balance. The tests exercise archive rows via the world store,
-with simulated resets. They do not cover real save timing, a native level change, the appearance of the
-indicators, or wounds and particles. Check those in game. A save can only include the last balance accepted by
-the host.
-
-Run `CasualtiesCraftMedicalTests` for the dose, indicator, supply and recovery cases. On the changes based on
-`552bb1bbe`, 125 focused cases passed. The Release build had no warnings or errors, 8,583 functional tests and
-950 repository checks passed, and the changed files passed the format check.
-
-## Blood appearance
-
-Opening the health panel shows the selected patient's blue blood within the existing blood gauge. Switching
-patients or leaving the world clears the previous reading. A transfusion cannot make the gauge show more than
-the patient's total blood. At 2,500 ml the patient's bleeding turns blue for observers as well. The gauge scales
-with body size while the original droplet threshold is absolute. Keep the original sounds, stain positions,
-lifetimes and opacity. Existing stains keep their appearance when the patient's balance changes. Vomit and
-unrelated bodies keep their own art.
-
-Resolve a Body component on the game thread through the permission-checked native API. Keep the instance ID
-local. At stain creation send the selected liquid's canonical ID through the existing transient event. Peers may
-use only an installed liquid's own appearance and embedded wall sprite. Check source exclusion, guest relay,
-ordinary blood and missing definitions.
-
-On the changes based on `b47d8b834`, 74 focused cases passed. The native API test exposed a read that could
-bypass an adapter's absent registration. Both reads now check registration. The active medical focus identifies
-its disabled display copy until close. The owner lookup never relies on names. The stain hook observes the two
-native renderer calls directly and leaves particle counting, sound and placement to the game. A simulated host
-and two guests received one stain per observer with no echo to the sender. Invalid references reverted to
-ordinary blood. A real game-table test also checked that replacing the injected liquid invalidates its
-appearance. The Release build had no warnings or errors. All 8,599 functional cases and 950 repository checks
-passed. The solution format check passed with a workspace load warning. Reproduce with the root commands and the
-`WorldBlood`, `CasualtiesCraft`, `CraftingQualityLabel` and native API tests. Live patient switching, air and
-underwater color, stain placement, and the effect of leaving the scene still need in-game checks.
+In the health panel, show the selected patient's blue fraction, bounded by total blood. Scale with body
+size. At 2,500 ml turn new bleeding blue, leaving old stains and vomit alone. Resolve the active patient
+through the registered native API and send the liquid's canonical ID with each stain. Three simulated
+peers received one stain per observer, no echo. Invalid or replaced definitions fell back to normal blood.
+Release based on `b47d8b834` passed 74 focused, 8,599 functional and 950 normative checks and format.
+Use `WorldBlood`, `CasualtiesCraft`, `CraftingQualityLabel` and native API tests. Live patient changes,
+gauge and indicators, air and underwater stains, layer changes and saves still need checks.
 
 ## Equipment and vessel checks
 
@@ -258,21 +222,13 @@ Verify physical contact, battery depletion, terrain, dismantling, local injury a
 
 ## First in-game placement check
 
-Release `ae9228a89`, two isolated offline IP clients with the CasualtiesCraft add-on. Each deployment matched
-61 files. Both endpoints reported verified patches, an active mod and all three building templates. The
-`crafting` case passed. On the guest, use `item-provide` to create the pack, then `item-use` with aim (6, 3).
-Use `craft-structures` with type `plasticexplosive` and mode `read` on both peers. Both had one identical solid
-1 × 1 charge at 20 health. The pack went from 1 to 0.9. Equip a wrench, then use modes `use` and `wrench-10`.
-At 7 INT the charge remained as expected, but the 10 INT request also left it in place. Mode `contact` on the
-host triggered one blast mark on each peer and both copies disappeared. The release run recorded six errors
-and twelve warnings on the host, four errors and eleven warnings on the guest. Both had two offline Steam
-errors. Other errors were unreadable textures used by break particles. Warnings included unfinished actions,
-example content and the refused request. Preserve the distinction between this result and later checks.
-
-The hand value in a character snapshot is one-based while item slots are zero-based. `HeldItem` now resolves
-the selection in the framework and excludes nested and worn items. Refuse invalid packets during validation.
-Keep pixel data for item, building and block break particles. Other UI textures can discard CPU copies.
-Recheck disarming on both peers and repeat the collision once with fresh clients.
+Release `ae9228a89` verified 61 files on both offline IP clients. Both enabled the add-on, registered three
+buildings and passed `crafting`. Provide a guest pack with `item-provide`, call `item-use` aiming at (6, 3)
+and read `craft-structures` for `plasticexplosive`. One solid 1 × 1 charge at 20 health used 0.1. With a
+wrench, modes `use` and `wrench-10` both failed to disarm at 7 and 10 INT. Host `contact` left one mark
+on each peer. Six host and four guest errors included two offline Steam errors each and unreadable break
+textures. Twelve host and eleven guest warnings included unfinished actions, examples and a refusal.
+Resolve one-based hands against zero-based slots in `HeldItem`. Retain pixel data for break particles.
 
 ## Retest and reverse craft
 
@@ -290,49 +246,47 @@ its reported index. One cube disappeared. The guest held one new piece at 0.90 a
 same instance and condition on the guest. Both `item-row-check` reads counted 404 live objects and zero
 missing rows. These actions exercise the actual game methods, without testing pointer hit areas.
 
-## First archery check
+## Archery in two offline IP clients
 
-Release `efd8c8e79` passed 82 add-on tests, 950 repository checks and format verification. Both offline
-IP clients matched 61 files and passed `crafting`. With empty hands, give the guest a metal bow and an
-arrow. Aim with `aim-at-world`, then press and release attack using `stage-bind`. Read `craft-archery`
-on each peer before and after release. The archer saw the trajectory and final draw sprite. The observer
-saw the resting bow. The guest's arrow departed at (121.5, -64.4) but reached the host at zero velocity.
-The host's titanium bow also released a plastic arrow into the ground at the archer's feet. Both logs had
-two offline Steam errors. Host and guest logged seven and nine warnings respectively.
+Each Release below verified 61 files per client and passed `crafting`. Provide a bow and a shaft with
+`item-provide`. Use `aim-at-world`, hold and release attack with `stage-bind`, and read `craft-archery`
+on both sides. Each run logged two offline Steam errors per client.
 
-A three-peer test reproduced motion loss for throws from either side. The guest command and the committed
-relocation had both dropped velocity, angle and spin. Carry these through the existing protocol fields for
-all throws. Use the display proxy's read-only item ID without registering another world item. Set the arm
-pose in the native visuals pass, before the animator runs. Retest both directions with physical shots.
+- `efd8c8e79` passed 82 focused and 950 normative checks and format. The observer saw a resting bow.
+  The guest fired at (121.5, -64.4) but the host received zero velocity. A three-peer test reproduced
+  lost motion for both throwers. Carry speed, rotation and spin through command and relocation. Resolve
+  the display copy's identity without registering another item. Warnings numbered seven and nine.
+- `816cc22fb` passed 8,680 functional and 950 normative checks and format. After a step, both saw full
+  draw, a guide only on the archer and matching velocities. A host's plastic shaft stuck at 0.721 and
+  fell on both sides after `block-break-at`. The guest recovered the same shaft they shot at 0.881.
+  After twelve idle seconds the seated bow fired into the floor. Seven host and twenty guest warnings
+  included twelve guest velocity writes to static bodies. Leave the sitting pose and guard static writes.
+- `73a3d9423` passed 246 focused and 950 normative checks and format. Drawing after 51 seconds seated
+  worked. No static warnings. Save and Continue restored a shaft at 0.92747 and matching physics poses,
+  but the sprite stayed at its spawn point. Fifteen host and thirteen guest warnings included unfinished
+  actions, transient custody and a missed guest confirmation. Align both the static body and transform.
+- `48def80be` passed the same focused, normative and format checks. Both assemblies matched SHA-256
+  `C93285CDDC59B4BA67CBA1AB15924CF885F032C59E459C2813C2D3D4DEC9C72F`. The aiming ray identified
+  the closed shuttle door as the first obstacle. Place block 6 at (515, 1017–1019) in front of it.
+  The seated guest fired at (11, 505.6). Both saw one shaft at (2.50086, 506.6416), 263.03 degrees,
+  0.87440 condition and 62.80219 damage on support (515, 1018). Use `/save`, `leave-world`,
+  `continue-run` and guest `character-confirm`. Both recovered the same identity, condition, visible
+  and physical poses and support. Pick up the shaft, wear a quiver and load it with `craft-equipment`.
+  Drawing emptied the quiver into the free hand. Release pinned the same shaft at 0.75634 on both.
 
-## Moving shots
+## Carried power
 
-Release `816cc22fb` passed 8,680 functional and 950 repository tests and format verification. Both isolated
-offline IP clients verified 61 files, loaded the add-on and passed `crafting`. Repeat the draw above after a
-short step on each archer. Both saw the final draw sprite, with a guide only on the shooter. The host's
-plastic arrow left at (121.8, -79.2) and stuck at (24.75, 423.44) with 0.721 condition on both sides.
-Breaking the supporting block with `block-break-at` freed both copies. A guest's metal bow sent one arrow
-at (-109.6, 74.7). Both peers saw the same shaft at (-13.37, 429.22), with 0.881 condition. Pickup retained
-its ID and condition. The two velocity pairs matched the receiving spawn logs.
+On the same `48def80be` pair, use `craft-equipment` with `item-provide` supplies. Wear a charging belt, load a
+half-powered coil and wear a half-powered reboot device. A cell changed the coil's weight from 0.5 to -5.
+The belt spent 0.05 to fill it. A sustained `blackout` ended at 0.4 charge and zero shock. A gravity bag
+dropped during the blackout. Recover it, add a bandage and repeat Save and Continue. Its cell and contents
+survived and its contents added no weight. The belt and reboot device reverted to 1 and 0.5. A second shock
+confirmed both `remote-bag` ledgers still held 0.5 while the worn device held 0.4. Both clients logged
+19 warnings including pending actions and custody events. No static-body warnings.
 
-After twelve seconds at rest the native seated animation put the bow at floor level. An idle guest shot
-at (137.9, -32.0) now arrived with the correct velocity but fell at the archer's feet. The plastic arrow also
-pointed away from its support after the collision spun it. Both endpoints logged two offline errors. Seven
-host and twenty guest warnings included twelve guest writes to a static body. Leave the seated animation
-when drawing, align the tip with the struck cell and skip static velocity writes on every incoming path.
-Retest from rest, including recovery and persistence.
-
-## Idle draw and restore
-
-Release `73a3d9423`, verified 61 files per offline IP client. The 246 focused and 950 normative checks,
-format and `crafting` passed. A guest resting for 51 seconds drew directly from the seated animation.
-Both peers saw the full draw and the release. No static velocity warnings recurred. Run `/save`,
-`leave-world`, then `continue-run` and confirm the returning guest's character. Each endpoint recovered
-the same arrow at 0.92747 and the same physics pose (4.098, 500.306), -127.26 degrees. Both renderers
-showed (1.331, 503.507) at zero degrees. This exposed a static body whose transform had not followed it.
-The host and guest had two offline errors each, with fifteen and thirteen warnings including incomplete
-actions, transient custody and a delayed entry gate when the driver missed character confirmation.
-Set both poses, then compare the visible tip, support and physics again before and after Continue.
+Two failing owner tests reproduced the gap. Report actual fuel and socket changes through the same revision
+and custody checks as passive wear. Restrict charge increases to direct contents of a charging container.
+Recheck both ledgers before saving as well as the worn equipment after Continue.
 
 ## Catalog checkpoint
 

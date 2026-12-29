@@ -13,8 +13,10 @@ for every item mechanic; the mechanic pages cite it.
   contents) belongs to that instance.
 - The owner measures passive wear with the game's native decay rules. A character report carries the observed row
   revision when condition falls by at least 0.01 or reaches zero. The host checks the layer, carried root, chain of
-  parents, definition, revision and native decay flag. One batch changes only condition. Liquid volume and battery
-  charge have separate writers. The observation is consumed before relay and has no place in a saved character.
+  parents, definition, revision and native decay flag. Power changes use the same checks without the wear threshold.
+  Fuel tanks can drain and refill. A socket already present in the ledger can discharge. Only a charging parent
+  can raise the charge of a direct child that is a cell or has one installed. The batch changes condition only.
+  Liquid stacks and socket changes retain their own writers. Consume the observation before relay or archive.
 - **Creation is registered BEFORE the item is operated on.** The user's 2026-09-18 ruling names what it replaced: "the
   500 ms pickup hold is a design smell, not a latency fix", and the invariant it leaves is creation-before-operation — a
   creation is judged first, and a refused creation's later operation is answered rather than applied.

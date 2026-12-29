@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
@@ -8,7 +9,7 @@ using CasualtiesUnknownOnline.Runtime.Session.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
-/// <summary>The owner's native simulation measures passive wear. The host judges only the decrease on the observed carried row.</summary>
+/// <summary>The carrier measures wear and equipment power. The host verifies each observed row and its placement.</summary>
 internal sealed class CarriedItemConditionProjection(
 	ISessionControl session,
 	ItemKernelAuthority kernel,
@@ -18,15 +19,15 @@ internal sealed class CarriedItemConditionProjection(
 	private const float ConditionStep = 0.01f;
 	private readonly KernelWorldGenerationSource _generation = new(kernel);
 
-	internal void Stamp(List<CharacterItemMsg> items)
+	internal void Stamp(List<CharacterItemMsg> items, string? container = null)
 	{
 		foreach (var item in items)
 		{
-			item.ObservedDecayRevision = item.InstanceId != 0 && kernel.FindItem(item.InstanceId) is { } current && IsWear(current, item)
+			item.ObservedDecayRevision = item.InstanceId != 0 && kernel.FindItem(item.InstanceId) is { } current && CanUpdate(current, item, container)
 				? current.Revision : 0;
 			if (item.Contents.Count > 0)
 			{
-				Stamp(item.Contents);
+				Stamp(item.Contents, item.ItemId);
 			}
 		}
 	}
@@ -38,7 +39,7 @@ internal sealed class CarriedItemConditionProjection(
 		var actor = new ActorId(host);
 		List<GameCommand>? commands = null;
 		HashSet<ulong>? seen = null;
-		Visit(data.Items, 0, currentLayer && owner != 0 && session.Role == SessionRole.Host);
+		Visit(data.Items, 0, null, currentLayer && owner != 0 && session.Role == SessionRole.Host);
 		if (commands is null)
 		{
 			return;
@@ -47,7 +48,7 @@ internal sealed class CarriedItemConditionProjection(
 		var batch = new CompositeGameCommand(kernel.NextOperationId(), actor, kernel.CurrentRunEpoch, AuthorityKind.HostOnly, commands);
 		kernel.TryExecuteHostCommand(batch, host, "carried-decay", out _, out _, arbitration.RebuildCarriedTableFromKernel);
 
-		void Visit(List<CharacterItemMsg> items, ulong parent, bool validPath)
+		void Visit(List<CharacterItemMsg> items, ulong parent, string? container, bool validPath)
 		{
 			foreach (var item in items)
 			{
@@ -61,7 +62,7 @@ internal sealed class CarriedItemConditionProjection(
 				var matches = row is { } r && r.Identity.DefinitionId == item.ItemId && (parent == 0
 					? r.Location.Kind == ItemLocationKind.Carried && r.Location.Owner.Value == owner
 					: r.Location.Kind == ItemLocationKind.Contained && r.Location.ParentItemId == parent);
-				if (matches && observed != 0 && row is { } live && observed == live.Revision && IsWear(live, item)
+				if (matches && observed != 0 && row is { } live && observed == live.Revision && CanUpdate(live, item, container)
 					&& (seen ??= []).Add(item.InstanceId))
 				{
 					(commands ??= []).Add(new UpdateItemStateCommand(kernel.NextOperationId(), actor, kernel.CurrentRunEpoch,
@@ -69,14 +70,33 @@ internal sealed class CarriedItemConditionProjection(
 				}
 				if (item.Contents.Count > 0)
 				{
-					Visit(item.Contents, item.InstanceId, matches);
+					Visit(item.Contents, item.InstanceId, item.ItemId, matches);
 				}
 			}
 		}
 	}
 
-	private bool IsWear(ItemState row, CharacterItemMsg item) => item.Condition is >= 0f and <= 1f && item.Condition < row.Data.Condition
-		&& (item.Condition == 0f || row.Data.Condition - item.Condition >= ConditionStep)
-		&& row.Data.Liquids.Count == 0 && item.Liquids.Count == 0 && row.Identity.DefinitionId == item.ItemId
-		&& facts.DecaysCondition(item.ItemId);
+	private bool CanUpdate(ItemState row, CharacterItemMsg item, string? container)
+	{
+		var previous = row.Data.Condition;
+		if (item.Condition is not (>= 0f and <= 1f) || item.Condition == previous
+			|| row.Data.Liquids.Count != 0 || item.Liquids.Count != 0 || row.Identity.DefinitionId != item.ItemId)
+		{
+			return false;
+		}
+
+		// Only the committed socket can authorise a charge change. A report cannot install a cell.
+		var installed = row.Data.Components.Any(component => component.TypeName == "BatteryItem"
+			&& component.Fields.Any(field => field.Name == "batteryType" && field.Kind == ItemComponentFieldKind.String
+				&& !string.IsNullOrEmpty(field.StringValue)));
+		if (installed ? item.Condition < previous : facts.UsesFuel(item.ItemId))
+		{
+			return true;
+		}
+		if (item.Condition > previous)
+		{
+			return container != null && facts.CanRecharge(container, item.ItemId, installed);
+		}
+		return (item.Condition == 0f || previous - item.Condition >= ConditionStep) && facts.DecaysCondition(item.ItemId);
+	}
 }

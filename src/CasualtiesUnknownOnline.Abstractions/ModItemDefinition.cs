@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// purpose: the framework reads the interface, and a future data-driven loader
 /// (a JSON content pack) would deserialize into this concrete type.
 /// </summary>
-public sealed class ModItemDefinition : IModItemDefinition, IModItemFlags, IModLiquidVessel
+public sealed class ModItemDefinition : IModItemDefinition, IModItemFlags, IModLiquidVessel, IModItemPower
 {
 	/// <inheritdoc />
 	public string Id { get; set; } = "";
@@ -108,6 +108,12 @@ public sealed class ModItemDefinition : IModItemDefinition, IModItemFlags, IModL
 
 	/// <inheritdoc />
 	public IModItemBattery? Battery { get; set; }
+
+	/// <inheritdoc />
+	public bool UsesFuel { get; set; }
+
+	/// <inheritdoc />
+	public bool ChargesBatteries { get; set; }
 
 	/// <inheritdoc />
 	public IModItemLight? Light { get; set; }

@@ -237,6 +237,13 @@ The adapter translates the built-in address to the native label and keeps a cust
 An item has to provide at least the requested amount. Liquid strength scales with volume, so CUO
 checks that the label exists on a liquid. A rejected or shadowed declaration cannot supply a label.
 
+**Carried equipment.** On `ModItemDefinition` or your own `IModItemPower`, set `UsesFuel` when condition
+tracks a refillable tank. Set `ChargesBatteries` for a container that recharges its direct contents. The
+carrier simulates fuel use and charging. CUO records the measured condition with the host, including
+small changes. Only loose cells and devices with an installed cell can gain charge this way. Installed
+cells can discharge outside a charger. Use the normal socket actions to insert and remove them. These
+flags alone do not consume fuel, move liquid or supply power.
+
 **Liquid vessels.** Set `LiquidCapacity` in millilitres on `ModItemDefinition`, or implement
 `IModLiquidVessel` on your item. Zero capacity denotes an ordinary item. `AutoFill` lets immersion
 fill a vessel. For a fresh, prefilled vessel set `InitialLiquidId` to a full liquid address and

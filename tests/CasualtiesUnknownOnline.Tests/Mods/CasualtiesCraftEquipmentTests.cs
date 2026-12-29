@@ -17,6 +17,8 @@ public sealed class CasualtiesCraftEquipmentTests
 			gear.Select(item => item.Id).OrderBy(id => id, StringComparer.Ordinal));
 		Assert.All(gear, item => Assert.NotNull(Type.GetType(Assert.Single(item.SpawnComponents))));
 		Assert.False(gear.Single(item => item.Id == "rechargebelt").Container!.ItemsVisible);
+		Assert.Equal("rechargebelt", Assert.Single(items.Where(item => item.ChargesBatteries)).Id);
+		Assert.Equal(new[] { "portablegrill", "rechargebelt" }, items.Where(item => item.UsesFuel).Select(item => item.Id).Order());
 	}
 
 	[Fact]

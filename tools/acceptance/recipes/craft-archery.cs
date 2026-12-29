@@ -46,6 +46,11 @@
 		if (bow) bows.Add(report); else shafts.Add(report);
 	}
 	var point = body.transform.position;
-	return System.Text.Json.JsonSerializer.Serialize(new {ok=true, x=point.x, y=point.y, direction=body.isRight, body.idleTime,
+	var line = new System.Collections.Generic.List<object>();
+	foreach (var hit in UnityEngine.Physics2D.RaycastAll((UnityEngine.Vector2)point+UnityEngine.Vector2.up, UnityEngine.Vector2.right, 14f, UnityEngine.LayerMask.GetMask("Ground","Descriptor"))) {
+		var building = hit.collider.GetComponentInParent<BuildingEntity>();
+		line.Add(new {x=hit.point.x,y=hit.point.y,kind=hit.collider.GetType().Name,id=building == null ? "" : building.id});
+	}
+	return System.Text.Json.JsonSerializer.Serialize(new {ok=true, x=point.x, y=point.y, direction=body.isRight, body.idleTime, line,
 		guide=camera.throwRenderer != null && camera.throwRenderer.enabled, bows, shafts});
 }))()

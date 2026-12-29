@@ -408,6 +408,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite.LimbNa
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite.OffsetX|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite.OffsetY|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite.SpritePath|property|-> string { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemPower.ChargesBatteries|property|-> bool { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemPower.UsesFuel|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpawn.CanSpawn|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpawn.TrySpawn(string itemId, float x, float y, float rotation)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpriteAnimation.FramePaths|property|-> List<string> { get; }
@@ -901,6 +903,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.AutoAttack|
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.AutoFill|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Battery|property|-> IModItemBattery? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Category|property|-> string { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.ChargesBatteries|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Combineable|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Container|property|-> IModItemContainer? { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.CustomData|property|-> Dictionary<string, string> { get; set; }
@@ -935,6 +938,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Untradeable
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Usable|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.UsableOnLimb|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.UsableWithLmb|property|-> bool { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.UsesFuel|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Value|property|-> int { get; set; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.VesselActions|property|-> ModVesselActions { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Visual|property|-> IModItemVisual? { get; set; }
@@ -1405,6 +1409,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemIdentity|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLight|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemLimbWornSprite|interface|-
+type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemPower|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpawn|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModItemSpriteAnimation|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemState|interface|-
@@ -1476,7 +1481,7 @@ type|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemAction|delegate|->
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemBattery|sealed class|IModItemBattery
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemContainer|sealed class|IModItemContainer
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDecayCondition|enum|-
-type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition|sealed class|IModItemDefinition, IModItemFlags, IModLiquidVessel
+type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition|sealed class|IModItemDefinition, IModItemFlags, IModLiquidVessel, IModItemPower
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDropSource|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemGun|sealed class|IModItemGun
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModItemLight|sealed class|IModItemLight

@@ -25,6 +25,10 @@ public sealed class UnavailableItemUseFacts(ILogger<UnavailableItemUseFacts> log
 
 	public bool DecaysCondition(string definitionId) => false;
 
+	public bool UsesFuel(string definitionId) => false;
+
+	public bool CanRecharge(string containerId, string definitionId, bool installed) => false;
+
 	/// <summary>No registry: no definition has a fact, so every use report is admitted unchecked. Said once, at Information, because it is a build property rather than a report.</summary>
 	public ItemUsePermission NativeUse(string definitionId)
 	{

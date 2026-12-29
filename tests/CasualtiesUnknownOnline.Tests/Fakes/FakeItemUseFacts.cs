@@ -25,6 +25,11 @@ internal sealed class FakeItemUseFacts : IKernelItemUseFacts
 
 	public bool DecaysCondition(string definitionId) => _decaying.Contains(definitionId);
 
+	public bool UsesFuel(string definitionId) => definitionId == "charger";
+
+	public bool CanRecharge(string containerId, string definitionId, bool installed) =>
+		containerId == "charger" && (installed || definitionId == "cell");
+
 	/// <summary>The item's own data says <c>usable</c> is clear: a native use of it cannot have happened.</summary>
 	internal FakeItemUseFacts Forbid(string definitionId) => Set(definitionId, ItemUsePermission.Forbidden);
 

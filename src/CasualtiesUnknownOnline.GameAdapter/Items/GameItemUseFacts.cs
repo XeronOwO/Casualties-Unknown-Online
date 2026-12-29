@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -26,13 +27,20 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// uninteresting for the judgement.
 /// </para>
 /// </summary>
-internal sealed class GameItemUseFacts(ILogger<GameItemUseFacts> log) : IKernelItemUseFacts
+internal sealed class GameItemUseFacts(ILogger<GameItemUseFacts> log, GameAdapterItemContentProvider items) : IKernelItemUseFacts
 {
 	private readonly ILogger<GameItemUseFacts> _log = log;
 
 	public bool DecaysCondition(string definitionId) =>
 		!string.IsNullOrEmpty(definitionId) && Item.GlobalItems.TryGetValue(definitionId, out var info)
 		&& info is { rotSpeed: > 0f } && (info.decayInfo & 16) == 0;
+
+	public bool UsesFuel(string definitionId) =>
+		definitionId is "jetpack" or "lighter" || items.Power(definitionId) is { UsesFuel: true };
+
+	public bool CanRecharge(string containerId, string definitionId, bool installed) =>
+		items.Power(containerId) is { ChargesBatteries: true }
+		&& (installed || (Item.GlobalItems.TryGetValue(definitionId, out var info) && info is BatteryInfo));
 
 	public ItemUsePermission NativeUse(string definitionId)
 	{

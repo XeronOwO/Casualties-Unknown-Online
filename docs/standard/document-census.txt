@@ -206,7 +206,6 @@ docs/backlog/done/filled-container-ingredients.md | keep | index | docs/backlog/
 docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md
 docs/backlog/future/krokmp-candidates.md | keep | index | docs/backlog/README.md
-docs/backlog/future/krokmp-compatibility-adapter.md | keep | index | docs/backlog/README.md
 docs/backlog/done/phase5-tooling-ecosystem.md | keep | index | docs/backlog/README.md
 docs/backlog/future/pvp.md | keep | index | docs/backlog/README.md
 docs/backlog/done/retail-difficulty-options.md | keep | index | docs/backlog/README.md

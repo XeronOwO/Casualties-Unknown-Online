@@ -28,7 +28,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
 - [Optional multiplayer features](future/krokmp-candidates.md) — **Low** — voice and vote-kick.
-- [Together compatibility](future/krokmp-compatibility-adapter.md) — **Low** — compatibility adapter for Together.
 - [Adapter-shell verification harness](future/adapter-shell-verification-harness.md) — **Low** — keeps the live-game half.
 
 ### Resolved

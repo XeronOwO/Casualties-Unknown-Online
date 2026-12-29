@@ -105,8 +105,7 @@ Recorded as decision 243 (`docs/decisions/active.md`); the summary:
 
 - Not a general serialization framework: a mod owns its payload bytes; CUO owns the envelope, the routing
   and the refusal story.
-- Not a compatibility promise to KrokMP's wire format — that is
-  `future/krokmp-compatibility-adapter.md`, and compatibility is not a design input here.
+- No third-party wire-format compatibility is provided. CUO owns its packet envelope and routing rules.
 - Not a second protocol version or a second frame kind: the packet id is a member of the existing mod frame,
   and the mod's own version is what identifies a packet's shape (as it already does for every mod
   behaviour).

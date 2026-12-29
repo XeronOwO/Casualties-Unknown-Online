@@ -134,14 +134,15 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		SteamService steam,
 		TrapStateRegistry trapState,
 		GuestCommandReconciliation guestCommands,
-		ItemKernelAuthority itemKernel)
+		ItemKernelAuthority itemKernel,
+		PlayerCombat playerCombat)
 	{
 		_patches = new PatchInstallLifecycle(log, localization);
 		_onlineUiSurface = new OnlineUiSurfaceHost(log);
 		_introCoverLog = reason => log.LogInformation("[Intro] {Reason}", reason);
 		_domains = new GameAdapterDomains(session, adaptiveRates, entities, characterData, world, worldFacts, nativeWorldFacts, items, craft, arbitration,
 			enemies, worldTime, layerAdvance, reentry, playerInteraction, tutorialClaw, worldSaves, restoreAudit, startingSupplies, respawnOptions, hostRules,
-			announced, remoteVitals, localization, worldEntityKernel, nativeStructures, worldBackfill, log, mapper, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, gripSlipRandom, loggerFactory, itemContent, liquidContent, buildingContent, tileContent, liquidTileContent, structureContent, statusContent, moodleContent, modStatusStore, modStatusProjectionReadModel, time, itemIds, playerDeaths, trapState, guestCommands, itemKernel);
+			announced, remoteVitals, localization, worldEntityKernel, nativeStructures, worldBackfill, log, mapper, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, gripSlipRandom, loggerFactory, itemContent, liquidContent, buildingContent, tileContent, liquidTileContent, structureContent, statusContent, moodleContent, modStatusStore, modStatusProjectionReadModel, time, itemIds, playerDeaths, trapState, guestCommands, itemKernel, playerCombat);
 		_domains.ConsoleInput.BindNativeOutput(text =>
 		{
 			if (ConsoleScript.instance is not { active: true } native)

@@ -64,6 +64,7 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 	/// one wins.
 	/// </summary>
 	private int _rulesChanged;
+	private readonly PlayerCombatRules _combat;
 
 	public HostRulesAnnouncer(
 		ISessionControl session,
@@ -72,8 +73,10 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 		IOptionsMonitor<HostRulesOptions> hostRulesOptions,
 		IOptionsMonitor<RespawnOptions> respawnOptions,
 		ILogger<HostRulesAnnouncer> log,
+		PlayerCombatRules combat,
 		ModConfigurationStore? configuration = null)
 	{
+		_combat = combat;
 		_configuration = configuration;
 		if (configuration != null)
 		{
@@ -148,6 +151,7 @@ public sealed class HostRulesAnnouncer : IHostRulesAnnouncement, ICuoService
 	private HostRulesMsg CurrentMessage()
 	{
 		var message = HostRulesMsg.From(HostRuleSet.From(_hostRules));
+		message.PvpActivationId = message.PvpEnabled ? _combat.HostActivation : 0;
 		message.ModRules = _configuration?.Snapshot() ?? [];
 		return message;
 	}

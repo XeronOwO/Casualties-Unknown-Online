@@ -61,7 +61,7 @@ public static class OnlineUiHostRules
 	{
 		HostRuleId.AllowLateJoin or HostRuleId.AllowMemberCheatVerbs or HostRuleId.NativeBindingParity => (0, "access"),
 		HostRuleId.RemoteBackpackAccess or HostRuleId.PiggybackWeightMultiplier
-			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry
+			or HostRuleId.PvpEnabled or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry
 			or HostRuleId.EnergyRecoveryRate or HostRuleId.AllowVoluntaryWake or HostRuleId.AllowSleepWhileRiding
 			or HostRuleId.ShareBlueprintUnlocks => (1, "players"),
 		HostRuleId.AllowSpectating or HostRuleId.AllowSpectatorFreeCamera or HostRuleId.SpectatorMirrorEffects => (2, "spectator"),

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Abstractions;
@@ -27,6 +28,14 @@ public interface IModItemActionContext
 {
 	/// <summary>The content id of the item this action was registered for.</summary>
 	string ItemId { get; }
+
+	/// <summary>
+	/// Perform one native attack and charge a contact cost once. A native hit
+	/// pays immediately. A player-only hit pays on confirmation, so capture
+	/// the original item and check that it still exists in the callback.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Advanced)]
+	void Attack(Func<bool> swing, Action onHit);
 
 	/// <summary>
 	/// The Steam id of the player whose body the action was performed on — always

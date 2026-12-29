@@ -171,7 +171,6 @@
   "casualties_craft.settings.belt.help": "显示充电腰带上的工具和电池。隐藏物品只影响你看到的画面，电池仍会充电。",
   "casualties_craft.settings.closed": "允许从未打开的容器取箭",
   "casualties_craft.settings.self": "箭矢可伤及射手本人",
-  "casualties_craft.settings.pvp": "箭矢可伤及其他玩家",
   "casualties_craft.settings.fuel_by_oil": "用石油制作燃料",
   "casualties_craft.settings.fuel_by_produce": "用农产品制作燃料",
   "casualties_craft.settings.disabled": "禁用配方（{0}）",

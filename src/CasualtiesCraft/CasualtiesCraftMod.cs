@@ -31,7 +31,6 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
 	internal IModSetting<bool> UnrestrictedLoading { get; private set; } = null!;
 	internal IModSetting<bool> ArrowSelfHarm { get; private set; } = null!;
-	internal IModSetting<bool> ArrowPvp { get; private set; } = null!;
 	internal bool SurgeryUnlocked { get; set; }
 
 	public void Bind(IModContext context)
@@ -50,7 +49,6 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		ShowBelt = config.Toggle("BeltContents", true, () => Label("belt"), () => Label("belt.help"));
 		UnrestrictedLoading = config.Toggle("UnrestrictedLoading", false, () => Label("closed"), scope: ModSettingScope.Rule);
 		ArrowSelfHarm = config.Toggle("ArrowSelfHarm", false, () => Label("self"), scope: ModSettingScope.Rule);
-		ArrowPvp = config.Toggle("ArrowPvp", false, () => Label("pvp"), scope: ModSettingScope.Rule);
 
 		string Text(string key) => context.Localisation.Format(key);
 		foreach (var liquid in Catalog.Liquids(Text, Blood))

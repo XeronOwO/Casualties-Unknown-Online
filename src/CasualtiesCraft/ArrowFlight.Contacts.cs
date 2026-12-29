@@ -75,7 +75,7 @@ internal sealed partial class ArrowFlight
 	private void Track(CasualtiesCraftMod mod, Vector2 start, Vector2 end, Vector2 velocity)
 	{
 		_traced = end;
-		if (_shot.Owner == 0 || !mod.ArrowPvp.Value && !mod.ArrowSelfHarm.Value)
+		if (_shot.Owner == 0 || (_shot.Activation == 0 || _shot.Activation != mod.Context.GameState.PvpActivationId) && !mod.ArrowSelfHarm.Value)
 		{
 			return;
 		}

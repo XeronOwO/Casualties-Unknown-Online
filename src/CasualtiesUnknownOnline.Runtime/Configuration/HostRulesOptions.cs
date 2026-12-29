@@ -122,6 +122,9 @@ public sealed class HostRulesOptions
 
 	public bool AllowSleepWhileRiding { get; set; }
 
+	/// <summary>Allow players to injure each other with direct attacks.</summary>
+	public bool PvpEnabled { get; set; }
+
 	/// <summary>Future blueprint reads teach all current and future members of this run.</summary>
 	public bool ShareBlueprintUnlocks { get; set; } = true;
 

@@ -54,7 +54,8 @@ internal sealed class ModLifecycle(
 	ModLiquidEffectStore liquidEffectStore,
 	ModItemEffectStore itemEffectStore,
 	ModResourceCompletionStore resourceCompletionStages,
-	ModConfigurationStore configuration) : ISessionReset
+	ModConfigurationStore configuration,
+	HostRules.PlayerCombatRules combat) : ISessionReset
 {
 	private readonly ModCatalog _catalog = catalog;
 	private readonly ModCommandService _commands = commands;
@@ -217,7 +218,8 @@ internal sealed class ModLifecycle(
 					_itemEffectStore,
 					_resourceCompletionStages,
 					configuration.Open(d.Manifest, () => _session.Role),
-					d.Type.Assembly);
+					d.Type.Assembly,
+					combat);
 				RegisterDeclarations(d, context);
 				instance.Bind(context);
 				instance.Initialize();

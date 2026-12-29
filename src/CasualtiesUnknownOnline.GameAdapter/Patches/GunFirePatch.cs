@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using HarmonyLib;
@@ -20,6 +21,26 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(GunScript), "Fire", [typeof(bool)])]
 internal static class GunFirePatch
 {
+	[ThreadStatic]
+	private static bool _live;
+
+	private static void Prefix(GunScript __instance, bool suicide, out bool __state)
+	{
+		__state = _live;
+		_live = !suicide && __instance.GetComponentInParent<RemoteBodyDriver>() == null
+			&& PatchBridge.PlayerCombat?.PlayerCombat.Enabled == true;
+	}
+
+	private static void Finalizer(bool __state) => _live = __state;
+
+	internal static void Pellet(FireInfo shot)
+	{
+		if (_live && shot.ignoreBody && !shot.forceHead)
+		{
+			PatchBridge.PlayerCombat?.PlayerCombat.Fire(shot);
+		}
+	}
+
 	private static void Postfix(GunScript __instance)
 	{
 		if (__instance.GetComponentInParent<RemoteBodyDriver>() != null) // Unity object — ==

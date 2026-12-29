@@ -37,6 +37,7 @@ public class BidirectionalDirectionTests(DirectionProbe probe) : IClassFixture<D
 		NetMsg.LimbStateEvent,
 		NetMsg.CharacterSound,
 		NetMsg.CharacterAttackAnim,
+		NetMsg.PlayerStrike,
 		NetMsg.CharacterLandingVisual,
 		NetMsg.CharacterRagdoll,
 		NetMsg.WorldBloodSpawn,

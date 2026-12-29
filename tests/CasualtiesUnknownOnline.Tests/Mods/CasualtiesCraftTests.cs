@@ -84,7 +84,7 @@ public sealed class CasualtiesCraftTests
 			var owner = Assert.Single(hostStore.Mods);
 			var member = Assert.Single(guestStore.Mods);
 			Assert.Equal(2, owner.Render(ModSettingScope.Local).Count());
-			Assert.Equal(8, hostStore.Snapshot().Count);
+			Assert.Equal(7, hostStore.Snapshot().Count);
 			Assert.All(member.Render(ModSettingScope.Rule), view => Assert.Empty(view.Actions));
 			var rowId = "recipe.scrapmetal";
 			var scrap = (IModRecipeAccess)guestContent.Single(row => row.Definition.Id == rowId).Definition;
@@ -123,7 +123,7 @@ public sealed class CasualtiesCraftTests
 			var rules = node.Services.GetRequiredService<ModConfigurationStore>();
 			var options = Assert.Single(rules.Mods);
 			var definitions = service.Entries.Select(entry => entry.Definition).OfType<IModRecipeAccess>().ToArray();
-			Assert.False(mod.ArrowPvp.Value);
+			Assert.Equal(0ul, mod.Context.GameState.PvpActivationId);
 			Assert.False(mod.ArrowSelfHarm.Value);
 			Assert.False(mod.UnrestrictedLoading.Value);
 			Assert.True(mod.ReorderWearables.Value);

@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -36,10 +37,20 @@ internal static class UseItemPatches
 	[HarmonyPatch(typeof(Body), "UseItem")]
 	internal static class UseItemPatch
 	{
-		private static bool Prefix(Body __instance, Item item, out UseState __state) =>
-			Begin(__instance, item, inHand: false, out __state);
+		[ThreadStatic]
+		internal static Item? Current;
 
-		private static void Postfix(UseState __state) => __state.Report();
+		private static bool Prefix(Body __instance, Item item, out (UseState Use, Item? Previous) __state)
+		{
+			var run = Begin(__instance, item, inHand: false, out var use);
+			__state = (use, Current);
+			Current = use.Tool;
+			return run;
+		}
+
+		private static void Postfix((UseState Use, Item? Previous) __state) => __state.Use.Report();
+
+		private static void Finalizer((UseState Use, Item? Previous) __state) => Current = __state.Previous;
 	}
 
 	private static bool Begin(Body body, Item? item, bool inHand, out UseState state)

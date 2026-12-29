@@ -132,6 +132,8 @@ internal static class PluginDependencyRegistrar
 				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
 		var allowVoluntaryWake = config.Bind("HostRules", "AllowVoluntaryWake", false,
 			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));
+		var pvpEnabled = config.Bind("HostRules", "PvpEnabled", false,
+			"Allow direct attacks on other players, including arrows. World hazards and self-injury have separate rules.");
 		var shareBlueprintUnlocks = config.Bind("HostRules", "ShareBlueprintUnlocks", true,
 			"Teach future blueprint recipes to everyone in this run, including later arrivals. Existing unlocks are unchanged.");
 		var allowSleepWhileRiding = config.Bind("HostRules", "AllowSleepWhileRiding", false,
@@ -162,6 +164,7 @@ internal static class PluginDependencyRegistrar
 					AllowVoluntaryWake = allowVoluntaryWake.Value,
 					AllowSleepWhileRiding = allowSleepWhileRiding.Value,
 					ShareBlueprintUnlocks = shareBlueprintUnlocks.Value,
+					PvpEnabled = pvpEnabled.Value,
 					AllowSpectating = allowSpectating.Value,
 					AllowSpectatorFreeCamera = allowSpectatorFreeCamera.Value,
 					SpectatorMirrorEffects = spectatorMirrorEffects.Value,
@@ -179,6 +182,7 @@ internal static class PluginDependencyRegistrar
 				allowVoluntaryWake.Definition,
 				allowSleepWhileRiding.Definition,
 				shareBlueprintUnlocks.Definition,
+				pvpEnabled.Definition,
 				allowSpectating.Definition,
 				allowSpectatorFreeCamera.Definition,
 				spectatorMirrorEffects.Definition,
@@ -247,29 +251,30 @@ internal static class PluginDependencyRegistrar
 		// runtime reads through IOptionsMonitor; this editor holds the ConfigEntry references so both
 		// writers persist the same entries.
 		services.AddSingleton(new HostRulesConfigEditor(
-			config,
-			allowLateJoin,
-			remoteBackpackAccess,
-			allowMemberCheatVerbs,
-			widenRunSettings,
-			piggybackWeight,
-			nativeBindingParity,
-			permadeath,
-			reviveFromTrader,
-			reviveOnNextLevel,
-			keepInventory,
-			radiationLineStopsAboveTheFloor,
-			layerCompleteLivingShare,
-			allowPush,
-			allowAlwaysCarry,
-			manualWorldSpeedPermission,
-			energyRecoveryRate,
-			allowVoluntaryWake,
-			allowSleepWhileRiding,
-			shareBlueprintUnlocks,
-			allowSpectating,
-			allowSpectatorFreeCamera,
-			spectatorMirrorEffects));
+			config: config,
+			allowLateJoin: allowLateJoin,
+			remoteBackpackAccess: remoteBackpackAccess,
+			allowMemberCheatVerbs: allowMemberCheatVerbs,
+			widenRunSettings: widenRunSettings,
+			piggybackWeight: piggybackWeight,
+			nativeBindingParity: nativeBindingParity,
+			permadeath: permadeath,
+			reviveFromTrader: reviveFromTrader,
+			reviveOnNextLevel: reviveOnNextLevel,
+			keepInventory: keepInventory,
+			radiationLineStopsAboveTheFloor: radiationLineStopsAboveTheFloor,
+			layerCompleteLivingShare: layerCompleteLivingShare,
+			allowPush: allowPush,
+			allowAlwaysCarry: allowAlwaysCarry,
+			manualWorldSpeedPermission: manualWorldSpeedPermission,
+			energyRecoveryRate: energyRecoveryRate,
+			allowVoluntaryWake: allowVoluntaryWake,
+			allowSleepWhileRiding: allowSleepWhileRiding,
+			pvpEnabled: pvpEnabled,
+			shareBlueprintUnlocks: shareBlueprintUnlocks,
+			allowSpectating: allowSpectating,
+			allowSpectatorFreeCamera: allowSpectatorFreeCamera,
+			spectatorMirrorEffects: spectatorMirrorEffects));
 		// The console's /gamerule verb writes through this editor; the Runtime default is a disabled
 		// no-op so the Runtime-only composition still resolves the same interface.
 		services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(

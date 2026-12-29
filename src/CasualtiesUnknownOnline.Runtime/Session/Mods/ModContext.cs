@@ -52,7 +52,8 @@ internal sealed class ModContext(
 	ModItemEffectStore itemEffectStore,
 	ModResourceCompletionStore resourceCompletionStore,
 	IModConfiguration configuration,
-	Assembly ownerAssembly) : IModContext
+	Assembly ownerAssembly,
+	HostRules.PlayerCombatRules combat) : IModContext
 {
 	private readonly ModManifest _manifest = manifest;
 	private readonly SessionService _sessionService = sessionService;
@@ -72,7 +73,7 @@ internal sealed class ModContext(
 	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog, ownerAssembly);
 	private readonly IModLiquidEffects _liquidEffects = new ModLiquidEffectsAdapter(manifest, contentStore, liquidEffectStore, frameworkLog);
 	private readonly IModItemActions _itemActions = new ModItemActionsAdapter(manifest, contentStore, itemEffectStore, frameworkLog);
-	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, entities, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog);
+	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, entities, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog, combat);
 	private readonly ModEntitySpawnAdapter _entitySpawn = new(manifest, sessionService, entitySpawner, frameworkLog);
 	private readonly ModItemSpawnAdapter _itemSpawn = new(manifest, sessionService, itemSpawner, frameworkLog);
 	private readonly ModTilePlacementAdapter _tilePlacement = new(manifest, sessionService, tilePlacer, frameworkLog);

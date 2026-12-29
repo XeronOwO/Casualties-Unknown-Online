@@ -103,6 +103,7 @@ public static class HostRuleCensus
 		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energyRecoveryRate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f)),
 		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allowVoluntaryWake", "admin.rule_allow_voluntary_wake"),
 		new(HostRuleId.AllowSleepWhileRiding, Audience.Members, HostRuleKind.Boolean, "allowSleepWhileRiding", "admin.rule_allow_sleep_while_riding"),
+		new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvpEnabled", "admin.rule_pvp"),
 		new(HostRuleId.ShareBlueprintUnlocks, Audience.Members, HostRuleKind.Boolean, "shareBlueprintUnlocks", "admin.rule_share_blueprints"),
 		new(HostRuleId.AllowSpectating, Audience.Members, HostRuleKind.Boolean, "allowSpectating", "admin.rule_allow_spectating"),
 		new(HostRuleId.AllowSpectatorFreeCamera, Audience.Members, HostRuleKind.Boolean, "allowSpectatorFreeCamera", "admin.rule_allow_spectator_free_camera"),

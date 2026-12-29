@@ -31,7 +31,6 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class HostRuleCensusTests
 {
 	[Theory]
-	[InlineData("pvpEnabled", "PvpEnabled")]
 	[InlineData("autoContinue", "AutoContinue")]
 	public void InactiveRulesAreAbsentFromEveryRuleSurface(string name, string property)
 	{

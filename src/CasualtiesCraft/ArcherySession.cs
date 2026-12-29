@@ -29,12 +29,13 @@ internal sealed class ArcherySession
 		internal int Frame { get; } = frame;
 	}
 
-	internal readonly struct Shot(ulong owner, float power, int started, ulong serial)
+	internal readonly struct Shot(ulong owner, float power, int started, ulong serial, ulong activation)
 	{
 		internal ulong Owner { get; } = owner;
 		internal float Power { get; } = power;
 		internal int Started { get; } = started;
 		internal ulong Serial { get; } = serial;
+		internal ulong Activation { get; } = activation;
 	}
 
 	internal ArcherySession(CasualtiesCraftMod mod)
@@ -119,14 +120,14 @@ internal sealed class ArcherySession
 		}
 		var sender = _context.Session.LocalSteamId;
 		var value = ModValue.Map(("scene", _scene!), ("shaft", CraftScene.Id(shaft)),
-			("frame", ModValue.Integer(frame)), ("serial", CraftScene.Id(++_next)));
+			("pvp", CraftScene.Id(_context.GameState.PvpActivationId)), ("frame", ModValue.Integer(frame)), ("serial", CraftScene.Id(++_next)));
 		if (_context.Session.IsHost)
 		{
 			Apply(sender, shaft, frame, localPower, value);
 		}
 		else if (_context.Packets.SendToHost(Intent, value) && frame == Archery.Released)
 		{
-			Remember(sender, shaft, localPower, _next);
+			Remember(sender, shaft, localPower, _next, value);
 		}
 	}
 
@@ -134,7 +135,7 @@ internal sealed class ArcherySession
 	{
 		shaft = serial = 0;
 		frame = 0;
-		if (value.Fields?.Count != 4 || !Current() || !value.TryGetField("scene", out var scene) || scene != _scene
+		if (value.Fields?.Count != 5 || !CraftScene.ReadId(value, "pvp", out _) || !Current() || !value.TryGetField("scene", out var scene) || scene != _scene
 			|| !CraftScene.ReadId(value, "shaft", out shaft) || shaft == 0
 			|| !CraftScene.ReadId(value, "serial", out serial) || serial == 0
 			|| !value.TryGetField("frame", out var part) || !part.TryGetInteger(out var raw) || raw is < 0 or > Archery.Released)
@@ -185,7 +186,7 @@ internal sealed class ArcherySession
 	{
 		if (frame == Archery.Released && CraftScene.ReadId(action, "serial", out var serial))
 		{
-			Remember(owner, shaft, power, serial);
+			Remember(owner, shaft, power, serial, action);
 		}
 		Show(owner, shaft, frame);
 		if (_context.Session.MemberSteamIds.Count > 0)
@@ -213,13 +214,13 @@ internal sealed class ArcherySession
 		{
 			if (frame == Archery.Released)
 			{
-				Remember(owner, shaft, 0f, serial);
+				Remember(owner, shaft, 0f, serial, action);
 			}
 			Show(owner, shaft, frame);
 		}
 	}
 
-	private void Remember(ulong owner, ulong shaft, float power, ulong serial)
+	private void Remember(ulong owner, ulong shaft, float power, ulong serial, ModValue action)
 	{
 		// A distant shot can leave the viewer's loaded chunks before the item arrives.
 		var now = Environment.TickCount;
@@ -238,7 +239,9 @@ internal sealed class ArcherySession
 			}
 		}
 		_observed.Remove(shaft);
-		_shots[shaft] = new Shot(owner, power, now, serial);
+		CraftScene.ReadId(action, "pvp", out var activation);
+		_shots[shaft] = new Shot(owner, power, now, serial,
+			activation == _context.GameState.PvpActivationId ? activation : 0);
 	}
 
 	internal ArrowPassage Begin(ulong shaft, Shot shot)
@@ -260,7 +263,8 @@ internal sealed class ArcherySession
 	}
 
 	internal bool Allowed(Shot shot, ulong player) =>
-		Archery.CanHit(shot.Owner, player, _mod.ArrowSelfHarm.Value, _mod.ArrowPvp.Value);
+		Archery.CanHit(shot.Owner, player, _mod.ArrowSelfHarm.Value,
+			shot.Activation != 0 && shot.Activation == _context.GameState.PvpActivationId);
 
 	internal void Observe(ulong shaft, Shot shot, int body, int limb, float x, float y, float bodyVx, float bodyVy)
 	{
@@ -293,11 +297,12 @@ internal sealed class ArcherySession
 		}
 	}
 
-	internal void Impact(ulong shaft, Shot shot, ulong victim, int body, int limb, float x, float y, float dx, float dy, float damage)
+	internal bool Impact(ulong shaft, Shot shot, ulong victim, int body, int limb, float x, float y, float dx, float dy, float damage)
 	{
-		if (!_context.Session.IsHost || !Current())
+		// Zero is a building or animal. It still needs its impact effect in co-op.
+		if (!_context.Session.IsHost || !Current() || victim != 0 && !Allowed(shot, victim))
 		{
-			return;
+			return false;
 		}
 		_mod.Game?.Impact(_mod, victim, body, limb, x, y, dx, dy, damage);
 		if (_context.Session.MemberSteamIds.Count > 0)
@@ -307,6 +312,7 @@ internal sealed class ArcherySession
 				("victim", CraftScene.Id(victim)), ("x", ModValue.Number(x)), ("y", ModValue.Number(y)),
 				("dx", ModValue.Number(dx)), ("dy", ModValue.Number(dy)), ("damage", ModValue.Number(damage))));
 		}
+		return true;
 	}
 
 	private void ReceiveImpact(IModPacketContext packet)
@@ -327,7 +333,8 @@ internal sealed class ArcherySession
 			{
 				_observed.Remove(shaft);
 			}
-			if (victim != _context.Session.LocalSteamId || local && unchecked((uint)(Environment.TickCount - seen.At)) <= 1500)
+			if (victim != _context.Session.LocalSteamId || local && Allowed(seen.Shot, victim)
+				&& unchecked((uint)(Environment.TickCount - seen.At)) <= 1500)
 			{
 				_mod.Game?.Impact(_mod, victim, seen.Body, seen.Limb, x, y, dx, dy, damage);
 			}

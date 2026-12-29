@@ -91,6 +91,7 @@ public sealed class ConfigurationProfileStoreTests
 				SaveInventory = !defaults.SaveInventory,
 				EnergyRecoveryRate = 2.5f,
 				AllowSleepWhileRiding = true,
+				PvpEnabled = true,
 			};
 
 			Assert.True(store.TrySave("coop", wanted, false, out var error), error.ToString());
@@ -119,7 +120,8 @@ public sealed class ConfigurationProfileStoreTests
 			var saves = 0;
 			Assert.True(reopened.TryApply("coop", preview, defaults, editor, () => saves++, out error), error.ToString());
 			Assert.Equal(1, saves);
-			Assert.Equal(4, editor.Applied.Count);
+			Assert.Equal(5, editor.Applied.Count);
+			Assert.Contains((HostRuleId.PvpEnabled, "true"), editor.Applied);
 			Assert.Contains((HostRuleId.AllowSleepWhileRiding, "true"), editor.Applied);
 			Assert.Contains((HostRuleId.EnergyRecoveryRate, "2.5"), editor.Applied);
 			Assert.Contains(editor.Applied, pair => pair.Rule == HostRuleId.SaveInventory);
@@ -241,13 +243,15 @@ public sealed class ConfigurationProfileStoreTests
 		{
 			var store = CreateStore(root);
 			var current = OnlineUiHostRules.Defaults;
-			Assert.True(store.TrySave("coop", current with { AllowSleepWhileRiding = true, EnergyRecoveryRate = 3f }, false, out _));
+			Assert.True(store.TrySave("coop", current with { AllowSleepWhileRiding = true, EnergyRecoveryRate = 3f, PvpEnabled = true }, false, out _));
 			Assert.True(store.TryRead("coop", out var preview, out _));
 			var editor = new CommandConsoleTestSession.StubHostRulesEditor();
 			Assert.False(store.TryApply("coop", preview, current, editor, () => throw new IOException(), out _));
-			Assert.Equal(4, editor.Applied.Count);
-			Assert.Equal((HostRuleId.AllowSleepWhileRiding, "false"), editor.Applied[2]);
-			Assert.Equal((HostRuleId.EnergyRecoveryRate, "1"), editor.Applied[3]);
+			Assert.Equal(6, editor.Applied.Count);
+			Assert.Equal((HostRuleId.PvpEnabled, "true"), editor.Applied[2]);
+			Assert.Equal((HostRuleId.PvpEnabled, "false"), editor.Applied[3]);
+			Assert.Equal((HostRuleId.AllowSleepWhileRiding, "false"), editor.Applied[4]);
+			Assert.Equal((HostRuleId.EnergyRecoveryRate, "1"), editor.Applied[5]);
 		}
 		finally
 		{

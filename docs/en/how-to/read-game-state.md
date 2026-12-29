@@ -25,6 +25,14 @@ if (context.GameState.CanRead && context.GameState.TryGetPlayer(steamId, out var
 again and answers `false` with a log line instead of throwing, so a mod that forgot the flag shows up
 as "no data", never as a crash.
 
+## Check player damage on release and impact
+
+`IModGameState.PvpActivationId` is experimental. It reads zero outside a world, without
+`ReadGameState`, before a host announcement or while player damage is disabled. For a
+projectile, record the value at release. A hit on another player is eligible only while
+that same nonzero value is current. A new activation invalidates old shots. Still check
+the world, contact and cover. Keep self-injury separate.
+
 ## What one player looks like
 
 | Member | What it holds |

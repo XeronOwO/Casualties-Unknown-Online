@@ -171,7 +171,6 @@
   "casualties_craft.settings.belt.help": "Show tools and batteries on charging belts. Hiding them only changes your view. Batteries keep charging.",
   "casualties_craft.settings.closed": "Draw arrows from closed containers",
   "casualties_craft.settings.self": "Arrows can hurt the archer",
-  "casualties_craft.settings.pvp": "Arrows can hurt other players",
   "casualties_craft.settings.fuel_by_oil": "Fuel from oil",
   "casualties_craft.settings.fuel_by_produce": "Fuel from produce",
   "casualties_craft.settings.disabled": "Disabled recipes ({0})",

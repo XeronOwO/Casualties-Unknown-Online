@@ -33,6 +33,7 @@ public class CuoServiceOrderTests
 		"SteamTransport",
 		"IpDirectTransport",
 		"SessionService",
+		"PlayerCombat",
 		// The host-rule announcer joins the pump with the session policy it belongs to:
 		// its admission and world-entry edges send from the thread that raised them, and
 		// its CHANGE edge hands this frame a flag rather than sending from whichever

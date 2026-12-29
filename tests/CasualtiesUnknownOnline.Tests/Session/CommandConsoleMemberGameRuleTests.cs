@@ -88,6 +88,22 @@ public class CommandConsoleMemberGameRuleTests
 	}
 
 	[Fact]
+	public void PvpRequiresTheHostToOptInAndCanBeDisabledAgain()
+	{
+		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);
+		using var hostNode = host;
+		using var guestNode = guest;
+		Assert.Contains("false", Run(guest, "/gamerule pvpEnabled"));
+		Run(host, "/gamerule pvpEnabled true");
+		host.Update();
+		Assert.Contains("true", Run(guest, "/gamerule pvpEnabled"));
+		Run(host, "/gamerule pvpEnabled false");
+		host.Update();
+		Assert.Contains("false", Run(guest, "/gamerule pvpEnabled"));
+		Assert.Empty(guestEditor.Applied);
+	}
+
+	[Fact]
 	public void RiderNapsRequireASeparateHostOptIn()
 	{
 		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);

@@ -79,8 +79,9 @@ The real chain reader could neither start with fluid alone nor get pristine meta
 
 ## Recipe access and settings
 
-Local preferences control wearable order and belt visibility. Three arrow rules and five recipe categories
-belong to the host. Store the shorter allow or deny list for each category. Preserve choices across language
+Local preferences control wearable order and belt visibility. The host controls loading, arrow self-injury,
+[damage to other players](../../design/game/combat.md#player-combat) and five recipe categories.
+Store the shorter allow or deny list for each category. Preserve choices across language
 and order changes. The simulated pair restored the guest's own rules on disconnect. All 138 switches
 round-tripped within packet limits. Personal unlocks never bypass host restrictions. Keep recipe indices,
 learned blueprints and history. Exclude disabled intermediates and random blueprint results. The policy

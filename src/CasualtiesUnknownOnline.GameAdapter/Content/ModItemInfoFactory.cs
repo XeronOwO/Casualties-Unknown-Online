@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.ModEffects;
 using UnityEngine;
 
@@ -248,10 +249,13 @@ internal static class ModItemInfoFactory
 			metalMoreDamage = tool.MetalMoreDamage
 		};
 
-		if (body.Attack(attack, 0))
+		PlayerCombatSync.Attack(() => body.Attack(attack, 0), () =>
 		{
-			item.condition -= tool.ConditionLossOnHit;
-		}
+			if (item != null)
+			{
+				item.condition -= tool.ConditionLossOnHit;
+			}
+		});
 	}
 
 	private static string AddTag(string? tags, string tag)

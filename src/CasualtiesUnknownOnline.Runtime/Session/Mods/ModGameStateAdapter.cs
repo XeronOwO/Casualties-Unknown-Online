@@ -26,9 +26,12 @@ internal sealed class ModGameStateAdapter(
 	RemoteInventoryService inventories,
 	IKernelItemFacts itemFacts,
 	ItemKernelAuthority runFacts,
-	ILogger log) : IModGameState
+	ILogger log,
+	HostRules.PlayerCombatRules combat) : IModGameState
 {
 	public bool CanRead => ModPermissionGate.HasPermission(manifest, ModPermission.ReadGameState);
+
+	public ulong PvpActivationId => CanRead ? combat.Current : 0;
 
 	public bool TryGetRun(out IModRunState run)
 	{

@@ -57,6 +57,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.EnemyProximity.BindToSession();
 		domains.CharacterSoundSync.BindToSession();
 		domains.CharacterAttackAnimSync.BindToSession();
+		domains.PlayerCombatSync.BindToSession();
 		domains.CharacterLandingVisualSync.BindToSession();
 		domains.CharacterRagdollSync.BindToSession();
 		domains.WorldBloodSync.BindToSession();
@@ -127,6 +128,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.EnemyProximity.Unbind();
 		domains.CharacterSoundSync.Unbind();
 		domains.CharacterAttackAnimSync.Unbind();
+		domains.PlayerCombatSync.Unbind();
 		domains.CharacterLandingVisualSync.Unbind();
 		domains.CharacterRagdollSync.Unbind();
 		domains.WorldBloodSync.Unbind();

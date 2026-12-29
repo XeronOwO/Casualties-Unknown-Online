@@ -114,6 +114,7 @@ internal static class BodyPatches
 		{
 			internal bool WillRun;
 			internal bool ToolStarted;
+			internal PlayerCombatSync.Swing? Strike;
 			internal bool IsLocalBody;
 			internal float Recovery;
 			internal string? AttackAnim;
@@ -136,6 +137,7 @@ internal static class BodyPatches
 			__state = new AttackState
 			{
 				WillRun = starts && isLocalBody && atk.doAttackAnim,
+				Strike = starts && isLocalBody ? PatchBridge.PlayerCombat?.PlayerCombat.Prepare(__instance, atk) : null,
 				// Attack returns whether it hit a target. Driving a drill through air also starts the motor.
 				ToolStarted = starts && isLocalBody && !atk.doAttackAnim && CallContext.IsWithin(CallContext.Origin.CharacterItemUse),
 				Recovery = starts && isLocalBody && PatchBridge.Impl?.IsSessionActive == true
@@ -159,12 +161,17 @@ internal static class BodyPatches
 			}
 		}
 
-		private static void Postfix(Body __instance, AttackState __state)
+		private static void Postfix(Body __instance, AttackInfo atk, bool __result, float ___bonusStrength, AttackState __state)
 		{
 			__state.SoundScope?.Dispose();
 			if (__state.ToolStarted && __instance.attackCooldown > 0f && PatchBridge.Impl?.IsSessionActive == true)
 			{
 				DrillMotor.Started(__instance);
+			}
+
+			if (__state.Strike is { } swing && __instance.attackCooldown > 0f)
+			{
+				PatchBridge.PlayerCombat?.PlayerCombat.Commit(__instance, atk, ___bonusStrength, swing, __result);
 			}
 
 			if (__state.Recovery > 1f && __instance.attackCooldown > 0f)

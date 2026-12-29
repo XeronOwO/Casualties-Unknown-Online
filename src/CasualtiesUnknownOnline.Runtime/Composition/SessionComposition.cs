@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CasualtiesUnknownOnline.Runtime.Composition;
@@ -47,6 +48,9 @@ internal static class SessionComposition
 		// HandshakeHandler can inject it for the late-join gate.
 		services.AddSingleton<AnnouncedHostRules>();
 		services.AddSingleton<HostRulesService>();
+		services.AddSingleton<PlayerCombatRules>();
+		services.AddSingleton<PlayerCombat>();
+		services.AddSingleton<ICuoService>(p => p.GetRequiredService<PlayerCombat>());
 		services.AddSingleton<IHostRules>(p => p.GetRequiredService<HostRulesService>());
 		// The announcing half: a member is told the host's rules the moment its
 		// handshake completes and again on every change while the session runs. It is

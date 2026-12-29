@@ -25,8 +25,10 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// resolves each port by casting this object. Most members are narrow forwards; the native-console
 /// operations preserve its own log and recall path while forwarding command execution to Runtime.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IFluidPatchPort, INativeConsolePatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IFluidPatchPort, INativeConsolePatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort, IPlayerCombatPatchPort
 {
+	public Character.PlayerCombatSync PlayerCombat => domains.PlayerCombatSync;
+
 	public void ShowCommandHint()
 	{
 		if (ConsoleScript.instance != null)

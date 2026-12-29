@@ -84,6 +84,7 @@ public sealed class HostRulesService(
 	public bool AllowVoluntaryWake => Current.AllowVoluntaryWake;
 
 	public bool AllowSleepWhileRiding => Current.AllowSleepWhileRiding;
+	public bool PvpEnabled => Current.PvpEnabled;
 	public bool ShareBlueprintUnlocks => Current.ShareBlueprintUnlocks;
 	public bool AllowSpectating => Current.AllowSpectating;
 	public bool AllowSpectatorFreeCamera => Current.AllowSpectatorFreeCamera;

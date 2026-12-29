@@ -21,6 +21,14 @@ public interface IModGameState
 	bool CanRead { get; }
 
 	/// <summary>
+	/// Opaque identifier for the current period of player combat. Zero when
+	/// disabled, outside the world, before host approval or without ReadGameState.
+	/// Capture at release and require the same nonzero value at impact.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	ulong PvpActivationId { get; }
+
+	/// <summary>
 	/// Try to read the latest known player-state projection for one SteamId.
 	/// Returns false when the mod lacks <see cref="ModPermission.ReadGameState"/>
 	/// or when no character-data snapshot has arrived for that player yet.

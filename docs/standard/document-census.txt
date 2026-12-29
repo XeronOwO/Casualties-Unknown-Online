@@ -206,7 +206,7 @@ docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/RE
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md
 docs/backlog/future/push-to-talk.md | keep | index | docs/backlog/README.md
 docs/backlog/done/phase5-tooling-ecosystem.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/pvp.md | keep | index | docs/backlog/README.md
+docs/backlog/done/pvp.md | keep | index | docs/backlog/README.md
 docs/backlog/done/retail-difficulty-options.md | keep | index | docs/backlog/README.md
 docs/backlog/done/strict-validation-anti-cheat.md | keep | index | docs/backlog/README.md
 docs/backlog/done/wire-surface-baseline.md | keep | index | docs/backlog/README.md

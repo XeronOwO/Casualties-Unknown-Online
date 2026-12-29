@@ -195,6 +195,7 @@ internal sealed class GameAdapterDomains
 	internal readonly IWorldSaveControl WorldSaves;
 	internal readonly CharacterSoundSync CharacterSoundSync;
 	internal readonly CharacterAttackAnimSync CharacterAttackAnimSync;
+	internal readonly PlayerCombatSync PlayerCombatSync;
 	internal readonly CharacterLandingVisualSync CharacterLandingVisualSync;
 	internal readonly CharacterRagdollSync CharacterRagdollSync;
 	internal readonly WorldBloodSync WorldBloodSync;
@@ -253,7 +254,8 @@ internal sealed class GameAdapterDomains
 		PlayerDeathCounter playerDeaths,
 		TrapStateRegistry trapState,
 		GuestCommandReconciliation guestCommands,
-		ItemKernelAuthority itemKernel)
+		ItemKernelAuthority itemKernel,
+		PlayerCombat playerCombat)
 	{
 		Session = session;
 		World = world;
@@ -472,6 +474,7 @@ internal sealed class GameAdapterDomains
 		EnemyProximity = new EnemyProximitySync(session, enemies, CharacterDataSync, loggerFactory.CreateLogger<EnemyProximitySync>());
 		TutorialClawSync = new TutorialClawSync(tutorialClaw, session, loggerFactory.CreateLogger<TutorialClawSync>());
 		CharacterSoundSync = new CharacterSoundSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterSoundSync>());
+		PlayerCombatSync = new PlayerCombatSync(playerCombat, session, Renderer, ItemUseSync, loggerFactory.CreateLogger<PlayerCombatSync>());
 		CharacterAttackAnimSync = new CharacterAttackAnimSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterAttackAnimSync>());
 		CharacterLandingVisualSync = new CharacterLandingVisualSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterLandingVisualSync>());
 		CharacterRagdollSync = new CharacterRagdollSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterRagdollSync>());

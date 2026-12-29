@@ -22,7 +22,7 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 	public override string Name => "host-rule-toggles";
 
 	/// <summary>
-	/// The two switches the row writes. Its own restore runs on the row's normal path only, so a row that throws
+	/// The switches the row writes. Its own restore runs on the row's normal path only, so a row that throws
 	/// half-way leaves a switch the next row would run inside.
 	/// </summary>
 	public override CaseLeftovers Leaves => CaseLeftovers.Rules | CaseLeftovers.Position;
@@ -36,6 +36,7 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		var memberId = await SingleMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		context.UseMember(memberId);
+		await CheckPlayerDamageAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// The row starts from the shipped defaults, written through the same verb rather than assumed: a previous
 		// run's console writes are persisted in the host's config, so the second run began with allowPush=false
@@ -78,7 +79,7 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		context.Read("push-player", push);
 		Require(Boolean(push, "ok"), "the push gesture did not leave the host's client: " + Raw(push));
 		var refused = await WaitForFreshLogLineAsync(
-			context.HostDatedLogPath, "the host's allowPush rule is off", pushStarted, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+			context.HostDatedLogPath, "[Push] refused locally:", pushStarted, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
 		Require(refused is not null, "the refused push was not named on the pusher's own client");
 		Require(refused is not null && refused.Contains("refusal.push_disabled_by_rule", StringComparison.Ordinal),
 			"the refusal did not name the rule it came from: " + refused);
@@ -154,6 +155,30 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		}
 
 		Require(restoredOk, "the host's rules were not restored: " + Raw(restored));
+	}
+
+	private static async Task CheckPlayerDamageAsync(CaseContext context, CancellationToken token)
+	{
+		// The actual plugin binds both switches to boolean config entries.
+		// A test editor would miss a swapped binding at the composition root.
+		var initial = await MemberRulesAsync(context, token).ConfigureAwait(false);
+		var shared = Boolean(initial, "shareBlueprintUnlocks");
+		var enabled = Boolean(initial, "pvpEnabled");
+		try
+		{
+			await SetHostRuleAsync(context, "pvpEnabled", enabled ? "false" : "true", token).ConfigureAwait(false);
+			var changed = await WaitForMemberRuleAsync(context, "pvpEnabled", !enabled, token).ConfigureAwait(false);
+			context.Read("independent player damage and blueprint rules", changed);
+			Require(Boolean(changed, "pvpEnabled") != enabled && Boolean(changed, "shareBlueprintUnlocks") == shared,
+				"player damage did not change independently of blueprint sharing: " + Raw(changed));
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await SetHostRuleAsync(context, "pvpEnabled", enabled ? "true" : "false", cleanup.Token).ConfigureAwait(false);
+			var restored = await WaitForMemberRuleAsync(context, "pvpEnabled", enabled, cleanup.Token).ConfigureAwait(false);
+			Require(Boolean(restored, "pvpEnabled") == enabled, "player damage setting was not restored");
+		}
 	}
 
 	/// <summary>The host writes one rule with the real console verb; the answer is the value in force.</summary>

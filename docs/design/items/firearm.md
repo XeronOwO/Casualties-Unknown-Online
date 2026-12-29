@@ -42,8 +42,9 @@ rifle to `556round`, shotgun to `12gauge`), hands it to `AutoPickUpItem` and dec
   `skinHealth -= Random.Range(70f, 100f) / …`, `muscleHealth -= Random.Range(70f, 100f) / …`,
   `bleedAmount += Random.Range(30f, 40f) / …`, `shrapnel = 5`, `DamageWearables(1f)`, `adrenaline = 100f`; a VITAL limb also
   takes `internalBleeding += Random.Range(18f, 22f) / …`; a `Random.Range(0f, 1f) < 0.3f` roll breaks the bone; and a HEAD hit
-  sets `consciousness = 0f`, drains `brainHealth -= Random.Range(10f, 85f) / …` and rolls `Disfigure()` at `0.5f`. So a shot's
-  victim-side effect list is the game's, and a CUO rule that invents its own is a different game.
+  sets `consciousness = 0f`, drains `brainHealth -= Random.Range(10f, 85f) / …` and rolls `Disfigure()` at `0.5f`. This describes
+  turrets and self-inflicted shots. Ordinary gunfire skips that branch. CUO scales these injuries per
+  pellet so that a shotgun does not apply a full turret wound for every pellet.
 - **The suicide path is the same call with two flags flipped** (`ignoreBody = false`, `forceHead = true`, barrel position
   replaced by the body's own position) — it is not a separate mechanism.
 
@@ -61,11 +62,14 @@ values, rendered by the reading client), not a new one.
 ## Who judges
 
 The FIRING side judges the shot: the owner's own client runs `GunScript.Fire`, so the raycast, the jam roll, the condition
-loss and the hearing loss all happen where the player pressed. The host does not re-roll a shot. What crosses is the
-persistent state and the audible/visible consequence, because a remote client shows a gun it does not own.
+loss and the hearing loss all happen where the player pressed. The host does not re-roll a shot. With player damage enabled, the firing client
+also sends each pellet along the direction the game already rolled. The [player combat rules](../game/combat.md#player-combat)
+assign contact to the body owner and resolve cover and competing contacts on the host.
 
 ## What travels
 
+- **Player contact** uses one `PlayerStrike` per pellet. The body owner checks for contact on its
+  screen. Only the host-selected body applies the injury and reports it through existing limb state.
 - **Persistent gun state** — chamber, magazine, `racked`, `safe` and `condition` — reported as a STATE fact through the item fact
   route by `GameAdapter/Items/GunStateSync.cs`, which owns the per-instance "last reported snapshot" and reports a transition
   that the 1 Hz character snapshot would otherwise carry late.
@@ -91,11 +95,5 @@ roll is the shooter's own.
 
 ## Gaps
 
-- **Hitscan damage to another PLAYER is the open question.** The native chain certainly damages a body it hits (the
-  `!ignoreBody` block above), but on the shooter's own client another player is a render clone, so the game would damage a
-  display copy and the real body would never know. Which side applies that damage, and whether a remote victim's own client
-  judges the hit or receives it as a decided fact, is not recorded on any page and is not implemented. It is a `GAP`: it needs
-  the user's ruling before it is built, and the user's standing rule already points the way — the affected side judges what
-  happens to its own body.
 - **The jam roll is unseeded and unshared**, so a remote client must never predict a jam — the state report is the only source.
   This is recorded because a reader will ask, not because anything is owed.

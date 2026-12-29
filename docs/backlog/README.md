@@ -24,7 +24,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
-- [Player combat](todo/pvp.md) — **Low** — support PvP with weapon-specific injuries and attack recovery, including CasualtiesCraft.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [Push-to-talk](future/push-to-talk.md) — **Low** — optional voice chat for teammates.
@@ -46,6 +45,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Player combat](done/pvp.md) — **Low** — support PvP with weapon-specific injuries and attack recovery, including CasualtiesCraft.
 - [CasualtiesCraft](done/casualtiescraft-integration.md) — **Medium** — run the optional crafting mod in shared worlds.
 - [Mod activation](done/mod-startup-toggle.md) — **Medium** — choose which mods load on the next launch.
 - [Pixel-art location pings](done/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.

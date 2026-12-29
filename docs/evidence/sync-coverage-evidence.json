@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1171,
+  "count": 1173,
 
   "entries": [
 
@@ -8606,6 +8606,30 @@
 
       "cluster": "inline",
 
+      "row": "P4",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerCombat.cs",
+
+      "quote": "if (World!.Observe(strike) is { } hit && strike.Contains(hit.Limb, hit.X, hit.Y))"
+
+    },
+
+    {
+
+      "cluster": "inline",
+
+      "row": "P4",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerCombat.cs",
+
+      "quote": "&& World!.Clear(strike, answer.HitX, answer.HitY))"
+
+    },
+
+    {
+
+      "cluster": "inline",
+
       "row": "P5",
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
@@ -13147,7 +13171,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/HostRulesHandler.cs",
 
-      "quote": "if (!ctx.HostRules.Apply(set))"
+      "quote": "if (!ctx.HostRules.Apply(set, msg.PvpActivationId))"
 
     },
 

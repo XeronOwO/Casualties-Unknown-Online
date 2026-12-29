@@ -48,6 +48,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 3.25f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
@@ -58,6 +59,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			PvpEnabled = false,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -70,6 +72,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(3.25f, member.EnergyRecoveryRate);
 		Assert.True(member.AllowVoluntaryWake);
 		Assert.True(member.AllowSleepWhileRiding);
+		Assert.True(member.PvpEnabled);
 
 		// The announcement travels one way: the host keeps enforcing its own config.
 		var onTheHost = host.Services.GetRequiredService<IHostRules>();
@@ -80,6 +83,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(3.25f, onTheHost.EnergyRecoveryRate);
 		Assert.True(onTheHost.AllowVoluntaryWake);
 		Assert.True(onTheHost.AllowSleepWhileRiding);
+		Assert.True(onTheHost.PvpEnabled);
 	}
 
 	[Fact]
@@ -97,6 +101,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -105,6 +110,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(1f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 
 		hostRules.Set(new HostRulesOptions
 		{
@@ -113,6 +119,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 3.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 		});
 
 		// The write happens wherever the config entry is written; the announcement leaves
@@ -125,6 +132,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(3.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 	}
 
 	/// <summary>
@@ -143,6 +151,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 3f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
@@ -151,6 +160,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 2f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			PvpEnabled = false,
 		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
@@ -159,6 +169,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(3f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 
 		// The member leaves that lobby (the lobby-switch path) and opens its own.
 		guest.Steam.LobbyOwner = GuestId;
@@ -171,6 +182,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(2f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 
 		guest.Steam.FireLobbyCreated(SecondLobbyId);
 		Assert.Equal(SessionRole.Host, guest.Session.Role);
@@ -191,6 +203,7 @@ public class HostRuleReplicationTests
 			Assert.Equal(2f, joiner.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+			Assert.False(joiner.Services.GetRequiredService<IHostRules>().PvpEnabled);
 		}
 		finally
 		{
@@ -333,6 +346,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 4.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 			AllowSpectating = false,
 			AllowSpectatorFreeCamera = true,
 			SpectatorMirrorEffects = false,
@@ -343,6 +357,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			PvpEnabled = false,
 			AllowSpectating = true,
 			AllowSpectatorFreeCamera = false,
 			SpectatorMirrorEffects = true,
@@ -352,6 +367,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(4.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
@@ -372,6 +388,7 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 6.25f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			PvpEnabled = false,
 			AllowSpectating = true,
 			AllowSpectatorFreeCamera = false,
 			SpectatorMirrorEffects = true,
@@ -385,6 +402,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(6.25f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSpectating);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowSpectatorFreeCamera);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().SpectatorMirrorEffects);
@@ -400,12 +418,14 @@ public class HostRuleReplicationTests
 			EnergyRecoveryRate = 7.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,
+			PvpEnabled = true,
 		});
 		var guestRules = Monitor(new HostRulesOptions
 		{
 			EnergyRecoveryRate = 0.5f,
 			AllowVoluntaryWake = false,
 			AllowSleepWhileRiding = false,
+			PvpEnabled = false,
 		});
 		var clock = new FakeClock();
 		var network = new FakeNetwork(clock: clock);
@@ -425,6 +445,7 @@ public class HostRuleReplicationTests
 		Assert.Equal(7.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowSleepWhileRiding);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().PvpEnabled);
 	}
 
 	[Fact]

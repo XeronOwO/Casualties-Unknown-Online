@@ -1,4 +1,4 @@
-# The game's combat (1.0)
+# Combat
 
 Cited from the 1.0 decompile (`reversing/release-1.0/Assembly-CSharp/`).
 
@@ -24,6 +24,44 @@ bite, which is why a mod that mirrors an attack must read this object rather tha
   (`Damageable.cs:15-19`); the block table and its sprite states are in `world-objects.md`/`traps-and-events.md`.
 - `DamageNumberScript` is the floating number the game shows on a hit.
 
+## Player combat
+
+The [PvP ticket](../../backlog/done/pvp.md) covers the multiplayer additions on
+Steam build 27388784. The host allows direct attacks in Rules under Player interactions.
+The default is off. Self-injury, healing and hazards still have their own triggers.
+
+| Action | Wound and cost |
+| --- | --- |
+| Empty hand | Natural claws cut according to their condition. A prosthetic strike bruises. A confirmed contact wears the claw or prosthesis. |
+| Hand tools | Blunt tools bruise. A sledgehammer is more likely to fracture bone or cause internal injury. Blades and pointed forks open bleeding wounds. A plain miss spends stamina but no contact wear. |
+| Drills and plasma cutter | Each native pulse has its own short reach, recovery and battery cost per hit. |
+| Firearm | Each [pellet](../items/firearm.md) keeps its own rolled path. A hit may fracture bone, injures tissue and leaves shrapnel. The native discharge owns ammunition, condition and recoil. |
+| CasualtiesCraft | The electric machete works without a battery and cuts deeper on power. A powered hit drains one unit of charge. Its limb action remains medical. Bow and thrown arrows use the flight and speed already observed by the archer and target. Arrow self-injury remains optional. |
+
+Only contact on the real body can cause a wound. A player who dodges on their own screen avoids it.
+The host compares reported contacts along the same attack and checks cover. A tied contact goes
+to the lower member ID. Each swing, pellet or pulse can hit at most one player. A missing contact
+after 400 ms cannot cause a hit. A late receipt never restarts recovery. An arrow uses the separate
+350 ms flight window. Turning the rule off invalidates outstanding attacks even if it is turned
+back on. A later arrival does not inherit a hit on an earlier body.
+
+The [injury model](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInjury.cs)
+scales enemy damage with diminishing returns above 60 for melee. A gun has a separate scale.
+The struck limb supplies armour. A head hit can impair consciousness and a vital hit can cause
+internal bleeding. Quality values describe crafting, so a stronger cutting tool does not get a
+second damage multiplier. A hit on an animal and a player in the same native swing pays wear once.
+
+Body.Attack (Body.cs 2042–2269) starts recovery on commitment. A visible body in the swing arc
+reserves the native contact duration immediately, even if the other player dodges. Native contact
+can already have lengthened it. Take the longer duration and apply fatigue once. The body's own
+cooldown and on-screen meter survive a weapon change. Sustained tools, gun cycling and bow draw
+use their own cadence.
+
+Ordinary loose items have no direct attack on collision (Item.cs 240–249). Their physics remain
+active. Blasts, including placed charges and ruptured bags in [CasualtiesCraft](../../../src/CasualtiesCraft/BlastSession.cs),
+remain shared hazards. A detonation affects the area, including the person who triggered it.
+Turning player combat off grants no immunity to explosives or trap damage.
+
 ## The named enemies
 
 - The spider (`SpiderHandler.cs`): its aggression is rolled against its own health share — a hurt spider is more
@@ -39,5 +77,3 @@ bite, which is why a mod that mirrors an attack must read this object rather tha
 - The ordinary animals' AI scripts are not among the 301 decompiled files — the release's animal behaviour may live in
   another assembly or be data-driven. Read the managed folder before relying on an animal's rule; this page names the
   gap rather than inventing the behaviour.
-- Bullet ballistics, penetration and the armour model: `GunScript` and `AmmoScript` describe the weapon side; the
-  projectile path is not mapped yet.

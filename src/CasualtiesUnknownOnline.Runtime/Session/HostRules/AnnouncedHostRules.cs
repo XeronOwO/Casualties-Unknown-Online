@@ -46,6 +46,7 @@ public sealed class AnnouncedHostRules : ISessionReset, IDisposable
 	private readonly ILogger<AnnouncedHostRules> _log;
 	private readonly object _sync = new();
 	private HostRuleSet? _current;
+	internal ulong PvpActivationId { get; private set; }
 
 	public AnnouncedHostRules(ISessionControl session, ILogger<AnnouncedHostRules> log)
 	{
@@ -79,16 +80,17 @@ public sealed class AnnouncedHostRules : ISessionReset, IDisposable
 	/// set CHANGED — a repeat announcement is absorbed silently, which is what makes
 	/// the world-entry group and the in-session repair group safe to re-send.
 	/// </summary>
-	internal bool Apply(HostRuleSet set)
+	internal bool Apply(HostRuleSet set, ulong activationId = 0)
 	{
 		lock (_sync)
 		{
-			if (_current == set)
+			if (_current == set && PvpActivationId == activationId)
 			{
 				return false;
 			}
 
 			_current = set;
+			PvpActivationId = set.PvpEnabled ? activationId : 0;
 			return true;
 		}
 	}
@@ -109,6 +111,7 @@ public sealed class AnnouncedHostRules : ISessionReset, IDisposable
 			}
 
 			_current = null;
+			PvpActivationId = 0;
 		}
 
 		_log.LogInformation("[Rules] the session ended — the announced host rules are dropped; this client reads its own entries, and skips the local check, until the next host announces.");

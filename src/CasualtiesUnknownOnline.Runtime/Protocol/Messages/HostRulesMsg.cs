@@ -112,6 +112,12 @@ public sealed class HostRulesMsg
 	[ProtoMember(25)]
 	internal List<ModRuleValueMsg> ModRules { get; set; } = [];
 
+	[ProtoMember(26)]
+	public bool PvpEnabled { get; set; }
+
+	[ProtoMember(27)]
+	public ulong PvpActivationId { get; set; }
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -137,6 +143,7 @@ public sealed class HostRulesMsg
 		AllowSpectatorFreeCamera = set.AllowSpectatorFreeCamera,
 		SpectatorMirrorEffects = set.SpectatorMirrorEffects,
 		ShareBlueprintUnlocks = set.ShareBlueprintUnlocks,
+		PvpEnabled = set.PvpEnabled,
 	};
 
 	/// <summary>The rule set this message carries (the receiver's mapping).</summary>
@@ -162,7 +169,8 @@ public sealed class HostRulesMsg
 		AllowSpectating,
 		AllowSpectatorFreeCamera,
 		SpectatorMirrorEffects,
-		ShareBlueprintUnlocks);
+		ShareBlueprintUnlocks,
+		PvpEnabled);
 
 	/// <summary>
 	/// Why this announcement cannot be applied, or null when it is well formed. The

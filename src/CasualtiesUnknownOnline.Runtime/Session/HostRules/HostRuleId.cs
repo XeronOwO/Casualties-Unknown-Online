@@ -73,4 +73,7 @@ public enum HostRuleId
 
 	/// <summary>Share future blueprint reads with everyone in this run.</summary>
 	ShareBlueprintUnlocks,
+
+	/// <summary>Allow direct attacks on other players.</summary>
+	PvpEnabled,
 }

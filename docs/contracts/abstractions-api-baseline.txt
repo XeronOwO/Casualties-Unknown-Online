@@ -315,6 +315,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn.TrySpawn(stri
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModExplosions.TryDetonate(ModExplosion blast)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModExplosions.TryReplay(ModExplosion blast)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.CanRead|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.PvpActivationId|property|-> ulong { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetItem(ulong instanceId, out IModItemState item)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayer(ulong steamId, out IModPlayerState player)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayerPosition(ulong steamId, out float x, out float y)|method|-> bool
@@ -325,6 +326,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Favourited
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.InstanceId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.ItemId|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.SlotIndex|property|-> int { get; }
+member|Advanced|CasualtiesUnknownOnline.Abstractions.IModItemActionContext.Attack(Func<bool> swing, Action onHit)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemActionContext.Body|property|-> IModEffectBody { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemActionContext.Item|property|-> IModEffectItem { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModItemActionContext.ItemId|property|-> string { get; }

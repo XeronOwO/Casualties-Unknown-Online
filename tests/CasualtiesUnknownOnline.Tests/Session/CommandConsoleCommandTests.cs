@@ -107,7 +107,7 @@ public class CommandConsoleCommandTests
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var console = host.Services.GetRequiredService<ICommandControl>();
-		foreach (var retired in new[] { "pvpEnabled", "autoContinue" })
+		foreach (var retired in new[] { "autoContinue" })
 		{
 			Assert.True(console.TryExecute("/gamerule " + retired + " true"));
 			Assert.Contains("Unknown game rule '" + retired + "'.", console.Lines[^1].Text);

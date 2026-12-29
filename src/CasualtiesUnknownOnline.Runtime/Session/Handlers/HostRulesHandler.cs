@@ -55,7 +55,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigura
 			return;
 		}
 		var set = msg.ToSet();
-		if (!ctx.HostRules.Apply(set))
+		if (!ctx.HostRules.Apply(set, msg.PvpActivationId))
 		{
 			// The world-entry group and the 60 s repair group re-send the same set on
 			// purpose, so a repeat is the ordinary case, not an anomaly.
@@ -63,7 +63,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigura
 			return;
 		}
 
-		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects} shareBlueprints={ShareBlueprints}.",
+		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects} shareBlueprints={ShareBlueprints} pvp={Pvp}.",
 			sender,
 			set.AllowLateJoin,
 			set.RemoteBackpackAccess,
@@ -82,6 +82,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigura
 			set.AllowSpectating,
 			set.AllowSpectatorFreeCamera,
 			set.SpectatorMirrorEffects,
-			set.ShareBlueprintUnlocks);
+			set.ShareBlueprintUnlocks,
+			set.PvpEnabled);
 	}
 }

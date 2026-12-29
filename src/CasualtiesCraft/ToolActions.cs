@@ -135,10 +135,13 @@ internal static class ToolActions
 			volume = 0.5f,
 			rotateAmount = 15.5f
 		};
-		if (body.Attack(swing, 0) && powered)
+		action.Attack(() => body.Attack(swing, 0), () =>
 		{
-			Drain(blade);
-		}
+			if (powered && blade != null && blade.battery != null)
+			{
+				Drain(blade);
+			}
+		});
 	}
 
 	private static bool Powered(Item blade) => blade.battery != null && blade.battery.hasBattery

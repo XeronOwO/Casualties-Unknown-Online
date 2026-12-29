@@ -916,6 +916,8 @@
   "admin.carry_help": "Allow a rescue carry even when the teammate is conscious. The carrier must stay conscious. Riding on a teammate’s back has separate rules.",
   "admin.speed_help": "Choose who can change the speed of the world for everyone. Sleep can still speed up time automatically.",
   "admin.wake_help": "Let players end a voluntary nap from the sleep panel. They must still wait for medication or other forced sleep to wear off.",
+  "admin.rule_pvp": "Player vs. player damage",
+  "admin.pvp_help": "Allow melee attacks, gunfire and arrows to injure other players. Turning this off cancels pending hits. Self-injury and world hazards are unaffected.",
   "admin.ride_help": "Let riders start a nap while being carried. Turning this off does not wake them or prevent sleep caused by an effect.",
   "admin.templates_help": "Save or reuse the host rules below. You can review changes before applying them. Personal settings and individual grants stay separate.",
   "admin.review_help": "Compare these saved rules with the room. Nothing changes until you apply them.",

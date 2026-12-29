@@ -4,6 +4,7 @@ using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -11,6 +12,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Mods;
@@ -110,7 +112,12 @@ public sealed class CasualtiesCraftArcheryTests
 	[Fact]
 	public void OnlyTheCrossedPlayerCanCorroborateTheCurrentReleaseBeforeTheHostStopsTheShaft()
 	{
-		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, CasualtiesCraftTests.Install);
+		var options = new MutableOptionsMonitor<HostRulesOptions>(new());
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, services =>
+		{
+			CasualtiesCraftTests.Install(services);
+			services.AddSingleton<IOptionsMonitor<HostRulesOptions>>(options);
+		});
 		using var ownerScope = host;
 		using var peerScope = guest;
 		var owner = Assert.IsType<CasualtiesCraftMod>(host.Services.GetRequiredService<ModService>().LoadedMods.Single());
@@ -121,12 +128,17 @@ public sealed class CasualtiesCraftArcheryTests
 		WorldGenerationReports.CommitRun(host, 0);
 		host.Update();
 		guest.Update();
-		Assert.False(owner.ArrowPvp.Value);
+		Assert.Equal(0ul, owner.Context.GameState.PvpActivationId);
+		owner.Bows.Change(50, Archery.Released, 26f);
+		var safe = owner.Bows.Take(50);
+		Assert.False(owner.Bows.Impact(50, safe, 2001, 70, 3, 10, 0, 1, 0, 20));
+		Assert.True(owner.Bows.Impact(50, safe, 0, 0, -1, 10, 0, 1, 0, 20));
 		Assert.False(owner.ArrowSelfHarm.Value);
-		Assert.True(owner.ArrowPvp.TrySet(true));
+		options.Set(new HostRulesOptions { PvpEnabled = true });
 		host.Update();
 		guest.Update();
-		Assert.True(peer.ArrowPvp.Value);
+		Assert.NotEqual(0ul, peer.Context.GameState.PvpActivationId);
+		Assert.False(owner.Bows.Allowed(safe, 2001));
 		owner.Bows.Change(51, Archery.Released, 26f);
 		var original = owner.Bows.Take(51);
 		var seen = peer.Bows.Take(51);
@@ -148,6 +160,13 @@ public sealed class CasualtiesCraftArcheryTests
 		reused.Track(2001, 10, 0, new ArrowPassage.Segment(9, 0, 11, 0, 90, 0), Environment.TickCount);
 		peer.Bows.Observe(51, seen, 70, 3, 10, 0, -5, 0);
 		Assert.False(reused.Ready(Environment.TickCount, out _));
+		options.Set(new HostRulesOptions());
+		options.Set(new HostRulesOptions { PvpEnabled = true });
+		host.Update();
+		guest.Update();
+		Assert.False(owner.Bows.Allowed(second, 2001));
+		Assert.False(owner.Bows.Impact(51, second, 2001, 70, 3, 10, 0, 1, 0, 20));
+		Assert.False(peer.Bows.Allowed(seen, 2001));
 		owner.Bows.ChangeScene(ModValue.Integer(3));
 		Assert.False(owner.Bows.Active(51, reused));
 	}

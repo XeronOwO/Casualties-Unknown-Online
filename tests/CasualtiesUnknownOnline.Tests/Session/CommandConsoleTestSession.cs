@@ -224,6 +224,9 @@ internal static class CommandConsoleTestSession
 				case HostRuleId.ShareBlueprintUnlocks:
 					host.ShareBlueprintUnlocks = bool.Parse(value);
 					break;
+				case HostRuleId.PvpEnabled:
+					host.PvpEnabled = bool.Parse(value);
+					break;
 				case HostRuleId.AllowSleepWhileRiding:
 					host.AllowSleepWhileRiding = bool.Parse(value);
 					break;
@@ -261,6 +264,7 @@ internal static class CommandConsoleTestSession
 			AllowVoluntaryWake = source.AllowVoluntaryWake,
 			AllowSleepWhileRiding = source.AllowSleepWhileRiding,
 			ShareBlueprintUnlocks = source.ShareBlueprintUnlocks,
+			PvpEnabled = source.PvpEnabled,
 			AllowSpectating = source.AllowSpectating,
 			AllowSpectatorFreeCamera = source.AllowSpectatorFreeCamera,
 			SpectatorMirrorEffects = source.SpectatorMirrorEffects,

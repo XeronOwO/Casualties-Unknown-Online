@@ -23,5 +23,5 @@ docs/backlog/done/remote-inventory-native-parity-rework.md 536
 docs/evidence/selfchecks/mod-api/mod-api-typed-seams-review.md 455
 docs/evidence/selfchecks/mod-api/mod-value-model-review.md 467
 docs/evidence/selfchecks/mod-api/mod-value-model-stage-b-review.md 412
-docs/evidence/sync-coverage-matrix.md 414
+docs/evidence/sync-coverage-matrix.md 413
 docs/evidence/test-parallelization.md 538

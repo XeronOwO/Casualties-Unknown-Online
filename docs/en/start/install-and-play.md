@@ -58,10 +58,12 @@ The host starts the game and plays as usual — the world already open becomes t
 the CUO online panel, create a Steam lobby and start the session. Friends see and join you through
 that lobby, so keep it open while you play.
 
-With **CasualtiesCraft** installed, the host can enable arrow damage to other players and
-self-damage separately in **Rules**. Both start off. When enabled, a player who dodges on their own
-screen stays safe. The host checks a reported hit against the arrow's path and obstacles. Wait for
-impact feedback before counting a hit. A very late report can turn an apparent hit into a miss.
+In **Rules → Player interactions**, the host can turn on **Player vs. player damage**. It starts off.
+Use your usual attacks. A missed swing still takes time to recover from, and changing hands
+does not shorten it. Move clear on your screen before contact to dodge. The host checks
+cover and resolves competing hits. A late report can miss the deadline, so wait for
+impact feedback. With **CasualtiesCraft**, the same rule covers arrows and the electric
+machete. Arrow self-injury has its own switch, also off by default. Explosions remain dangerous.
 
 ## Join a session
 

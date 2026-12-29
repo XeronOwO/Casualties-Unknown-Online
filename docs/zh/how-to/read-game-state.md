@@ -20,6 +20,10 @@ if (context.GameState.CanRead && context.GameState.TryGetPlayer(steamId, out var
 
 这份模组声明了这个标志，`CanRead` 才是 true。每次 `TryGetPlayer` 都会再校验一遍，不满足时返回 `false` 并写一行日志，而不是抛异常 —— 忘声明标志的模组表现为“读不到数据”，不会表现为崩溃。
 
+## 在发射和命中时检查玩家间伤害
+
+`IModGameState.PvpActivationId` 是实验性接口。未进入世界、没有 `ReadGameState` 权限、尚未收到房主公告或玩家间伤害关闭时，它都返回零。发射投射物时记下这个值。只有最初的值非零且命中时仍相同，才可以伤及其他玩家。房主关闭后再开启，旧投射物就失去了伤人资格。世界、接触位置和遮挡仍需核对，自伤单独处理。
+
 ## 一名玩家长什么样
 
 | 成员 | 里面是什么 |

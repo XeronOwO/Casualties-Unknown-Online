@@ -2075,6 +2075,7 @@ internal sealed class SessionDriver(Options options)
 		"energyRecoveryRate",
 		"allowVoluntaryWake",
 		"allowSleepWhileRiding",
+		"pvpEnabled",
 		"allowSpectating",
 		"allowSpectatorFreeCamera",
 		"spectatorMirrorEffects",

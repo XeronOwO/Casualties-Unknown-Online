@@ -84,6 +84,7 @@ public interface IHostRules
 	bool AllowVoluntaryWake { get; }
 
 	bool AllowSleepWhileRiding { get; }
+	bool PvpEnabled { get; }
 	bool ShareBlueprintUnlocks { get; }
 
 	/// <summary>Allow players to follow teammates while dead, unconscious, asleep or out of play.</summary>

@@ -34,6 +34,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 	private readonly ConfigEntry<float> _energyRecoveryRate;
 	private readonly ConfigEntry<bool> _allowVoluntaryWake;
 	private readonly ConfigEntry<bool> _allowSleepWhileRiding;
+	private readonly ConfigEntry<bool> _pvpEnabled;
 	private readonly ConfigEntry<bool> _shareBlueprintUnlocks;
 	private readonly ConfigEntry<bool> _allowSpectating;
 	private readonly ConfigEntry<bool> _allowSpectatorFreeCamera;
@@ -59,6 +60,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		ConfigEntry<float> energyRecoveryRate,
 		ConfigEntry<bool> allowVoluntaryWake,
 		ConfigEntry<bool> allowSleepWhileRiding,
+		ConfigEntry<bool> pvpEnabled,
 		ConfigEntry<bool> shareBlueprintUnlocks,
 		ConfigEntry<bool> allowSpectating,
 		ConfigEntry<bool> allowSpectatorFreeCamera,
@@ -83,6 +85,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		_energyRecoveryRate = energyRecoveryRate;
 		_allowVoluntaryWake = allowVoluntaryWake;
 		_allowSleepWhileRiding = allowSleepWhileRiding;
+		_pvpEnabled = pvpEnabled;
 		_shareBlueprintUnlocks = shareBlueprintUnlocks;
 		_allowSpectating = allowSpectating;
 		_allowSpectatorFreeCamera = allowSpectatorFreeCamera;
@@ -130,6 +133,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 			HostRuleId.EnergyRecoveryRate => () => Set(_energyRecoveryRate, float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture)),
 			HostRuleId.AllowVoluntaryWake => () => Set(_allowVoluntaryWake, bool.Parse(value)),
 			HostRuleId.AllowSleepWhileRiding => () => Set(_allowSleepWhileRiding, bool.Parse(value)),
+			HostRuleId.PvpEnabled => () => Set(_pvpEnabled, bool.Parse(value)),
 			HostRuleId.ShareBlueprintUnlocks => () => Set(_shareBlueprintUnlocks, bool.Parse(value)),
 			HostRuleId.AllowSpectating => () => Set(_allowSpectating, bool.Parse(value)),
 			HostRuleId.AllowSpectatorFreeCamera => () => Set(_allowSpectatorFreeCamera, bool.Parse(value)),

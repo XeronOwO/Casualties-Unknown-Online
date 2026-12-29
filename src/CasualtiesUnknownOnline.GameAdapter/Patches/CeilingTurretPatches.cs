@@ -86,6 +86,8 @@ internal static class CeilingTurretPatches
 	[HarmonyPatch(typeof(TurretScript), nameof(TurretScript.Shoot))]
 	internal static class ShootPatch
 	{
+		private static void Prefix(FireInfo info) => GunFirePatch.Pellet(info);
+
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
 			var code = instructions.ToList();

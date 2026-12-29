@@ -1,4 +1,6 @@
+using System;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using UnityEngine;
 
@@ -39,6 +41,9 @@ internal sealed class ModItemActionContext : IModItemActionContext
 
 	/// <inheritdoc />
 	public string ItemId { get; }
+
+	/// <inheritdoc />
+	public void Attack(Func<bool> swing, Action onHit) => PlayerCombatSync.Attack(swing, onHit);
 
 	/// <inheritdoc />
 	public ulong OwnerSteamId { get; }

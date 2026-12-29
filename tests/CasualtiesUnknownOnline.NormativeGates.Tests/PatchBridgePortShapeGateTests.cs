@@ -306,6 +306,7 @@ public class PatchBridgePortShapeGateTests
 			"RecordDeviceBattery",
 		]),
 		("ILaserDronePatchPort", AdapterDir + "ILaserDronePatchPort.cs", false, ["SelectLaserDroneTarget"]),
+		("IPlayerCombatPatchPort", AdapterDir + "IPlayerCombatPatchPort.cs", false, ["PlayerCombat"]),
 		("IEnemyCombatPatchPort", AdapterDir + "IEnemyCombatPatchPort.cs", false,
 			["ResolveSpiderTarget", "OnSpiderChase", "ItemContactDistance", "OnEnemyBite", "OnCrystalEnemyBodyResolved", "OnCrystalLungeBegin", "OnCrystalLungeEnd"]),
 		("ICeilingTurretPatchPort", AdapterDir + "ICeilingTurretPatchPort.cs", false,
@@ -353,6 +354,7 @@ public class PatchBridgePortShapeGateTests
 		"DragUseCue",
 		"Ending",
 		"EnemyCombat",
+		"PlayerCombat",
 		"FanBlades",
 		"GroundGlass",
 		"Fluid",
@@ -419,6 +421,7 @@ public class PatchBridgePortShapeGateTests
 		"IBatteryChargerPatchPort",
 		"ILaserDronePatchPort",
 		"IEnemyCombatPatchPort",
+		"IPlayerCombatPatchPort",
 		"ICeilingTurretPatchPort",
 		"ISteamCallbackPatchPort",
 	];

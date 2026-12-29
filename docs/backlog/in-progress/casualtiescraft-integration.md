@@ -130,6 +130,8 @@ restored 750 ml and 100 oxygen on the host, 375 ml and 50 on the guest. A 75 ml 
 450 ml and 60 on the guest. The host rejected another player's row. A new world reset both. Release based
 on `552bb1bbe` passed 125 focused, 8,583 functional and 950 normative checks and changed-file format.
 
+### Blood appearance
+
 In the health panel, show the selected patient's blue fraction, bounded by total blood. Scale with body
 size. At 2,500 ml turn new bleeding blue, leaving old stains and vomit alone. Resolve the active patient
 through the registered native API and send the liquid's canonical ID with each stain. Three simulated
@@ -159,8 +161,7 @@ tests substitute scene readings.
 Release built with no warnings or errors. All 226 focused checks, 8,634 functional tests and 950 repository
 checks passed. Solution format passed with a workspace loading warning. Reproduce with the root commands, using
 Release for build and test. Focus on `CasualtiesCraft`, `ItemDeclarationParity`, `ItemSnapshotSimulation`,
-`RestoredWorldItem` and `WorldItemCondition`. Native equipment, medical effects, handoffs and restores await
-live checks.
+`RestoredWorldItem` and `WorldItemCondition`. See the carried power and surgery checks below.
 
 ## Salvage, cutting and placement
 
@@ -288,17 +289,13 @@ on both sides. Each run logged two offline Steam errors per client.
 
 ## Carried power
 
-On the same `48def80be` pair, use `craft-equipment` with `item-provide` supplies. Wear a charging belt, load a
-half-powered coil and wear a half-powered reboot device. A cell changed the coil's weight from 0.5 to -5.
-The belt spent 0.05 to fill it. A sustained `blackout` ended at 0.4 charge and zero shock. A gravity bag
-dropped during the blackout. Recover it, add a bandage and repeat Save and Continue. Its cell and contents
-survived and its contents added no weight. The belt and reboot device reverted to 1 and 0.5. A second shock
-confirmed both `remote-bag` ledgers still held 0.5 while the worn device held 0.4. Both clients logged
-19 warnings including pending actions and custody events. No static-body warnings.
-
-Two failing owner tests reproduced the gap. Report actual fuel and socket changes through the same revision
-and custody checks as passive wear. Restrict charge increases to direct contents of a charging container.
-Recheck both ledgers before saving as well as the worn equipment after Continue.
+On the same `48def80be` pair, supply a charging belt, a half-powered coil and a half-powered reboot
+device to the guest with `item-provide` and use `craft-equipment`. The coil's weight changed from 0.5 to -5.
+The belt spent 0.05 to fill it. A sustained blackout ended at 0.4 charge and zero shock. A dropped gravity
+bag retained its cell and bandage across Continue. The belt and reboot device reverted to 1 and 0.5.
+Both `remote-bag` ledgers still held 0.5 during a second shock. Each client logged 19 warnings including
+pending actions and custody events. Two owner tests reproduced the gap. Use the same revision and
+custody checks as passive wear. Allow charging only for direct contents of a charging container.
 
 Release `390def8bd` passed 128 focused, 8,683 functional and 950 normative tests and format. An initial
 temporary acceptance-host build failed. The functional suite passed on rerun. Both offline IP deployments
@@ -354,6 +351,25 @@ from the note as in the source. The lower skill changes its ending. Each client 
 errors and no exceptions. Warnings included transient inventory, vitals and stale epoch reports during
 the run. There were no invalid transfusion reports. Wording was refined after this run.
 
+## Lime pod and story notes
+
+Layers 5–9 may replace a non-trader pod until a living member comes within 40 units. A guest can make
+this discovery for the expedition. Only a reader learns the recipes. The host picks a site by depth and
+sorted position, starts the heater off, marks the shower spent and supplies the items once. Preserve later
+heater changes and the source table's zero starting sterility. Append four Milky notes and one traveller
+note to the current language without removing another author's text.
+
+Two offline IP clients ran Release based on `72116e181`, 61 files verified per client, add-on SHA-256
+`3E0400A3E53377237FD0AA2BAFDA4BB7D0133BCC2859438E5754B7BEA621D4E5`. After `crafting`, use
+`stage-layer-descent` at depth 3 and compare `craft-pod` on both ends. Of 36 pods, both selected
+(-218, 138.5). Each had one note and one table, 150 ml of blue blood and 120 ml of stimulant, no original
+chest, light or lore note. Move only the guest near the note and read it with `craft-structures`. INT rose
+from 21 to 22 and only the guest learned. Use `craft-pod` in heat mode through the native button.
+Both reached hot and kept that state and one set of supplies through Continue. The next layer had 36 pods
+and no replacement, note or table. Each side logged two offline Steam errors and 256 Unity sprite tiling
+warnings on descent, with no exception. Layer staging skipped travel. The note pool checks cover repeated
+loading and preservation of prior entries, not random selection frequencies.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese catalogs. Its own license
@@ -366,30 +382,13 @@ The old configuration also names five inactive recipes. No active definitions ex
 salvaged circuit boards, opened stone fruit or either wood scrap conversion. The two syringe declarations and
 both main translations specify 200 ml. An obsolete translation fragment specified 100 ml.
 
-The assembly tests exercise data loading, content IDs, artwork, text, alternate recipes, ingredient retention
-and references between mod items and recipes. The checks above extend this initial catalog inventory. In-game
-behavior and shared saves remain open.
-
-## Design
-
-Apply `docs/design/mechanics/crafting.md` to the new content. The crafter spends materials once and both peers
-see the same result through the ordinary game controls.
+Apply [crafting](../../design/mechanics/crafting.md) to shared results and ingredient consumption.
 
 ## Scope and acceptance
 
-- Inventory the original features, content, configuration, resources, commands and
-  dependencies. Map each to a CUO implementation and a check. Identify any unresolved
-  feature explicitly. Keep reusable framework changes separate from mod-specific behavior.
-- Keep the root copyright unchanged. Give the imported project its own MIT license
-  with the approved author credit. Check source, asset and dependency rights before
-  publication. Carry notices into distributions. Exclude IDE data, binaries from local
-  builds, local paths and unrelated files.
-- Use the public mod surfaces for registration, discovery and local configuration.
-  Keep shared outcomes authoritative and reconcile late joins, reconnects and restores.
-  Verify that the base game and other mods still work without this mod.
-- Keep this content out of the base distribution. The proposed layout is one base
-  package and independent add-ons for Pinyin Search and CasualtiesCraft. Check that
-  installing or updating one never overwrites another or the player's startup choices.
-  Pinyin is local. Peers need the same active gameplay content to share a world.
-- Build the project, exercise representative recipes and interactions on both peers,
-  check persistence, activation and compatibility, and document installation and limits.
+- Map the original features and dependencies to implementations and checks. Identify each remaining gap.
+- Keep independent MIT attribution and ship the add-on notice. Exclude IDE data, local builds and private files.
+- Use public mod registration and settings. Verify shared authority, late joins, reconnects and restores.
+- Exercise the separate base, Pinyin and gameplay packages. Updates must preserve startup choices.
+- Test matching and mismatched peers, restart activation, ordinary crafting and shared saves.
+- Document installation and limits.

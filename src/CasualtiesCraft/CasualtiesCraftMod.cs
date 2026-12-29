@@ -24,6 +24,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 	internal SurgeryJournal Journal { get; private set; } = null!;
 	internal TableSession Tables { get; private set; } = null!;
 	internal BuildingJournal Buildings { get; private set; } = null!;
+	internal LimePod Pod { get; private set; } = null!;
 	internal IModContext Context { get; private set; } = null!;
 	internal IModSetting<bool> ReorderWearables { get; private set; } = null!;
 	internal IModSetting<bool> ShowBelt { get; private set; } = null!;
@@ -64,6 +65,7 @@ public sealed class CasualtiesCraftMod : ICuoMod
 		Journal = new SurgeryJournal(this);
 		Tables = new TableSession(this);
 		Buildings = new BuildingJournal(context);
+		Pod = new LimePod(this);
 		foreach (var item in Catalog.Rows<ItemSpec>("items.json"))
 		{
 			Register(item.Build(Text, ShowBelt.Value));
@@ -136,7 +138,11 @@ public sealed class CasualtiesCraftMod : ICuoMod
 			Journal.Update(Environment.TickCount);
 			Pins.Update();
 		}
-		Game?.Update(this);
+		if (Game != null)
+		{
+			Game.Update(this);
+			Pod.Update(Environment.TickCount);
+		}
 	}
 
 	public void Stop()

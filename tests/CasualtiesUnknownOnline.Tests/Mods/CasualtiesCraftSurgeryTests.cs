@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
@@ -13,6 +14,41 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 
 public sealed class CasualtiesCraftSurgeryTests
 {
+	[Fact]
+	public void SwitchingLanguagePreservesNativeAndThirdPartyNotesAndRemovesOnlyOurEntries()
+	{
+		var pools = Enumerable.Range(0, 7).Select(_ => new List<(string, string, string)>()).ToArray();
+		pools[1].Add(("other", "", "milky"));
+		pools[3].Add(("lime_note_layer3", "", "milky"));
+		try
+		{
+			StoryNotes.Append(pools, key => key);
+			StoryNotes.Append(pools, key => key);
+			Assert.Equal(new[] { 0, 2, 1, 1, 1, 1, 0 }, pools.Select(pool => pool.Count));
+			Assert.Equal(("traveller_note", "", "experiment"), pools[5][0]);
+			Assert.Equal(("lime_note_layer2", "", "milky"), pools[2][0]);
+		}
+		finally
+		{
+			StoryNotes.Clear();
+		}
+		Assert.Equal(new[] { 0, 1, 0, 1, 0, 0, 0 }, pools.Select(pool => pool.Count));
+	}
+
+	[Fact]
+	public void OnlyAnUndiscoveredExpeditionCanUseANonTraderPodOnLayersFiveThroughNine()
+	{
+		Assert.Equal(-1, LimePod.Select(3, false, 3));
+		Assert.Equal(2, LimePod.Select(4, false, 3));
+		Assert.Equal(0, LimePod.Select(8, false, 1));
+		Assert.Equal(-1, LimePod.Select(9, false, 3));
+		Assert.Equal(-1, LimePod.Select(5, false, 0));
+		Assert.Equal(-1, LimePod.Select(6, true, 3));
+		Assert.False(LimePod.InSight(false, 0, 0));
+		Assert.True(LimePod.InSight(true, -24, 32));
+		Assert.False(LimePod.InSight(true, -24, 32.1f));
+	}
+
 	[Theory]
 	[InlineData("asepticoperatingtable_building")]
 	[InlineData("lime_note")]

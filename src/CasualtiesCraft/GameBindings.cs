@@ -187,6 +187,7 @@ internal sealed class GameBindings(BloodSession blood)
 		}
 		_lastOrder = mod.ReorderWearables.Value;
 		_active = mod;
+		StoryNotes.Load();
 	}
 
 	internal void Update(CasualtiesCraftMod mod)
@@ -238,6 +239,7 @@ internal sealed class GameBindings(BloodSession blood)
 			_course = null;
 			_recovered = null;
 			_active = null;
+			StoryNotes.Clear();
 			_display.Clear();
 			Charges.Clear();
 			Notes.Clear();

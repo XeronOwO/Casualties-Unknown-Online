@@ -61,15 +61,31 @@ values, rendered by the reading client), not a new one.
 
 ## Who judges
 
-The FIRING side judges the shot: the owner's own client runs `GunScript.Fire`, so the raycast, the jam roll, the condition
-loss and the hearing loss all happen where the player pressed. The host does not re-roll a shot. With player damage enabled, the firing client
-also sends each pellet along the direction the game already rolled. The [player combat rules](../game/combat.md#player-combat)
-assign contact to the body owner and resolve cover and competing contacts on the host.
+The shooter runs `GunScript.Fire` locally. The same call rolls spread, checks for a jam and
+applies condition and hearing loss. The host does not roll again. With player damage enabled,
+the [player combat rules](../game/combat.md#player-combat) resolve the nearest unobstructed
+player on the shooter's screen for each pellet at discharge.
+
+### Sources and targets
+
+The base game shares `TurretScript.Shoot` between held guns, ceiling turrets, other turrets,
+guards and gun mines. The name of the patch identifies a source of gunfire. It says nothing
+about the kind of object a player can shoot. Only an ordinary shot from a player's own gun
+enters the player attack path. A replay of a ceiling turret shot cannot repeat world damage.
+
+For each collider accepted by the native ray, the game checks `BuildingEntity` and `cantHit`.
+If health falls, report the actual loss. Animals use the host roster ID so motion after
+contact cannot redirect the damage. Structures use a stable address when available and
+otherwise use the native point lookup. Terrain uses block damage. Health, limb injury
+and death drops have separate receivers. A death event alone cannot preserve an earlier
+nonlethal hit.
 
 ## What travels
 
-- **Player contact** uses one `PlayerStrike` per pellet. The body owner checks for contact on its
-  screen. Only the host-selected body applies the injury and reports it through existing limb state.
+- **Player contact** sends one `PlayerStrike` per pellet that reaches a player. Only the struck
+  body applies the injury and reports it through existing limb state.
+- **World damage** reaches the same enemy and building channel as tool hits. Send the actual
+  loss from the native health write, even with PvP off. Terrain follows the block damage path.
 - **Persistent gun state** — chamber, magazine, `racked`, `safe` and `condition` — reported as a STATE fact through the item fact
   route by `GameAdapter/Items/GunStateSync.cs`, which owns the per-instance "last reported snapshot" and reports a transition
   that the 1 Hz character snapshot would otherwise carry late.

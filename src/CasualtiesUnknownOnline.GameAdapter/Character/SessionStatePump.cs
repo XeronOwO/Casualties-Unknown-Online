@@ -73,6 +73,7 @@ internal static class SessionStatePump
 
 		if (driver != null)
 		{
+			driver.BodyToken = entity.Alive ? entity.BodyToken : 0;
 			PursuerVisual.Present(driver, entity, position, alpha);
 		}
 

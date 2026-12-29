@@ -517,5 +517,5 @@ public enum NetMsg : byte
 	StoryDecision = 175, // host to members: party branch and release
 	GameplayInstruction = 176, // host to the selected owner or each participant in this layer
 	LoadingParty = 177, // host to entrants, including those still choosing a character
-	PlayerStrike = 178, // attack, body contact, host selection and receipt
+	PlayerStrike = 178, // instant contact from attacker via host to struck body
 }

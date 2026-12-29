@@ -1,41 +1,21 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
-using CasualtiesUnknownOnline.Runtime.Time;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 /// <summary>
-/// The host retains the original strike. Every potential victim answers for its
-/// own body, including a miss. Resolve the nearest unobstructed contact as soon
-/// as everyone answers. Missing observations never count as hits.
+/// A swing, pulse or hitscan ray has no flight interval. Only the attacker
+/// sees the pose it struck. Route one result through the host, with no
+/// second aim check or round trip. Flying arrows have a separate path.
 /// </summary>
 public sealed class PlayerCombat(
-	ISessionControl session, PlayerCombatRules rules, ItemKernelAuthority kernel, ITimeSource time) : ICuoService, ISessionReset
+	ISessionControl session, PlayerCombatRules rules, ItemKernelAuthority kernel) : ICuoService, ISessionReset
 {
-	private const int Request = 1, Offer = 2, Answer = 3, Apply = 4, Receipt = 5;
-	private const int ObservationMs = 400, LifetimeMs = 1600;
-	private readonly record struct Key(ulong Attacker, ulong Sequence);
 	private readonly record struct Scene(ulong Activation, ulong Run, int Layer, int Depth, int Loop);
-	private sealed class Pending(PlayerStrike strike, long at, ulong[] targets)
-	{
-		internal readonly PlayerStrike Strike = strike;
-		internal readonly long At = at;
-		internal readonly HashSet<ulong> Waiting = new(targets);
-		internal ulong Closest;
-		internal float Distance = float.MaxValue;
-		internal float X, Y;
-		internal bool Decided;
-	}
-
-	private readonly Dictionary<Key, Pending> _pending = [];
-	private readonly Dictionary<Key, (long At, PlayerStrike Strike, PlayerContact Contact)> _observations = [];
-	private readonly Dictionary<ulong, (long At, Action<float, float> Confirm)> _outgoing = [];
 	private readonly Dictionary<ulong, ulong> _latest = [];
 	private Scene _scene;
 	private ulong _next;
@@ -75,35 +55,10 @@ public sealed class PlayerCombat(
 	// the world. Both scene edges retire the previous attack stream.
 	private void SceneChanged(ulong member, bool inWorld) => ForgetMember(member);
 
-	private void ForgetMember(ulong member)
-	{
-		_latest.Remove(member);
-		foreach (var key in _pending.Keys.ToArray())
-		{
-			if (!_pending.TryGetValue(key, out var pending))
-			{
-				continue;
-			}
-			if (key.Attacker == member || pending.Closest == member)
-			{
-				_pending.Remove(key);
-			}
-			else
-			{
-				pending.Waiting.Remove(member);
-			}
-		}
-		foreach (var key in _observations.Keys.Where(k => k.Attacker == member).ToArray())
-		{
-			_observations.Remove(key);
-		}
-	}
+	private void ForgetMember(ulong member) => _latest.Remove(member);
 
 	public void ResetSessionState()
 	{
-		_pending.Clear();
-		_observations.Clear();
-		_outgoing.Clear();
 		_latest.Clear();
 		_scene = default;
 	}
@@ -120,229 +75,106 @@ public sealed class PlayerCombat(
 		return current != default;
 	}
 
-	private bool Expired(long at, int limit = LifetimeMs) => unchecked((uint)(time.NowMs - at)) >= limit;
+	public void Update() { }
 
-	public void Update()
+	// Resolve before native mining or firing can destroy cover. The trace
+	// belongs to the current call and never survives as a pending attack.
+	internal PlayerContact? Trace(PlayerStrike strike)
 	{
-		if ((_pending.Count | _observations.Count | _outgoing.Count) == 0 || !Ready())
+		if (!strike.Valid || !Ready())
 		{
-			return;
+			return null;
 		}
-		if (_pending.Count != 0)
+
+		PlayerContact? closest = null;
+		var best = float.MaxValue;
+		foreach (var member in session.InWorldRemoteSteamIds())
 		{
-			foreach (var key in _pending.Keys.ToArray())
+			if (World!.Trace(member, strike) is not { } hit || hit.Target != member || hit.Body == 0
+				|| !strike.Contains(hit.Limb, hit.X, hit.Y))
 			{
-				if (!_pending.TryGetValue(key, out var pending))
-				{
-					continue;
-				}
-				if (Expired(pending.At))
-				{
-					_pending.Remove(key);
-				}
-				else if (!pending.Decided && (pending.Waiting.Count == 0 || Expired(pending.At, ObservationMs)))
-				{
-					Decide(key, pending);
-				}
+				continue;
+			}
+			var distance = strike.Distance(hit.X, hit.Y);
+			if (distance < best || distance == best && member < closest?.Target)
+			{
+				best = distance;
+				closest = hit;
 			}
 		}
-		Expire(_observations, entry => entry.At);
-		Expire(_outgoing, entry => entry.At);
+		return closest;
 	}
 
-	private void Expire<TKey, TValue>(Dictionary<TKey, TValue> rows, Func<TValue, long> at) where TKey : notnull
+	// The native call can still decline the attack or change its power.
+	// A successful action has its final contact before this method returns.
+	internal bool Commit(PlayerStrike strike, PlayerContact hit)
 	{
-		List<TKey>? stale = null;
-		foreach (var pair in rows)
+		if (!strike.Valid || !Ready() || hit.Body == 0 || !session.IsRemoteInWorld(hit.Target)
+			|| !strike.Contains(hit.Limb, hit.X, hit.Y))
 		{
-			if (Expired(at(pair.Value)))
-			{
-				(stale ??= []).Add(pair.Key);
-			}
+			return false;
 		}
-		if (stale != null)
-		{
-			foreach (var id in stale)
-			{
-				rows.Remove(id);
-			}
-		}
-	}
 
-	public void Attack(PlayerStrike strike, Action<float, float> confirm)
-	{
-		if (!strike.Valid || !Ready() || !session.InWorldRemoteSteamIds().Any())
+		var message = new PlayerStrikeMsg
 		{
-			return;
-		}
-		var key = new Key(session.LocalSteamId, ++_next);
-		_outgoing[key.Sequence] = (time.NowMs, confirm);
-		var request = Message(key, Request, strike);
-		Send(session.HostSteamId, request);
-	}
-
-	private PlayerStrikeMsg Message(Key key, int phase, PlayerStrike strike = default) => new()
-	{
-		Attacker = key.Attacker,
-		Sequence = key.Sequence,
-		Phase = phase,
-		Activation = _scene.Activation,
-		Run = _scene.Run,
-		Layer = _scene.Layer,
-		Depth = _scene.Depth,
-		Loop = _scene.Loop,
-		Kind = (int)strike.Kind,
-		X = strike.X,
-		Y = strike.Y,
-		Dx = strike.Dx,
-		Dy = strike.Dy,
-		Reach = strike.Reach,
-		Power = strike.Power,
-		Impulse = strike.Impulse,
-	};
-
-	private void Send(ulong to, PlayerStrikeMsg msg)
-	{
-		if (to == session.LocalSteamId)
-		{
-			Receive(to, msg);
-		}
-		else
-		{
-			session.SendTo(to, NetMsg.PlayerStrike, msg);
-		}
+			Attacker = session.LocalSteamId,
+			Sequence = ++_next,
+			Activation = _scene.Activation,
+			Run = _scene.Run,
+			Layer = _scene.Layer,
+			Depth = _scene.Depth,
+			Loop = _scene.Loop,
+			Kind = (int)strike.Kind,
+			X = strike.X,
+			Y = strike.Y,
+			Dx = strike.Dx,
+			Dy = strike.Dy,
+			Reach = strike.Reach,
+			Power = strike.Power,
+			Impulse = strike.Impulse,
+			Target = hit.Target,
+			Body = hit.Body,
+			Limb = hit.Limb,
+			HitX = hit.X,
+			HitY = hit.Y,
+		};
+		session.SendTo(session.Role == SessionRole.Host ? hit.Target : session.HostSteamId, NetMsg.PlayerStrike, message);
+		return true;
 	}
 
 	internal void Receive(ulong sender, PlayerStrikeMsg msg)
 	{
 		if (!Ready() || _scene != new Scene(msg.Activation, msg.Run, msg.Layer, msg.Depth, msg.Loop)
-			|| msg.Sequence == 0 || msg.Attacker == 0)
+			|| msg.Sequence == 0 || msg.Attacker == 0 || msg.Target == 0 || msg.Body == 0
+			|| msg.Attacker == msg.Target || msg.Attacker == session.LocalSteamId)
 		{
 			return;
 		}
-		var key = new Key(msg.Attacker, msg.Sequence);
+
 		var host = session.Role == SessionRole.Host;
-		var fromHost = sender == session.HostSteamId;
-		var local = session.LocalSteamId;
-		if (host && sender != local && !session.IsRemoteInWorld(sender))
+		var localTarget = msg.Target == session.LocalSteamId;
+		if (host ? sender != msg.Attacker || !session.IsRemoteInWorld(sender)
+				|| !localTarget && !session.IsRemoteInWorld(msg.Target)
+			: sender != session.HostSteamId || !localTarget)
 		{
 			return;
 		}
-		if (msg.Phase is Request or Offer)
-		{
-			var strike = new PlayerStrike((StrikeKind)msg.Kind, msg.X, msg.Y, msg.Dx, msg.Dy, msg.Reach, msg.Power, msg.Impulse);
-			if (!strike.Valid)
-			{
-				return;
-			}
-			if (msg.Phase == Request && host && sender == key.Attacker && Fresh(key))
-			{
-				Open(key, strike);
-			}
-			else if (msg.Phase == Offer && fromHost && key.Attacker != local && (host || Fresh(key)))
-			{
-				Observe(key, strike);
-			}
-			return;
-		}
-		if (msg.Phase == Apply && fromHost && _observations.Remove(key, out var seen) && !Expired(seen.At)
-			&& World!.Injure(seen.Strike, seen.Contact))
-		{
-			Send(session.HostSteamId, Message(key, Receipt));
-			return;
-		}
-		if (msg.Phase == Receipt && fromHost && key.Attacker == local)
-		{
-			if (_outgoing.Remove(key.Sequence, out var swing) && !Expired(swing.At))
-			{
-				swing.Confirm(msg.HitX, msg.HitY);
-			}
-			return;
-		}
-		if (!host || !_pending.TryGetValue(key, out var pending) || Expired(pending.At))
-		{
-			return;
-		}
-		if (msg.Phase == Answer && !pending.Decided && pending.Waiting.Remove(sender))
-		{
-			Consider(key, pending, sender, msg);
-		}
-		else if (msg.Phase == Receipt && pending.Decided && sender == pending.Closest)
-		{
-			_pending.Remove(key);
-			var feedback = Message(key, Receipt);
-			feedback.HitX = pending.X;
-			feedback.HitY = pending.Y;
-			Send(key.Attacker, feedback);
-		}
-	}
 
-	private bool Fresh(Key key)
-	{
-		if (_latest.TryGetValue(key.Attacker, out var last) && key.Sequence <= last)
-		{
-			return false;
-		}
-		_latest[key.Attacker] = key.Sequence;
-		return true;
-	}
-
-	private void Open(Key key, PlayerStrike strike)
-	{
-		var targets = session.InWorldRemoteSteamIds().Append(session.LocalSteamId).Where(id => id != key.Attacker).ToArray();
-		if (targets.Length == 0)
+		var strike = new PlayerStrike((StrikeKind)msg.Kind, msg.X, msg.Y, msg.Dx, msg.Dy, msg.Reach, msg.Power, msg.Impulse);
+		if (!strike.Valid || !strike.Contains(msg.Limb, msg.HitX, msg.HitY)
+			|| _latest.TryGetValue(msg.Attacker, out var last) && msg.Sequence <= last)
 		{
 			return;
 		}
-		_pending.Add(key, new Pending(strike, time.NowMs, targets));
-		var offer = Message(key, Offer, strike);
-		foreach (var target in targets)
-		{
-			Send(target, offer);
-		}
-	}
 
-	private void Observe(Key key, PlayerStrike strike)
-	{
-		var answer = Message(key, Answer);
-		answer.Limb = -1;
-		if (World!.Observe(strike) is { } hit && strike.Contains(hit.Limb, hit.X, hit.Y))
+		_latest[msg.Attacker] = msg.Sequence;
+		if (localTarget)
 		{
-			_observations[key] = (time.NowMs, strike, hit);
-			answer.Limb = hit.Limb;
-			answer.HitX = hit.X;
-			answer.HitY = hit.Y;
+			World!.Injure(strike, new PlayerContact(msg.Target, msg.Body, msg.Limb, msg.HitX, msg.HitY));
 		}
-		Send(session.HostSteamId, answer);
-	}
-
-	private void Consider(Key key, Pending pending, ulong sender, PlayerStrikeMsg answer)
-	{
-		var strike = pending.Strike;
-		var distance = strike.Distance(answer.HitX, answer.HitY);
-		if (!Expired(pending.At, ObservationMs) && strike.Contains(answer.Limb, answer.HitX, answer.HitY)
-			&& (distance < pending.Distance || distance == pending.Distance && sender < pending.Closest)
-			&& World!.Clear(strike, answer.HitX, answer.HitY))
+		else
 		{
-			pending.Distance = distance;
-			pending.Closest = sender;
-			pending.X = answer.HitX;
-			pending.Y = answer.HitY;
+			session.SendTo(msg.Target, NetMsg.PlayerStrike, msg);
 		}
-		if (pending.Waiting.Count == 0)
-		{
-			Decide(key, pending);
-		}
-	}
-
-	private void Decide(Key key, Pending pending)
-	{
-		if (pending.Closest == 0)
-		{
-			_pending.Remove(key);
-			return;
-		}
-		pending.Decided = true;
-		Send(pending.Closest, Message(key, Apply));
 	}
 }

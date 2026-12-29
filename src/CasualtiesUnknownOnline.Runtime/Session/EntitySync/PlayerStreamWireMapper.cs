@@ -14,6 +14,7 @@ public static class PlayerStreamWireMapper
 		public WirePlayerStreamState ToWirePlayerStreamState() => new()
 		{
 			EntityId = ToWireEntityId(entity.EntityId),
+			BodyToken = entity.BodyToken,
 			Position = ToWireVector2(entity.Position),
 			LookPos = ToWireVector2(entity.LookPos),
 			Pursuer = entity.Pursuer is { } pursuer ? ToWireVector2(pursuer) : null,
@@ -52,6 +53,7 @@ public static class PlayerStreamWireMapper
 	{
 		public void ApplyTo(PlayerEntity target)
 		{
+			target.BodyToken = wire.BodyToken;
 			target.Position = ToNetVector2(wire.Position);
 			target.LookPos = ToNetVector2(wire.LookPos);
 			target.PreviousPursuer = target.Pursuer;

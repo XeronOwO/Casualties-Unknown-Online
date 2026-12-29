@@ -59,11 +59,12 @@ the CUO online panel, create a Steam lobby and start the session. Friends see an
 that lobby, so keep it open while you play.
 
 In **Rules → Player interactions**, the host can turn on **Player vs. player damage**. It starts off.
-Use your usual attacks. A missed swing still takes time to recover from, and changing hands
-does not shorten it. Move clear on your screen before contact to dodge. The host checks
-cover and resolves competing hits. A late report can miss the deadline, so wait for
-impact feedback. With **CasualtiesCraft**, the same rule covers arrows and the electric
-machete. Arrow self-injury has its own switch, also off by default. Explosions remain dangerous.
+Use your usual attacks. Melee strikes, tool pulses and gunshots land according to what
+the attacker sees at that instant. A swing takes longer to recover from on a hit than on
+a miss. Changing hands or a slow connection cannot shorten that recovery. You may feel
+a hit after moving clear on your own screen. The **CasualtiesCraft** electric machete
+works the same way. Arrows take time to fly, so you can still dodge them on your screen.
+Arrow self-injury has its own switch, also off by default. Explosions remain dangerous.
 
 ## Join a session
 

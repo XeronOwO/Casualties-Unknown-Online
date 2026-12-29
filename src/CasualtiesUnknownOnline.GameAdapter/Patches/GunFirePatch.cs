@@ -24,18 +24,21 @@ internal static class GunFirePatch
 	[ThreadStatic]
 	private static bool _live;
 
+	// All player gunfire can damage the shared world, even in a cooperative session.
+	internal static bool PlayerShot => _live;
+
 	private static void Prefix(GunScript __instance, bool suicide, out bool __state)
 	{
 		__state = _live;
 		_live = !suicide && __instance.GetComponentInParent<RemoteBodyDriver>() == null
-			&& PatchBridge.PlayerCombat?.PlayerCombat.Enabled == true;
+			&& PatchBridge.Impl?.IsSessionActive == true;
 	}
 
 	private static void Finalizer(bool __state) => _live = __state;
 
 	internal static void Pellet(FireInfo shot)
 	{
-		if (_live && shot.ignoreBody && !shot.forceHead)
+		if (_live && shot.ignoreBody && !shot.forceHead && PatchBridge.PlayerCombat?.PlayerCombat.Enabled == true)
 		{
 			PatchBridge.PlayerCombat?.PlayerCombat.Fire(shot);
 		}

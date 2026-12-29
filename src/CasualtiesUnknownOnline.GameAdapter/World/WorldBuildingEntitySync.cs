@@ -41,10 +41,8 @@ internal sealed class WorldBuildingEntitySync(
 	private bool IsRemoteApply => CallContext.IsWithin(CallContext.Origin.RemoteApply);
 
 	/// <summary>
-	/// Called from the Body.Attack patch after the local attack damaged a
-	/// building entity (Body.cs:1946 — the only player-vs-entity damage write,
-	/// which otherwise stays local and the peer's copy of the entity never
-	/// loses health). Runtime buildings and movable stock mounts carry their
+	/// Local melee, gunfire and hazards report the actual health loss.
+	/// Runtime buildings and movable stock mounts carry their
 	/// original identity so a different live transform can receive the hit.
 	/// <paramref name="playHitFlash"/> is true only for a Body.Attack melee hit;
 	/// the receiver replays the native red HitFlash alongside the hitSound.

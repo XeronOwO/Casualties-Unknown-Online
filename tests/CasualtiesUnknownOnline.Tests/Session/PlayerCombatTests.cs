@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -24,10 +28,6 @@ public sealed class PlayerCombatTests
 		Assert.Equal(hammer, MeleeRecovery.Committed(hammer, 0.66f, 0.72f, true));
 		Assert.True(hammer * MeleeRecovery.Multiplier(10f, 0.35f, true, true) > hammer);
 		Assert.Equal(1f, MeleeRecovery.Multiplier(10f, 0.35f, false, false));
-		Assert.Equal(380, NativeContactCost.Uses("machete"));
-		Assert.Equal(800, NativeContactCost.Uses("sledgehammer"));
-		Assert.Equal(-420, NativeContactCost.Uses("heavydrill"));
-		Assert.Equal(0, NativeContactCost.Uses("another_mod:machete"));
 	}
 
 	[Fact]
@@ -54,21 +54,129 @@ public sealed class PlayerCombatTests
 		}
 	}
 
-	private sealed class Arena : IPlayerCombatWorld
+	[Theory]
+	[InlineData(true, true, StrikeKind.Blade)]
+	[InlineData(false, true, StrikeKind.Blade)]
+	[InlineData(true, false, StrikeKind.Hammer)]
+	[InlineData(false, false, StrikeKind.Claw)]
+	[InlineData(true, true, StrikeKind.Bullet)]
+	[InlineData(false, true, StrikeKind.Tool)]
+	public void OneSwingIsFinalBeforeTheVictimCanMoveOrReply(bool startsInReach, bool hostStrikes, StrikeKind kind)
 	{
-		internal int Body = 9;
+		using var pair = new Pair();
+		pair.Network.SetFaults(1001, 2001, new LinkFaults { DelayMs = 500 });
+		pair.Network.SetFaults(2001, 1001, new LinkFaults { DelayMs = 500 });
+		var (attacker, target) = hostStrikes ? (pair.A, pair.B) : (pair.B, pair.A);
+		target.At = startsInReach ? 13 : null;
+		attacker.Strike(Swing with { Kind = kind });
+		var expected = startsInReach ? 1 : 0;
+		Assert.Equal(expected, attacker.Confirmed);
+		Assert.Equal(0, target.Hits);
+		target.At = startsInReach ? null : 13;
+		target.Blocked = true;
+		pair.Network.Advance(500);
+		Assert.Equal(expected, target.Hits);
+		Assert.Equal(expected, attacker.Confirmed);
+		Assert.Equal(0, target.Seen);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void TheOriginalRecoveryCoversTheGapBetweenMissAndHitEvenWithoutDelivery(bool drop)
+	{
+		using var pair = new Pair();
+		pair.Network.SetFaults(2001, 1001, new LinkFaults
+		{
+			DelayMs = 600,
+			DropMessageId = drop ? NetMsg.PlayerStrike : null,
+		});
+		pair.B.Strike(Swing);
+		Assert.Equal(1, pair.B.Confirmed);
+		var cooldown = MeleeRecovery.Committed(0.35f, 0.35f, 0.66f, pair.B.Confirmed == 1);
+		pair.Network.Advance(400);
+		Assert.True(cooldown > 0.4f);
+		Assert.Equal(0, pair.A.Hits);
+		pair.Network.Advance(200);
+		Assert.Equal(drop ? 0 : 1, pair.A.Hits);
+		Assert.Equal(1, pair.B.Confirmed);
+		Assert.Equal(0.8085f, cooldown, 4);
+	}
+
+	[Fact]
+	public void PoseTokenSurvivesTheStreamButNeverMovesToAnotherBodyOrLife()
+	{
+		var local = new PlayerEntity(1, default, true);
+		var remote = new PlayerEntity(1, default, false);
+		local.TrackBody(-44, true);
+		local.ToWirePlayerStreamState().ApplyTo(remote);
+		var token = remote.BodyToken;
+		local.TrackBody(-44, true);
+		Assert.True(local.OwnsBody(-44, token));
+		Assert.False(local.OwnsBody(-45, token));
+		local.TrackBody(-45, true);
+		Assert.False(local.OwnsBody(-45, token));
+		var next = local.BodyToken;
+		local.TrackBody(-45, false);
+		Assert.Equal(0UL, local.BodyToken);
+		local.TrackBody(-45, true);
+		Assert.False(local.OwnsBody(-45, next));
+		local.ClearBodyState();
+		Assert.Equal(0UL, local.BodyToken);
+	}
+
+	[Fact]
+	public void SweptBoxCatchesEdgesWhilePelletsAndPulsesNeedActualRayContact()
+	{
+		foreach (var kind in Enum.GetValues<StrikeKind>())
+		{
+			var strike = Swing with { Kind = kind };
+			var contact = new StrikeIntersection(strike);
+			contact.Box(new Vector2(15.7f, 11.8f), new Vector2(0.4f, 0), new Vector2(0, 0.3f));
+			Assert.Equal(strike.Wide, float.IsFinite(contact.Distance));
+			if (strike.Wide)
+			{
+				Assert.True(strike.Contains(1, contact.Point.X, contact.Point.Y));
+			}
+			contact.Circle(new Vector2(13, 10), 0.25f);
+			Assert.Equal(2.75f, contact.Distance, 4);
+			contact.Box(new Vector2(12, 10), new Vector2(0.5f, 0.5f), new Vector2(-0.25f, 0.25f));
+			Assert.Equal(strike.Wide ? 1.25f : 1.5f, contact.Distance, 4);
+			Assert.True(strike.Contains(1, contact.Point.X, contact.Point.Y));
+		}
+	}
+
+	[Fact]
+	public void AngledStrikeRejectsTheFarSideAndHitsInsideTheRotatedLimb()
+	{
+		var shot = Swing with { Kind = StrikeKind.Bullet, Dx = -0.6f, Dy = 0.8f };
+		var contact = new StrikeIntersection(shot);
+		contact.Circle(new Vector2(10.6f, 9.2f), 0.5f);
+		contact.Box(new Vector2(6.4f, 14.8f), new Vector2(0.5f, 0), new Vector2(0, 0.5f));
+		Assert.False(float.IsFinite(contact.Distance));
+		contact.Circle(new Vector2(8.2f, 12.4f), 0.5f);
+		Assert.Equal(2.5f, contact.Distance, 4);
+		Assert.True(shot.Contains(1, contact.Point.X, contact.Point.Y));
+	}
+
+	private sealed class Arena(Dictionary<ulong, Arena> players) : IPlayerCombatWorld
+	{
+		internal ulong Body = 9;
 		internal bool Blocked;
 		internal float? At = 13;
 		internal int Hits;
 		internal int Confirmed;
 		internal int Seen;
 		internal PlayerCombat Combat = null!;
-		public PlayerContact? Observe(PlayerStrike strike)
+
+		public PlayerContact? Trace(ulong target, PlayerStrike strike)
 		{
 			Seen++;
-			return At.HasValue ? new PlayerContact(Body, 1, At.Value, 10) : null;
+			return !Blocked && players.TryGetValue(target, out var player) && player.At is { } x
+				? new PlayerContact(target, player.Body, 1, x, 10)
+				: null;
 		}
-		public bool Clear(PlayerStrike strike, float x, float y) => !Blocked;
+
 		public bool Injure(PlayerStrike strike, PlayerContact contact)
 		{
 			if (Body != contact.Body)
@@ -78,7 +186,14 @@ public sealed class PlayerCombatTests
 			Hits++;
 			return true;
 		}
-		internal void Strike(PlayerStrike strike) => Combat.Attack(strike, (_, _) => Confirmed++);
+
+		internal void Strike(PlayerStrike strike)
+		{
+			if (Combat.Trace(strike) is { } hit && Combat.Commit(strike, hit))
+			{
+				Confirmed++;
+			}
+		}
 	}
 
 	private sealed class Pair : IDisposable
@@ -98,11 +213,14 @@ public sealed class PlayerCombatTests
 			Guest.Update();
 		}
 
-		internal static Arena Enter(TestNode node)
+		private readonly Dictionary<ulong, Arena> _players = [];
+
+		internal Arena Enter(TestNode node)
 		{
 			node.Session.ReportSceneState(SceneStateType.InWorld, "level1");
 			WorldGenerationReports.CommitRun(node, 0);
-			var arena = new Arena { Combat = node.Services.GetRequiredService<PlayerCombat>() };
+			var arena = new Arena(_players) { Combat = node.Services.GetRequiredService<PlayerCombat>() };
+			_players[node.SteamId] = arena;
 			arena.Combat.World = arena;
 			return arena;
 		}
@@ -155,7 +273,7 @@ public sealed class PlayerCombatTests
 			fresh.Session.ReportSceneState(SceneStateType.InWorld, "level1");
 		}
 		steam.FireLobbyEntered(9001);
-		var replacement = Pair.Enter(fresh);
+		var replacement = pair.Enter(fresh);
 		pair.Host.Update();
 		fresh.Update();
 		Assert.True(replacement.Combat.Enabled);
@@ -175,7 +293,7 @@ public sealed class PlayerCombatTests
 		pair.B.At = 13;
 		pair.A.Blocked = true;
 		pair.A.Strike(Swing);
-		Assert.Equal(3, pair.B.Seen);
+		Assert.Equal(3, pair.A.Seen);
 		Assert.Equal(0, pair.B.Hits);
 		Assert.Equal(0, pair.A.Confirmed);
 	}
@@ -197,50 +315,35 @@ public sealed class PlayerCombatTests
 	[Theory]
 	[InlineData("respawn")]
 	[InlineData("disabled")]
-	[InlineData("expired")]
 	[InlineData("disconnect")]
 	[InlineData("leave")]
-	[InlineData("dodge")]
-	[InlineData("hit")]
-	public void DelayedWitnessBelongsToOneBodySceneAndActivation(string change)
+	public void RetiredHandsAndBodiesNeverReceiveOldWoundsOrRefundTheAttacker(string change)
 	{
 		using var pair = new Pair();
-		pair.Network.SetFaults(1001, 2001, new LinkFaults { DelayMs = 65 });
 		pair.Network.SetFaults(2001, 1001, new LinkFaults { DelayMs = 65 });
-		pair.A.Strike(Swing);
-		if (change == "dodge")
-		{
-			pair.B.At = null;
-		}
-		pair.Network.Advance(65);
-		Assert.Equal(1, pair.B.Seen);
-		Assert.Equal(0, pair.B.Hits);
+		pair.B.Strike(Swing);
+		Assert.Equal(1, pair.B.Confirmed);
+		Assert.Equal(0, pair.A.Hits);
 		switch (change)
 		{
 			case "respawn":
-				pair.B.Body++;
+				pair.A.Body++;
 				break;
 			case "disabled":
 				pair.Options.Set(new HostRulesOptions());
 				pair.Options.Set(new HostRulesOptions { PvpEnabled = true });
 				pair.Host.Update();
 				break;
-			case "expired":
-				pair.Network.Advance(450);
-				break;
 			case "disconnect":
 				((ISessionControl)pair.Host.Session).RemoveGuestMember(2001);
 				break;
 			case "leave":
-				pair.Guest.Session.ReportSceneState(SceneStateType.InMenu, "menu");
+				pair.Host.Session.ReportSceneState(SceneStateType.InMenu, "menu");
 				break;
 		}
-		for (var i = 0; i < 3; i++)
-		{
-			pair.Network.Advance(65);
-		}
-		Assert.Equal(change == "hit" ? 1 : 0, pair.B.Hits);
-		Assert.Equal(pair.B.Hits, pair.A.Confirmed);
+		pair.Network.Advance(65);
+		Assert.Equal(0, pair.A.Hits);
+		Assert.Equal(1, pair.B.Confirmed);
 	}
 
 	[Theory]
@@ -254,11 +357,12 @@ public sealed class PlayerCombatTests
 		using var third = TestNode.Create(3001, pair.Network, steam, pair.Host.Clock, pumpFirstFrame: true);
 		pair.Host.Steam.LobbyMembers = [1001, 2001, 3001];
 		steam.FireLobbyEntered(9001);
-		var other = Pair.Enter(third);
+		var other = pair.Enter(third);
 		pair.A.At = hostX;
 		other.At = otherX;
 		pair.B.Strike(Swing);
-		Assert.Equal(1, other.Seen);
+		Assert.Equal(0, other.Seen);
+		Assert.Equal(2, pair.B.Seen);
 		Assert.Equal(hostHits, pair.A.Hits);
 		Assert.Equal(1 - hostHits, other.Hits);
 		Assert.Equal(1, pair.B.Confirmed);

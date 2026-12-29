@@ -12,6 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 internal sealed class RemoteBodyDriver : MonoBehaviour
 {
 	internal SpriteRenderer? Pursuer;
+	internal ulong BodyToken;
 
 	private void OnDestroy()
 	{

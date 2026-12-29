@@ -120,7 +120,7 @@ public sealed class MedicineMod : ICuoMod
 - **模组物品始终是一件普通的 `ItemInfo`。** 物品内容提供者从不构造 `LiquidItemInfo`，而喝、注射、涂抹三条链正是按这个类型选物品的 —— 这也正是模组物品不会走上 CUO 唯一那条**在操作者客户端上**对**别人的**身体跑 `useAction` 的路径（`RemoteDrinkUseHandler`，它的对象是液体容器）的原因，`OwnerSteamId` 因此在这个接口面上永远是本机玩家。模组的肢体动作若装上 `SplintLimb` 或 `TourniquetScript` 则是另一回事：那件物品就此成为[已装物品](glossary.md)，那一族由组件类型决定，并带上那一族的一切。
 - **`NativeObject`** 是引擎类型出口：物品的 `GameObject`，身体的在 `IModEffectBody.NativeObject`，肢体的在 `IModEffectLimb.NativeObject`。规则与液体那一半相同：它是**这个客户端自己拥有的**状态的物体，Unity 的空语义适用（用 `== null` 判），而用了它的模组要声明自己绑了什么（`NativeBinding`）。
 - **一致性**：登记是每个同伴自己那份模组的**本地**登记，也不新增任何线上消息 —— 让两端一致的，是[握手](glossary.md)里 id、版本与权限对等这条。
-- **命中消耗**。一次原生挥击可以用进阶接口 `IModItemActionContext.Attack(swing, onHit)`。让 `swing` 返回 `Body.Attack` 的结果。原生命中时立即调用一次 `onHit`，仅击中玩家时等确认再调用，落空不扣命中损耗。应捕获当时用的工具，在回调时检查它仍然存在。体力和后摇交给游戏处理。声明式工具的 `ConditionLossOnHit` 已经使用这条路径。
+- **命中消耗**。一次原生挥击可以用进阶接口 `IModItemActionContext.Attack(swing, onHit)`。让 `swing` 返回 `Body.Attack` 的结果。命中玩家已计入返回结果。即使同一刀还打到了动物或场景物体，`onHit` 也只在本次调用返回前执行一次。挥空不扣命中损耗。体力和后摇交给游戏处理。声明式工具的 `ConditionLossOnHit` 已经使用这条路径。
 - **稳定性**：`IModItemActions`、`ModItemAction` 与 `IModItemActionContext` 是**实验性**；`IModEffectItem` 与 `IModItemActionContext.NativeObject` 是**进阶**，因为它们跟着游戏自己的物品字段与物体走。
 
 ## 相关阅读

@@ -4,6 +4,9 @@
 // returns: ok, enabled, x, y, hand, cooldown, meter, condition, wounds, stamina, reason
 // In an isolated run, equip a provided item, aim and use the native action.
 // "repeat" attempts an immediate second strike with the other hand.
+// "gap" tries the held weapon again 0.4 game seconds into machete recovery.
+// "hold" places a summoned spider in the firing lane on the isolated host.
+// "targets" reads native damageable objects within 12 units of the supplied point.
 // "fire" runs the real firearm discharge including each individual pellet.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -23,6 +26,31 @@
 	var before = b.stamina;
 	var first = before;
 	var aim = new UnityEngine.Vector3((float){{n:x}}, (float){{n:y}}, 0f);
+	if (mode == "hold") {
+		foreach (var spider in UnityEngine.Object.FindObjectsOfType<SpiderHandler>()) {
+			var target = spider.GetComponent<BuildingEntity>();
+			if (!target || target.id != type || !target.animal || target.health < 1f ||
+				target.GetComponent("CasualtiesUnknownOnline.GameAdapter.World.RuntimeEntityCreation") == null) continue;
+			var rb = spider.GetComponent<Rigidbody2D>();
+			rb.constraints = RigidbodyConstraints2D.FreezeAll;
+			rb.position = aim;
+			spider.transform.position = aim;
+			return System.Text.Json.JsonSerializer.Serialize(new {ok=true, target.id, target.health});
+		}
+		return "{\"ok\":false,\"reason\":\"no-summoned-spider\"}";
+	}
+	if (mode == "targets") {
+		var targets = new System.Collections.Generic.List<object>();
+		foreach (var target in UnityEngine.Object.FindObjectsOfType<BuildingEntity>()) {
+			var pos = target.transform.position;
+			if (Vector2.Distance(pos, aim) > 12f || target.cantHit) continue;
+			var col = target.GetComponent<Collider2D>();
+			var point = col ? col.bounds.center : pos;
+			targets.Add(new {target.id, target.health, target.animal, target.indestructible, point.x, point.y,
+				layer=LayerMask.LayerToName(target.gameObject.layer), enabled=col && col.enabled});
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true, targets});
+	}
 	if (mode == "equip" || mode == "offhand") {
 		var found = -1;
 		for (int i=0;i<b.slots.Length;i++) {
@@ -36,6 +64,7 @@
 		return "{\"ok\":false,\"reason\":\"wrong-hand\"}";
 	var pre = item ? item.condition : 0;
 	var pellets = 0;
+	object shot = null;
 	if (mode == "draw") {
 		System.Collections.IEnumerator Draw() {
 			var elapsed = 0f;
@@ -48,7 +77,7 @@
 			}
 		}
 		cam.StartCoroutine(Draw());
-	} else if (mode == "swing" || mode == "repeat") {
+	} else if (mode == "swing" || mode == "repeat" || mode == "gap") {
 		b.targetLookPos = aim;
 		b.UseItemInHand();
 		first = b.stamina;
@@ -57,16 +86,29 @@
 		System.Collections.IEnumerator Observe() {
 			var end = Time.realtimeSinceStartup + 5f;
 			var last = -1f;
+			var started = Time.time;
+			var tryAgain = mode == "gap";
 			while (Time.realtimeSinceStartup < end && cam && b && rows.Count < 18) {
 				yield return null;
+				if (tryAgain && Time.time - started >= 0.4f) {
+					tryAgain = false;
+					var remaining = b.attackCooldown;
+					var wear = item ? item.condition : 0f;
+					var stamina = b.stamina;
+					b.targetLookPos = aim;
+					b.UseItemInHand();
+					rows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+						"repeat at {0:F3}, cooldown {1:F3} to {2:F3}, condition {3:F7} to {4:F7}, stamina {5:F3} to {6:F3}",
+						Time.time - started, remaining, b.attackCooldown, wear, item ? item.condition : 0f, stamina, b.stamina));
+				}
 				var value = cam.waitImage.fillAmount;
-				if (Mathf.Abs(value - last) >= 0.1f || b.attackCooldown <= 0f) {
+				if (Mathf.Abs(value - last) >= 0.1f || b.attackCooldown <= 0f && !tryAgain) {
 					rows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
 						"{0:F3} remaining {1:F2} fill {2:F1} rotation {3} visible",b.attackCooldown,value,b.attackRot,
 						cam.waitImage.isActiveAndEnabled && cam.waitBackImage.enabled));
 					last = value;
 				}
-				if (b.attackCooldown <= 0f) break;
+				if (b.attackCooldown <= 0f && !tryAgain) break;
 			}
 		}
 		cam.StartCoroutine(Observe());
@@ -77,7 +119,16 @@
 	} else if (mode == "fire") {
 		var gun = item.GetComponent<GunScript>();
 		if (!gun) return "{\"ok\":false,\"reason\":\"not-gun\"}";
-		gun.transform.right = (b.isRight ? 1 : -1) * (aim - gun.barrel.position).normalized;
+		// Rotating the grip moves the muzzle. Align the barrel before native spread.
+		var facing = b.isRight ? 1 : -1;
+		for (var i=0; i<4; i++) {
+			gun.transform.right = facing * (aim - gun.barrel.position).normalized;
+		}
+		var muzzle = gun.barrel.position;
+		var ray = facing * gun.transform.right;
+		var obstacle = Physics2D.Raycast(muzzle, ray, 200f, LayerMask.GetMask("Ground", "Descriptor"));
+		shot = new {muzzle.x, muzzle.y, dx=ray.x, dy=ray.y, spread=gun.verticalSpread, gun.animalDamage, gun.structureDamage,
+			obstacle=obstacle ? obstacle.collider.name : "", tx=obstacle.point.x, ty=obstacle.point.y};
 		pellets = gun.shotsPerFire;
 		gun.Fire(false);
 	} else if (mode == "power") {
@@ -96,6 +147,6 @@
 	var h=b.limbs[1].transform.position;
 	var frame = new {ok=true, enabled=combat.Enabled, p.x,p.y, hx=h.x,hy=h.y, b.isRight,b.alive,b.standing,b.conscious,b.consciousness,
 		slot, hand=item ? item.id : "", pre, condition=item ? item.condition : 0f, charge=item && item.battery ? item.battery.GetCharge() : 0f,
-		before,first,b.stamina, cooldown=b.attackCooldown, meter=cam.lastAttackCool, fill=cam.waitImage.fillAmount, b.attackRot, pellets, wounds};
+		before,first,b.stamina, cooldown=b.attackCooldown, meter=cam.lastAttackCool, fill=cam.waitImage.fillAmount, b.attackRot, pellets, shot, wounds};
 	return System.Text.Json.JsonSerializer.Serialize(frame);
 }))()

@@ -101,6 +101,7 @@ internal sealed class LocalBodyStatePublisher(
 		// the walk threshold, the workout flag and the climb state; the receiver is the host pass).
 		var vitals = HostVitalsInputs.FromBody(body);
 		entities.LocalPlayer.SubjectIndex = body.charType;
+		entities.LocalPlayer.TrackBody(body.GetInstanceID(), body.alive);
 		entities.PublishLocalState(
 			new NetVector2(pos.x, pos.y),
 			new NetVector2(look.x, look.y),

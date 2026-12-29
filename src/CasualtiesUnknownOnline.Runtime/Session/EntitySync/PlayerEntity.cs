@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -104,8 +105,30 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 
 	public NetVector2? PreviousPursuer { get; internal set; }
 
+	// Native instance ids are process-local. Publish an opaque value with
+	// the pose, renewing it on replacement, revival and world re-entry.
+	private int _nativeBody;
+	internal ulong BodyToken { get; set; }
+
+	internal void TrackBody(int instance, bool alive)
+	{
+		if (!alive || instance == 0)
+		{
+			BodyToken = 0;
+		}
+		else if (_nativeBody != instance || BodyToken == 0)
+		{
+			BodyToken = BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0) | 1UL;
+		}
+		_nativeBody = instance;
+	}
+
+	internal bool OwnsBody(int instance, ulong token) =>
+		token != 0 && BodyToken == token && instance == _nativeBody;
+
 	internal void ClearBodyState()
 	{
+		TrackBody(0, false);
 		SubjectIndex = CharacterIndex.Unknown;
 		DrillRunning = false;
 		PreviousPursuer = Pursuer = null;

@@ -238,7 +238,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 175 | `StoryDecision` | host → guest | party readiness, split route, departed members, attack permission, escape and reading barriers. Leaving through the door is distinct from finishing the story. |
 | 176 | `GameplayInstruction` | host → guest | The host sends a permitted action to the selected player or each participant in the current layer, along with the issuer. |
 | 177 | `LoadingParty` | host → guest | The players appearing on the loading screen, including those still entering the world. This list cannot release the start gate. |
-| 178 | `PlayerStrike` | attacker ↔ host ↔ target | One swing, tool pulse or pellet per sequence. The host checks the active rule, layer and cover. The nearest player reporting contact applies the injury and returns a receipt. |
+| 178 | `PlayerStrike` | attacker → host → target | One instant hit per sequence. The attacker selects the nearest clear limb. The host checks the rule, scene, identities and reported path. Only the original body applies the wound. |
 
 **Fluid, world time and the tutorial**
 

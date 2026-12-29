@@ -79,4 +79,8 @@ public sealed class WirePlayerStreamState
 	/// <summary>Visible native pursuer in world space. Omitted for ordinary observers and hidden phases.</summary>
 	[ProtoMember(17)]
 	public WireVector2? Pursuer { get; set; }
+
+	/// <summary>Opaque identity of this living body. Does not carry health or injury.</summary>
+	[ProtoMember(18)]
+	public ulong BodyToken { get; set; }
 }

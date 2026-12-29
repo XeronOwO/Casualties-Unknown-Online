@@ -104,11 +104,8 @@ internal static class BodyPatches
 	[HarmonyPatch(typeof(Body), "Attack")]
 	internal static class BodyAttackPatch
 	{
-		// Per-call state: whether the swing runs (the original's guard, Body.cs:
-		// 1843 + 1885 — conscious, off-cooldown, and doAttackAnim) and every
-		// entity's pre-attack health. Player attacks damage building entities
-		// directly (Body.cs:1946 — health -=, the only player-vs-entity damage
-		// write, no game event to hook); the postfix reports whoever lost health.
+		// Snapshot entity health around a real native swing. Body.Attack
+		// writes health directly. Gunfire has a separate write in Shoot.
 		// FindObjectsOfType per swing is fine — attacks are low-frequency (1-2 Hz).
 		private sealed class AttackState
 		{
@@ -161,7 +158,7 @@ internal static class BodyPatches
 			}
 		}
 
-		private static void Postfix(Body __instance, AttackInfo atk, bool __result, float ___bonusStrength, AttackState __state)
+		private static void Postfix(Body __instance, AttackInfo atk, ref bool __result, float ___bonusStrength, AttackState __state)
 		{
 			__state.SoundScope?.Dispose();
 			if (__state.ToolStarted && __instance.attackCooldown > 0f && PatchBridge.Impl?.IsSessionActive == true)
@@ -171,7 +168,7 @@ internal static class BodyPatches
 
 			if (__state.Strike is { } swing && __instance.attackCooldown > 0f)
 			{
-				PatchBridge.PlayerCombat?.PlayerCombat.Commit(__instance, atk, ___bonusStrength, swing, __result);
+				__result = PatchBridge.PlayerCombat?.PlayerCombat.Commit(__instance, atk, ___bonusStrength, swing, __result) ?? __result;
 			}
 
 			if (__state.Recovery > 1f && __instance.attackCooldown > 0f)

@@ -983,7 +983,7 @@ member|PlayerPushResultMsg|1|uint64|single
 member|PlayerPushResultMsg|2|uint64|single
 member|PlayerPushResultMsg|3|float|single
 member|PlayerPushResultMsg|4|float|single
-member|PlayerStrikeMsg|1|int32|single
+member|PlayerStrikeMsg|1|uint64|single
 member|PlayerStrikeMsg|2|uint64|single
 member|PlayerStrikeMsg|3|uint64|single
 member|PlayerStrikeMsg|4|uint64|single
@@ -1002,6 +1002,7 @@ member|PlayerStrikeMsg|16|float|single
 member|PlayerStrikeMsg|17|int32|single
 member|PlayerStrikeMsg|18|float|single
 member|PlayerStrikeMsg|19|float|single
+member|PlayerStrikeMsg|20|uint64|single
 member|PlayerVitalsMsg|1|uint64|single
 member|PlayerVitalsMsg|2|float|single
 member|PlayerVitalsMsg|3|float|single

@@ -474,7 +474,7 @@ internal sealed class GameAdapterDomains
 		EnemyProximity = new EnemyProximitySync(session, enemies, CharacterDataSync, loggerFactory.CreateLogger<EnemyProximitySync>());
 		TutorialClawSync = new TutorialClawSync(tutorialClaw, session, loggerFactory.CreateLogger<TutorialClawSync>());
 		CharacterSoundSync = new CharacterSoundSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterSoundSync>());
-		PlayerCombatSync = new PlayerCombatSync(playerCombat, session, Renderer, ItemUseSync, loggerFactory.CreateLogger<PlayerCombatSync>());
+		PlayerCombatSync = new PlayerCombatSync(playerCombat, entities, Renderer, loggerFactory.CreateLogger<PlayerCombatSync>());
 		CharacterAttackAnimSync = new CharacterAttackAnimSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterAttackAnimSync>());
 		CharacterLandingVisualSync = new CharacterLandingVisualSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterLandingVisualSync>());
 		CharacterRagdollSync = new CharacterRagdollSync(characterData, session, Renderer, loggerFactory.CreateLogger<CharacterRagdollSync>());

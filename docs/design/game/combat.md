@@ -38,12 +38,19 @@ The default is off. Self-injury, healing and hazards still have their own trigge
 | Firearm | Each [pellet](../items/firearm.md) keeps its own rolled path. A hit may fracture bone, injures tissue and leaves shrapnel. The native discharge owns ammunition, condition and recoil. |
 | CasualtiesCraft | The electric machete works without a battery and cuts deeper on power. A powered hit drains one unit of charge. Its limb action remains medical. Bow and thrown arrows use the flight and speed already observed by the archer and target. Arrow self-injury remains optional. |
 
-Only contact on the real body can cause a wound. A player who dodges on their own screen avoids it.
-The host compares reported contacts along the same attack and checks cover. A tied contact goes
-to the lower member ID. Each swing, pellet or pulse can hit at most one player. A missing contact
-after 400 ms cannot cause a hit. A late receipt never restarts recovery. An arrow uses the separate
-350 ms flight window. Turning the rule off invalidates outstanding attacks even if it is turned
-back on. A later arrival does not inherit a hit on an earlier body.
+Resolve an instant attack on the attacker's screen. Before native damage changes cover,
+intersect the melee sweep or narrow ray with the disabled colliders on the visible limbs.
+The nearest unobstructed limb wins, breaking ties between players by member ID. A drill
+pulse and each pellet have their own path. No player can walk into an old miss or walk
+out of an instant hit while its message travels. A defender may learn of a wound after
+moving away on their own screen.
+
+The host checks the sender, activation, world, participants, sequence and consistency of
+the point with the reported strike. It cannot reconstruct that screen from newer positions.
+Only the struck player's client applies the wound to the named limb of the same living
+body. A changed rule, departed player or new body can invalidate delivery without
+changing the attacker's recovery. No other player needs to answer. Arrows instead have
+a physical flight and keep their own 350 ms contact window and defender-side dodge.
 
 The [injury model](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInjury.cs)
 scales enemy damage with diminishing returns above 60 for melee. A gun has a separate scale.
@@ -51,11 +58,12 @@ The struck limb supplies armour. A head hit can impair consciousness and a vital
 internal bleeding. Quality values describe crafting, so a stronger cutting tool does not get a
 second damage multiplier. A hit on an animal and a player in the same native swing pays wear once.
 
-Body.Attack (Body.cs 2042–2269) starts recovery on commitment. A visible body in the swing arc
-reserves the native contact duration immediately, even if the other player dodges. Native contact
-can already have lengthened it. Take the longer duration and apply fatigue once. The body's own
-cooldown and on-screen meter survive a weapon change. Sustained tools, gun cycling and bow draw
-use their own cadence.
+Body.Attack (Body.cs 2042–2269) commits the result before the item action returns.
+A miss uses the native swing duration. On contact take the longer of native recovery
+and the weapon's hit duration, then apply fatigue once. The body and meter keep the
+same deadline when the player switches hands. No network message starts, extends or
+shortens it. Native tools and mod actions consume the single return value for wear.
+Sustained tools, gun cycling and bow draw use their own cadence.
 
 Ordinary loose items have no direct attack on collision (Item.cs 240–249). Their physics remain
 active. Blasts, including placed charges and ruptured bags in [CasualtiesCraft](../../../src/CasualtiesCraft/BlastSession.cs),

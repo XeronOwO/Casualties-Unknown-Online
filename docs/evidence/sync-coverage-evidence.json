@@ -8610,7 +8610,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerCombat.cs",
 
-      "quote": "if (World!.Observe(strike) is { } hit && strike.Contains(hit.Limb, hit.X, hit.Y))"
+      "quote": "if (World!.Trace(member, strike) is not { } hit || hit.Target != member || hit.Body == 0"
 
     },
 
@@ -8622,7 +8622,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerCombat.cs",
 
-      "quote": "&& World!.Clear(strike, answer.HitX, answer.HitY))"
+      "quote": "World!.Injure(strike, new PlayerContact(msg.Target, msg.Body, msg.Limb, msg.HitX, msg.HitY));"
 
     },
 

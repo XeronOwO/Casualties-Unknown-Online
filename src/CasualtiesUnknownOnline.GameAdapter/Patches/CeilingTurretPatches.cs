@@ -208,7 +208,7 @@ internal static class CeilingTurretPatches
 
 		var before = building.health;
 		building.health = health;
-		if (CallContext.IsWithin(CallContext.Origin.CeilingTurretHostShot) && before > building.health)
+		if ((GunFirePatch.PlayerShot || CallContext.IsWithin(CallContext.Origin.CeilingTurretHostShot)) && before > building.health)
 		{
 			PatchBridge.Impl?.OnBuildingEntityDamaged(building, before - building.health, playHitSound: false);
 		}

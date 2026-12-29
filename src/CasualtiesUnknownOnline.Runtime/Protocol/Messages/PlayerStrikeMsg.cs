@@ -2,12 +2,12 @@ using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
-/// <summary>A single swing, tool pulse or pellet. Replies only identify an existing strike.</summary>
+/// <summary>An instant contact routed to one body. A miss has no wire event.</summary>
 [ProtoContract]
 public sealed class PlayerStrikeMsg
 {
 	[ProtoMember(1)]
-	public int Phase { get; set; }
+	public ulong Target { get; set; }
 
 	[ProtoMember(2)]
 	public ulong Attacker { get; set; }
@@ -62,4 +62,7 @@ public sealed class PlayerStrikeMsg
 
 	[ProtoMember(19)]
 	public float HitY { get; set; }
+
+	[ProtoMember(20)]
+	public ulong Body { get; set; }
 }

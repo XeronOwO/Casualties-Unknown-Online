@@ -30,9 +30,9 @@ public interface IModItemActionContext
 	string ItemId { get; }
 
 	/// <summary>
-	/// Perform one native attack and charge a contact cost once. A native hit
-	/// pays immediately. A player-only hit pays on confirmation, so capture
-	/// the original item and check that it still exists in the callback.
+	/// Perform one native attack. The result includes instant player contact.
+	/// Invoke onHit once before returning, even if the swing hit both a player
+	/// and a native target. A miss does not invoke onHit.
 	/// </summary>
 	[ApiStability(ApiStabilityLevel.Advanced)]
 	void Attack(Func<bool> swing, Action onHit);

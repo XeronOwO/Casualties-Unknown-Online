@@ -1,7 +1,7 @@
 # Player versus player combat
 
 - Status: Done
-- Completed: 2026-12-29
+- Reopened and completed: 2026-12-29
 - Priority: Low
 - Category: Combat and host rules
 
@@ -9,7 +9,8 @@
 
 Players can fight each other with the same actions they use against enemies. A swing
 has a visible follow-through and takes time to recover from, even on a miss. A player
-who moves clear before contact should escape injury. On a hit, both players should
+who has moved clear on the attacker's screen before an instant strike should escape
+injury. A player dodging a flying arrow can move clear on their own screen. On a hit, both players should
 see a consistent outcome that reflects the weapon, the body part struck and its armour.
 Cover the base game and CasualtiesCraft. The base game must work without the add-on.
 
@@ -18,8 +19,8 @@ Cover the base game and CasualtiesCraft. The base game must work without the add
 The [combat](../../design/game/combat.md) and [firearm](../../design/items/firearm.md)
 pages describe the attacks. Apply the [authority model](../../design/model/authority-and-judgement.md)
 to shared outcomes.
-The earlier [PvP switch](hide-inactive-rules.md) had no gameplay effect.
-[Arrow contact](casualtiescraft-integration.md#player-contact-under-latency)
+The earlier [PvP switch](../done/hide-inactive-rules.md) had no gameplay effect.
+[Arrow contact](../done/casualtiescraft-integration.md#player-contact-under-latency)
 originally had two switches in CasualtiesCraft. The shared host rule now governs other
 players. The arrow self-injury switch remains independent.
 
@@ -57,12 +58,43 @@ players. The arrow self-injury switch remains independent.
   Switching hands, weapons or targets must not cancel recovery.
   Apply contact and fatigue modifiers once. A late reply must not restart recovery
   or cause another swing. Preserve sustained tools, gun cycling and bow draw timing.
-- Use the target's view for contact and the host for shared rules, obstruction
-  and conflicting claims. Reuse one shot or swing across peers. Confirm injury
-  feedback only for a resolved hit. Keep ordinary movement and aiming responsive.
+- Distinguish immediate actions from attacks with travel time. Preserve the
+  opportunity to dodge a flying arrow. A late arrival in an empty arc must
+  not turn a miss into a hit.
+- Preserve the distinct rhythms of hits and misses. A slow connection must
+  never allow a second swing during hit recovery. Keep movement and aiming
+  responsive.
+
+### Reopened decision
+
+The original design used the body seen by the attacker for extra recovery and
+the target's later position for injury. An ordinary movement between these two
+moments could leave the attacker paying for a hit that caused no injury.
+Waiting for confirmation at the shorter miss duration would allow early
+repeats. Shortening a longer recovery on receipt would also make the next
+swing depend on the network. Both approaches are rejected.
+
+At the instant of a melee swing, powered tool pulse or hitscan shot, use
+the attacker's rendered target and cover. Set hit or miss, feedback, cost
+and recovery in that action. Do not wait for a response, shorten recovery
+on rejection or start it again on delivery. Movement after contact cannot
+change that choice. The host routes valid hits and the body owner applies
+injury to the original limb. A replacement body never inherits an injury.
+
+A defender can receive an instant wound after moving clear locally. This
+trade-off keeps the same visible swing and recovery for either attacking
+role. A physical arrow still gives the defender its whole flight to dodge.
+Check ordinary gunfire against enemies and buildings with PvP off too.
+Those contacts must reach the shared world just as tool hits do.
 
 ## Run sheet
 
+- [x] Settle the contact rule for swings, tool pulses and instant shots.
+  Check reach, cover, overlapping players and stale or replaced bodies.
+- [x] Keep recovery and wear consistent with contact. Preserve native costs
+  and fatigue. Test another input between the miss and hit deadlines under
+  delay, duplication and loss.
+- [x] Verify with delayed peers and native actions. Keep airborne arrows dodgeable.
 - [x] Inventory native and mod attacks, including unarmed strikes, melee weapons,
   sustained tools, firearms, projectiles, thrown items and player-triggered blasts.
   Record which effects count as attacks, which remain world hazards, and why.
@@ -78,7 +110,100 @@ players. The arrow self-injury switch remains independent.
   impact applies once, including distinct pellets and sustained tool strikes.
   Confirm unchanged PvE, medical care, environmental hazards and shared progression.
 
-## Verification on 2026-12-29
+### Focused acceptance plan
+
+Use one isolated direct IP session. Machine checks compare native health,
+condition, battery, stamina and recovery on both sides. Press the machete
+again between the two recovery deadlines with delivery delayed past that
+point. A hit must block the repeat and a miss must allow it. Move away
+between contact and delivery. Check narrow pulses, pellets, the powered
+blade, cover and ordinary gunfire on shared targets with PvP off. Review
+the recorded meter samples for a second start. Preserve prior arrow
+flight evidence unless that path changes.
+
+## Verification after reopening on 2026-12-29
+
+The original design separated a swing's recovery from the victim's later
+contact check. A delayed hit test failed with that implementation. The replacement tests
+move a body into and out of range between attack and delivery, then compare both
+the wound and the attacker's immediate result. They also check recovery when a
+packet is lost, duplicate delivery, three players, cover, distinct lives and
+returning members. See [PlayerCombatTests](../../../tests/CasualtiesUnknownOnline.Tests/Session/PlayerCombatTests.cs).
+
+The Debug and Release solution builds had no warnings or errors. All 8,763
+functional tests passed. Format verification reported zero changes. The first
+repository checks caught stale source quotes, an overlong coverage row and
+outdated file counts. All 951 repository checks passed after those corrections.
+
+### Two-client results
+
+Steam build 27388784, direct IP, isolated saves, desktop host and sandboxed guest.
+Both clients loaded the Release Acceptance build with all optional mods, version
+`0.1.0+9563a5f3534f47bfa365151f1ec272dbee6720db-dirty`. All 65 files matched and
+each adapter verified 378 patch targets. The SHA-256 digests were
+
+| File | SHA-256 |
+| --- | --- |
+| GameAdapter | `B43314B1AED03C1332485697AAC5AB7C3FF2EFF93A0AD30F5916A4A1EE8AF6EB` |
+| Runtime | `1F141CD712ECDC9168F3CD82B4D52B8662E0D886992B89F3CF8F85966BAABA3B` |
+| Protocol | `9C347A9E60D0FC8B264D5B36213128C43EAE8CF43A976469597B8EF1848E4BDA` |
+| CasualtiesCraft | `ACBA954D7AE43DFC5F20A6AB7241F8F135F6481A70FA86BE1877335DFA886FD1` |
+
+Run `host-rule-toggles` in a fresh world. It passed in 16.1 s. Use a flat wooden
+lane, heal between trials and aim at the other player's torso. Use
+[player-combat](../../../tools/acceptance/recipes/player-combat.cs) to equip the
+weapon and read the attacker's resources and the target's wounds. For the timing
+pair use [net-conditions](../../../tools/acceptance/recipes/net-conditions.cs)
+on the guest with 2,500 ms outbound delay, no jitter and no loss. Use `gap`,
+then `frames` to read the next attempt. Clear the delay after delivery.
+
+| Action | Observation |
+| --- | --- |
+| Guest machete at three units with PvP off | Recovery 0.35 s, full condition, no host wound. |
+| Same swing with PvP on and delay | Recovery 0.8085 s, stamina 100 to 99.25, condition 1 to 0.9973684. At 0.400 s the repeat left recovery, stamina and wear unchanged. The meter drained once. The host moved from x=18.5 to 34.5 before delivery, had no wound there initially, then one wound with skin 67.21 and bleeding 11.53. |
+| Guest swung into empty space with delay | The first miss took 0.35 s. The initial recorder filled up while waiting for the retry. After suppressing repeated empty meter samples, a second trial took 0.363 s. The next input at 0.717 s started another swing, spent 0.75 stamina and left condition unchanged. No host wound. |
+| Guest unarmed with an immediate hand switch | One wound on the host, 0.70 s recovery, one stamina spent. |
+| Host powered electric machete with an immediate hand switch | One guest wound, skin 37.60. Recovery 0.4928 s and battery 100 to 99. |
+| Host heavy drill at three units | One guest wound. The supplied battery started full. One pulse took charge from 300 to 299.7619 and set 0.16 s recovery. |
+| Host pistol with a wall, then a clear line | No guest wound behind wood, one fragment after removal. Each discharge used 0.002 condition. |
+| Host shotgun at six units | Eight pellets produced eight fragments split five and three across two guest limbs. |
+
+### Cooperative gunfire
+
+The original shared shot hook reported entity health loss only during a host
+ceiling turret shot. A guest firing a handheld gun could damage an animal locally
+and then lose that damage to the host's state stream. Melee already reported the
+loss. A player shot now uses the same reporting path regardless of the PvP rule.
+
+With PvP off, use `/spawn` for a spike trap over wood and a shadecrawler in the
+same lane. Compare `targets` on each side before and after `fire`. Keep the
+barrel clear of terrain. An early shot started in the floor and missed. A high
+firing platform cleared the muzzle. The short-range shotgun trial also missed.
+
+- A guest pistol hit reduced the trap from 800 to 715.3407 on both clients.
+  A later host pistol hit left 615.5677 on both. Neither player was wounded.
+- Use `hold` on the host to pin the summoned animal at (30, 485). The guest
+  pistol dealt 77.35085. Both sides retained 22.64915 health across later updates.
+  Add the same delay, fire again and move the target to (33, 487) on the host.
+  It still had 22.64915 there before delivery. The host received 94.41006 damage
+  once and both sides removed the animal. The trap kept its own health.
+- Both clients logged two sample-content warnings during setup. The offline guest
+  logged one Steam warning and two Steam errors. Two guest item ownership warnings,
+  on entry and during delayed death drops, each returned to zero mismatches at
+  the next sample. Both clients exited and their configuration backups were restored.
+
+### Scope after reopening
+
+Instant attacks use the attacker's view for both contact and recovery. The
+receiver still owns armour and injury on the struck body. The host verifies
+the sender and the reported path without reconstructing another client's view.
+The weapon checks used native actions in process. The delayed trials measure
+controlled delivery. Internet performance remains unmeasured. The two cooperative targets
+exercise both shared health paths. Individual prefabs and independent attacks
+by guards, gun mines and other turrets were not tested here. The unchanged
+arrow flight and dodge checks below still apply.
+
+## Original verification on 2026-12-29 before reopening
 
 **Passed.** Debug and Release builds completed without errors or warnings. The
 solution passed 8,755 functional tests and 951 repository checks. Format verification

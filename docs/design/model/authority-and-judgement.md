@@ -31,6 +31,16 @@ prevent:
 fresh a peer's report is, is out of design: the affected side decides from what it can see, and the host arbitrates
 from what it received.
 
+## Instant player attacks
+
+Separate the moment of contact from the consequences for a body. For [instant player
+attacks](../game/combat.md#player-combat), the attacker owns the swing or shot, the pose
+and cover on that screen, and its one recovery and cost. The host routes the contact.
+The target owns armour and injury and never samples a later position to decide contact
+again. A flying arrow or an enemy attack still allows the defender to dodge on their own
+screen. For each new attack, identify the moment when movement can no longer change the
+outcome before assigning any cost or feedback.
+
 ## Authority kinds
 
 The kernel declares FOUR kinds, and the code is the authority for that vocabulary: `src/CasualtiesUnknownOnline.GameState/AuthorityKind.cs` lists `HostOnly`, `OwnerPredictedHostValidated`, `TriggerObservedHostCommitted` and `PresentationOnly`. Decision 157 is what leaves the two predicted kinds declared but unused: "no current cross-player operation is client-predicted". The table reads those four as three design behaviours plus one reserved pair.

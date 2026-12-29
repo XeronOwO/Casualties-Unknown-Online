@@ -223,10 +223,10 @@ public sealed class MedicineMod : ICuoMod
 - **Consistency**: the registration is LOCAL to each peer's copy of the mod, and no wire message is added —
   the handshake's id, version and permission parity is what makes "same content, same code" true.
 - **Contact costs**. For one native swing use the advanced `IModItemActionContext.Attack(swing, onHit)`.
-  Return the result of `Body.Attack` from `swing`. CUO calls `onHit` once on native success
-  or when a player-only hit is confirmed. A miss costs no contact wear. Capture the original
-  tool and check it still exists when the callback runs. Leave stamina and recovery to the
-  native attack. Declarative tools already use this path for `ConditionLossOnHit`.
+  Return the result of `Body.Attack` from `swing`. A player hit is already part of that result.
+  CUO calls `onHit` once before returning, even when the same swing also hit scenery or an
+  animal. A miss costs no contact wear. Leave stamina and recovery to the native attack.
+  Declarative tools use the same result for `ConditionLossOnHit`.
 - **Stability**: `IModItemActions`, `ModItemAction` and `IModItemActionContext` are **experimental**;
   `IModEffectItem` and `IModItemActionContext.NativeObject` are **advanced**, because they follow the
   game's own item field and objects.

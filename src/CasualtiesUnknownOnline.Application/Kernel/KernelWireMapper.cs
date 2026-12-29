@@ -102,16 +102,7 @@ public static class KernelWireMapper
 		@event switch
 		{
 			ItemSpawnedEvent spawned => ItemSpawnWireMapper.ToWireEvent(spawned),
-			ItemRelocatedEvent relocated => new WireEvent
-			{
-				Kind = WireEventKind.ItemRelocated,
-				Identity = ToWireIdentity(relocated.Identity),
-				OldRevision = relocated.OldRevision,
-				NewRevision = relocated.NewRevision,
-				OldLocation = ToWireLocation(relocated.OldLocation),
-				NewLocation = ToWireLocation(relocated.NewLocation),
-				NewData = relocated.NewData is null ? null : ToWireData(relocated.NewData.Value),
-			},
+			ItemRelocatedEvent relocated => ItemDropWireMapper.ToWireEvent(relocated),
 			ItemDestroyedEvent destroyed => new WireEvent
 			{
 				Kind = WireEventKind.ItemDestroyed,
@@ -322,13 +313,7 @@ public static class KernelWireMapper
 		@event.Kind switch
 		{
 			WireEventKind.ItemSpawned => ItemSpawnWireMapper.FromWireEvent(@event),
-			WireEventKind.ItemRelocated => new ItemRelocatedEvent(
-				FromWireIdentity(@event.Identity),
-				@event.OldRevision,
-				@event.NewRevision,
-				FromWireLocation(@event.OldLocation ?? new WireItemLocation { Kind = WireItemLocationKind.Terminal }),
-				FromWireLocation(@event.NewLocation ?? new WireItemLocation { Kind = WireItemLocationKind.Terminal }),
-				@event.NewData is null ? null : FromWireData(@event.NewData)),
+			WireEventKind.ItemRelocated => ItemDropWireMapper.FromWireEvent(@event),
 			WireEventKind.ItemDestroyed => new ItemDestroyedEvent(
 				FromWireIdentity(@event.Identity),
 				@event.NewRevision,
@@ -435,15 +420,7 @@ public static class KernelWireMapper
 				new ActorId(command.NewOwner),
 				command.ExpectedRevision)
 			{ LandingSlot = command.Data?.SlotIndex },
-			WireCommandKind.ItemDrop => new DropItemCommand(
-				operation,
-				actor,
-				epoch,
-				authority,
-				identity.InstanceId,
-				FromWireLocation(command.Location ?? throw new InvalidOperationException("drop command lacks location")),
-				command.ExpectedRevision,
-				command.Data is null ? null : FromWireData(command.Data)),
+			WireCommandKind.ItemDrop => ItemDropWireMapper.FromWireCommand(command, operation, actor, epoch, authority, identity),
 			WireCommandKind.ItemDestroy => new DestroyItemCommand(
 				operation,
 				actor,

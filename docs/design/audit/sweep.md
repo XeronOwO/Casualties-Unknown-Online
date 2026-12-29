@@ -22,7 +22,7 @@ cannot drift away from the tree.
 | `CasualtiesCraft` | 30 | read |
 | `CasualtiesUnknownOnline.Abstractions` | 180 | read |
 | `CasualtiesUnknownOnline.Application` | 1 | read |
-| `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
+| `CasualtiesUnknownOnline.Application/Kernel` | 33 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
 | `CasualtiesUnknownOnline.GameAdapter` | 102 | read |

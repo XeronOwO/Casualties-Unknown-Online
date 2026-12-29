@@ -168,7 +168,11 @@ internal sealed class BowString : MonoBehaviour
 			}
 			return;
 		}
-		Raise(body);
+		if (!body.forceNoMovement)
+		{
+			var forward = Vector2.right * (body.isRight ? 1f : -1f);
+			transform.eulerAngles = new Vector3(0f, 0f, Vector2.SignedAngle(forward, body.targetLookPos - transform.position));
+		}
 		var arrow = body.GetItem(slot);
 		if (body == PlayerCamera.main.body)
 		{
@@ -217,16 +221,19 @@ internal sealed class BowString : MonoBehaviour
 		shaft.eulerAngles = new Vector3(0f, 0f, Vector2.SignedAngle(Vector2.right, direction) - 90f);
 	}
 
-	private static void Raise(Body body)
+	// Both the player's update and CUO's clone renderer use this native pose pass.
+	// It has already calculated the aim angle. Set the stance before animation sampling.
+	[HarmonyPatch(typeof(Body), "HandleVisuals")]
+	private static class Raise
 	{
-		var sign = body.isRight ? 1f : -1f;
-		var torso = body.limbs[1].transform;
-		var angle = Vector2.SignedAngle(body.transform.right * sign, body.targetLookPos - torso.position);
-		var target = (angle - Mathf.DeltaAngle(0f, torso.eulerAngles.z)) * sign;
-		var animator = body.armsAnimator;
-		animator.SetBool("gun", true);
-		animator.SetFloat("gunangle", Mathf.Lerp(animator.GetFloat("gunangle"), target,
-			Time.deltaTime * 8f * body.slots[body.handSlot].armPowerMult));
+		private static void Postfix(Body __instance)
+		{
+			if (GameBindings.Active != null && __instance.conscious && __instance.HoldingItem(__instance.handSlot)
+				&& __instance.GetItem(__instance.handSlot).TryGetComponent<BowString>(out _))
+			{
+				__instance.armsAnimator.SetBool("gun", true);
+			}
+		}
 	}
 
 	private void Shoot(CasualtiesCraftMod mod, Body body, Item arrow)

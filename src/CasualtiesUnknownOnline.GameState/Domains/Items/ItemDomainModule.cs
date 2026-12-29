@@ -133,8 +133,15 @@ internal sealed class ItemDomainModule : IDomainModule
 	private static ItemState? FindMutableItem(MutableKernelState state, ulong instanceId) =>
 		state.TryGetItem(instanceId, out var item) ? item : null;
 
+	private static bool ValidMotion(float x, float y, float angle, float spin) =>
+		float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(angle) && float.IsFinite(spin);
+
 	private static DomainDecision DecideSpawn(SpawnItemCommand command, KernelReadModel state)
 	{
+		if (!ValidMotion(command.VelocityX, command.VelocityY, command.Rotation, command.AngularVelocity))
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "item spawn motion must be finite");
+		}
 		if (command.Location.Socket is not null)
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, "a charger accepts an existing battery only");
@@ -232,6 +239,10 @@ internal sealed class ItemDomainModule : IDomainModule
 
 	private static DomainDecision DecideDrop(DropItemCommand command, KernelReadModel state)
 	{
+		if (!ValidMotion(command.VelocityX, command.VelocityY, command.Rotation, command.AngularVelocity))
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "item drop motion must be finite");
+		}
 		var item = state.FindItem(command.InstanceId);
 		if (item is null)
 		{
@@ -301,7 +312,11 @@ internal sealed class ItemDomainModule : IDomainModule
 			item.Value.Revision + 1,
 			item.Value.Location,
 			command.NewLocation,
-			command.Data ?? item.Value.Data));
+			command.Data ?? item.Value.Data,
+			command.VelocityX,
+			command.VelocityY,
+			command.Rotation,
+			command.AngularVelocity));
 	}
 
 	private static DomainDecision DecideDestroy(DestroyItemCommand command, KernelReadModel state)

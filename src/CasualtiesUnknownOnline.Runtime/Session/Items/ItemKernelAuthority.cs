@@ -219,7 +219,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log, ITrans
 	public bool IsWorldItem(ulong itemId) =>
 		ItemCustodyRows.IsInWorld(_kernel.QueryItems(), itemId);
 
-	public bool TryDrop(ulong actor, ulong itemId, ItemLocation newLocation, CharacterItemMsg? item, out CommittedBatch? batch, out Rejection? rejection)
+	public bool TryDrop(ulong actor, ulong itemId, ItemLocation newLocation, CharacterItemMsg? item, out CommittedBatch? batch, out Rejection? rejection,
+		float velocityX = 0f, float velocityY = 0f, float rotation = 0f, float angularVelocity = 0f)
 	{
 		var current = _kernel.FindItem(itemId);
 		if (current is null)
@@ -237,7 +238,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log, ITrans
 			itemId,
 			newLocation,
 			current.Value.Revision,
-			item is null ? null : ToKernelData(item));
+			item is null ? null : ToKernelData(item),
+			velocityX, velocityY, rotation, angularVelocity);
 		return TryExecute(command, actor, "drop", out batch, out rejection);
 	}
 

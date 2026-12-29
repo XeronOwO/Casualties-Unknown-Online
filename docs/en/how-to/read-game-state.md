@@ -47,6 +47,8 @@ plus the selected slot index, or zero when no slot is selected.
 ## Locate a moving sound
 
 A native binding that already holds an item can read `item.GetComponent<IModItemIdentity>()?.Id`.
+On another player's visible inventory copy, the ID refers to the original item. Use it to match a visual
+effect to the right hand. Count the item once, even when its display and inventory record coexist.
 Wait for a nonzero id before calling `TryGetItem`. For a carried or contained item use the
 holder's `OwnerSteamId`. Call `context.GameState.TryGetPlayerPosition(steamId, out var x, out var y)`
 for the holder and for the local listener. It reads the latest player entity position independently

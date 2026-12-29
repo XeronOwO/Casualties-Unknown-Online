@@ -13,4 +13,8 @@ public sealed record DropItemCommand(
 	ulong InstanceId,
 	ItemLocation NewLocation,
 	ulong ExpectedRevision,
-	ItemData? Data = null) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)]);
+	ItemData? Data = null,
+	float VelocityX = 0f,
+	float VelocityY = 0f,
+	float Rotation = 0f,
+	float AngularVelocity = 0f) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)]);

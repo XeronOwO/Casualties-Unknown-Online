@@ -20,7 +20,9 @@
 		var slot = item.GetComponentInParent<InventorySlot>();
 		var holder = owner == null ? "world" : owner == body ? "local" : "peer";
 		var id = item.GetComponent<CasualtiesUnknownOnline.Abstractions.IModItemIdentity>();
+		var behaviour = item.GetComponent(bow ? "BowString" : "ArrowFlight") as UnityEngine.MonoBehaviour;
 		var report = new { type=item.id, instance=id == null ? "" : id.Id.ToString(), holder,
+			enabled=behaviour != null && behaviour.enabled, raised=owner != null && owner.armsAnimator.GetBool("gun"),
 			inSlot=slot != null, selected=owner != null && owner.GetItem(owner.handSlot) == item,
 			x=p.x, y=p.y, angle=item.transform.eulerAngles.z, speed=item.rb.velocity.magnitude,
 			item.condition, physics=item.rb.bodyType.ToString(), simulated=item.rb.simulated,

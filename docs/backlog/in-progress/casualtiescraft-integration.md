@@ -62,100 +62,47 @@ checklist, equipment, operation and aftercare. Treat commented examples separate
 legacy provider for battery saves is commented out at startup. Check real battery state through the CUO
 persistence path.
 
-## Content identity
+## Content identity and registration
 
-Use `casualties_craft` as the manifest namespace. CUO declarations own local paths such as `arrow`. References
-always name their owner, including native content such as `casualties_unknown:woodscraps`. The initial import
-confused game table keys with public references. Check the actual owner and kind before mapping to a game key. A
-missing namespace, shadowed entry or wrong kind must never redirect a recipe. Do not carry old prefixes or
-aliases into content, commands, equipment or saves.
+Use `casualties_craft` for the mod and `casualties_unknown` for the game. Declarations own paths such as
+`arrow`. Check kind and owner before resolving references. The recipe key `casualties_craft:recipe.dryfoliage`
+is distinct from its output `casualties_unknown:dryfoliage`. Reject old prefixes, aliases, malformed or bare
+keys, ambiguous slots, wrong kinds and shadowed entries. These checks include initial vessel contents.
+Only this catalog treats an absent minimum as zero. The import drops 518 explicit zeroes, writes 55 former
+implicit thresholds of 0.9 and keeps the native default in the public API. The source checks found all
+110 native items and 25 liquids. The 159 focused, 8,565 functional and 950 repository checks passed.
 
-Each recipe key names the recipe, independently of its output. For example, `casualties_craft:recipe.dryfoliage`
-produces `casualties_unknown:dryfoliage`. The loader validates the full key before passing its path to CUO. In
-this catalog an omitted ingredient minimum means zero. Preserve all nonzero thresholds explicitly. The public
-CUO ingredient default follows the native game.
-
-## Reference checks
-
-Pass for registration and game table translation. Compared all 138 recipe rows with the imported data, including
-943 expanded slots. The 518 explicit zero minimums are now implicit. The 55 previously implicit 0.9 thresholds
-are explicit. All 110 native item and 25 liquid paths occur in the corresponding game sources. The reference
-tests exercise bare and malformed input, ambiguous slots, same-path recipes, wrong kinds and owners, shadowed
-entries and initial vessel contents.
-
-The Release build had no warnings or errors. The 159 focused checks, 8,565 functional tests and 950 repository
-checks passed. Two audio cases timed out during a concurrent format check. The full functional suite passed in
-isolation without changes to those tests. The solution format check passed. Reproduce with the root build, test
-and format commands using Release for build and test. These checks do not establish live crafting or network
-behavior.
+Two simulated peers registered 183 declarations each. The game assembly and a snapshot of its liquid
+registry accepted all 138 recipes in order without duplicates after refresh. Both ends of quality matching
+use the same identifiers, including five native item qualities, blood and the two custom workbench qualities.
+Trader and corpse pools use five and two entries for the two source weights. Absolute drop rates can vary.
+The 228 focused, 8,573 functional and 950 repository checks passed after isolating test loaders from installed
+assemblies and [fixing the music tests](../done/player-music-sync-playback.md#parallel-test-reliability).
+Use the root Release build, test and format commands for these checks. They do not instantiate Unity prefabs.
 
 ## Reverse crafting
 
-The game packs metal at 90% condition or better with 10 ml of biochemical fluid. The add-on unpacks one cube
-into one metal scrap at 90% condition. A path guard and the existing eight-level limit already break a direct
-cycle. The resolver previously promoted every intermediate output to full condition. Preserve the declared
-condition, reject trials without a net gain and bound all alternatives in a query. Both the panel and the
-console use this resolver. The native craft still owns skill-related randomness and item consumption.
+The native recipe packs scrap at 90% condition or better with 10 ml of biochemical fluid. Unpacking one cube
+produces one scrap at 90%. The panel and console resolver now preserve intermediate condition, reject trials
+without a net gain and bound alternatives as well as cycle depth (eight). The game still decides skill rolls
+and consumes materials. Two tests first reproduced inflated condition and loss of a fallback. The 68 checks
+then covered empty cycles, insufficient fluid, summed conditions, a wide graph and repeated production.
+The real chain reader could neither start with fluid alone nor get pristine metal from one cube.
 
-Two new resolver tests reproduced an inflated output and a discarded fallback before the fix. The Release build
-and 68 focused crafting and catalog tests passed, including empty cycles, a real starting cube, insufficient
-fluid, condition sums, a wide graph, repeated production and a large batch. Formatting passed for the edited
-files. The live crafting panel still needs verification.
+## Recipe access and settings
 
-## Recipe access
+Two local preferences control wearable order in inventory and belt visibility. Three arrow rules and five
+recipe categories belong to the host. Each category stores the shorter list of allowed or disabled names in
+the mod's BepInEx file. Reordering the list, changing language or closing a category must preserve choices.
+Distinguish repairs and variants, explain restrictions to guests and restore their own rules on disconnect.
+Two simulated peers tested disabling and restoring scrap recovery. All 138 controls round-tripped through
+reopen within packet limits. Check the panel, pins and rule changes during play.
 
-A host can change which recipes are allowed while another player has the list open. Keep learned blueprints,
-craft history and existing indices on both peers. Hide disabled entries, release stale selections and pins,
-reject a queued craft and omit unavailable intermediate steps from chain suggestions. A separate character
-unlock can bypass the intelligence threshold for that player only. Exclude restricted outputs from random
-blueprint rolls without retry loops.
-
-The game adapter now reads the optional access policy on registered recipes. The 218 focused checks passed,
-including the new reactivation, visibility, blueprint and stale-click cases. The Release build and 950
-repository checks passed. The music stream watchdog expired at different sample rates during parallel runs.
-Running the 15 MusicShareTests separately and the other 8,555 functional checks in a second invocation passed
-with unchanged deadlines and assertions. Check the panel, pins and actual rule propagation in game after the
-add-on registers its rows.
-
-## Settings journey
-
-Players change wearable order and belt display in their own mod preferences. Only the host decides how arrows
-work and which recipes are allowed. Organize the recipes by category. Show names in the current language,
-distinguish repairs and alternative ingredients, and keep a readable account of restrictions for guests. Closing
-a category or changing the game language must not reset a rule. Guests leaving the session recover their own
-hosting choices. Changing a recipe rule never bypasses a character unlock or removes a learned blueprint.
-
-## Runtime registration and recipe checks
-
-CasualtiesCraft now requires the same active mod on every peer. It registers 39 items, three liquids, three
-buildings and 138 recipes in a stable order. The game adapter keeps the original recipe minimums and resolves
-both provided and required qualities through the same canonical names. The five native quality labels on items
-and the blood label on liquids now name their owner. The two custom workbench labels keep the mod namespace in
-game. The fixed corpse and trader pools preserve the two relative loot weights as five and two entries. No claim
-about absolute drop rates follows from that ratio.
-
-The two local preferences and three shared arrow settings use the mod's BepInEx file. Five additional rules
-store all recipe choices by category. Each stores the shorter list of allowed or disabled names in that category
-under this mod only. This avoids a positional dependency on table order. The guest display describes the result
-in the player's language. Only inventory rendering reorders worn items. The belt display now also follows
-preference changes during play. The arrow mechanics and the event that grants surgery access still need their
-own bindings.
-
-Two simulated peers loaded the same 183 declarations. Disabling scrap recovery propagated from the host and
-leaving restored the guest's value. A second test changed all 138 settings through their controls, checked
-packet bounds and reopened the configuration. Native table tests built the item and recipe lists from the game
-assembly, with a snapshot of the original liquid registry. All 138 rows were injected in order and a second
-update added no duplicates. Reading those tables through the recursive crafting add-on confirmed that the scrap
-loop cannot start with only fluid and that one cube cannot supply full-condition metal. The test explicitly
-omits Unity prefab creation. These results do not establish in-game visuals, effects, network play or save
-behavior.
-
-The Release build had no warnings or errors. The 228 focused checks, all 8,573 functional cases and 950
-repository checks passed. The [music stream test
-repair](../done/player-music-sync-playback.md#parallel-test-reliability) restored the normal parallel run.
-Loading the real chain reader initially exposed accidental Harmony patching in a headless loopback test host.
-The simulated peers and TCP loopback host now discover only their installed assemblies. The full solution format
-check passed with a workspace load warning.
+Hide disabled entries, clear stale selections and pins, reject queued crafts and exclude disabled intermediate
+steps. Keep indices, learned blueprints and craft history. Personal unlocks can bypass intelligence without
+overriding a host restriction. Exclude restricted outputs from random blueprint rolls without retry loops.
+The optional recipe access policy passed 218 focused and 950 repository checks. The 15 music tests and the
+remaining 8,555 functional checks passed separately before the parallel test repair above.
 
 ## Liquid effects and recovery
 
@@ -342,6 +289,21 @@ Give the guest one scrap cube. In `craft-drive` list the visible scrap metal rec
 its reported index. One cube disappeared. The guest held one new piece at 0.90 and the host recorded the
 same instance and condition on the guest. Both `item-row-check` reads counted 404 live objects and zero
 missing rows. These actions exercise the actual game methods, without testing pointer hit areas.
+
+## First archery check
+
+Release `efd8c8e79` passed 82 add-on tests, 950 repository checks and format verification. Both offline
+IP clients matched 61 files and passed `crafting`. With empty hands, give the guest a metal bow and an
+arrow. Aim with `aim-at-world`, then press and release attack using `stage-bind`. Read `craft-archery`
+on each peer before and after release. The archer saw the trajectory and final draw sprite. The observer
+saw the resting bow. The guest's arrow departed at (121.5, -64.4) but reached the host at zero velocity.
+The host's titanium bow also released a plastic arrow into the ground at the archer's feet. Both logs had
+two offline Steam errors. Host and guest logged seven and nine warnings respectively.
+
+A three-peer test reproduced motion loss for throws from either side. The guest command and the committed
+relocation had both dropped velocity, angle and spin. Carry these through the existing protocol fields for
+all throws. Use the display proxy's read-only item ID without registering another world item. Set the arm
+pose in the native visuals pass, before the animator runs. Retest both directions with physical shots.
 
 ## Catalog checkpoint
 

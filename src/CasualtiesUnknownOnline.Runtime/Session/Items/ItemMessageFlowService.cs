@@ -210,6 +210,10 @@ internal sealed class ItemMessageFlowService(
 				Identity = WireIdentity(itemId, item.ItemId),
 				Location = WorldLocation(pos, parentItemId),
 				Data = ToWireItemData(item),
+				VelocityX = vel.X,
+				VelocityY = vel.Y,
+				Rotation = rotation,
+				AngularVelocity = angularVelocity,
 				ExpectedRevision = 0,
 			}, WirePayloadType.ItemDropCommand);
 			return;

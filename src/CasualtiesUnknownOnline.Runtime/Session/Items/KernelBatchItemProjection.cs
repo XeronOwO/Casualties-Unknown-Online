@@ -58,12 +58,12 @@ internal sealed class KernelBatchItemProjection(
 			switch (@event)
 			{
 				case ItemSpawnedEvent spawned when spawned.Location.Kind == ItemLocationKind.World:
-					SetWorldIfPresent(spawned.Identity.InstanceId);
+					SetWorldIfPresent(spawned.Identity.InstanceId, spawned);
 					break;
 				case ItemRelocatedEvent relocated:
 					if (relocated.NewLocation.Kind == ItemLocationKind.World)
 					{
-						SetWorldIfPresent(relocated.Identity.InstanceId);
+						SetWorldIfPresent(relocated.Identity.InstanceId, relocated);
 					}
 					else if (relocated.OldLocation.Kind == ItemLocationKind.World)
 					{
@@ -84,7 +84,7 @@ internal sealed class KernelBatchItemProjection(
 		}
 	}
 
-	private void SetWorldIfPresent(ulong itemId)
+	private void SetWorldIfPresent(ulong itemId, ItemTargetedEvent? arrival = null)
 	{
 		var current = _authority.FindItem(itemId);
 		if (current is null)
@@ -92,7 +92,12 @@ internal sealed class KernelBatchItemProjection(
 			return;
 		}
 
-		var world = ToWorldItem(current.Value);
+		var world = arrival switch
+		{
+			ItemSpawnedEvent spawn => ToWorldItem(current.Value, spawn),
+			ItemRelocatedEvent drop => ToWorldItem(current.Value, drop),
+			_ => ToWorldItem(current.Value)
+		};
 		_worldTable.Set(world.ItemId, world);
 	}
 
@@ -261,7 +266,7 @@ internal sealed class KernelBatchItemProjection(
 		var itemId = relocated.Identity.InstanceId;
 		if (relocated.NewLocation.Kind == ItemLocationKind.World)
 		{
-			var world = ToWorldItem(current.Value);
+			var world = ToWorldItem(current.Value, relocated);
 			_worldTable.Set(itemId, world);
 			_onItemDropped(itemId, world.Item, world.Pos, world.Vel, world.ParentItemId, world.Rotation, world.AngularVelocity, world.ParentPosition);
 			return;
@@ -356,6 +361,14 @@ internal sealed class KernelBatchItemProjection(
 			0f,
 			false);
 	}
+
+	private static WorldItem ToWorldItem(ItemState state, ItemRelocatedEvent drop) =>
+		ToWorldItem(state) with
+		{
+			Vel = new NetVector2(drop.VelocityX, drop.VelocityY),
+			Rotation = drop.Rotation,
+			AngularVelocity = drop.AngularVelocity
+		};
 
 	private static WorldItem ToWorldItem(ItemState state, ItemSpawnedEvent spawned)
 	{

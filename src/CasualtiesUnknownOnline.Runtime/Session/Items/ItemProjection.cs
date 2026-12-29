@@ -41,13 +41,15 @@ internal sealed class ItemProjection(ItemKernelAuthority authority, WorldItemTab
 
 	public bool ApplyDrop(ulong actor, ulong itemId, CharacterItemMsg item, NetVector2 pos, NetVector2 vel, ulong parentItemId, float rotation, float angularVelocity, NetVector2 parentPos)
 	{
-		if (!_authority.TryDrop(actor, itemId, ItemLocation.World(pos.X, pos.Y, parentItemId), item, out _, out var rejection))
+		if (!_authority.TryDrop(actor, itemId, ItemLocation.World(pos.X, pos.Y, parentItemId), item, out _, out var rejection,
+				vel.X, vel.Y, rotation, angularVelocity))
 		{
 			// A drop of an item the kernel has never seen (e.g. a guest's
 			// starting-supply carried item) is a native observation: it enters
 			// World directly. This is the accept-first authority model.
 			if (rejection?.Reason == RejectionReason.UnknownAggregate
-				&& _authority.TrySpawn(actor, new ItemIdentity(itemId, item.ItemId), ItemLocation.World(pos.X, pos.Y, parentItemId), item, out _, out _))
+				&& _authority.TrySpawn(actor, new ItemIdentity(itemId, item.ItemId), ItemLocation.World(pos.X, pos.Y, parentItemId), item, out _, out _,
+					vel.X, vel.Y, rotation, false, angularVelocity))
 			{
 				_worldTable.Set(itemId, new WorldItem(itemId, item, pos, vel, parentItemId, rotation, false, parentPos, angularVelocity));
 				return true;

@@ -35,7 +35,7 @@ if (context.GameState.CanRead && context.GameState.TryGetPlayer(steamId, out var
 
 ## 确定移动中的声源位置
 
-原生绑定拿到物品对象后，可用 `item.GetComponent<IModItemIdentity>()?.Id` 读取编号。等编号非零再调用
+原生绑定拿到物品对象后，可用 `item.GetComponent<IModItemIdentity>()?.Id` 读取编号。其他玩家身上显示的物品副本也带有原物品的编号，可据此把特效显示在正确的手上。统计数量时，物品和它的显示副本只算一件。等编号非零再调用
 `TryGetItem`。物品由玩家携带或装在随身容器中时，用 `OwnerSteamId` 找到持有人。分别对持有人和本机听众调用
 `context.GameState.TryGetPlayerPosition(steamId, out var x, out var y)`。它直接读取玩家实体最近的位置，
 与生命体征分开更新。没有权限、玩家不在世界里或实体还没出现时返回 `false`。在两端位置都明确前，让声源保持静音。

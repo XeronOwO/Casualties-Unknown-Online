@@ -21,7 +21,8 @@ internal sealed class CraftRecipe(ModRecipeDefinition row, RecipeSpec source, Re
 	public List<IModRecipeIngredient> Ingredients => row.Ingredients;
 
 	public bool Enabled => rules.Allows(source) && (!source.Surgery || mod.SurgeryUnlocked);
-	public bool AlwaysVisible => source.Surgery;
+	public bool AlwaysVisible => mod.SurgeryUnlocked && (source.Surgery
+		|| source.Result is Catalog.ModId + ":blueblood" or Catalog.ModId + ":concentratednutrientsolution");
 	public bool ExcludeFromRandomBlueprints => source.ExcludeBlueprint;
 	public bool StartsCrafted => source.Known;
 }

@@ -122,6 +122,7 @@
   "casualties_craft.other.brainsurgery_check_blueblood_percent": "Achieve: {0}",
   "casualties_craft.other.brainsurgery_check_success_rate": "Brain surgery success rate",
   "casualties_craft.other.brainsurgery_unlock": "<color=\"green\">You came up with recipes for brain surgery...</color>",
+  "casualties_craft.other.table_occupied": "Someone is already on this operating table.",
   "casualties_craft.other.brainsurgery_refuse": "I`m not doing that. That`s asking for death.",
   "casualties_craft.other.brainsurgery_interrupt": "Your surgery is interrupted",
   "casualties_craft.other.brainsurgery_fail_01": "How could you forget to take it off",

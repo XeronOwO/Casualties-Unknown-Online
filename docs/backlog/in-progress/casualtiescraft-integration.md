@@ -51,6 +51,18 @@ draw and one shot. Changing hands or losing the bow must cancel the draw. A wall
 until it is collected or its support breaks. Check damage, wear, breakage and the host's separate loading,
 friendly fire and self-hit rules. A spectator cannot fire a second copy of the same shot.
 
+A player who reads the lime pod note or understands the checklist learns the surgical recipes for this
+expedition. Other players still explore for themselves. The note grants experience only on first discovery.
+Returning, changing layers and restoring a save must keep that knowledge. Show the actual kit, nearest table
+or carried spare, worn equipment and transfusion status in the reader's language. A fully charged device
+must count as ready. The source's final roll swapped the two smaller cell sizes. Use the declared sizes and
+the item descriptions for the checklist, roll and consumption (pump 300, feeder 50, jammer 100).
+
+With a kit in hand the player uses the installed table. Show why an unsafe attempt cannot start. Reserve
+the table for one patient and show the occupied table to everyone. Interrupt cleanly on death, lost table,
+departure or world change. Apply costs, complications and recovery only to the patient. A survivor receives
+one chip and keeps the resulting personal story state. No other player's controls or story should change.
+
 ## Source inventory
 
 The 1.4.0 source has 39 item declarations, three liquids, three placed objects, two crafting qualities and 138
@@ -287,6 +299,31 @@ confirmed both `remote-bag` ledgers still held 0.5 while the worn device held 0.
 Two failing owner tests reproduced the gap. Report actual fuel and socket changes through the same revision
 and custody checks as passive wear. Restrict charge increases to direct contents of a charging container.
 Recheck both ledgers before saving as well as the worn equipment after Continue.
+
+Release `390def8bd` passed 128 focused, 8,683 functional and 950 normative tests and format. An initial
+temporary acceptance-host build failed. The functional suite passed on rerun. Both offline IP deployments
+matched 61 files and add-on SHA-256 `D02D98300EF60ABF8521BC3703C1C7F14BF3A1CAED97EFD279B5856ED91AC44B`.
+Both verified patches and passed `crafting`. Repeat the power check after the coil reaches full charge.
+Before and after Continue both ledgers and the guest showed 0.4 on the device, 0.94999 on the belt and
+1 on the coil. The bag continued draining under load. The host picked up that same bag with the bandage.
+A guest dispenser spent 5 ml filling the belt. Both ledgers showed 1 on the belt and 0.975 on the dispenser.
+The metered injector drew blood. Each client counted 376 objects with no missing rows. Each logged two
+offline errors. Fourteen host and thirteen guest warnings included transient custody, examples, unbound
+actions and a stale stream during re-entry. Both clients quit normally.
+
+## Surgical equipment and discovery
+
+The reader owns intelligence and readability. The host checks the checklist identity or the nearby note,
+stores personal discoveries and grants the note bonus once. The six gated recipes and two related liquids
+remain subject to the host's recipe switches. The carried table can start at zero sterility. The host tracks
+its position, direction, sterility and single occupancy. A ten-minute decay and a 0.2 dismantling cost apply.
+Keep occupancy transient. Death, leaving and losing the table release local controls. The survivor's chip
+state is durable. A restored record must not grant another item.
+
+`CasualtiesCraftSurgeryTests` covers intelligence thresholds, missing and weak equipment, each complication,
+a second user, release, decay and dismantling. A two-node test denied a foreign checklist, a different item
+and insufficient intelligence. It restored only the reader's knowledge and chip status and cleared both
+for a fresh world. Actual table use, patient controls, effects and game saves still need a live check.
 
 ## Catalog checkpoint
 

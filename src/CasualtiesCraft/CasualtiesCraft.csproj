@@ -20,6 +20,10 @@
 
   <ItemGroup>
     <PackageReference Include="HarmonyX" ExcludeAssets="runtime" />
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\..\references\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>..\..\references\Assembly-CSharp.dll</HintPath>
       <Private>False</Private>

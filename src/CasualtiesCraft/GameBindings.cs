@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.Abstractions;
@@ -14,9 +15,55 @@ internal sealed class GameBindings(BloodSession blood)
 	internal static BloodDisplay? Display => _active?.Game?._display;
 	private readonly BloodDisplay _display = new(blood);
 	internal List<WallCharge> Charges { get; } = [];
+	internal List<LimeNote> Notes { get; } = [];
+	internal List<OperatingTable> Tables { get; } = [];
 	internal BowArtwork Bows { get; } = new();
 	private bool _patched;
 	private bool _lastOrder;
+	private SurgeryCourse? _course;
+	private Body? _recovered;
+
+	internal bool Begin(CasualtiesCraftMod mod, OperatingTable table)
+	{
+		var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;
+		if (_course != null || body == null || !body.conscious || mod.Journal.ChipRemoved || WorldGeneration.unchipped
+			|| !body.HoldingItem(body.handSlot) || Vector2.Distance(table.transform.position, body.transform.position) >= 6)
+		{
+			return false;
+		}
+		var kit = body.GetItem(body.handSlot);
+		if (kit.id != SurgeryActions.Kit || !SurgeryActions.Assess(mod, body, kit, table.Condition).CanStart)
+		{
+			return false;
+		}
+		_course = new SurgeryCourse(mod, body, table, kit);
+		return true;
+	}
+
+	internal void RecoverChip(CasualtiesCraftMod mod)
+	{
+		var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;
+		if (body == null || !body.alive || WorldGeneration.world == null)
+		{
+			return;
+		}
+		WorldGeneration.world.SetUnchipped(true);
+		_recovered = body;
+		body.AutoPickUpItem(Utils.Create("brain_chip", body.transform.position, 0).GetComponent<Item>());
+		PlayerCamera.main!.DoAlert(mod.Translate("other", "brainsurgery_success"), false);
+		body.StartCoroutine(React());
+
+		IEnumerator React()
+		{
+			body.talker.Talk(mod.Translate("other", "brainsurgery_success_talk1"));
+			yield return new WaitUntil(() => body == null || body.talker.FinishedTalking());
+			yield return new WaitForSecondsRealtime(1);
+			if (body != null && body.alive)
+			{
+				body.talker.Talk(mod.Translate("other", "brainsurgery_success_talk2"));
+			}
+		}
+	}
 
 	internal void Impact(CasualtiesCraftMod mod, ulong victim, float x, float y, float dx, float dy, float damage)
 	{
@@ -68,6 +115,51 @@ internal sealed class GameBindings(BloodSession blood)
 		}
 	}
 
+	internal bool HasNote(float x, float y)
+	{
+		var point = new Vector2(x, y);
+		foreach (var note in Notes)
+		{
+			if (note != null && ((Vector2)note.transform.position - point).sqrMagnitude < 0.01f)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	internal OperatingTable? NearestTable(Vector2 point, float range)
+	{
+		OperatingTable? best = null;
+		foreach (var table in Tables)
+		{
+			if (table == null || !table.Active)
+			{
+				continue;
+			}
+			var distance = Vector2.Distance(point, table.transform.position);
+			if (distance < range)
+			{
+				best = table;
+				range = distance;
+			}
+		}
+		return best;
+	}
+
+	internal void LearnSurgery(CasualtiesCraftMod mod, bool award)
+	{
+		var camera = PlayerCamera.main;
+		if (camera != null && camera.body != null)
+		{
+			if (award)
+			{
+				camera.body.skills.AddExp(2, 500);
+			}
+			camera.DoAlert(mod.Translate("other", "brainsurgery_unlock"), false);
+		}
+	}
+
 	internal void TouchCharge(string action, float x, float y)
 	{
 		var point = new Vector2(x, y);
@@ -98,6 +190,33 @@ internal sealed class GameBindings(BloodSession blood)
 	internal void Update(CasualtiesCraftMod mod)
 	{
 		_display.Update();
+		if (_course != null)
+		{
+			var course = _course;
+			var running = false;
+			try
+			{
+				running = course.Tick();
+			}
+			finally
+			{
+				if (!running)
+				{
+					_course = null;
+					course.End(!course.Finished);
+				}
+			}
+		}
+		if (!mod.Journal.ChipRemoved)
+		{
+			_recovered = null;
+		}
+		else if (PlayerCamera.main != null && PlayerCamera.main.body != null && _recovered != PlayerCamera.main.body
+			&& WorldGeneration.world != null && WorldGeneration.world.worldExists && !WorldGeneration.world.generatingWorld)
+		{
+			WorldGeneration.world.SetUnchipped(true);
+			_recovered = PlayerCamera.main.body;
+		}
 		if (_lastOrder != mod.ReorderWearables.Value)
 		{
 			_lastOrder = mod.ReorderWearables.Value;
@@ -112,9 +231,14 @@ internal sealed class GameBindings(BloodSession blood)
 	{
 		if (_active == mod)
 		{
+			_course?.End(true);
+			_course = null;
+			_recovered = null;
 			_active = null;
 			_display.Clear();
 			Charges.Clear();
+			Notes.Clear();
+			Tables.Clear();
 			Bows.Clear();
 		}
 	}

@@ -122,6 +122,7 @@
   "casualties_craft.other.brainsurgery_check_blueblood_percent": "完成度：{0}",
   "casualties_craft.other.brainsurgery_check_success_rate": "脑手术成功率",
   "casualties_craft.other.brainsurgery_unlock": "<color=\"green\">你琢磨出了脑手术所需的配方...</color>",
+  "casualties_craft.other.table_occupied": "手术台上已经有人了。",
   "casualties_craft.other.brainsurgery_refuse": "我才不要，这是自寻死路",
   "casualties_craft.other.brainsurgery_interrupt": "你的手术过程被打断了",
   "casualties_craft.other.brainsurgery_fail_01": "你怎么忘了把它取下来",

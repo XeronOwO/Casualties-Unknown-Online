@@ -18,6 +18,7 @@ internal static class ToolActions
 			|| !actions.TryRegisterUse("electricmachete", Swing)
 			|| !actions.TryRegisterLimbUse("electricmachete", Treat)
 			|| !actions.TryRegisterUse("woodbuildingpack", Place)
+			|| !actions.TryRegisterUse(SurgeryActions.Table, Place)
 			|| !actions.TryRegisterUse("plasticexplosivepack", Place))
 		{
 			throw new InvalidOperationException("Cannot register CasualtiesCraft tool actions.");
@@ -171,7 +172,8 @@ internal static class ToolActions
 
 	private static void Place(IModItemActionContext action)
 	{
-		if (!Local(action, out var body, out var pack) || pack.condition <= 0f || !body.canPlaceBlock)
+		if (!Local(action, out var body, out var pack) || !body.canPlaceBlock
+			|| pack.condition <= 0f && pack.id != SurgeryActions.Table)
 		{
 			return;
 		}
@@ -185,6 +187,15 @@ internal static class ToolActions
 		var cell = world.WorldToBlockPos(position);
 		if (world.GetBlock(cell) != 0)
 		{
+			return;
+		}
+		if (pack.id == SurgeryActions.Table)
+		{
+			var center = new Vector2((int)position.x, (int)position.y + 1.1f);
+			if (world.GetBlock(world.WorldToBlockPos(center)) == 0)
+			{
+				GameBindings.Active?.Tables.Place(pack, center, body.isRight);
+			}
 			return;
 		}
 		var charge = pack.id == "plasticexplosivepack";

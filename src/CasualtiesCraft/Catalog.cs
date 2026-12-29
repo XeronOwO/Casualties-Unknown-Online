@@ -69,7 +69,13 @@ internal static class Catalog
 			Description = text(Domain + "building." + name + "dsc"),
 			SpritePath = ModSprite.Embedded(art),
 			Solid = solid,
-			SpawnComponents = name == "plasticexplosive" ? [typeof(WallCharge).AssemblyQualifiedName!] : [],
+			SpawnComponents = name switch
+			{
+				"plasticexplosive" => [typeof(WallCharge).AssemblyQualifiedName!],
+				"lime_note" => [typeof(LimeNote).AssemblyQualifiedName!],
+				"asepticoperatingtable_building" => [typeof(OperatingTable).AssemblyQualifiedName!],
+				_ => []
+			},
 			Health = health,
 			Metallic = metal,
 			RequireGround = false,

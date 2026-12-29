@@ -38,6 +38,8 @@ internal sealed class GameItemUseFacts(ILogger<GameItemUseFacts> log, GameAdapte
 	public bool UsesFuel(string definitionId) =>
 		definitionId is "jetpack" or "lighter" || items.Power(definitionId) is { UsesFuel: true };
 
+	public bool ReportsWear(string definitionId) => items.ReportsWear(definitionId);
+
 	public bool CanRecharge(string containerId, string definitionId, bool installed) =>
 		items.Power(containerId) is { ChargesBatteries: true }
 		&& (installed || (Item.GlobalItems.TryGetValue(definitionId, out var info) && info is BatteryInfo));

@@ -237,6 +237,10 @@ The adapter translates the built-in address to the native label and keeps a cust
 An item has to provide at least the requested amount. Liquid strength scales with volume, so CUO
 checks that the label exists on a liquid. A rejected or shadowed declaration cannot supply a label.
 
+**Ongoing wear.** Set `ReportsWear` on `ModItemDefinition` or implement `IModItemFlags` for tools whose
+durability drops during a longer action. The host accepts decreases from the current carrier, including
+fractions of a percent. Repairs still require a separate action.
+
 **Carried equipment.** On `ModItemDefinition` or your own `IModItemPower`, set `UsesFuel` when condition
 tracks a refillable tank. Set `ChargesBatteries` for a container that recharges its direct contents. The
 carrier simulates fuel use and charging. CUO records the measured condition with the host, including

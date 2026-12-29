@@ -109,6 +109,9 @@ context.Content.TryUnregister("wooden.sword");
 物品提供的数值必须达到配方要求。液体的数值随体积变化，因此只检查是否有液体提供该标签。因冲突而未注入的
 声明不能提供标签。
 
+**持续损耗。** 工具在持续操作中逐渐消耗耐久时，可在 `ModItemDefinition` 或自定义的 `IModItemFlags`
+上启用 `ReportsWear`。主机只接受当前持有者上报的耐久损耗，不足 1% 也会记录。修理仍需单独处理。
+
 **随身设备。** 如果物品用耐久值表示可补充的燃料余量，请在 `ModItemDefinition` 或自定义的
 `IModItemPower` 上启用 `UsesFuel`。如果容器能给直接放在里面的电池或设备充电，请启用
 `ChargesBatteries`。持有者一端负责模拟油耗和充电，CUO 将实际余量同步给主机，微小的变化也会记录。

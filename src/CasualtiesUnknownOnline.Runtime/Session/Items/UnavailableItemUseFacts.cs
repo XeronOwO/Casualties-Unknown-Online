@@ -25,6 +25,8 @@ public sealed class UnavailableItemUseFacts(ILogger<UnavailableItemUseFacts> log
 
 	public bool DecaysCondition(string definitionId) => false;
 
+	public bool ReportsWear(string definitionId) => false;
+
 	public bool UsesFuel(string definitionId) => false;
 
 	public bool CanRecharge(string containerId, string definitionId, bool installed) => false;

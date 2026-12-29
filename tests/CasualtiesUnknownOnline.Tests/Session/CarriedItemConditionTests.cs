@@ -115,6 +115,32 @@ public class CarriedItemConditionTests
 	}
 
 	[Fact]
+	public void DelayedUseCanSpendEvenAFractionOfAPercentButCannotRepairTheKit()
+	{
+		var pair = Pair();
+		using var host = pair.Host;
+		using var guest = pair.Guest;
+		WorldGenerationReports.CommitRun(host, 1);
+		var ledger = host.Services.GetRequiredService<ItemArbitration>();
+		ledger.RegisterCarried(GuestId, [Item(53, "kit")]);
+		var kit = Item(53, "kit");
+		var store = guest.Services.GetRequiredService<CharacterDataStore>();
+		foreach (var value in new[] { 0.7499f, 0.7189f, 1f })
+		{
+			kit.Condition = value;
+			store.ReportCharacterData(new CharacterDataMsg
+			{
+				OwnerSteamId = GuestId,
+				Items = [kit],
+				Generation = WorldGenerationReports.StampOf(host)
+			});
+			var old = Snapshot(GuestId, true, Item(53, "kit"));
+			TransferTableRestoreMerge.Apply(old, ledger.GetTransferredItems(GuestId));
+			Assert.Equal(value == 1f ? 0.7189f : value, old.Items[0].Condition);
+		}
+	}
+
+	[Fact]
 	public void OnlyACommittedSocketOrCellInTheActualChargerCanGainCharge()
 	{
 		var pair = Pair();

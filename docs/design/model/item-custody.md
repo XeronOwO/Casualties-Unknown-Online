@@ -13,7 +13,9 @@ for every item mechanic; the mechanic pages cite it.
   contents) belongs to that instance.
 - The owner measures passive wear with the game's native decay rules. A character report carries the observed row
   revision when condition falls by at least 0.01 or reaches zero. The host checks the layer, carried root, chain of
-  parents, definition, revision and native decay flag. Power changes use the same checks without the wear threshold.
+  parents, definition, revision and native decay flag. A Mod tool that sets `ReportsWear` can report any decrease
+  during a prolonged action, even below 0.01. This does not authorise repairs or changes to liquids.
+  Power changes use the same placement and revision checks without the wear threshold.
   Fuel tanks can drain and refill. A socket already present in the ledger can discharge. Only a charging parent
   can raise the charge of a direct child that is a cell or has one installed. The batch changes condition only.
   Liquid stacks and socket changes retain their own writers. Consume the observation before relay or archive.

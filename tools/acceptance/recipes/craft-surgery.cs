@@ -46,7 +46,7 @@
 	var reserve = mod.GetType().GetProperty("Blood",flags).GetValue(mod);
 	var volume = (float)reserve.GetType().GetProperty("Volume",flags).GetValue(reserve);
 	var read = UnityEngine.Object.FindObjectOfType<ScrollableText>();
-	var text = read == null ? "" : read.startString;
+	var text = read == null ? "" : (string)typeof(ScrollableText).GetField("desiredText",flags).GetValue(read);
 	var kit = -1f;
 	var chip = 0;
 	var items = new System.Collections.Generic.List<string>();

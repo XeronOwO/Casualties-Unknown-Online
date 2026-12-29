@@ -97,6 +97,7 @@ internal sealed class CarriedItemConditionProjection(
 		{
 			return container != null && facts.CanRecharge(container, item.ItemId, installed);
 		}
-		return (item.Condition == 0f || previous - item.Condition >= ConditionStep) && facts.DecaysCondition(item.ItemId);
+		return facts.ReportsWear(item.ItemId)
+			|| (item.Condition == 0f || previous - item.Condition >= ConditionStep) && facts.DecaysCondition(item.ItemId);
 	}
 }

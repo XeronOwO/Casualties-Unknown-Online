@@ -75,6 +75,7 @@ internal sealed class ItemSpec
 			ScaleWeightWithCondition = ScaleWeightWithCondition,
 			OnlyHoldInHands = OnlyHoldInHands,
 			Secret = Secret,
+			ReportsWear = Id == SurgeryActions.Kit || BowProfile.For(Id).Damage > 0,
 			AutoAttack = AutoAttack,
 			Tags = Tags,
 			// Fixed source pools draw by entry count. Both source weights are exact

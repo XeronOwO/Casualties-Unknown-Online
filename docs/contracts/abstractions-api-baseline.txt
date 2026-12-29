@@ -374,6 +374,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemDefinition.Visual|pro
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemDefinition.Wearable|property|-> IModItemWearable? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemDefinition.Weight|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemDefinition.WorldSpawnPerChunk|property|-> float? { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemFlags.ReportsWear|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemFlags.Secret|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemFlags.Untradeable|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModItemGun.AmmoType|property|-> ModGunAmmoType? { get; }
@@ -925,6 +926,7 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Liqui
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.OnlyHoldInHands|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Qualities|property|-> List<IModCraftingQuality> { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.RecognitionMinimum|property|-> int { get; set; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.ReportsWear|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.ScaleWeightWithCondition|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.SchemaVersion|property|-> int { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.Secret|property|-> bool { get; set; }

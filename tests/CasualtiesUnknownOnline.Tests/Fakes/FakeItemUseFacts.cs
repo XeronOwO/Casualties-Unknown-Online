@@ -25,6 +25,8 @@ internal sealed class FakeItemUseFacts : IKernelItemUseFacts
 
 	public bool DecaysCondition(string definitionId) => _decaying.Contains(definitionId);
 
+	public bool ReportsWear(string definitionId) => definitionId == "kit";
+
 	public bool UsesFuel(string definitionId) => definitionId == "charger";
 
 	public bool CanRecharge(string containerId, string definitionId, bool installed) =>

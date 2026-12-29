@@ -373,6 +373,9 @@ public sealed class GameAdapterItemContentProvider(
 	internal IModItemPower? Power(string id) =>
 		IsInjected(id) && _definitions.TryGetValue(id, out var definition) ? definition as IModItemPower : null;
 
+	internal bool ReportsWear(string id) => IsInjected(id) && _definitions.TryGetValue(id, out var definition)
+		&& definition is IModItemFlags { ReportsWear: true };
+
 	/// <summary>
 	/// Add a bound custom item to the vanilla category loot pool so corpses,
 	/// building-entity guaranteed drops, traders and dev-console spawners see it

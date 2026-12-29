@@ -323,7 +323,20 @@ state is durable. A restored record must not grant another item.
 `CasualtiesCraftSurgeryTests` covers intelligence thresholds, missing and weak equipment, each complication,
 a second user, release, decay and dismantling. A two-node test denied a foreign checklist, a different item
 and insufficient intelligence. It restored only the reader's knowledge and chip status and cleared both
-for a fresh world. Actual table use, patient controls, effects and game saves still need a live check.
+for a fresh world.
+
+Two offline IP clients ran Release `2a8eb9793` (61 installed files verified on each endpoint, add-on SHA-256
+`D3C1DFD441727CF3359BC4B510754C1E997D368F7997CE0D6E7680EF3861054E`). In `craft-surgery`, only the
+guest reader at INT 21 learned the recipes. Placing a pack produced one right-facing table per client.
+The prepared guest operated at INT 25 with 5 L of blue blood and 93% sterility. Both saw the lamp and
+occupancy. A host wielding a wrench could not dismantle it. Only the patient lost control, regained it
+after 57.5 seconds, drained three cells and received one chip. Continue retained knowledge, blood, empty
+cells and chip removal without another reward. This exercise used prepared gear and a successful operation.
+
+The kit ended at 71.89% locally but both ledgers retained 100%. Continue lost the table and dismantling a
+second one left a guest copy. Delayed wear now uses the carrier's revision-checked report for the kit and
+all three bows. Even small losses count. The host refuses repairs through this path. Recheck all three
+failures in the game after implementing building recovery and removal.
 
 ## Catalog checkpoint
 

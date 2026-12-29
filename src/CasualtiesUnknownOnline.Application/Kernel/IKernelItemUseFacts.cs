@@ -42,6 +42,9 @@ public interface IKernelItemUseFacts
 	/// <summary>Whether native decay reduces the item's condition directly, independently of charges and liquid volume.</summary>
 	bool DecaysCondition(string definitionId);
 
+	/// <summary>Whether a custom action measures its own ongoing condition loss.</summary>
+	bool ReportsWear(string definitionId);
+
 	/// <summary>Whether this definition uses condition as a refillable fuel tank.</summary>
 	bool UsesFuel(string definitionId);
 

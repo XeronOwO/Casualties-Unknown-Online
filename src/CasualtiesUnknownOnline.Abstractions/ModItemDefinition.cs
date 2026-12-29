@@ -168,4 +168,7 @@ public sealed class ModItemDefinition : IModItemDefinition, IModItemFlags, IModL
 
 	/// <inheritdoc />
 	public bool Untradeable { get; set; }
+
+	/// <inheritdoc />
+	public bool ReportsWear { get; set; }
 }

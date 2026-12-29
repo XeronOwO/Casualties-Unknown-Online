@@ -256,7 +256,7 @@ one-way in the game ("it stays active until the layer is regenerated"), so the p
 **A blood splat is a world decoration with a lifetime, not a body fact.** `GroundBlood.CheckGround()` destroys the decal when
 the block under it is air (`WorldGeneration.world.GetBlock(position) == 0`), and its `OnDestroy` re-registers it with its
 chunk — which is why CUO carries a world-blood spawn as a WORLD message and not as part of a character snapshot.
-The [optional blood appearance](../../backlog/in-progress/casualtiescraft-integration.md#blood-appearance)
+The [optional blood appearance](../../backlog/done/casualtiescraft-integration.md#blood-appearance)
 is fixed when a stain lands. A later transfusion does not recolor the floor or wall.
 
 ## What travels

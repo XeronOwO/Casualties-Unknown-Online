@@ -189,6 +189,27 @@ public class ItemFollowDecisionTests
 	}
 
 	[Fact]
+	public void AProjectileCanTravelPastTheSnapThresholdBetweenPackets()
+	{
+		var machine = new ItemFollowDecision();
+		machine.UpdateTarget(Item, 22.35f, 485f, 140f, -3f, 270f, 0f);
+		machine.Started(Item);
+		Assert.False(machine.Decide(Item, 22.35f, 485f, 0.02f).ApplyMotion);
+		Assert.False(machine.Decide(Item, 25.15f, 484.9f, 0.02f).HardSnap);
+		Assert.False(machine.Decide(Item, 27.95f, 484.8f, 0.02f).HardSnap);
+		machine.UpdateTarget(Item, 35f, 484f, 140f, -5f, 269f, 0f);
+		var fresh = machine.Decide(Item, 30.75f, 484.7f, 0.02f);
+		Assert.True(fresh.HardSnap);
+		Assert.True(fresh.ApplyMotion);
+		var stale = machine.Decide(Item, 39f, 483.8f, 0.02f);
+		Assert.False(stale.HardSnap);
+		Assert.False(stale.ApplyMotion);
+		machine.UpdateTarget(Item, 41.5f, 483f, 0f, 0f, 265f, 0f);
+		Assert.True(machine.Decide(Item, 39f, 483.8f, 0.02f).EaseToTarget);
+		Assert.True(machine.Decide(Item, 40f, 483.5f, 0.02f).EaseToTarget);
+	}
+
+	[Fact]
 	public void MovingTarget_PastThreshold_Snaps()
 	{
 		var machine = new ItemFollowDecision();

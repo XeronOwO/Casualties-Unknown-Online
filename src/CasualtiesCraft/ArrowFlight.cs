@@ -1,10 +1,11 @@
+using System;
 using CasualtiesUnknownOnline.Abstractions;
 using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesCraft;
 
-internal sealed class ArrowFlight : MonoBehaviour
+internal sealed partial class ArrowFlight : MonoBehaviour
 {
 	private Item _item = null!;
 	private Rigidbody2D _rigid = null!;
@@ -12,6 +13,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 	private ulong _id;
 	private float _age;
 	private bool _pinned;
+	private (Vector2 Block, int At)? _wall;
 	private bool _spent;
 	private Vector2 _incoming;
 	private static readonly int Targets = LayerMask.GetMask("Body", "Limb", "Descriptor", "Ground");
@@ -35,9 +37,9 @@ internal sealed class ArrowFlight : MonoBehaviour
 			GameBindings.Active?.Pins.Release(_id);
 			Unstick();
 		}
+		ForgetFlight();
 		_id = 0;
 		_incoming = Vector2.zero;
-		_shot = default;
 		_age = 0f;
 	}
 
@@ -61,11 +63,11 @@ internal sealed class ArrowFlight : MonoBehaviour
 			if (host)
 			{
 				mod.Pins.Restore(_id);
-				_shot = mod.Bows.Take(_id);
 			}
 		}
 		if (mod.Pins.TryGet(_id, out var pin))
 		{
+			_wall = null;
 			if (host && WorldGeneration.world.GetBlock(new Vector2(pin.SupportX, pin.SupportY)) == 0)
 			{
 				mod.Pins.Release(_id);
@@ -75,18 +77,38 @@ internal sealed class ArrowFlight : MonoBehaviour
 			Stick(pin);
 			return;
 		}
+		if (_wall is { } pending)
+		{
+			if (!host && WorldGeneration.world.GetBlock(pending.Block) != 0
+				&& unchecked((uint)(Environment.TickCount - pending.At)) <= 2 * ArrowPassage.Window)
+			{
+				return;
+			}
+			_wall = null;
+			_rigid.bodyType = RigidbodyType2D.Dynamic;
+		}
 		if (_pinned)
 		{
 			Unstick();
 		}
-		if (!host || _rigid.bodyType != RigidbodyType2D.Dynamic)
+		if (_shot.Owner == 0 && _age < 3f)
+		{
+			_shot = mod.Bows.Take(_id);
+		}
+		_age += Time.fixedDeltaTime;
+		if (!host || Resolve(mod) || _obstacle != null || _rigid.bodyType != RigidbodyType2D.Dynamic)
 		{
 			return;
 		}
-		_age += Time.fixedDeltaTime;
 		var speed = _rigid.velocity.magnitude;
 		if (speed <= Archery.StrikeSpeed)
 		{
+			_traced = null;
+			if (_path is { Empty: true })
+			{
+				mod.Bows.End(_id, _path);
+				_path = null;
+			}
 			return;
 		}
 		_incoming = _rigid.velocity.normalized;
@@ -100,31 +122,34 @@ internal sealed class ArrowFlight : MonoBehaviour
 	private void Trace(CasualtiesCraftMod mod, float speed)
 	{
 		var velocity = _rigid.velocity;
-		var step = Time.fixedDeltaTime;
-		foreach (var hit in Physics2D.RaycastAll(_rigid.position - velocity * (step * 0.5f), velocity, speed * step, Targets))
+		var half = velocity * (Time.fixedDeltaTime * 0.5f);
+		var start = _traced ?? _rigid.position - half;
+		var end = _rigid.position + half;
+		foreach (var hit in Physics2D.LinecastAll(start, end, Targets))
 		{
 			if (hit.collider.TryGetComponent<BuildingEntity>(out var building) && !building.cantHit)
 			{
-				Strike(mod, building, hit.point, speed);
+				Track(mod, start, hit.point, velocity);
+				Obstacle(mod, () => Strike(mod, building, hit.point, speed));
 				return;
 			}
-			var body = hit.collider.TryGetComponent<Limb>(out var limb) ? limb.body : hit.collider.GetComponentInParent<Body>();
-			if (body == null)
+			if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
 			{
-				if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
-				{
-					return;
-				}
-				continue;
+				Track(mod, start, hit.point, velocity);
+				return;
 			}
-			if (!mod.Context.NativeApi.TryGetPlayerBodyOwner(body.GetInstanceID(), out var victim)
-				|| !Archery.CanHit(_shot.Owner, victim, mod.ArrowSelfHarm.Value, mod.ArrowPvp.Value))
+			var victim = mod.Context.Session.LocalSteamId;
+			if (mod.Bows.Allowed(_shot, victim) && TryLocalContact(hit, out var body, out var limb))
 			{
-				continue;
+				Track(mod, start, hit.point, velocity);
+				var motion = body.rb.velocity;
+				var relative = Archery.RelativeSpeed(velocity.x, velocity.y, motion.x, motion.y);
+				var patient = body.GetInstanceID();
+				Obstacle(mod, () => Consume(mod, victim, hit.point, Damage(relative), patient, limb));
+				return;
 			}
-			Consume(mod, victim, hit.point, Damage((velocity - body.rb.velocity).magnitude));
-			return;
 		}
+		Track(mod, start, end, velocity);
 	}
 
 	private float Damage(float speed) =>
@@ -132,6 +157,11 @@ internal sealed class ArrowFlight : MonoBehaviour
 
 	private void Strike(CasualtiesCraftMod mod, BuildingEntity building, Vector2 point, float speed)
 	{
+		if (building == null)
+		{
+			ForgetFlight();
+			return;
+		}
 		var damage = Damage(speed);
 		building.health -= damage;
 		if (building.animal)
@@ -141,11 +171,11 @@ internal sealed class ArrowFlight : MonoBehaviour
 		Consume(mod, 0, point, damage);
 	}
 
-	private void Consume(CasualtiesCraftMod mod, ulong victim, Vector2 point, float damage)
+	private void Consume(CasualtiesCraftMod mod, ulong victim, Vector2 point, float damage, int patient = 0, int limb = -1)
 	{
 		_spent = true;
-		var direction = _rigid.velocity.normalized;
-		mod.Bows.Impact(victim, point.x, point.y, direction.x, direction.y, damage);
+		mod.Bows.Impact(_id, _shot, victim, patient, limb, point.x, point.y, _incoming.x, _incoming.y, damage);
+		ForgetFlight();
 		// The native zero-condition path owns the particles and the one terminal item report.
 		_item.SetCondition(0f);
 	}
@@ -153,7 +183,7 @@ internal sealed class ArrowFlight : MonoBehaviour
 	private void OnCollisionEnter2D(Collision2D collision)
 	{
 		if (_spent || _pinned || _id == 0 || !Playing() || transform.parent != null || collision.contactCount == 0
-			|| GameBindings.Active is not { } mod || !mod.Context.Session.IsHost || _rigid.bodyType != RigidbodyType2D.Dynamic)
+			|| GameBindings.Active is not { } mod || _rigid.bodyType != RigidbodyType2D.Dynamic)
 		{
 			return;
 		}
@@ -164,16 +194,41 @@ internal sealed class ArrowFlight : MonoBehaviour
 		}
 		var contact = collision.GetContact(0);
 		var block = contact.point - contact.normal * 0.5f;
+		if (!mod.Context.Session.IsHost)
+		{
+			// A predicted impact can precede both the contact window and the host's reply.
+			// Hold the visible impact without creating a pin, writing wear or damaging the cell.
+			if (_shot.Owner != 0 && WorldGeneration.world.GetBlock(block) != 0)
+			{
+				_wall = (block, Environment.TickCount);
+				StopAtContact();
+			}
+			return;
+		}
+		if (_traced is { } start && Vector2.Dot(contact.point - start, _incoming) > 0f)
+		{
+			Track(mod, start, contact.point, _incoming * speed);
+		}
 		if (WorldGeneration.world.GetBlock(block) == 0)
 		{
 			if (collision.gameObject.TryGetComponent<SpiderHandler>(out var spider)
 				&& spider.TryGetComponent<BuildingEntity>(out var building))
 			{
-				Strike(mod, building, contact.point, speed);
+				Obstacle(mod, () => Strike(mod, building, contact.point, speed));
 			}
 			return;
 		}
+		Obstacle(mod, () => HitWall(mod, contact, block, speed));
+	}
+
+	private void HitWall(CasualtiesCraftMod mod, ContactPoint2D contact, Vector2 block, float speed)
+	{
 		var damage = Damage(speed);
+		ForgetFlight();
+		if (WorldGeneration.world.GetBlock(block) == 0)
+		{
+			return;
+		}
 		WorldGeneration.world.DamageBlock(block, damage * 0.5f, hitSound: false);
 		_item.SetCondition(Archery.AfterWall(_item.condition, damage));
 		if (_item.condition <= 0f)
@@ -205,15 +260,20 @@ internal sealed class ArrowFlight : MonoBehaviour
 		Stick(pin);
 	}
 
-	private void Stick(ArrowPins.Pin pin)
+	private void StopAtContact()
 	{
-		_pinned = true;
 		if (_rigid.bodyType != RigidbodyType2D.Static)
 		{
 			_rigid.velocity = Vector2.zero;
 			_rigid.angularVelocity = 0f;
 			_rigid.bodyType = RigidbodyType2D.Static;
 		}
+	}
+
+	private void Stick(ArrowPins.Pin pin)
+	{
+		_pinned = true;
+		StopAtContact();
 		// A static Rigidbody2D does not push its pose back into the visible
 		// transform. A guest may still be drawing the final moving sample.
 		var position = new Vector2(pin.X, pin.Y);

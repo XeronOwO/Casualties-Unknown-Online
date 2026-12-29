@@ -28,6 +28,17 @@ internal static class Archery
 	internal static bool CanHit(ulong shooter, ulong target, bool self, bool others) =>
 		target != 0 && shooter != 0 && (target == shooter ? self : others);
 
+	// The endpoint can already be at rest against a wall. Use the speed before the crossing.
+	internal static bool SweptForward(float vx, float vy, float dx, float dy) =>
+		vx * vx + vy * vy > StrikeSpeed * StrikeSpeed && vx * dx + vy * dy > 0f;
+
+	internal static float RelativeSpeed(float vx, float vy, float bodyX, float bodyY)
+	{
+		var dx = vx - bodyX;
+		var dy = vy - bodyY;
+		return MathF.Sqrt(dx * dx + dy * dy);
+	}
+
 	internal static float Damage(float power, float relativeSpeed, float condition) =>
 		power * (1f + relativeSpeed) * 0.03f * (0.5f + Math.Clamp(condition, 0f, 1f) * 0.5f);
 

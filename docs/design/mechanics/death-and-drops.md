@@ -18,14 +18,20 @@ medical view can act on. A revive is the game's own revival of that body.
 - A death does not duplicate or destroy an item's identity: what the dead body dropped is the same item, with the same
   instance identity and state, that the party can pick up.
 - Drops are world facts: the host owns them, every client shows them, and a member who joins or re-enters sees them.
-- **A world item is followed, not extrapolated.** `src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemFollowDecision.cs` is
-  "the guest-side world-item follow machine … the id → authoritative-target table the host's 10 Hz stream feeds, and the
-  per-frame decision (frozen / ease-to-rest / velocity-sync / hard-snap) computed from the target and the copy's current
-  state" — so a dropped item's position is the host's, at that cadence, and the client chooses only how to move its own copy
-  toward it. Once the host reports rest, the guest closes both the position and rotation gaps from its last
-  displayed pose. Its local physics cannot support one item on another, so starting each correction from the
-  local collision result can leave a bag permanently inside another item. A spinning item with a stationary
-  centre keeps its angular velocity without falling through the pile. Local translation resumes when the
+- **Each moving sample corrects the guest once.** The host sends motion at an adaptive rate.
+  `ItemFollowDecision` and `ItemPositionFollow` apply the initial pose when the copy starts moving.
+  Each new sample updates velocity and corrects large position errors. Between packets, local physics
+  carries the object forward. A fast arrow may travel several cells in that time. Reusing the old
+  position every frame would pull it back through the same player.
+- **The thrower sees one release.** The guest starts a fast throw immediately with ground collisions
+  enabled. The returning drop must match the origin and velocity of that release. It acknowledges the
+  throw once. A recent sample on the same path behind the local copy cannot restart its flight.
+  A change in direction, a stop, excessive drift or the end of the prediction window hands control
+  back to the stream. Other guests begin from the host's first sample.
+- Once the host reports rest, the guest closes both the position and rotation gaps from its last
+  displayed pose. Its local physics cannot support one item on another, so starting each correction
+  from the local collision result can leave a bag permanently inside another item. A spinning item
+  with a stationary centre keeps its angular velocity without falling through the pile. Local translation resumes when the
   host reports movement. See the [pile replay](../../evidence/acceptance/private-playtest-20261217.md#ground-items).
 - **A freshly dropped item is protected from the keyframe it predates.** `src/CasualtiesUnknownOnline.GameAdapter/Items/DropProtectionGuard.cs`
   names the loop it prevents: "a fresh item registered AFTER the periodic keyframe was generated is not in it yet — the

@@ -13,12 +13,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// Guest-side world-item follow with LOCAL PHYSICS: the host's physics is the
 /// authority (adaptive stream of position/velocity/rotation/angular velocity), the
 /// guest copies simulate locally (dynamic bodies, ground-layer collisions only)
-/// and the stream soft-corrects them (velocity sync every tick, hard snap past
-/// a distance threshold). Items start FROZEN (kinematic — the drop-freeze in
-/// ItemWorldSync / the materialize in ItemApplication) and switch to local
-/// physics on their first stream tick: same-phase start, then continuous
-/// simulation (the "smooth but unreal" kinematic render is gone — rotation
-/// comes from the local angular velocity, never per-tick hard sets). The
+/// and the stream soft-corrects them (velocity sync per sample, hard snap past
+/// a distance threshold). Copies start kinematic and switch to local physics
+/// on their first stream tick. The releasing guest starts fast throws at
+/// launch. Backdated samples on the same path must not replay that flight. The
 /// non-authoritative interactions (player push, item-item push, trap triggers)
 /// are isolated away by the layer matrix: Item (7) collides ONLY with Ground
 /// (6); pickup queries (OverlapPoint, PlayerCamera.cs:1423) ignore the matrix,
@@ -155,13 +153,9 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 					FinishDivergence(key);
 				}
 			}
-			else
+			else if (d.ApplyMotion)
 			{
-				// Soft correction while moving: the host's velocity is
-				// authoritative — the local physics continues from it every tick.
-				// Position within the snap threshold is left to the local
-				// simulation (continuous rotation included); past it the copy
-				// hard-snaps to the host's state.
+				// Correct once per received sample. Gravity, travel and rotation continue between packets.
 				rb.velocity = new Vector2(d.VelX, d.VelY);
 				rb.angularVelocity = d.AngVel;
 				if (d.HardSnap)
@@ -283,6 +277,11 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 	{
 		foreach (var e in items)
 		{
+			if (ItemInstanceId.IsAheadOfSample(e.ItemId, e.X, e.Y, e.VelX, e.VelY))
+			{
+				_follow.Remove(e.ItemId);
+				continue;
+			}
 			if (_follow.UpdateTarget(e.ItemId, e.X, e.Y, e.VelX, e.VelY, e.Rotation, e.AngularVelocity))
 			{
 				StartLocalPhysics(e.ItemId, e);
@@ -320,24 +319,14 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		var wasFrozen = rb.bodyType == RigidbodyType2D.Kinematic;
 		if (wasFrozen)
 		{
-			rb.bodyType = RigidbodyType2D.Dynamic; // local physics takes over
-			rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous; // aligns the game's throw (Body.cs:1664)
-																			 // LiquidAffect.Start is gated off on kinematic bodies (LiquidAffectPatches —
-																			 // the game destroys the component when bodyType != Dynamic and Item.Update
-																			 // then NREs on the dead reference), so the component's private rb field was
-																			 // never initialized; with the body live again the field must exist or
-																			 // LiquidAffect.FixedUpdate NREs (LiquidAffect.cs:31). One-time backfill.
-			var affect = item.GetComponent<LiquidAffect>();
-			if (affect != null) // Unity object — ==
-			{
-				Traverse.Create(affect).Field("rb").SetValue(rb);
-			}
+			StartSimulation(item);
 		}
 
 		item.transform.position = new Vector3(e.X, e.Y, 0f); // start-point parity
 		item.transform.eulerAngles = new Vector3(0f, 0f, e.Rotation);
 		rb.velocity = new Vector2(e.VelX, e.VelY);
 		rb.angularVelocity = e.AngularVelocity;
+		_follow.Started(itemId);
 		if (_starts.TryLog(0, Environment.TickCount, out var repeated))
 		{
 			_log.LogInformation("[ItemPhysics] play {Id} (from {State}, {Repeated} other starts).", itemId, wasFrozen ? "freeze" : "simulation", repeated);
@@ -345,6 +334,19 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		else
 		{
 			_log.LogDebug("[ItemPhysics] play {Id} (from {State}).", itemId, wasFrozen ? "freeze" : "simulation");
+		}
+	}
+
+	internal static void StartSimulation(Item item)
+	{
+		var rb = item.rb;
+		rb.bodyType = RigidbodyType2D.Dynamic;
+		rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+		// LiquidAffect.Start is skipped while kinematic. Set the reference before FixedUpdate.
+		var affect = item.GetComponent<LiquidAffect>();
+		if (affect != null) // Unity object — ==
+		{
+			Traverse.Create(affect).Field("rb").SetValue(rb);
 		}
 	}
 

@@ -58,6 +58,11 @@ The host starts the game and plays as usual — the world already open becomes t
 the CUO online panel, create a Steam lobby and start the session. Friends see and join you through
 that lobby, so keep it open while you play.
 
+With **CasualtiesCraft** installed, the host can enable arrow damage to other players and
+self-damage separately in **Rules**. Both start off. When enabled, a player who dodges on their own
+screen stays safe. The host checks a reported hit against the arrow's path and obstacles. Wait for
+impact feedback before counting a hit. A very late report can turn an apparent hit into a miss.
+
 ## Join a session
 
 A guest opens CUO from the main menu, enters the host's Steam lobby ID and joins.

@@ -21,7 +21,6 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
-- [CasualtiesCraft](in-progress/casualtiescraft-integration.md) — **Medium** — bring the crafting mod into the CUO framework.
 ### Review
 - [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
@@ -49,6 +48,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [CasualtiesCraft](done/casualtiescraft-integration.md) — **Medium** — run the optional crafting mod in shared worlds.
 - [Mod activation](done/mod-startup-toggle.md) — **Medium** — choose which mods load on the next launch.
 - [Pixel-art location pings](done/pixel-art-location-pings.md) — **Medium** — enlarge the marker and keep the target visible.
 - [Native challenges](done/native-challenges.md) — **High** — verify each challenge and display remote pursuers.

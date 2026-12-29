@@ -17,6 +17,17 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 
 public sealed class CasualtiesCraftArcheryTests
 {
+	[Fact]
+	public void TheLastFastStepCanReachTheWallButRewindsAndRollingCannotWound()
+	{
+		Assert.True(Archery.SweptForward(140, -6, 2, -0.1f));
+		Assert.True(Archery.SweptForward(0, -50, 0, -1));
+		Assert.False(Archery.SweptForward(140, -6, -22, 1));
+		Assert.False(Archery.SweptForward(-3, 0, -0.06f, 0));
+		Assert.False(Archery.SweptForward(30, 0, 1, 0));
+		Assert.False(Archery.SweptForward(0, 0, 3, 0));
+	}
+
 	[Theory]
 	[InlineData("makeshiftbow", 20, 18, 2, 30)]
 	[InlineData("metalbow", 30, 26, 2.5, 100)]
@@ -94,6 +105,51 @@ public sealed class CasualtiesCraftArcheryTests
 		Assert.False(ArrowPins.Pin.Read(new ArrowPins.Pin(1f, 2f, 0f, 9f, 4f, 1f).Write(), out _));
 		Assert.False(ArrowPins.Pin.Read(new ArrowPins.Pin(1f, 2f, 0f, 1f, 3f, 0f).Write(), out _));
 		Assert.False(ArrowPins.Pin.Read(ModValue.Boolean(true), out _));
+	}
+
+	[Fact]
+	public void OnlyTheCrossedPlayerCanCorroborateTheCurrentReleaseBeforeTheHostStopsTheShaft()
+	{
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, CasualtiesCraftTests.Install);
+		using var ownerScope = host;
+		using var peerScope = guest;
+		var owner = Assert.IsType<CasualtiesCraftMod>(host.Services.GetRequiredService<ModService>().LoadedMods.Single());
+		var peer = Assert.IsType<CasualtiesCraftMod>(guest.Services.GetRequiredService<ModService>().LoadedMods.Single());
+		host.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		guest.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		host.Services.GetRequiredService<ModWorldStateStore>().SelectEmptyWorld("crossing");
+		WorldGenerationReports.CommitRun(host, 0);
+		host.Update();
+		guest.Update();
+		Assert.False(owner.ArrowPvp.Value);
+		Assert.False(owner.ArrowSelfHarm.Value);
+		Assert.True(owner.ArrowPvp.TrySet(true));
+		host.Update();
+		guest.Update();
+		Assert.True(peer.ArrowPvp.Value);
+		owner.Bows.Change(51, Archery.Released, 26f);
+		var original = owner.Bows.Take(51);
+		var seen = peer.Bows.Take(51);
+		Assert.Equal(1001ul, seen.Owner);
+		Assert.Equal(original.Serial, seen.Serial);
+		Assert.NotEqual(0ul, seen.Serial);
+		var path = owner.Bows.Begin(51, original);
+		path.Track(2001, 10, 0, new ArrowPassage.Segment(9, 0, 11, 0, 90, 0), Environment.TickCount);
+		peer.Bows.Observe(51, seen, 70, 3, 10, 0, -5, 0);
+		Assert.True(path.Ready(Environment.TickCount, out var hit));
+		Assert.Equal(2001ul, hit.Player);
+		Assert.Equal(3, hit.Limb);
+		Assert.Equal(95f, hit.RelativeSpeed);
+		owner.Bows.End(51, path);
+		owner.Bows.Change(51, Archery.Released, 26f);
+		var second = owner.Bows.Take(51);
+		Assert.NotEqual(original.Serial, second.Serial);
+		var reused = owner.Bows.Begin(51, second);
+		reused.Track(2001, 10, 0, new ArrowPassage.Segment(9, 0, 11, 0, 90, 0), Environment.TickCount);
+		peer.Bows.Observe(51, seen, 70, 3, 10, 0, -5, 0);
+		Assert.False(reused.Ready(Environment.TickCount, out _));
+		owner.Bows.ChangeScene(ModValue.Integer(3));
+		Assert.False(owner.Bows.Active(51, reused));
 	}
 
 	[Fact]

@@ -1,62 +1,42 @@
 # Migrate CasualtiesCraft to the CUO mod framework
 
-- Status: In progress
+- Status: Done
 - Priority: Medium
 - Category: Mod integration
 
 ## Outcome
 
-Players can install CasualtiesCraft as a separate CUO mod, use its features in a shared world and retain their
-progress across joins and saves. Keep the project under `src/` with a clear boundary so it can move to its own
-repository later. No split is scheduled.
+Install CasualtiesCraft separately and keep progression across joins and saves. The MIT contribution
+lives in `src/CasualtiesCraft` with its own notice. A repository split remains optional.
 
 ## Run sheet
 
 - [x] Import the licensed artwork and port the declarations, translations and recipe data.
 - [x] Wire the five options, recipe controls, crafting qualities, gating and commands.
-- [ ] Adapt tools, wearables, containers, projectiles, structures and interactions.
+- [x] Adapt tools, wearables, containers, projectiles, structures and interactions.
 - [x] Adapt medical effects, surgery, world events and persistence.
 - [x] Verify the standalone package, restart selection, host and guest behavior and saves.
 
 ## Player journey
 
-Use the native inventory, crafting, equipment and treatment screens. Keep base worlds playable without
-this add-on. Explain missing dependencies and mismatched copies before play. See [installation](#installing-and-updating).
+Use native inventory, crafting and medical screens. Keep base worlds independent. Detect missing or
+mismatched copies before entry. A wearer chooses belt visibility. Only the user spends fuel or applies
+a dose. Distinguish drinking, injection, drawing blood and topical treatment. Fill the jetpack, belt
+and held tool in order. Check blackout, early recovery, relapse, removal, transfer, death and restore.
 
-Check sustained unconsciousness, early waking, death, removal, transfer and a second blackout with a charged
-reboot device. A wearer can hide the contents of a charging belt independently of observers. The dispenser
-fills the jetpack, belt and held tool in order and leaves other liquids alone. Check battery depletion,
-transfers, drops and restores. Observing someone else's equipment must never spend fuel or repeat effects.
+A placed charge arms on contact. A skilled user can disarm it safely. Damage or fuse expiry detonates
+it once. Tables and notes are selectable without obstructing movement or inheriting crate actions.
+Preserve facing and sterility. Check rejection, removal, late arrival and restore.
 
-When treating someone, a syringe should start its usual injection activity, a metered injector should give one
-dose or draw blood from inventory, and a spray should stay on the skin. Drinking should retain each bottle's
-dose. Filling equipment with fuel should never offer to feed another player. Use the same declaration to
-identify these actions on the operator and host.
+Draw with a shaft in the other hand or load it into an empty hand from eligible storage. Swapping hands
+or losing the bow cancels the draw. Everyone sees one release. Only the shooter sees a guide. Check
+wear, damage, breakage, recovery, support removal, loading restrictions, friendly fire and self-hits.
 
-Placing an explosive uses one charge at the aimed surface. A dynamic collision arms it. Removing it with a
-wrench and sufficient intelligence must not detonate it. Damage or an expired fuse must produce one blast,
-including for a nearby guest. Placing the table consumes the carried table and preserves its sterility and
-facing. It loses sterility over time and when dismantled. The table and note can be selected without blocking
-movement. They must display their own art and have no inherited crate behavior. Check rejected placement, late
-arrival, removal and restore.
-
-Holding a bow and an arrow should let the archer draw, aim and release in one action. A free second hand
-can take a shaft from suitable worn storage, without displacing another item. Other players should see the
-draw and one shot. Changing hands or losing the bow must cancel the draw. A wall can hold a surviving arrow
-until it is collected or its support breaks. Check damage, wear, breakage and the host's separate loading,
-friendly fire and self-hit rules. A spectator cannot fire a second copy of the same shot.
-
-A player who reads the lime pod note or understands the checklist learns the surgical recipes for this
-expedition. Other players still explore for themselves. The note grants experience only on first discovery.
-Returning, changing layers and restoring a save must keep that knowledge. Show the actual kit, nearest table
-or carried spare, worn equipment and transfusion status in the reader's language. A fully charged device
-must count as ready. The source's final roll swapped the two smaller cell sizes. Use the declared sizes and
-the item descriptions for the checklist, roll and consumption (pump 300, feeder 50, jammer 100).
-
-With a kit in hand the player uses the installed table. Show why an unsafe attempt cannot start. Reserve
-the table for one patient and show the occupied table to everyone. Interrupt cleanly on death, lost table,
-departure or world change. Apply costs, complications and recovery only to the patient. A survivor receives
-one chip and keeps the resulting personal story state. No other player's controls or story should change.
+Learning from the note or checklist lasts for the reader's expedition. Give the note bonus once.
+Show equipment, table and blood requirements in the reader's language. Use the declared cell sizes
+in the checklist, roll and consumption (pump 300, feeder 50, jammer 100). The source swapped two.
+Explain unsafe attempts. Reserve one table per operation and release it on interruption. Only the
+patient incurs costs and complications or receives a chip and the personal story change.
 
 ## Source inventory
 
@@ -127,10 +107,9 @@ on `552bb1bbe` passed 125 focused, 8,583 functional and 950 normative checks and
 
 ### Blood appearance
 
-In the health panel, show the selected patient's blue fraction, bounded by total blood. Scale with body
-size. At 2,500 ml turn new bleeding blue, leaving old stains and vomit alone. Resolve the active patient
-through the registered native API and send the liquid's canonical ID with each stain. Three simulated
-peers received one stain per observer, no echo. Invalid or replaced definitions fell back to normal blood.
+The health panel scales the selected patient's blue fraction to blood volume and body size. At 2,500 ml
+new bleeding turns blue. Old stains and vomit stay unchanged. A three-peer test sent each stain once
+per observer. Invalid or replaced definitions fell back to normal blood.
 Release based on `b47d8b834` passed 74 focused, 8,599 functional and 950 normative checks and format.
 On the [command build](#commands-and-inventory), open the guest's chart locally and on the host.
 After Continue and a descent, `craft-blood` read a full overlay and 15 blue air and water emitters on
@@ -139,19 +118,12 @@ own chart stayed clear. The images never took input. This measures emitters, not
 
 ## Equipment and vessel checks
 
-The belt delivers up to 500 units per tank. A sustained blackout triggers a shock after three seconds,
-or one on a relapse within five. A powered coil offsets five weight units with positive physics mass.
-A powered bag cancels contents weight. A depleted battery can trigger a blast.
-
-The dispenser fills equipment in order and consumes fuel only. The towel, medicine bottle, jug, syringe, metered
-injector and spray use native actions. Ten failing admission cases exposed ambiguity between inventory and
-medical actions on liquid vessels. The declaration and validation in `fcba0f192` distinguish drinking, blood
-draws, injections, topical and local uses.
-
-A simulated join initially received stale fuel and battery levels. `ef25213ea` samples live conditions at entry,
-on periodic updates and at a save. A simulated guest received a ground battery at 20% then 70% charge. Pickup
-removed both ground rows. Restoring a kernel checkpoint produced one belt containing one charged cell. These
-tests substitute scene readings.
+The belt delivers up to 500 units per tank. Shock follows three seconds of blackout or a relapse within five.
+The coil offsets five weight units and keeps mass positive. A powered bag cancels contents weight.
+Ten failing admission cases exposed ambiguous vessel actions. In `fcba0f192` the towel, bottle, jug,
+syringe, injector and spray declare distinct native actions. In `ef25213ea` a simulated guest received
+a ground battery at 20% then 70% charge. Pickup removed both ground rows. Restoring a checkpoint
+produced one belt containing one charged cell. These tests substitute scene readings.
 
 Release passed 226 focused, 8,634 functional and 950 repository checks and format (workspace load warning).
 Use `CasualtiesCraft`, `ItemDeclarationParity`, `ItemSnapshotSimulation`, `RestoredWorldItem` and
@@ -175,8 +147,7 @@ swing only on a condition cost. Admit wood, rubber and steel sounds. The Release
 ## Installing and updating
 
 Extract the base once. Install Pinyin Search locally and CasualtiesCraft on every peer using that world.
-New add-ons start enabled. Change that preference under Mods and restart. Paths including symbols,
-instructions and notices must not overlap. Updates must leave settings and saves alone.
+New mods start enabled. Change that preference under Mods and restart. Package paths stay distinct.
 
 Release checks on the working tree based on `ead63fd60` passed with no build warnings or errors. Run
 `tools/test-plugin-files.ps1 -Configuration Release -BepInExDir <game-dir>` to create disposable full installs.
@@ -192,24 +163,16 @@ prevented entry, and re-enabling it on the next boot admitted both.
 
 ## Buildings and explosions
 
-All three structures use their own sprites. Only the explosive is solid. The visual API rejects ambiguous,
-missing and foreign assets and invalid health. Its failed binding test passed after the fix. The blast
-service checks role, scene, shared mode, permissions and bounds. The host handles terrain and buildings.
-Guests replay live local effects once. A charge spends 0.1 and arms for 0.8 seconds on dynamic contact.
-The host checks hand, distance and 10 INT for disarming. A bag needs a cell and condition at or below
-0.0005. The host derives the blast center from the carrier. Seven cases cover fuses, disarming, thresholds
-and ownership. Simulated peers rejected arbitrary centers, unknown bags, duplicates and foreign scenes.
-The 165 focused tests, 950 repository checks and format passed.
+The three sprites belong to their structures. Only the charge is solid. The host checks ownership,
+position and permissions. A charge has a 0.8-second fuse. A bag needs a cell and condition at or below
+0.0005. The host uses the carrier's position. Guests play the blast once. Simulation covered foreign
+assets and scenes, spoofed centers, unknown bags, invalid health and duplicates. The 165 focused tests,
+950 repository checks and format passed.
 
-Release `ae9228a89` verified 61 files per offline IP client. Both registered three buildings and passed
-`crafting`. Give the guest a pack with `item-provide`, aim `item-use` at (6, 3), then read `craft-structures`
-for `plasticexplosive`. One solid 1 × 1 charge at 20 health used 0.1. Wrench modes `use` and `wrench-10`
-both failed at 7 and 10 INT. Host `contact` left one mark per peer. Six host and four guest errors included
-two offline Steam errors each and unreadable textures. Twelve host and eleven guest warnings included
-unfinished actions, examples and a refusal. Match one-based hands to zero-based slots and keep break
-textures readable.
-
-## Retest and reverse craft
+On Release `ae9228a89` both offline IP clients verified 61 files and passed `crafting`. Use
+`item-provide` and guest `item-use` at (6, 3). In `craft-structures` the 1 × 1 explosive had 20 health
+and cost 0.1. Disarming failed even with 10 INT. Host contact left one mark each. Logs showed unreadable
+textures and a refusal. Retain readable textures and match one-based hands to zero-based slots.
 
 Release `094cb4448` passed 8,662 functional and 950 normative tests and format verification. Both isolated
 offline IP installs matched 61 files, with identical CasualtiesCraft assembly SHA-256
@@ -231,19 +194,14 @@ Each Release below verified 61 files per client and passed `crafting`. Provide a
 `item-provide`. Use `aim-at-world`, hold and release attack with `stage-bind`, and read `craft-archery`
 on both sides. Each run logged two offline Steam errors per client.
 
-- `efd8c8e79` passed 82 focused and 950 normative checks and format. The observer saw a resting bow.
-  The guest fired at (121.5, -64.4) but the host received zero velocity. A three-peer test reproduced
-  lost motion for both throwers. Carry speed, rotation and spin through command and relocation. Resolve
-  the display copy's identity without registering another item. Warnings numbered seven and nine.
-- `816cc22fb` passed 8,680 functional and 950 normative checks and format. After a step, both saw full
-  draw, a guide only on the archer and matching velocities. A host's plastic shaft stuck at 0.721 and
-  fell on both sides after `block-break-at`. The guest recovered the same shaft they shot at 0.881.
-  After twelve idle seconds the seated bow fired into the floor. Seven host and twenty guest warnings
-  included twelve guest velocity writes to static bodies. Leave the sitting pose and guard static writes.
-- `73a3d9423` passed 246 focused and 950 normative checks and format. Drawing after 51 seconds seated
-  worked. No static warnings. Save and Continue restored a shaft at 0.92747 and matching physics poses,
-  but the sprite stayed at its spawn point. Fifteen host and thirteen guest warnings included unfinished
-  actions, transient custody and a missed guest confirmation. Align both the static body and transform.
+- `efd8c8e79` passed 82 focused and 950 normative checks and format. A guest shot arrived stationary.
+  A three-peer test confirmed both directions. Preserve rotation, spin and velocity on relocation.
+- `816cc22fb` passed 8,680 functional tests, 950 repository checks and format. Both saw full draw
+  and matching velocities, only the archer a guide. A shaft at 0.721 fell on both after `block-break-at`.
+  A guest recovered the same shaft at 0.881. A seated shot aimed down. Twelve static writes warned.
+- `73a3d9423` passed 246 focused, 950 normative and format checks. Drawing after 51 seconds seated
+  worked. No static warnings. Continue restored 0.92747 condition and physics but the sprite lagged.
+  Move both the body and the visible transform.
 - `48def80be` passed the same focused, normative and format checks. Both assemblies matched SHA-256
   `C93285CDDC59B4BA67CBA1AB15924CF885F032C59E459C2813C2D3D4DEC9C72F`. The aiming ray identified
   the closed shuttle door as the first obstacle. Place block 6 at (515, 1017–1019) in front of it.
@@ -255,13 +213,10 @@ on both sides. Each run logged two offline Steam errors per client.
 
 ## Carried power
 
-On the same `48def80be` pair, supply a charging belt, a half-powered coil and a half-powered reboot
-device to the guest with `item-provide` and use `craft-equipment`. The coil's weight changed from 0.5 to -5.
-The belt spent 0.05 to fill it. A sustained blackout ended at 0.4 charge and zero shock. A dropped gravity
-bag retained its cell and bandage across Continue. The belt and reboot device reverted to 1 and 0.5.
-Both `remote-bag` ledgers still held 0.5 during a second shock. Each client logged 19 warnings including
-pending actions and custody events. Two owner tests reproduced the gap. Use the same revision and
-custody checks as passive wear. Allow charging only for direct contents of a charging container.
+On `48def80be` equip the guest with a charging belt, half-powered coil and half-powered reboot device
+using `item-provide` and `craft-equipment`. The coil changed weight from 0.5 to -5. A shock ended the
+blackout at 0.4 charge. Continue kept the dropped bag, cell and bandage but reverted both worn charges.
+Two tests reproduced the gap. Apply passive wear revision and custody checks to direct contents.
 
 Release `390def8bd` passed 128 focused, 8,683 functional and 950 normative tests and format. An initial
 temporary acceptance-host build failed. The functional suite passed on rerun. Both offline IP deployments
@@ -276,12 +231,9 @@ actions and a stale stream during re-entry. Both clients quit normally.
 
 ## Surgical equipment and discovery
 
-The reader owns intelligence and readability. The host checks the checklist identity or the nearby note,
-stores personal discoveries and grants the note bonus once. The six gated recipes and two related liquids
-remain subject to the host's recipe switches. The carried table can start at zero sterility. The host tracks
-its position, direction, sterility and single occupancy. A ten-minute decay and a 0.2 dismantling cost apply.
-Keep occupancy transient. Death, leaving and losing the table release local controls. The survivor's chip
-state is durable. A restored record must not grant another item.
+The host checks the reader's checklist or nearby note, grants the bonus once and saves personal
+knowledge. Six recipes and two liquids still obey host rules. Tables lose sterility every ten minutes
+and 0.2 on removal. Only occupancy is transient. A restored survivor keeps their story state and chip.
 
 `CasualtiesCraftSurgeryTests` covers intelligence thresholds, missing and weak equipment, each complication,
 a second user, release, decay and dismantling. A two-node test denied a foreign checklist, a different item
@@ -365,9 +317,7 @@ The host subtracts each dose once per limb, independently of passive clotting. U
 select it with the panel closed and use the powered blade via `limb-use`. Read both sides with `limb-read`.
 Heal, prepare a guest kit and use the table. Read the head throughout surgery and check the patient.
 
-On the first pair based on `9134b8681`, guest bleeding went from 11.47 to 2.24. The host read 2.21.
-The head total reached 6.302. Save and Continue preserved it, the chip and the kit at 0.76383.
-A simultaneous muscle change caused a refused full report.
+An initial full report failed when muscle health also changed. Isolate each treatment from that report.
 
 After separating the report, 241 focused tests, all 8,715 functional and 950 repository checks and format
 passed. Release built cleanly. Format warned while loading the workspace. Both offline IP clients verified
@@ -386,14 +336,64 @@ two offline Steam errors.
 
 ## Player contact under latency
 
-With friendly fire enabled the host currently consumes the arrow on contact with a replica. The recipient
-then chooses a limb using the position at delivery. This can override a visible dodge or wound the wrong
-limb. Proposed test cases include ducking before passage, ducking after contact, two players in a line,
-a wall, delayed and duplicate reports. Compare the locally displayed flight and body at passage against
-the host's ordered path and rules. Confirm injuries and impact feedback together. This proposal has not
-been implemented or tested under delay.
+Render clones lack colliders. Each real body checks its visible path and records the limb and body
+velocity at contact. The host checks the sender, release, scene, rules and unobstructed trajectory. Take
+the earliest valid contact along the path. After a solid impact, allow earlier reports up to 350 ms
+from passage. Never infer a hit from silence. Arrow damage to others and self remain off by default.
+
+On Release based on `3ed2935bd`, both offline IP installations verified 61 files each and passed
+`crafting`. Clear (12, 481) to (48, 489) with `/fill`. Add a wood floor at y 480 and wall at x 42.
+Use a metal bow at (18, 483.65) and a plastic shaft. Aim at (31, 484.6). Start `arrow-crossing` on
+each peer before release. Set `net-conditions` to 65 ms outbound on each side. Enable friendly fire
+in Rules. The guest saw x 22.35, 25.16, 22.35. Apply each moving sample once.
+
+With adapter SHA-256 `A86C68D730B6A33ACAE8B47739D19C234068B4EC0470AFE43F094F3A3A23AA88`,
+stage a 4.5-unit upward displacement at x 36 on first sight (`before`) or just after contact (`after`).
+The early move avoided a low shot. The late move left one wound on limb 2. A rising player intercepted
+a higher shot on limb 13. At 210 ms each way the guest saw contact but the report expired. Neither
+body was hurt and both saw the same shaft in the wall. With damage off neither reported a hit.
+Reversing roles wounded the host once but the guest saw x 42.57 revert to 20.09 on the drop echo.
+`item-restings` passed. Both peers had 382 rows with none missing.
+
+With adapter `59518C17DC4995F8E06E31E3A14B1981FA3BAFDD1CA8A184ABBFAAEC8CDE1B01` the guest
+saw one release from x 22.70 to 41.49. The host sustained one wound. With damage off both saw
+the same shaft at (41.499, 483.342), condition 0.87174. The local arrow slid to y 481.51 before
+confirmation. Hold the first wall contact briefly pending the pin or removal. Guests leave wall damage, wear
+and pinning to the host. `item-restings` passed with 397 rows and zero missing per peer.
+
+On add-on `8DC07BAC6` (SHA-256 prefix) the guest stopped at y 483.16 and matched the pin at
+483.05 without sliding. A deflected shaft later rolled back and triggered a report, which the host
+rejected. Test only forward travel that began above strike speed, including the last step to a wall.
+
+On 2026-12-29 both clients verified 61 Release files and 378 patches. SHA-256 matched per assembly.
+
+- CasualtiesCraft `8A9C701C854008631C95FF02056FB8ABE2BF4E0ECAD906EA45C3265E5BD2DE1A`
+- Game Adapter `ACDD1BF3DDC9564C645AC50C8B69EC933B88F7FB77FF74FA9A1F7BDC6870CA7F`
+- Runtime `1005D4390DB3F226037096F1FD020F8C2177C9EC577D623E6A129D54E3A4F7F1`
+
+At 65 ms each way, `after` left one wound on guest limb 2 and `before` left none. Both saw the
+same pin at (41.499, 483.379), condition 0.87174. A second pass slowed to 23, rolled at 2 and stopped
+at (41.494, 481.509) without a contact report. The guest shot back. Both saw the same path to x 36.96.
+Only the host received a wound, once on limb 2. The guest saw one flight and no slide or rewind.
+Both had 375 rows and none missing. Movement tests used a scripted displacement on an offline IP pair.
+They measure timing and damage, not human reaction time or internet play. Earlier contacts from
+two different targets were tested in `ArrowPassageTests`. The host cannot detect a withheld report.
+
+The source uses relative speed. The first port applied it only to the host. Both now use velocity
+at contact. Four tests included motion at 12 with and against a shaft moving at 100, giving 88 and
+112. Invalid reports are rejected. Only the add-on changed on the final pair, SHA-256
+`4ACCA2872F7275F515AE362E78DF57505E85EDB09F5193E357C25A2BF478F0FB`. Repeat `after` and reverse
+the shooter at 65 ms each way. Both shots wounded only the target, once on limb 2. Each side had 364
+rows with none missing. Both passed `crafting` and had two offline Steam errors and no exceptions.
+Three host and six guest warnings included offline play, examples and temporary inventory differences.
+After clearing latency, two guest warnings requested missing revisions. The host resent 1118–1119.
+Both still reported 364 rows with none missing before shutdown. No separate replay receipt was measured.
 
 ## Scope and acceptance
 
-Compare all original features against the shipped mod, including attribution, packaging, settings, rules,
-crafting, shared objects, loadouts, joins, saves and restores. Document remaining limits for players.
+Accepted on 2026-12-29. The source inventory maps to the optional package, startup control, rules,
+commands, crafting, equipment, care and world interactions above. Joins and Continue preserve personal
+and shared state in their respective scopes. The source's inactive recipes remain absent. The host
+orders arrow hits by travel. See [player guidance](../../en/start/install-and-play.md#host-a-session).
+Release built cleanly. The 228 focused and 8,736 functional tests passed. Format required no edits
+and warned of five project references without matching metadata in its workspace.

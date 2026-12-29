@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -92,21 +93,12 @@ internal sealed class ItemDepartureReports(
 		{
 			_guard.Mark(itemId); // the frozen copy must not be killed by the reconcile before the host's stream takes over
 
-			// Freeze the item at the drop spot — NO local simulation until the
-			// host's stream arrives (ItemPositionFollow switches it to local
-			// physics on its first tick). Without the freeze the copy diverges
-			// from the host's trajectory: the report travels for the latency,
-			// the host starts simulating from the drop spot, and a local copy
-			// that already rolled gets yanked back THROUGH the wall ("thrown
-			// item through the wall"). The frozen item plays the host's
-			// simulation from the same spot — same phase, no rewind. (The
-			// landmine argument from the earlier kinematic design is gone: the
-			// layer isolation + MineScriptPatches shield items from tripping
-			// mines, so local physics in the playback phase is safe.) The throw
-			// report reads rb.velocity AFTER ThrowItem ran; the kinematic body
-			// keeps the assigned property values. DropItem does not move the
-			// item (Body.cs:1441-1451), so the drop spot IS the reported
-			// position.
+			// Hold the drop until the final throw velocity is known. Ordinary drops wait for
+			// the stream. Fast throws start prediction when the report captures that velocity.
+			if (item.TryGetComponent<ItemInstanceId>(out var identity))
+			{
+				identity.Launch = null;
+			}
 			item.rb.bodyType = RigidbodyType2D.Kinematic;
 			item.rb.velocity = Vector2.zero;
 			item.rb.angularVelocity = 0f;
@@ -155,7 +147,7 @@ internal sealed class ItemDepartureReports(
 			_reports.CommitReport(itemId, thrown.Op, "OnItemThrown", status,
 				() =>
 				{
-					_reports.SendDropReport(itemId, item, thrown.Pos);
+					SendDrop(itemId, item, thrown.Pos);
 					return 1;
 				},
 				"Drop", "Throw");
@@ -171,10 +163,22 @@ internal sealed class ItemDepartureReports(
 		_reports.CommitReport(itemId, op, "OnItemThrown", throwStatus,
 			() =>
 			{
-				_reports.SendDropReport(itemId, item, (Vector2)item.transform.position);
+				SendDrop(itemId, item, (Vector2)item.transform.position);
 				return 1;
 			},
 			"Throw");
+	}
+
+	private void SendDrop(ulong id, Item item, Vector2 origin)
+	{
+		var velocity = item.rb.velocity;
+		if (_session.Role == SessionRole.Guest && item.rb.bodyType == RigidbodyType2D.Kinematic
+			&& GuestLaunch.Predict(velocity.x, velocity.y) && item.TryGetComponent<ItemInstanceId>(out var identity))
+		{
+			identity.Launch = new GuestLaunch(origin.x, origin.y, velocity.x, velocity.y, Environment.TickCount);
+			ItemPositionFollow.StartSimulation(item);
+		}
+		_reports.SendDropReport(id, item, origin);
 	}
 
 	/// <summary>Next frame: every departure whose frame has passed reports now — the
@@ -220,7 +224,7 @@ internal sealed class ItemDepartureReports(
 			_reports.CommitReport(itemId, departure.Op, "FlushPendingDrop", CommitStatus.Committed,
 				() =>
 				{
-					_reports.SendDropReport(itemId, departure.Item, departure.Pos);
+					SendDrop(itemId, departure.Item, departure.Pos);
 					return 1;
 				},
 				"Drop", "Flush");

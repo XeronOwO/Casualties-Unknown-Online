@@ -67,7 +67,7 @@ internal sealed class GameBindings(BloodSession blood)
 		}
 	}
 
-	internal void Impact(CasualtiesCraftMod mod, ulong victim, float x, float y, float dx, float dy, float damage)
+	internal void Impact(CasualtiesCraftMod mod, ulong victim, int patient, int index, float x, float y, float dx, float dy, float damage)
 	{
 		var point = new Vector2(x, y);
 		Sound.Play("gore" + Random.Range(1, 6), point);
@@ -82,10 +82,15 @@ internal sealed class GameBindings(BloodSession blood)
 			return;
 		}
 		var body = PlayerCamera.main.body;
+		if (body.GetInstanceID() != patient || !body.alive || (uint)index >= body.limbs.Length
+			|| body.limbs[index] == null || body.limbs[index].dismembered)
+		{
+			return;
+		}
+		var limb = body.limbs[index];
 		var impulse = new Vector2(dx, dy).normalized * 15f;
 		body.rb.velocity += impulse;
 		body.lastTimeStepVelocity += impulse;
-		var limb = body.GetClosestLimb(point);
 		var wound = damage / limb.GetArmorReduction();
 		limb.pain += Random.Range(0.4f, 0.5f) * wound;
 		body.adrenaline = 100f;

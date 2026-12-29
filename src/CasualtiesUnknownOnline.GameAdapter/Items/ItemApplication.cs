@@ -122,6 +122,15 @@ internal sealed class ItemApplication
 			}
 			else
 			{
+				if (item.TryGetComponent<ItemInstanceId>(out var identity) && identity.Launch is { } launch)
+				{
+					if (parentItemId == 0 && ItemWorldSync.IsStandaloneWorldItem(item)
+						&& launch.Acknowledge(pos.X, pos.Y, vel.X, vel.Y, Environment.TickCount))
+					{
+						return;
+					}
+					identity.Launch = null;
+				}
 				_log.LogInformation("[ItemDrop] {Type} (id {ItemId}) present — re-placing at ({X:F1},{Y:F1}), container {ContainerId}.",
 					itemState.ItemId, itemId, pos.X, pos.Y, parentItemId);
 				item.transform.SetParent(null);

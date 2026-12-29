@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -32,6 +34,22 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 	internal int? RemoteSpawnFrame { get; set; }
 	internal Vector2? PickupOrigin { get; set; }
 	internal bool ExhaustedByUse { get; set; }
+	internal GuestLaunch? Launch { get; set; }
+
+	internal static bool IsAheadOfSample(ulong id, float x, float y, float vx, float vy)
+	{
+		if (!ById.TryGetValue(id, out var holder) || holder == null || holder.Launch is not { } launch)
+		{
+			return false;
+		}
+		var here = holder.transform;
+		if (here.parent == null && launch.Ahead(here.position.x, here.position.y, x, y, vx, vy, Environment.TickCount))
+		{
+			return true;
+		}
+		holder.Launch = null;
+		return false;
+	}
 
 	/// <summary>
 	/// Zero the instance ids of an item object and everything it carries, so the DEFERRED
@@ -71,6 +89,7 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 			}
 
 			Unregister();
+			Launch = null;
 			PickupOrigin = null;
 			ExhaustedByUse = false;
 			_id = value;

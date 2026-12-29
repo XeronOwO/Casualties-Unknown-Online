@@ -8,6 +8,9 @@ internal readonly struct FollowDecision
 	/// <summary>Which parts of the pose the guest still simulates.</summary>
 	internal FollowMode Mode { get; init; }
 
+	/// <summary>Consume a new moving sample once. Physics owns the intervening frames.</summary>
+	internal bool ApplyMotion { get; init; }
+
 	/// <summary>Moving mode and the divergence exceeds the snap threshold — hard-snap the copy
 	/// to the host's state (position + rotation + velocity, the local inertia is discarded).</summary>
 	internal bool HardSnap { get; init; }

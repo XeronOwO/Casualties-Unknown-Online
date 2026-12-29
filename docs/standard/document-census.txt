@@ -61,6 +61,7 @@ docs/backlog/done/carried-unconscious-body-simulation.md | keep | attribution | 
 docs/backlog/done/carrier-sit-while-carrying.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/carry-piggyback-rider-position-smoothing.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/carry-piggyback-vertical-placement-asymmetry.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/casualtiescraft-integration.md | keep | index | docs/backlog/README.md
 docs/backlog/done/catalogue-and-manifest-census-drift.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/checkpoint-run-epoch-validation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/command-id-name-completion.md | keep | attribution | docs/backlog/README.md
@@ -1119,7 +1120,6 @@ docs/backlog/done/pinyin-crafting-search-freezes-and-crashes.md | keep | index |
 docs/backlog/done/blueprint-sharing.md | keep | index | docs/backlog/README.md
 docs/backlog/done/native-challenges.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-startup-toggle.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/casualtiescraft-integration.md | keep | index | docs/backlog/README.md
 docs/backlog/done/pixel-art-location-pings.md | keep | index | docs/backlog/README.md
 docs/backlog/done/online-player-and-interaction-surfaces.md | keep | index | docs/backlog/README.md
 docs/backlog/done/sonic-cannon-direction-cue-leaks-authenticity.md | keep | index | docs/backlog/README.md

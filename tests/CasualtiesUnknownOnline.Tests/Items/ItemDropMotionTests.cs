@@ -12,6 +12,40 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 
 public sealed class ItemDropMotionTests
 {
+	[Fact]
+	public void AGuestSeesItsOwnFastLaunchOnlyOnce()
+	{
+		Assert.False(GuestLaunch.Predict(4f, 0f));
+		Assert.True(GuestLaunch.Predict(140f, -5f));
+		var flight = new GuestLaunch(20f, 485f, 140f, -5f, 0);
+		Assert.True(flight.Acknowledge(20f, 485f, 140f, -5f, 150));
+		Assert.True(flight.Ahead(42f, 483f, 22f, 484f, 140f, -6f, 170));
+		Assert.False(flight.Acknowledge(20f, 485f, 140f, -5f, 180));
+	}
+
+	[Theory]
+	[InlineData(0, 0, 22, 484, 180)]
+	[InlineData(-135, 0, 22, 484, 180)]
+	[InlineData(140, 0, 22, 490, 180)]
+	[InlineData(140, 0, 45, 484, 180)]
+	[InlineData(140, 0, -80, 484, 180)]
+	[InlineData(140, 0, 22, 484, 2200)]
+	public void HostStopsBouncesAndCorrectionsAlwaysWin(float vx, float vy, float x, float y, int now)
+	{
+		var flight = new GuestLaunch(20f, 485f, 140f, -5f, 0);
+		Assert.False(flight.Ahead(42f, 484f, x, y, vx, vy, now));
+	}
+
+	[Fact]
+	public void AnEchoMustMatchTheReleaseAndCannotRestartAnExpiredPrediction()
+	{
+		var flight = new GuestLaunch(2f, 3f, 0f, 75f, int.MaxValue);
+		Assert.False(flight.Acknowledge(2f, 4f, 0f, 75f, int.MinValue));
+		Assert.False(flight.Acknowledge(2f, 3f, 1f, 75f, int.MinValue));
+		Assert.True(flight.Ahead(2f, 18f, 2f, 5f, 0f, 74f, int.MinValue));
+		Assert.False(flight.Acknowledge(2f, 3f, 0f, 75f, int.MinValue + 500));
+	}
+
 	[Theory]
 	[InlineData(float.NaN, 0f, 0f, 0f)]
 	[InlineData(0f, float.PositiveInfinity, 0f, 0f)]

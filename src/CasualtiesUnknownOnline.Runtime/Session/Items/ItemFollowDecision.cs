@@ -40,11 +40,21 @@ internal sealed class ItemFollowDecision
 		t.Rot = rot;
 		t.AngVel = angVel;
 		t.Mode = ItemMotionState.Classify(velX * velX + velY * velY, Abs(angVel));
+		t.FreshMotion = t.Mode == FollowMode.Moving;
 		if (t.Mode == FollowMode.Moving)
 		{
 			t.RestPose = null;
 		}
 		return isNew;
+	}
+
+	/// <summary>The first sample can already have been applied when the native body starts simulating.</summary>
+	internal void Started(ulong itemId)
+	{
+		if (_targets.TryGetValue(itemId, out var target))
+		{
+			target.FreshMotion = false;
+		}
 	}
 
 	/// <summary>The copy left the world domain (picked up / destroyed / no longer a
@@ -103,9 +113,12 @@ internal sealed class ItemFollowDecision
 				RestPose = t.RestPose.Value,
 			};
 		}
-		else
+		else if (t.FreshMotion)
 		{
-			decision = decision with { HardSnap = dist > ItemMotionState.SnapDistance };
+			// A fast throw easily moves farther than the snap threshold in one stream interval.
+			// Reusing this same sample would repeatedly undo legitimate motion and gravity.
+			decision = decision with { ApplyMotion = true, HardSnap = dist > ItemMotionState.SnapDistance };
+			t.FreshMotion = false;
 		}
 
 		return decision;
@@ -125,6 +138,7 @@ internal sealed class ItemFollowDecision
 		public float Rot;
 		public float AngVel;
 		public FollowMode Mode;
+		public bool FreshMotion;
 		public (float X, float Y, float Rotation)? RestPose;
 	}
 }

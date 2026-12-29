@@ -38,6 +38,9 @@
 			enabled=behaviour != null && behaviour.enabled, raised=owner != null && owner.armsAnimator.GetBool("gun"),
 			inSlot=slot != null, selected=owner != null && owner.GetItem(owner.handSlot) == item,
 			x=p.x, y=p.y, angle=item.transform.eulerAngles.z, speed=item.rb.velocity.magnitude,
+			bodyX=item.rb.position.x, bodyY=item.rb.position.y, bodyAngle=item.rb.rotation,
+			aligned=UnityEngine.Vector2.Distance((UnityEngine.Vector2)p,item.rb.position)<0.01f
+				&& UnityEngine.Mathf.Abs(UnityEngine.Mathf.DeltaAngle(item.transform.eulerAngles.z,item.rb.rotation))<0.1f,
 			item.condition, physics=item.rb.bodyType.ToString(), simulated=item.rb.simulated,
 			art=art == null || art.sprite == null ? "" : art.sprite.name, visible=art != null && art.enabled };
 		if (bow) bows.Add(report); else shafts.Add(report);

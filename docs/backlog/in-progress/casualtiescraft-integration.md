@@ -322,6 +322,18 @@ host and twenty guest warnings included twelve guest writes to a static body. Le
 when drawing, align the tip with the struck cell and skip static velocity writes on every incoming path.
 Retest from rest, including recovery and persistence.
 
+## Idle draw and restore
+
+Release `73a3d9423`, verified 61 files per offline IP client. The 246 focused and 950 normative checks,
+format and `crafting` passed. A guest resting for 51 seconds drew directly from the seated animation.
+Both peers saw the full draw and the release. No static velocity warnings recurred. Run `/save`,
+`leave-world`, then `continue-run` and confirm the returning guest's character. Each endpoint recovered
+the same arrow at 0.92747 and the same physics pose (4.098, 500.306), -127.26 degrees. Both renderers
+showed (1.331, 503.507) at zero degrees. This exposed a static body whose transform had not followed it.
+The host and guest had two offline errors each, with fifteen and thirteen warnings including incomplete
+actions, transient custody and a delayed entry gate when the driver missed character confirmation.
+Set both poses, then compare the visible tip, support and physics again before and after Continue.
+
 ## Catalog checkpoint
 
 The standalone project embeds 62 referenced sprites and paired English and Chinese catalogs. Its own license

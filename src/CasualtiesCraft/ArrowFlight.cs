@@ -214,8 +214,18 @@ internal sealed class ArrowFlight : MonoBehaviour
 			_rigid.angularVelocity = 0f;
 			_rigid.bodyType = RigidbodyType2D.Static;
 		}
-		_rigid.position = new Vector2(pin.X, pin.Y);
-		_rigid.rotation = pin.Angle;
+		// A static Rigidbody2D does not push its pose back into the visible
+		// transform. A guest may still be drawing the final moving sample.
+		var position = new Vector2(pin.X, pin.Y);
+		if ((Vector2)transform.position != position || Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.z, pin.Angle)) > 0.001f)
+		{
+			transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, pin.Angle));
+		}
+		if (_rigid.position != position || Mathf.Abs(Mathf.DeltaAngle(_rigid.rotation, pin.Angle)) > 0.001f)
+		{
+			_rigid.position = position;
+			_rigid.rotation = pin.Angle;
+		}
 		_item.condition = pin.Condition;
 	}
 

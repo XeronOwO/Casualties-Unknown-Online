@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 
@@ -14,18 +13,16 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// stage   → &lt;world&gt;/.staging/ (payload first, manifest last)
 /// verify  → re-read every staged file, compare it with the manifest
 /// backup  → ZIP .staging/ to &lt;world&gt;/backups/&lt;kind&gt;-&lt;stamp&gt;.cuoz.tmp, then rename
-/// commit  → live → .previous, .staging → live, then delete .previous
+/// live    → copy the verified ZIP to live.cuoz.tmp, check the entire file, then swap
 /// </code>
 /// A failure at any step leaves the previous snapshot untouched and reports
-/// which step refused; <c>live/</c> is only ever replaced by a complete,
+/// which step refused. Only replace <c>live.cuoz</c> with a complete,
 /// verified snapshot. The staged bytes are also read back out of the finished
 /// archive before the commit, so a truncated archive is caught while the old
 /// snapshot is still live.
 /// </summary>
 public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 {
-	private const int EntryBufferSize = 81920;
-
 	private readonly ILogger<SaveArchiveWriter> _log = log;
 
 	/// <summary>
@@ -80,11 +77,13 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 		Directory.CreateDirectory(worldDirectory);
 		var staging = Path.Combine(worldDirectory, SaveArchiveFormat.StagingFolderName);
 		ResetStaging(staging);
-		var manifest = Stage(worldDirectory, request, payload, staging);
+		var manifest = StagePayload(request, payload, staging);
+		var zip = new SaveArchiveZip(manifest);
+		SaveArchiveJson.WriteBytes(Path.Combine(staging, SaveArchiveFormat.ManifestFileName), zip.ManifestBytes);
 
 		StagedHook?.Invoke();
 
-		var verifyFailure = VerifyStagedBytes(staging, manifest);
+		var verifyFailure = VerifyStagedBytes(staging, zip.Files);
 		if (verifyFailure is not null)
 		{
 			_log.LogError("Save verification failed for {WorldId}: {Failure}. Transaction aborted; the previous snapshot is still live.", worldId, verifyFailure);
@@ -93,9 +92,10 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 		}
 
 		WorldBackup archive;
+		string verifiedDigest;
 		try
 		{
-			archive = WriteBackupArchive(worldDirectory, request, staging, manifest);
+			(archive, verifiedDigest) = WriteBackupArchive(worldDirectory, request, staging, zip);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
@@ -112,12 +112,7 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 		try
 		{
 			DeleteIfExists(liveTemporary, "abandoned live archive");
-			WriteArchive(staging, liveTemporary, manifest);
-			var liveDamage = VerifyArchive(liveTemporary, manifest);
-			if (liveDamage is not null)
-			{
-				throw new InvalidDataException($"the live archive does not round-trip: {liveDamage}");
-			}
+			SaveArchiveZip.CopyVerified(archive.FullPath, liveTemporary, verifiedDigest);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
@@ -151,8 +146,8 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 		}
 	}
 
-	/// <summary>Stages the payload and writes the manifest last (§5), returning the manifest that was written.</summary>
-	private SaveManifest Stage(string worldDirectory, SaveWorldRequest request, IReadOnlyList<SaveArchiveEntry> payload, string staging)
+	/// <summary>Stages the payload and builds the manifest for the last file of the cut.</summary>
+	private SaveManifest StagePayload(SaveWorldRequest request, IReadOnlyList<SaveArchiveEntry> payload, string staging)
 	{
 		Directory.CreateDirectory(staging);
 		var files = new List<SaveManifest.SaveManifestFile>(payload.Count);
@@ -161,7 +156,7 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 			files.Add(WritePayload(staging, entry));
 		}
 
-		var manifest = new SaveManifest
+		return new SaveManifest
 		{
 			SchemaVersion = SaveManifest.CurrentSchemaVersion,
 			Format = SaveManifest.FormatMarker,
@@ -181,9 +176,6 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 			SavedAtUtc = SaveArchiveFormat.FormatUtc(request.SavedAtUtc),
 			Files = [.. files.OrderBy(file => file.Path, StringComparer.Ordinal)],
 		};
-
-		SaveArchiveJson.WriteFile(Path.Combine(staging, SaveArchiveFormat.ManifestFileName), manifest);
-		return manifest;
 	}
 
 	private SaveManifest.SaveManifestFile WritePayload(string stagingRoot, SaveArchiveEntry entry)
@@ -206,9 +198,9 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 	}
 
 	/// <summary>§5's verify step: re-read every staged file from disk and compare it with the manifest.</summary>
-	private static string? VerifyStagedBytes(string stagingRoot, SaveManifest manifest)
+	private static string? VerifyStagedBytes(string stagingRoot, IEnumerable<SaveManifest.SaveManifestFile> files)
 	{
-		foreach (var file in manifest.Files)
+		foreach (var file in files)
 		{
 			var path = ArchivePathPolicy.CombineWithin(stagingRoot, file.Path);
 			if (!File.Exists(path))
@@ -233,7 +225,7 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 	}
 
 	/// <summary>ZIPs the staging folder to a temporary archive, proves it re-reads, then renames it into place.</summary>
-	private WorldBackup WriteBackupArchive(string worldDirectory, SaveWorldRequest request, string staging, SaveManifest manifest)
+	private (WorldBackup Archive, string Digest) WriteBackupArchive(string worldDirectory, SaveWorldRequest request, string staging, SaveArchiveZip zip)
 	{
 		var backupsDirectory = Path.Combine(worldDirectory, SaveArchiveFormat.BackupsFolderName);
 		Directory.CreateDirectory(backupsDirectory);
@@ -251,12 +243,7 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 			}
 
 			DeleteIfExists(temporary, "abandoned backup archive");
-			WriteArchive(staging, temporary, manifest);
-			var damage = VerifyArchive(temporary, manifest);
-			if (damage is not null)
-			{
-				throw new InvalidDataException($"the backup archive does not round-trip: {damage}");
-			}
+			var digest = zip.WriteVerified(staging, temporary);
 
 			if (File.Exists(backup.FullPath))
 			{
@@ -267,64 +254,13 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 				File.Move(temporary, backup.FullPath);
 			}
 
-			return backup;
+			return (backup, digest);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
 			_log.LogError(ex, "Backup archive {Archive} could not be produced; the commit is aborted and the previous snapshot stays live.", backup.FileName);
 			DeleteIfExists(temporary, "abandoned backup archive");
 			throw;
-		}
-	}
-
-	/// <summary>
-	/// Writes the snapshot's file set (the directories its payload paths imply,
-	/// preserved so an unpacked backup has the snapshot's shape) as a deflate ZIP.
-	/// The stream is opened with <see cref="FileOptions.WriteThrough"/> so the
-	/// archive is on disk before the commit rename can happen.
-	/// </summary>
-	private static void WriteArchive(string snapshotRoot, string archivePath, SaveManifest manifest)
-	{
-		using var stream = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, EntryBufferSize, FileOptions.WriteThrough);
-		using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
-
-		var directories = new SortedSet<string>(StringComparer.Ordinal);
-		foreach (var file in manifest.Files)
-		{
-			var separator = file.Path.LastIndexOf('/');
-			if (separator > 0)
-			{
-				directories.Add(file.Path.Substring(0, separator));
-			}
-		}
-
-		foreach (var directory in directories)
-		{
-			archive.CreateEntry(directory + "/", CompressionLevel.NoCompression);
-		}
-
-		foreach (var file in manifest.Files)
-		{
-			var sourcePath = ArchivePathPolicy.CombineWithin(snapshotRoot, file.Path);
-			var entry = archive.CreateEntry(file.Path, CompressionLevel.Optimal);
-			entry.LastWriteTime = File.GetLastWriteTime(sourcePath);
-			using var entryStream = entry.Open();
-			using var source = File.OpenRead(sourcePath);
-			source.CopyTo(entryStream, EntryBufferSize);
-		}
-
-		// The manifest goes in last (§5) and is the archive's gate: without it the
-		// backup would be unusable exactly when it is needed. It is serialized from the
-		// manifest OBJECT rather than copied from disk — the same serializer the staging
-		// step used, so the bytes are identical — because an archive is also written for a
-		// folder whose manifest is deliberately rewritten (the pre-restore copy of §6).
-		var manifestPath = ArchivePathPolicy.CombineWithin(snapshotRoot, SaveArchiveFormat.ManifestFileName);
-		var manifestEntry = archive.CreateEntry(SaveArchiveFormat.ManifestFileName, CompressionLevel.Optimal);
-		manifestEntry.LastWriteTime = File.Exists(manifestPath) ? File.GetLastWriteTime(manifestPath) : DateTime.Now;
-		using (var manifestStream = manifestEntry.Open())
-		{
-			var manifestBytes = SaveArchiveJson.Serialize(manifest);
-			manifestStream.Write(manifestBytes, 0, manifestBytes.Length);
 		}
 	}
 
@@ -351,12 +287,7 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 		var temporary = backup.FullPath + ".tmp";
 		try
 		{
-			WriteArchive(snapshotRoot, temporary, manifest);
-			var damage = VerifyArchive(temporary, manifest);
-			if (damage is not null)
-			{
-				throw new InvalidDataException($"the pre-restore archive does not round-trip: {damage}");
-			}
+			new SaveArchiveZip(manifest).WriteVerified(snapshotRoot, temporary);
 
 			if (File.Exists(backup.FullPath))
 			{
@@ -388,37 +319,6 @@ public sealed class SaveArchiveWriter(ILogger<SaveArchiveWriter> log)
 			log.LogWarning(ex, "The pre-restore archive of {Root} could not be written.", snapshotRoot);
 			throw;
 		}
-	}
-
-	/// <summary>Reads every manifest file back out of the finished archive and compares bytes; null = intact.</summary>
-	private static string? VerifyArchive(string archivePath, SaveManifest manifest)
-	{
-		using var stream = File.OpenRead(archivePath);
-		using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-		foreach (var file in manifest.Files)
-		{
-			var entry = archive.GetEntry(file.Path);
-			if (entry is null)
-			{
-				return $"the archive has no entry '{file.Path}'";
-			}
-
-			using var entryStream = entry.Open();
-			using var buffer = new MemoryStream();
-			entryStream.CopyTo(buffer, EntryBufferSize);
-			var content = buffer.ToArray();
-			if (content.Length != file.Bytes)
-			{
-				return $"archive entry '{file.Path}' is {content.Length} bytes but the manifest says {file.Bytes}";
-			}
-
-			if (!string.Equals(SaveArchiveChecksum.OfBytes(content), file.Sha256, StringComparison.Ordinal))
-			{
-				return $"archive entry '{file.Path}' does not match the manifest checksum";
-			}
-		}
-
-		return null;
 	}
 
 	/// <summary>

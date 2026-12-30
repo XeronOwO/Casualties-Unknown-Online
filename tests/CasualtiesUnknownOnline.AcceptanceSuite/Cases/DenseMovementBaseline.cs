@@ -20,6 +20,20 @@ internal sealed record DenseMovementBaseline(string Host, string Guest, Dictiona
 		return items;
 	}
 
+	internal static bool SeedReady(JsonElement reading, IReadOnlyCollection<string> kinds)
+	{
+		var items = LooseItems(reading);
+		return Number(reading, "unbound") == 0 && kinds.Count >= 50
+			&& new HashSet<string>(items.Values, StringComparer.Ordinal).IsSupersetOf(kinds);
+	}
+
+	internal static bool MatchesPile(JsonElement reading, IReadOnlyDictionary<string, string> expected, bool allowExtra)
+	{
+		var items = LooseItems(reading);
+		return Number(reading, "unbound") == 0 && (allowExtra || items.Count == expected.Count)
+			&& expected.All(item => items.TryGetValue(item.Key, out var kind) && kind == item.Value);
+	}
+
 	internal void CheckRestored(DenseMovementBaseline current)
 	{
 		Require(Host == current.Host && Guest == current.Guest, "the original pair did not return");

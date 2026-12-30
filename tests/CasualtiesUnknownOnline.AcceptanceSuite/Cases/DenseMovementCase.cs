@@ -18,7 +18,10 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		var guest = run.MemberUrl;
 		var fixture = new RemoteInventoryFixture(context);
 		var path = Path.Combine(context.SaveRoot ?? throw new AssertionException("requires scratch saves"), BaselineName);
-		var restored = File.Exists(path);
+		var saved = File.Exists(path)
+			? JsonSerializer.Deserialize<DenseMovementBaseline>(await File.ReadAllTextAsync(path, token))
+				?? throw new AssertionException("missing saved baseline")
+			: null;
 		using var launch = JsonDocument.Parse(File.ReadAllText(context.PidsPath ?? throw new AssertionException("requires a launch receipt")));
 		var guestRoot = launch.RootElement.GetProperty("guest").GetProperty("root").GetString()!;
 		var guestLog = Path.Combine(guestRoot, "BepInEx", "LogOutput.log");
@@ -27,7 +30,7 @@ internal sealed class DenseMovementCase : AcceptanceCase
 			const string installed = "Game Adapter patches installed and verified";
 			context.Note(AcceptanceLog.Find(log, 0, installed) ?? throw new AssertionException("missing patch verification"));
 		}
-		if (restored)
+		if (saved != null)
 		{
 			context.Note(await run.EnsureHostSessionAsync(token));
 			context.Note(await run.EnsureMemberSessionAsync(token));
@@ -43,7 +46,8 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		await Task.WhenAll(run.CloseWindowAsync(host, token), run.CloseWindowAsync(guest, token));
 		var site = await Read(host, "site");
 		context.Read("site", site);
-		if (!restored)
+		JsonElement hostObjects;
+		if (saved == null)
 		{
 			var x = (int)Number(site, "x");
 			var y = (int)Number(site, "y");
@@ -52,21 +56,28 @@ internal sealed class DenseMovementCase : AcceptanceCase
 				await Command($"/fill {center - 7} {y - 5} {center + 7} {y + 5} casualties_unknown:air");
 				await Command($"/fill {center - 7} {y - 6} {center + 7} {y - 6} casualties_unknown:wood");
 			}
-			context.Read("category", await Read(host, "seed"));
+			var seed = await Read(host, "seed");
+			context.Read("category", seed);
+			var kinds = seed.GetProperty("kinds").Deserialize<string[]>()!;
+			hostObjects = await UntilAsync(() => Read(host, "freeze"),
+				s => DenseMovementBaseline.SeedReady(s, kinds), "all spawned kinds on host", token);
+		}
+		else
+		{
+			hostObjects = await UntilAsync(() => Read(host, "freeze"),
+				s => DenseMovementBaseline.MatchesPile(s, saved.Items, allowExtra: true), "restored pile on host", token);
 		}
 
-		var before = await Task.WhenAll(Ready(host), Ready(guest));
-		context.Read("host objects", before[0]);
-		context.Read("guest objects", before[1]);
-		var items = DenseMovementBaseline.LooseItems(before[0]);
-		var guestItems = DenseMovementBaseline.LooseItems(before[1]);
-		Require(items.Count == guestItems.Count && items.All(item => guestItems.TryGetValue(item.Key, out var kind) && kind == item.Value),
-			"different dense area on the two clients");
+		context.Read("host objects", hostObjects);
+		var items = DenseMovementBaseline.LooseItems(hostObjects);
+		var guestObjects = await UntilAsync(() => Read(guest, "freeze"),
+			s => DenseMovementBaseline.MatchesPile(s, items, allowExtra: false), $"all {items.Count} host items on guest", token);
+		context.Read("guest objects", guestObjects);
 		var member = await run.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest");
 		var owner = Text(await run.ActionAsync(host, "state", token), "steamId");
 		Require(owner.Length > 0 && owner != member, "expected two distinct players");
 		var baseline = new DenseMovementBaseline(owner, member, items);
-		if (!restored)
+		if (saved == null)
 		{
 			await SaveContinueCycle.SaveAsync(context, token);
 			await File.WriteAllTextAsync(path, JsonSerializer.Serialize(baseline), token);
@@ -74,9 +85,8 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		}
 		else
 		{
-			baseline = JsonSerializer.Deserialize<DenseMovementBaseline>(await File.ReadAllTextAsync(path, token))
-				?? throw new AssertionException("missing saved baseline");
-			baseline.CheckRestored(new DenseMovementBaseline(owner, member, items));
+			saved.CheckRestored(baseline);
+			baseline = saved;
 			context.Note($"same pair continued with all {baseline.Items.Count} saved central items");
 		}
 
@@ -120,8 +130,6 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		context.Note("guest picked up and released " + Text(target, "kind") + " with its original id on both clients");
 
 		Task<JsonElement> Read(string url, string mode) => fixture.ReadAsync(url, "dense-movement", token, ("mode", mode));
-		Task<JsonElement> Ready(string url) => UntilAsync(() => Read(url, "freeze"),
-			s => Number(s, "items") >= 50 && Number(s, "unbound") == 0, "dense scene", token);
 
 		async Task Command(string line)
 		{

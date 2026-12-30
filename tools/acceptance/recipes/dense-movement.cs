@@ -74,7 +74,7 @@
 			}
 		}
 		finally { pool.Remove(sample); }
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,count=types.Count,reply=console.Lines[console.Lines.Count-1].Key});
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,count=types.Count,kinds=types,reply=console.Lines[console.Lines.Count-1].Key});
 	}
 	var items = new System.Collections.Generic.List<Item>();
 	var sprites = new System.Collections.Generic.List<UnityEngine.SpriteRenderer>();

@@ -181,3 +181,24 @@ The restored host briefly had four carried rows without objects. Both
 peers subsequently reported 525 rows, 525 objects and zero differences.
 No sampled interval reached 100 ms. This run excludes startup, evaluations
 and the save itself. It leaves the original intermittent movement stall open.
+
+### 2026-12-31 follow-up during the write check
+
+The [archive transaction check](../done/world-save-cost.md#two-client-check-on-2026-12-31)
+records the build, procedure, counts and restart result. The guest saw 57
+central items on both crossings in each run. Both runs also captured a
+long interval about 19.1 seconds into the sample, on the way out, with no
+central items active or visible at the end of that frame.
+
+| Run | Host / guest frames | Host / guest peak (ms) | Guest CUO update / packet handling within it (ms) |
+|---|---|---|---|
+| Fresh | 2,367 / 1,932 | 57.0 / 108.0 | 33.7 / 31.8 |
+| Continued | 1,999 / 1,856 | 71.8 / 131.2 | 37.3 / 34.9 |
+
+Both runs recorded a burst of block changes, a building losing support,
+drops and a probe appearing near the same point. The slowest individual
+guest packet was a block change (2.2 and 2.6 ms). Neither interval recorded
+a collection, an item snapshot apply or a checkpoint restore. These readings
+do not explain the whole frame or isolate a cause specific to Continue.
+Compare the same route with and without the terrain event before attributing
+the stall to the pile.

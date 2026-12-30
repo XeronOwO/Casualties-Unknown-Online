@@ -1,0 +1,66 @@
+# World save latency
+
+- Status: Done
+- Priority: High
+
+## Design
+
+[Saves and recovery](../../design/cross-cutting/saves-and-recovery.md) in `docs/design/cross-cutting/saves-and-recovery.md`.
+See [write transactions](../../architecture/save-archive-format.md#5-write-transactions).
+
+## Expected outcome
+
+When the host saves a busy world, both players should be able to resume play promptly. The save must still capture a single revision. A failed write must leave the previous world available. A successful write must leave a separate, recoverable backup. A full restart must bring back the same items and allow the guest to use them.
+
+## Evidence and scope
+
+On two fresh hosts running the dense movement case, the first command save occupied 333 and 392 ms. Encoding took 146 and 195 ms. Writing took 155 and 163 ms. Both builds used the same production code at `62f81b410`. These samples identify work on the host during a save. The separate [guest movement investigation](../review/restored-world-hitches.md) remains open.
+
+The writer traverses a temporary JSON document for each file and builds the same ZIP twice. Keep the synchronous cut, backup-first order, independent files, disk flushes, checksums and recovery path. Measure the same payload before and after, and check the first save on the game runtime separately.
+
+## Run sheet
+
+- [x] Exercise damaged stage files, independent archives and the JSON contract.
+- [x] Reduce redundant work in the encoder and archive transaction.
+- [x] Compare timings, restart both clients and verify shared item state.
+- [x] Check recovery, the affected suites and the solution gates.
+
+## Writer checks on 2026-12-31
+
+The encoder writes indented UTF-8 directly and appends one LF. Staging and the ZIP use the same serialized manifest. A pre-restore archive still encodes its own provenance. The writer flushes after finishing the ZIP, streams each entry through SHA-256 and captures a digest of the whole verified file. The host writes and flushes a separate live candidate and compares that file with the digest before the swap.
+
+Both variants of `LostOrAlteredStagedManifest` originally reported success because the writer rebuilt the manifest from memory. The final archive could still be sound, but the stage check missed the damage. Both now stop before publication. `SaveArchiveWriterVerificationTests` also cover a modified backup between verification and copy, overwriting either archive independently, and the exact JSON encoding including escaping, optional fields and floating point values.
+
+For a controlled comparison, take the 12 JSON payloads of a dense movement cut (650,366 uncompressed bytes here). Parse them once into JSON elements. Measure serializing the elements and calling `WriteWorldSnapshot` on the unchanged payloads separately. Use a fresh test world, different cut times, three warm-ups and the median of 15 successive calls. Measure elapsed time and bytes allocated on the calling thread. On .NET 10 Debug the results were:
+
+| Work | Previous time | Revised time | Previous bytes | Revised bytes |
+|---|---:|---:|---:|---:|
+| Encode JSON elements | 14.317 ms | 2.915 ms | 4,378,888 | 1,301,392 |
+| Write transaction | 73.789 ms | 30.218 ms | 4,169,024 | 361,232 |
+
+These are warm measurements with identical input. They exclude Unity, native fact capture and the first use of the typed game serializers.
+
+## Two-client check on 2026-12-31
+
+Direct IP, game 27388784, Debug Acceptance `0.1.0+b4508b1dd-dirty`, Runtime SHA-256 prefix `0C05C22E61F6EF4B`. Deployment matched 65 files. Both clients verified 381 patch targets on each launch. The isolated guest reported its expected Steam initialization failure before the cases.
+
+Run `dense-movement` with `--owned --fresh --cold-continue`. The first attempt stopped before the save when only 52 of 57 host items had reached the guest. The previous readiness threshold was 50. The case now waits for all seeded kinds on the host and the exact host IDs and definitions on the guest. After Continue the host must have every saved item before the guest comparison. The original timeout still applies. A partial batch, a wrong definition and an unbound item are covered by `DenseMovementTests`.
+
+The complete run passed. The first command save took 294 ms (checkpoint 2, facts 20, encode 145, write 114). The two 44,475-byte archives had identical hashes. After both processes restarted the same two players recovered all 57 items. In both runs the guest picked up a bandage, the host confirmed guest ownership and both saw the same ID released. The first save still occupied a perceptible frame (335 ms). Three fresh worlds do not establish a general speedup on other machines.
+
+| Run | Wall / setup / case (s) | Host / guest warnings | Host / guest errors |
+|---|---|---|---|
+| Fresh | 57.2 / 2.8 / 53.7 | 1 / 2 | 0 / 0 |
+| Continued | 73.1 / 3.3 / 69.1 | 2 / 1 | 0 / 0 |
+
+The [movement investigation](../review/restored-world-hitches.md) records the long frames that occurred after the save.
+
+## Recovery and multiplayer regression
+
+The same installed build passed the nine core cases plus `save-write-interrupted` and `save-continue-reentry` in one fresh direct-IP session (317.1 s including 30.8 s shared setup). Starting supplies, crafting, bandaging, item transfer, Continue, block changes in both directions, block reconciliation, death and late join passed. The first command save took 294 ms. The following ten command and menu saves took 88–114 ms.
+
+The interruption case changed a member item's color twice, set aside the exit backup and truncated the live file to zero bytes. The host reported the damaged file and recovery from the second command backup. The member recovered color 7 from the second save rather than 5 from the first. Across two further entries the host retained its marked bandage, the guest retained one copy of its marked item with the archived ID and the host recorded it under the correct owner. All 107 source geysers matched after reentry.
+
+In-case warnings totaled 14 on the host and 12 on the guest, with five more outside the cases. They included disconnects during reentry and temporary differences between item objects and their records. Both reentries went from four unmatched guest objects to zero. The two expected host errors were the damaged file and backup recovery. There were no other case errors. The launcher closed its instances and verified both configuration restores.
+
+The solution built without warnings or errors and 8,810 functional tests passed. The documentation size and source census checks caught an oversized section and a missing file count. Both were corrected and the focused checks and solution formatting passed.

@@ -18,6 +18,106 @@ public class SaveArchiveWriterVerificationTests
 {
 	private static readonly DateTime Cut = new(2026, 9, 10, 12, 0, 0, DateTimeKind.Utc);
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void LostOrAlteredStagedManifest_LeavesPreviousLiveAndBackupUntouched(bool remove)
+	{
+		var workspace = SaveTestWorkspace.Create("verify-manifest");
+		var worldId = workspace.NewWorldId();
+		var directory = workspace.WorldDirectory(worldId);
+		var writer = new SaveArchiveWriter(NullLogger<SaveArchiveWriter>.Instance);
+		var previous = writer.WriteWorldSnapshot(directory, SaveTestData.Request(worldId, WorldCutKind.MidRun, Cut, SaveTestData.RunPayload("previous")));
+		Assert.True(previous.Success, previous.Detail);
+		var original = File.ReadAllBytes(workspace.LiveArchivePath(worldId));
+		writer.StagedHook = () =>
+		{
+			var path = Path.Combine(workspace.StagingDirectory(worldId), SaveArchiveFormat.ManifestFileName);
+			if (remove)
+			{
+				File.Delete(path);
+			}
+			else
+			{
+				var bytes = File.ReadAllBytes(path);
+				bytes[0] ^= 1;
+				File.WriteAllBytes(path, bytes);
+			}
+		};
+
+		var result = writer.WriteWorldSnapshot(directory, SaveTestData.Request(worldId, WorldCutKind.MidRun, Cut.AddMinutes(1), SaveTestData.RunPayload("next")));
+
+		Assert.Equal(SaveWriteResult.Failure.VerifyFailed, result.Reason);
+		Assert.Contains(SaveArchiveFormat.ManifestFileName, result.Detail, StringComparison.Ordinal);
+		Assert.Equal(original, File.ReadAllBytes(workspace.LiveArchivePath(worldId)));
+		Assert.Single(Directory.GetFiles(workspace.BackupsDirectory(worldId)));
+		Assert.False(Directory.Exists(workspace.StagingDirectory(worldId)));
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void LiveAndBackupHaveIdenticalBytesButSurviveDamageIndependently(bool damageLive)
+	{
+		var workspace = SaveTestWorkspace.Create("archive-independence");
+		var worldId = workspace.NewWorldId();
+		var writer = new SaveArchiveWriter(NullLogger<SaveArchiveWriter>.Instance);
+		var data = new byte[250000];
+		new Random(43).NextBytes(data);
+		var request = SaveTestData.Request(worldId, WorldCutKind.Auto, Cut, SaveTestData.RunPayload("live"),
+			new SavePayloadFile(SaveTestData.ItemsFileName, data), SaveTestData.CharacterPayload("guest", "ready"));
+		var result = writer.WriteWorldSnapshot(workspace.WorldDirectory(worldId), request);
+
+		Assert.True(result.Success, result.Detail);
+		var live = workspace.LiveArchivePath(worldId);
+		var backup = result.BackupArchivePath!;
+		var expected = File.ReadAllBytes(live);
+		Assert.Equal(expected, File.ReadAllBytes(backup));
+		File.WriteAllBytes(damageLive ? live : backup, [0]);
+		Assert.Equal(expected, File.ReadAllBytes(damageLive ? backup : live));
+	}
+
+	[Fact]
+	public void ChangedBackupAfterVerification_CannotBecomeTheNextLiveFile()
+	{
+		var workspace = SaveTestWorkspace.Create("backup-changed");
+		var worldId = workspace.NewWorldId();
+		var writer = new SaveArchiveWriter(NullLogger<SaveArchiveWriter>.Instance);
+		var request = SaveTestData.Request(worldId, WorldCutKind.MidRun, Cut, SaveTestData.RunPayload("intact"));
+		var result = writer.WriteWorldSnapshot(workspace.WorldDirectory(worldId), request);
+		Assert.True(result.Success, result.Detail);
+		var backup = result.BackupArchivePath!;
+		var digest = SaveArchiveChecksum.OfFile(backup);
+		var live = workspace.LiveArchivePath(worldId);
+		var before = File.ReadAllBytes(live);
+
+		// All payloads still read correctly. The archive as a whole has changed.
+		using (var zip = ZipFile.Open(backup, ZipArchiveMode.Update))
+		{
+			zip.CreateEntry("unexpected.json");
+		}
+
+		Assert.Throws<InvalidDataException>(() => SaveArchiveZip.CopyVerified(backup, live + ".tmp", digest));
+		Assert.Equal(before, File.ReadAllBytes(live));
+	}
+
+	[Fact]
+	public void ArchiveJsonUsesReadableIndentedUtf8WithOneFinalLineFeed()
+	{
+		var row = new
+		{
+			WorldName = "café <&> \"one\"\n",
+			Kind = WorldCutKind.MidRun,
+			Optional = (string?)null,
+			Values = new[] { 0.125f, -1.5f },
+		};
+
+		var expected = string.Join(Environment.NewLine,
+			"{", "  \"worldName\": \"café <&> \\\"one\\\"\\n\",", "  \"kind\": \"mid-run\",",
+			"  \"values\": [", "    0.125,", "    -1.5", "  ]", "}") + "\n";
+		Assert.Equal(Encoding.UTF8.GetBytes(expected), SaveArchiveJson.Serialize(row));
+	}
+
 	[Fact]
 	public void PayloadChangedAfterStaging_WriteFailsBeforeCommitAndKeepsThePreviousSnapshot()
 	{

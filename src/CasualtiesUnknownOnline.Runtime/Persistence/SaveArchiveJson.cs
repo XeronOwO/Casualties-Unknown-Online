@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -44,18 +45,13 @@ internal static class SaveArchiveJson
 		return options;
 	}
 
-	/// <summary>Serializes with <see cref="Options"/> and indents the result (a writer-only option).</summary>
+	/// <summary>Write each row once and finish the archive file with a single LF.</summary>
 	internal static byte[] Serialize<T>(T value)
 	{
-		using var buffer = new MemoryStream();
-		using (var document = JsonSerializer.SerializeToDocument(value, Options))
-		using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, Encoder = Options.Encoder }))
-		{
-			document.WriteTo(writer);
-		}
-
-		buffer.WriteByte((byte)'\n');
-		return buffer.ToArray();
+		var bytes = JsonSerializer.SerializeToUtf8Bytes(value, Options);
+		Array.Resize(ref bytes, bytes.Length + 1);
+		bytes[^1] = (byte)'\n';
+		return bytes;
 	}
 
 	/// <summary>Deserializes UTF-8 bytes. Throws <see cref="JsonException"/> when the text is not valid for the target.</summary>
@@ -98,9 +94,10 @@ internal static class SaveArchiveJson
 	}
 
 	/// <summary>Writes <paramref name="value"/> to <paramref name="path"/>, creating the directory and flushing to disk.</summary>
-	internal static void WriteFile<T>(string path, T value)
+	internal static void WriteFile<T>(string path, T value) => WriteBytes(path, Serialize(value));
+
+	internal static void WriteBytes(string path, byte[] bytes)
 	{
-		var bytes = Serialize(value);
 		var directory = Path.GetDirectoryName(path);
 		if (!string.IsNullOrEmpty(directory))
 		{

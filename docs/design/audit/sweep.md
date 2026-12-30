@@ -73,7 +73,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Networking` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/OnlineUi` | 58 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Persistence` | 70 | read |
+| `CasualtiesUnknownOnline.Runtime/Persistence` | 71 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 178 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 62 | read |

@@ -12,6 +12,31 @@ public sealed class DenseMovementTests
 		Enumerable.Range(1, 57).ToDictionary(i => i.ToString(), _ => "bandage"));
 
 	[Fact]
+	public void APartialSpawnBatchCannotStartTheSaveOrTheMovementSample()
+	{
+		var kinds = Enumerable.Range(1, 57).Select(i => "kind" + i).ToArray();
+		var host = kinds.ToDictionary(kind => kind[4..]);
+		var partial = Reading(52);
+		Assert.False(DenseMovementBaseline.SeedReady(partial, kinds));
+		Assert.False(DenseMovementBaseline.MatchesPile(partial, host, allowExtra: false));
+		Assert.False(DenseMovementBaseline.MatchesPile(partial, host, allowExtra: true));
+		Assert.False(DenseMovementBaseline.SeedReady(Reading(57, replace: true), kinds));
+		Assert.False(DenseMovementBaseline.MatchesPile(Reading(57, replace: true), host, allowExtra: false));
+		Assert.False(DenseMovementBaseline.MatchesPile(Reading(57, unbound: 1), host, allowExtra: false));
+		Assert.True(DenseMovementBaseline.SeedReady(Reading(57), kinds));
+		Assert.True(DenseMovementBaseline.MatchesPile(Reading(57), host, allowExtra: false));
+		Assert.True(DenseMovementBaseline.MatchesPile(Reading(58), host, allowExtra: true));
+		Assert.False(DenseMovementBaseline.MatchesPile(Reading(58), host, allowExtra: false));
+
+		static JsonElement Reading(int count, bool replace = false, int unbound = 0) =>
+			JsonSerializer.SerializeToElement(new
+			{
+				unbound,
+				rows = Enumerable.Range(1, count).Select(i => new { id = i.ToString(), kind = "kind" + (replace && i == count ? 1 : i) })
+			});
+	}
+
+	[Fact]
 	public void SamePileCanGainAnotherLooseItemButCannotLoseOrReplaceASavedOne()
 	{
 		var saved = Pile();

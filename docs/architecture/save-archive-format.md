@@ -348,23 +348,24 @@ surface a later stage owns.
 
 ## 5. Write transactions
 
-Every save is a transaction; a crash can only leave the previous snapshot intact.
-
 ```text
 stage:   write <worldId>/.staging/  (manifest last, after all payload files)
-verify:  re-read every file and compare against manifest checksums
-backup:  ZIP .staging/ → <worldId>/backups/<kind>-<stamp>.cuoz.tmp → rename to .cuoz
-live:    ZIP .staging/ → <worldId>/live.cuoz.tmp → reopen and verify → rename to live.cuoz
-commit:  if an old live.cuoz exists, rename it to .previous/live.cuoz
-         then delete .previous/ and the migrated live/ folder; refresh index.json
+verify:  check each staged payload against its checksum and the manifest against its encoded bytes
+backup:  ZIP .staging/ → backups/<kind>-<stamp>.cuoz.tmp → flush → verify → rename to .cuoz
+live:    copy the verified backup → live.cuoz.tmp → flush → reopen and check the whole file
+commit:  replace live.cuoz, preserving its predecessor under .previous/ during the swap
+         remove .previous/ and the migrated live/ folder, then refresh index.json
 ```
 
-- The staging directory is always inside the target world folder, so the final rename is a
-  same-volume metadata operation.
-- `live.cuoz` is replaced only after the backup and the new archive both verify, so a crash between
-  any two steps leaves either the old snapshot or the new one — never a half-written world. A world
-  written in the old `live/` layout is read through the compatibility path; the first successful
-  archive save removes that folder after the commit.
+- Staging under the world directory keeps the final rename on the same volume.
+- Compress the cut once. Flush the completed ZIP, including its central directory, to disk.
+  Check the length and SHA-256 of each decompressed entry, including the manifest. Hash the
+  entire ZIP on that same read handle. The independently written live copy must match this
+  digest before the swap. The digest is local to this transaction. A pre-restore backup
+  still gets its own ZIP because its manifest records a different save reason.
+- Both files must verify before the swap. A crash leaves either the previous snapshot or the
+  complete new one. The reader still accepts a legacy `live/` folder until the first successful
+  archive commit removes it.
 - A leftover `.staging/`, `live.cuoz.tmp`, or `.previous/live.cuoz` from an interrupted run is
   detected at load: the temporary archive and staging are discarded, the previous archive is
   restored, both with a warning.

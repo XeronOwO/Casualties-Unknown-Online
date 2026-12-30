@@ -44,6 +44,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [World save latency](done/world-save-cost.md) — **High** — Compress a cut once and verify both independent files before swapping.
 - [Teammate interactions](done/teammate-item-interactions.md) — **High** — Keep a dragged item available across backpack and medical actions.
 - [Room voice](done/push-to-talk.md) — **Medium** — Hold a rebindable key to talk in the lobby and hear nearby voices in the cave.
 - [Player combat](done/pvp.md) — **Low** — support PvP with weapon-specific injuries and attack recovery, including CasualtiesCraft.

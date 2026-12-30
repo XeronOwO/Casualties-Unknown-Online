@@ -67,6 +67,7 @@ internal static class AdapterCapabilityCatalog
 			[
 				typeof(WorldGenerationChallengePatch), typeof(WorldGenerationGenerateWorldPatch), typeof(WorldGenerationUpdatePatch), typeof(WorldGenerationGenerateOresPatch),
 				typeof(WorldGenerationPlaceCrystalsPatch), typeof(WorldGenerationGetBlockInfoPatch), typeof(WorldGenerationSetBlockPatch),
+				typeof(WorldGenerationUpdateChunkPatch),
 				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch), typeof(GeneratedStructureBodiesPatch),
 				// The native spawn height is a generation input, not the later physics pose.
 				typeof(BodyPlaceBodyPatch), typeof(WorldGenPlacementProbePatch),

@@ -116,6 +116,9 @@ internal sealed class DenseMovementCase : AcceptanceCase
 			var comparison = await Read(url, "compare");
 			context.Read(url == host ? "host layout" : "guest layout", comparison);
 			Require(Number(comparison, "count") > 0 && Number(comparison, "differences") == 0, "changed layout membership or order");
+			var chunk = await Read(url, "chunk");
+			context.Read(url == host ? "host chunk" : "guest chunk", chunk);
+			DenseMovementBaseline.CheckChunk(chunk);
 		}
 
 		await Command($"/tp {member} {Number(site, "x")} {Number(site, "y")}");

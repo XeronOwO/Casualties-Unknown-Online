@@ -50,6 +50,62 @@
 	var x = 12;
 	var y = (int)level.halfHeight - 244;
 	if (mode == "site") return System.Text.Json.JsonSerializer.Serialize(new {ok=true,x,y,width=level.width,height=level.height});
+	if (mode == "chunk")
+	{
+		var size = WorldGeneration.CHUNKSIZE;
+		var half = level.HALFCHUNKSIZE;
+		var origin = level.WorldToBlockPos(new Vector2(x,y));
+		var chunk = new Vector2Int(origin.x/size,origin.y/size);
+		var map = level.GetClosestChunk(origin);
+		var changed = level.ChunkUpdated[chunk.x,chunk.y];
+		var blocks = (ushort[,])typeof(WorldGeneration).GetField("worldBlocks",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(level);
+		var values = new UnityEngine.Tilemaps.TileBase[size*size];
+		int n=0, errors=0, wrongOrder=0, callbacks=0;
+		for (var j=0;j<size;j++)
+		for (var i=0;i<size;i++)
+			values[n++] = level.tiles[blocks[chunk.x*size+i,chunk.y*size+j]];
+		var other = System.Array.Find(level.tiles,tile=>tile != null);
+		var probes = new [] {0,n-1,2+(size-3)*size};
+		Vector3Int Cell(int index) => new Vector3Int(index%size-half,index/size-half,0);
+		void ObserveChunk()
+		{
+			callbacks++;
+			foreach(var index in probes)
+				if(map.GetTile(Cell(index))!=values[index]) wrongOrder++;
+		}
+		changed.AddListener(ObserveChunk);
+		const int attempts=12;
+		var timer = new System.Diagnostics.Stopwatch();
+		try
+		{
+			// Correct stale cells at opposite edges and off the diagonal. Include
+			// unchanged refreshes: subscribers still need every notification.
+			for(var iter=-1;iter<attempts;iter++)
+			{
+				if(iter%2==0)
+				{
+					foreach(var index in probes)
+					{
+						map.SetTile(Cell(index),values[index]!=null?null:other);
+					}
+				}
+				if(iter>=0)
+				{
+					timer.Start();
+				}
+				level.UpdateChunk(chunk);
+				timer.Stop();
+			}
+			for (var i=0;i<n;i++)
+				if (map.GetTile(Cell(i))!=values[i]) errors++;
+		}
+		finally
+		{
+			changed.RemoveListener(ObserveChunk);
+			foreach(var index in probes) map.SetTile(Cell(index),values[index]);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,cells=n,errors,wrongOrder,callbacks,attempts,elapsedMs=timer.Elapsed.TotalMilliseconds});
+	}
 	if (mode == "seed")
 	{
 		const string sample = "acceptancedensity";
@@ -133,8 +189,8 @@
 			var scale = 1000000.0 / System.Diagnostics.Stopwatch.Frequency;
 			var gaps = new System.Collections.Generic.List<int>(2048);
 			var peaks = new System.Collections.Generic.List<int[]>(16);
-			var spent = new int[ticks.Length];
-			var maxima = new int[ticks.Length-1];
+			var spent = new int[9];
+			var maxima = new int[9];
 			try
 			{
 				if (guest) { native.noClip = true; camera.body.rb.simulated = false; native.noClipPos = original; }
@@ -144,6 +200,8 @@
 					var duration = phase=="idle" ? 2800 : (phase=="pass" || phase=="return") ? 3200 : 5400;
 					gaps.Clear();
 					peaks.Clear();
+					var chunkCalls = 0;
+					var chunkMicros = 0;
 					System.Array.Clear(maxima,0,maxima.Length);
 					var prev = sw.ElapsedTicks;
 					var mem = System.GC.CollectionCount(0);
@@ -186,14 +244,17 @@
 						low = Mathf.Min(low, active);
 						high = Mathf.Max(high, active);
 						shown = Mathf.Max(shown,visible);
-						for (int i=0; i<ticks.Length-1; i++)
+						for (int i=0; i<spent.Length; i++)
 						{
 							spent[i] = (int)(ticks[i]*scale);
 							maxima[i] = Mathf.Max(maxima[i],spent[i]);
 						}
-						if (gap>max || gap>=40000 || spent[8]>=10000 || current>mem || active!=before || spent[2]>0 || spent[3]>0)
+						int chunkTime = (int)(ticks[10]*scale);
+						chunkCalls += (int)ticks[11];
+						chunkMicros += chunkTime;
+						if (gap>max || gap>=40000 || spent[8]>=10000 || current>mem || active!=before || spent[2]>0 || spent[3]>0 || ticks[11]>1)
 						{
-							peaks.Add(new [] {(int)sw.ElapsedMilliseconds,gap,active,visible,current-mem,spent[0],spent[1],spent[2],spent[3],spent[4],spent[5],spent[6],spent[7],spent[8],(int)ticks[9]});
+							peaks.Add(new [] {(int)sw.ElapsedMilliseconds,gap,active,visible,current-mem,spent[0],spent[1],spent[2],spent[3],spent[4],spent[5],spent[6],spent[7],spent[8],(int)ticks[9],chunkTime,(int)ticks[11]});
 						}
 						max = Mathf.Max(max,gap);
 						before = active;
@@ -202,7 +263,7 @@
 					}
 					gaps.Sort();
 					phases.Add(new {phase,frames=gaps.Count,low,high,shown,max,p50=gaps[gaps.Count/2],p99=gaps[gaps.Count*99/100],
-						collections=count,work=(int[])maxima.Clone(),events=peaks.ToArray()});
+						collections=count,work=(int[])maxima.Clone(),events=peaks.ToArray(),chunkCalls,chunkMicros});
 				}
 			}
 			finally

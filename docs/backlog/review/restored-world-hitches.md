@@ -51,6 +51,7 @@ rules, including the inactive-object exceptions.
 - [x] Correlate the two timelines and reproduce the setup with a disposable dense world before and after a full restart.
 - [x] Compare a cold approach from outside the camera, a second pass and travel far away. Separate visibility and asset activation, physics wakeups, garbage collection and network work. Preserve a dense test case even after the gravity change.
 - [x] Measure frame spikes and relevant work during movement. Check item visibility, interaction and persistence after the fix.
+- [x] Measure repeated chunk refreshes separately from item visibility. Check the order of notifications and complete tile state, including corrections outside the last changed cell.
 - [ ] Identify and resolve the reported guest freeze during movement.
 
 ## Evidence for 2026-12-27
@@ -202,3 +203,92 @@ a collection, an item snapshot apply or a checkpoint restore. These readings
 do not explain the whole frame or isolate a cause specific to Continue.
 Compare the same route with and without the terrain event before attributing
 the stall to the pile.
+
+## Terrain cost
+
+Crossing the early-layer probe threshold clears a circular space before the
+probe appears. Each write asks the engine to refresh all 4,096 positions of
+the containing chunk, including on the guest receiving an acknowledgement.
+A movement fix must leave the same terrain and preserve immediate support
+loss, drops, sounds, late join and restore. Check a controlled burst on the
+same chunk and keep the actual descent measurement separate.
+
+### Chunk comparison on 2026-12-31
+
+During play the adapter reads the whole live tilemap into a rented buffer
+and compares each cell with the block table. It skips redundant writes for
+empty cells and ordinary tiles. Custom tiles keep their native refresh.
+The buffer is returned before the chunk event fires. A later write, even
+from an event listener, reads the map anew. Generation, a different world
+and an incomplete tile read keep the original refresh path.
+
+Both direct-IP clients ran game 27388784 and Debug Acceptance
+`0.1.0+71b000487-dirty`. The control adapter had SHA-256 prefix
+`3B270EDA6EDA` and 381 installed targets. An isolated comparison after
+the movement sample changed two opposite corner tiles before each
+refresh. One warm-up and 12 timed calls per method used the same chunk.
+The host and guest saw all 39 ordered callbacks and all 4,096 tiles
+matched after every method.
+
+| Time for 12 calls | Host | Guest |
+|---|---:|---:|
+| Native refresh | 4.78 ms | 4.52 ms |
+| Write the full rectangle in one call | 2.75 ms | 2.38 ms |
+| Read the rectangle and update differences | 0.93 ms | 0.94 ms |
+
+The revised adapter had SHA-256 prefix `55BFEC5C0C8C` and 382 installed
+targets on both clients. Repeat with `dense-movement --cold-continue`
+as above. After sampling, each client alternated three stale cells
+(two corners and one off the diagonal) with unchanged refreshes. All
+four checks observed 13 notifications after the tiles were correct,
+including warm-up, and zero tile differences. The 12 timed calls took
+1.13/0.88 ms on host/guest when fresh and 0.93/1.01 ms after Continue.
+
+| Run | Wall / setup / case (s) | Host / guest frames | Peak (ms) | Warnings |
+|---|---|---|---|---|
+| Control | 59.7 / 2.9 / 56.0 | 2,242 / 1,981 | 33.5 / 28.4 | 1 / 2 |
+| Revised fresh | 59.7 / 2.9 / 56.0 | 2,435 / 1,989 | 59.4 / 34.3 | 1 / 2 |
+| Revised continued | 73.5 / 3.7 / 69.1 | 2,150 / 1,929 | 28.8 / 33.7 | 2 / 1 |
+
+All three passed without case errors. The guest saw 57 items on both
+crossings each time. Both revised runs confirmed the guest's bandage
+pickup on the host and its release with the same ID on both clients.
+Both players and all 57 IDs and definitions survived the restart.
+
+During descent in the revised world, 16 host and 32 guest refreshes
+took 1.26 and 2.49 ms in total. The same counts after Continue took
+1.40 and 2.92 ms. The control world triggered only two and four calls.
+The comparison within one chunk isolates the per-call saving. Varying
+terrain and event counts prevent a direct comparison of the frame peaks
+or an attribution of the original field incident.
+
+### Terrain regression
+
+The same revised adapter passed 11 direct-IP cases in 327.5 s, including
+34.0 s shared setup. Both clients verified 382 targets. Repeat the cases
+below together with a fresh owned pair. Neither client logged an in-case
+error. There were four warnings outside the cases.
+
+| Cases | Observations | Host / guest warnings |
+|---|---|---|
+| `world-fingerprint`, `block-sync`, `world-fingerprint-after-mutation`, `block-reconcile` | Native terrain matched across both clients before and after mining. Changes crossed both ways and the guest recovered two missed changes. | 0 / 0 |
+| `world-commands`, `place-structure` | Both clients received the edits and the structures survived Continue. The save recorded foreground wood and background glass in the same cell. | 9 / 5 |
+| `mine-blast`, `mounted-building` | The peers agreed on the blast. The supported plant retained 39 health and the opened container stayed open after Continue. | 8 / 4 |
+| `block-place-sound`, `block-break-sound` | Placement and break playback passed. One host break and two adjacent guest breaks each triggered one rock sound on the receiving peer. These are playback counts, not listening tests. | 0 / 0 |
+| `late-join` | The member entered the host's running world. | 2 / 1 |
+
+Warnings included session changes, sample content, inventory corrections
+from character snapshots and temporary custody differences. The final
+custody checks on both clients had zero mismatches. The launcher closed
+its clients and verified the configuration restores. The remaining
+dependency is the field occurrence described above.
+
+Three capability checks then found that the installed chunk patch had
+no owner in the startup report. The final adapter (SHA-256 prefix
+`5DE9AC7A497C`) adds it to the World capability. The chunk code is
+unchanged. The focused pre-deployment checks now include the catalog.
+After deployment both clients reported 382 verified targets, 11 dynamic
+rows and all 44 World contracts ready. The fresh `block-sync` and
+`block-reconcile` recheck passed in 49.6 s including 29.2 s shared
+setup. Neither case logged a warning or error. Three warnings and no
+errors occurred outside the cases.

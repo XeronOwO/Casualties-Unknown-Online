@@ -16,9 +16,9 @@ side effects.
 2. Run preflight and confirm the deployed artifact identity. Protect the
    user's clients, saves, windows and focus. Where a dependency is missing,
    record the affected case and the blocker.
-   When native patches change, include the contract checks in the focused
+   When native patches change, include contract and capability ownership checks in the focused
    test run before deployment. After a build, the standalone check is
-   `dotnet test tests/CasualtiesUnknownOnline.Tests --no-build --filter "FullyQualifiedName~PatchContract|FullyQualifiedName~GameFieldContract|FullyQualifiedName~ContractDiffClassification"`.
+   `dotnet test tests/CasualtiesUnknownOnline.Tests --no-build --filter "FullyQualifiedName~PatchContract|FullyQualifiedName~GameFieldContract|FullyQualifiedName~ContractDiffClassification|FullyQualifiedName~AdapterCapabilityCatalog"`.
    Confirm each client logged `Game Adapter patches installed and verified`
    before entering the world. A listening endpoint alone does not prove it.
 3. Reuse one pair and world across compatible cases. Undo only the known

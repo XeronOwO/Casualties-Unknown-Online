@@ -54,6 +54,15 @@ internal sealed record DenseMovementBaseline(string Host, string Guest, Dictiona
 		LooseItems(reading).TryGetValue(id, out var kind) && kind == Items[id]
 		&& !reading.GetProperty("carried").EnumerateArray().Any(row => Text(row, "id") == id);
 
+	internal static void CheckChunk(JsonElement chunk)
+	{
+		Require(Number(chunk, "cells") > 0 && Number(chunk, "attempts") > 0 && Number(chunk, "elapsedMs") > 0,
+			"missing chunk refresh measurement");
+		Require(Number(chunk, "errors") == 0, "tilemap differs from the block table");
+		Require(Number(chunk, "wrongOrder") == 0, "chunk listener observed stale tiles");
+		Require(Number(chunk, "callbacks") == Number(chunk, "attempts") + 1, "expected one notification per refresh including warm-up");
+	}
+
 	internal static int CheckSample(JsonElement reading, bool guest)
 	{
 		string[] phases = ["idle", "approach", "pass", "return", "away"];

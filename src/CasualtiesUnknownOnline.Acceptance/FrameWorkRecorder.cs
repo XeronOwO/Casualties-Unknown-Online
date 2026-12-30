@@ -10,7 +10,8 @@ namespace CasualtiesUnknownOnline.Acceptance;
 internal static class FrameWorkRecorder
 {
 	private static readonly ManualLogSource Log = Logger.CreateLogSource("CUO Acceptance Frames");
-	private static readonly long[] Ticks = new long[10];
+	// Packet totals end at 9. The final pair measures the native tile refresh and its call count.
+	private static readonly long[] Ticks = new long[12];
 	private static readonly MethodBase[] Methods = new MethodBase[Ticks.Length];
 	private static Harmony? _hooks;
 	private static int _thread;
@@ -28,6 +29,7 @@ internal static class FrameWorkRecorder
 			Attach(5, "CasualtiesUnknownOnline.Runtime.Session.PacketReceiver", "OnTransportMessage");
 			Attach(6, "CasualtiesUnknownOnline.GameAdapter.World.TrapEntityScan", "Scan");
 			Attach(7, "CasualtiesUnknownOnline.GameAdapter.World.EntitySpawnSync", "ApplyRemoteSpawn");
+			Attach(10, "WorldGeneration", "UpdateChunk");
 		}
 
 		_thread = Environment.CurrentManagedThreadId;
@@ -49,7 +51,9 @@ internal static class FrameWorkRecorder
 	{
 		var method = AccessTools.Method(AccessTools.TypeByName(type), name) ?? throw new MissingMethodException(type, name);
 		Methods[index] = method;
-		_hooks!.Patch(method, new HarmonyMethod(typeof(FrameWorkRecorder), nameof(Begin)),
+		// Start before an adapter prefix can complete a chunk refresh and skip the original.
+		var begin = new HarmonyMethod(typeof(FrameWorkRecorder), nameof(Begin)) { priority = Priority.First };
+		_hooks!.Patch(method, begin,
 			new HarmonyMethod(typeof(FrameWorkRecorder), index == 5 ? nameof(EndPacket) : nameof(End)));
 	}
 
@@ -78,7 +82,12 @@ internal static class FrameWorkRecorder
 	{
 		if (__state != 0)
 		{
-			Ticks[Array.IndexOf(Methods, __originalMethod)] += Stopwatch.GetTimestamp() - __state;
+			var index = Array.IndexOf(Methods, __originalMethod);
+			Ticks[index] += Stopwatch.GetTimestamp() - __state;
+			if (index == 10)
+			{
+				Ticks[11]++;
+			}
 		}
 	}
 }

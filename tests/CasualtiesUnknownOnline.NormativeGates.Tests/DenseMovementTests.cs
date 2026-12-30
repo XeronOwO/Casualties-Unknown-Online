@@ -11,6 +11,25 @@ public sealed class DenseMovementTests
 	private static DenseMovementBaseline Pile() => new("host", "guest",
 		Enumerable.Range(1, 57).ToDictionary(i => i.ToString(), _ => "bandage"));
 
+	[Theory]
+	[InlineData(4096, 0, 0, 13, true)]
+	[InlineData(0, 0, 0, 13, false)]
+	[InlineData(4096, 1, 0, 13, false)]
+	[InlineData(4096, 0, 1, 13, false)]
+	[InlineData(4096, 0, 0, 12, false)]
+	[InlineData(4096, 0, 0, 14, false)]
+	public void EveryRefreshMustPublishTheCompletedChunkExactlyOnce(int cells, int errors, int wrongOrder, int callbacks, bool valid)
+	{
+		var result = JsonSerializer.SerializeToElement(new { cells, errors, wrongOrder, callbacks, attempts = 12, elapsedMs = 0.8 });
+		if (valid)
+		{
+			DenseMovementBaseline.CheckChunk(result);
+			return;
+		}
+
+		Assert.Throws<AssertionException>(() => DenseMovementBaseline.CheckChunk(result));
+	}
+
 	[Fact]
 	public void APartialSpawnBatchCannotStartTheSaveOrTheMovementSample()
 	{

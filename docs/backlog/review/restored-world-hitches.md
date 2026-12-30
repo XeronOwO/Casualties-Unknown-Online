@@ -46,6 +46,8 @@ rules, including the inactive-object exceptions.
 
 ## Run sheet
 
+- [x] Automate the cold start on an owned pair. Keep the same disposable players and save, separate the two log windows and check both directions of travel. Distinguish a successful replay from a frame-time observation.
+- [x] Reject duplicate identities, wrong definitions and missing saved items. Check the guest pickup and release on both clients.
 - [x] Correlate the two timelines and reproduce the setup with a disposable dense world before and after a full restart.
 - [x] Compare a cold approach from outside the camera, a second pass and travel far away. Separate visibility and asset activation, physics wakeups, garbage collection and network work. Preserve a dense test case even after the gravity change.
 - [x] Measure frame spikes and relevant work during movement. Check item visibility, interaction and persistence after the fix.
@@ -59,15 +61,12 @@ patch targets on each. Final adapter, runtime and plugin SHA-256 prefixes
 were `BD8FA55D979E`, `C730A831ADA5` and `CBE01D84D724`. The solution built,
 899 focused and 948 normative tests passed and scoped format passed with a workspace loading warning.
 
-Run `dense-movement` on a disposable fresh pair. It spawns three
-57-definition groups and suspends the central pile for this test only.
-After both processes exit, copy just that run's synthetic `saves`
-directory, including `dense.fixture`, into a new owned output directory
-and run the same case there. It selects Continue, compares saved IDs, then
-samples idle, approach, pass, return and descent. The guest uses a fixed
-flight path while the host remains at spawn. The completion marker keeps
-the evaluator off both game threads during measurement. Discarded a pilot
-with artificial two-second spikes from polling.
+The original `dense-movement` measurement used three 57-definition groups
+and suspended the central pile for this test only. It copied the synthetic
+save between two runs. Use the automated restart below for current builds
+so that the players keep their identities. The guest uses a fixed flight
+path while the host remains at spawn. A pilot with artificial two-second
+spikes from polling was discarded.
 
 On identical restores of the first fixture, the 61 central bodies woke
 before any came into view. All 61 rendered on the guest. Guest maxima
@@ -128,3 +127,57 @@ of at least 100 ms, their age, CUO update and handler times, total and
 longest packet costs by type, and collections. Separate entry, saves and
 world transitions from movement before attributing the stall. Recheck
 the affected route after correcting any further cause.
+
+## Repeat the two-client measurement
+
+Use the [acceptance preflight and test build](../../acceptance/workflow.md#1-entry-and-scope)
+with an idle pair and a new output directory.
+
+```powershell
+dotnet run --project tools/acceptance/host -- run --game-dir $game --out $run --owned --fresh --suite dense-movement --cold-continue
+```
+
+The launcher owns the two disposable profiles across both starts. It closes
+both clients normally, checks that the display settings have been restored
+and starts a second pair against the same scratch save. There is no need to
+copy a save or a profile. The first report covers a new world. The report
+under `continued` covers Continue in new processes. Each must pass separately.
+Omitting `--cold-continue` on a fresh run measures only the first half.
+
+The case checks the pair, saved identities and definitions, both guest
+passes, host confirmation of guest custody and the released item on both
+clients. It waits for the two recorder completion messages outside the game
+threads. Each phase reports frame intervals in microseconds. Read the counts
+of intervals at or above 100 ms separately from the functional verdict.
+The threshold flags a sample for investigation, without attributing the
+delay to a particular subsystem. The event columns give elapsed milliseconds,
+gap, active and visible counts, collections, CUO update, adapter tick,
+loose-item snapshot, checkpoint restore, chunk visibility, packet dispatch,
+trap scan, remote spawn, longest packet and its type. Work durations are
+nested and cannot be added together.
+
+## Cold Continue on 2026-12-31
+
+Direct IP on game 27388784, pre-commit `0.1.0+62f81b410-dirty` with
+acceptance assembly SHA-256 prefix `92124614BCC0`. Both starts verified
+381 patch targets per process. The first attempts found a recipe name
+collision and a completion signal sent to Unity's optional disk log. The
+recorder now sends its own BepInEx message. Both attempts were excluded.
+
+One complete replay passed. The host saved 57 distinct central items.
+The same two players returned in new processes with all 57 IDs and
+definitions intact. The guest's visible counts peaked at 57 and 56 on
+the first trip and 57 and 57 after Continue. In each run the guest picked
+up a bandage, the host recorded guest ownership and both clients found
+the original item back on the ground.
+
+| Run | Wall / shared setup / case (s) | Host / guest frames | Host / guest peak (ms) | Host / guest warnings |
+|---|---|---|---|---|
+| Fresh | 61.3 / 2.9 / 57.6 | 2,263 / 1,835 | 53.2 / 37.2 | 1 / 2 |
+| Continued | 78.7 / 3.4 / 74.6 | 2,081 / 1,787 | 28.3 / 31.6 | 3 / 1 |
+
+Neither case logged errors. The sandbox guest lacked Steam at startup.
+The restored host briefly had four carried rows without objects. Both
+peers subsequently reported 525 rows, 525 objects and zero differences.
+No sampled interval reached 100 ms. This run excludes startup, evaluations
+and the save itself. It leaves the original intermittent movement stall open.

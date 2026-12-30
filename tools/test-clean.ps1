@@ -19,7 +19,7 @@ Invoke-CuoScratch 'clean' {
     if ($LASTEXITCODE) { throw 'Cannot initialize the cleanup fixture.' }
 
     try {
-        foreach ($name in 'prefix', 'prefix-run', 'run-suffix', 'ready', 'run-backup', 'held', 'broken', 'partial', 'fresh') {
+        foreach ($name in 'prefix', 'prefix-run', 'run-suffix', 'ready', 'run-backup', 'held', 'broken', 'partial', 'fresh', 'cold', 'interrupted', 'restarting') {
             $dir = Join-Path $runs $name
             $folder = [IO.Directory]::CreateDirectory((Join-Path $dir 'report'))
             $path = Join-Path $folder.FullName 'report.json'
@@ -29,6 +29,17 @@ Invoke-CuoScratch 'clean' {
                 default { $report }
             }
             [IO.File]::WriteAllText($path, $content)
+            if ($name -in 'cold', 'interrupted', 'restarting') {
+                $second = [IO.Directory]::CreateDirectory((Join-Path $dir 'continued/report'))
+                if ($name -ne 'restarting') {
+                    $continued = if ($name -eq 'interrupted') { $report.Replace('{"finished', '{"interruption":"timeout","finished') } else { $report }
+                    [IO.File]::WriteAllText((Join-Path $second.FullName 'report.json'), $continued)
+                }
+                foreach ($entry in Get-ChildItem -LiteralPath (Join-Path $dir 'continued') -Recurse) {
+                    $entry.LastWriteTime = (Get-Date).AddDays(-60)
+                }
+                $second.Parent.LastWriteTime = (Get-Date).AddDays(-60)
+            }
             if ($name -ne 'fresh') {
                 foreach ($item in $path, $folder.FullName, $dir) {
                     (Get-Item -LiteralPath $item).LastWriteTime = (Get-Date).AddDays(-60)
@@ -41,10 +52,11 @@ Invoke-CuoScratch 'clean' {
         foreach ($name in 'loose.log', 'bin', 'candidate', 'old', 'fresh') {
             if ($name -notin $inventory.Name) { throw "Inventory missed $name." }
         }
-        if (($inventory | Measure-Object Files -Sum).Sum -ne 10) { throw 'Inventory double-counted files.' }
+        if (($inventory | Measure-Object Files -Sum).Sum -ne 15) { throw 'Inventory miscounted files.' }
         $expected = @{
             prefix = 'Cited'; 'prefix-run' = 'Cited'; 'run-suffix' = 'Cited'; 'run-backup' = 'Protected'
             held = 'Tracked'; broken = 'Invalid report'; partial = 'Incomplete'; fresh = 'Recent'; ready = $null
+            cold = $null; interrupted = 'Incomplete'; restarting = 'No report'
         }
         $actual = @(& $script)
         if ($actual.Count -ne $expected.Count) { throw 'Incomplete run inventory.' }

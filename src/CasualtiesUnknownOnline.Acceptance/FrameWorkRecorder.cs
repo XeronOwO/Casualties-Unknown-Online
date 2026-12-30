@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Reflection;
+using BepInEx.Logging;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.Acceptance;
@@ -8,6 +9,7 @@ namespace CasualtiesUnknownOnline.Acceptance;
 /// <summary>Measure nested work on the game thread only during a requested movement sample.</summary>
 internal static class FrameWorkRecorder
 {
+	private static readonly ManualLogSource Log = Logger.CreateLogSource("CUO Acceptance Frames");
 	private static readonly long[] Ticks = new long[10];
 	private static readonly MethodBase[] Methods = new MethodBase[Ticks.Length];
 	private static Harmony? _hooks;
@@ -38,6 +40,9 @@ internal static class FrameWorkRecorder
 		_thread = 0;
 		_hooks?.UnpatchSelf();
 		_hooks = null;
+		// BepInEx can exclude UnityEngine.Debug.Log from its disk log. The suite waits
+		// outside the client so it cannot stall a recorded frame with a second eval.
+		Log.LogInfo("CUO density sample finished");
 	}
 
 	private static void Attach(int index, string type, string name)

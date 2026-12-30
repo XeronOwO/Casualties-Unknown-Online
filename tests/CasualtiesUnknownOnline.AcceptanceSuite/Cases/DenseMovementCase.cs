@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.RemoteInventoryFixture;
 
@@ -6,6 +5,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 internal sealed class DenseMovementCase : AcceptanceCase
 {
+	internal const string BaselineName = "dense.fixture";
 	public override string Name => "dense-movement";
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override bool StartsOwnWorld => true;
@@ -17,7 +17,16 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		var host = run.HostUrl;
 		var guest = run.MemberUrl;
 		var fixture = new RemoteInventoryFixture(context);
-		var restored = File.Exists(Path.Combine(context.SaveRoot!, "dense.fixture"));
+		var path = Path.Combine(context.SaveRoot ?? throw new AssertionException("requires scratch saves"), BaselineName);
+		var restored = File.Exists(path);
+		using var launch = JsonDocument.Parse(File.ReadAllText(context.PidsPath ?? throw new AssertionException("requires a launch receipt")));
+		var guestRoot = launch.RootElement.GetProperty("guest").GetProperty("root").GetString()!;
+		var guestLog = Path.Combine(guestRoot, "BepInEx", "LogOutput.log");
+		foreach (var log in new[] { context.HostLogPath, guestLog })
+		{
+			const string installed = "Game Adapter patches installed and verified";
+			context.Note(AcceptanceLog.Find(log, 0, installed) ?? throw new AssertionException("missing patch verification"));
+		}
 		if (restored)
 		{
 			context.Note(await run.EnsureHostSessionAsync(token));
@@ -49,62 +58,70 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		var before = await Task.WhenAll(Ready(host), Ready(guest));
 		context.Read("host objects", before[0]);
 		context.Read("guest objects", before[1]);
-		var ids = Ids(before[0]);
-		Require(ids.SetEquals(Ids(before[1])), "different dense area");
+		var items = DenseMovementBaseline.LooseItems(before[0]);
+		var guestItems = DenseMovementBaseline.LooseItems(before[1]);
+		Require(items.Count == guestItems.Count && items.All(item => guestItems.TryGetValue(item.Key, out var kind) && kind == item.Value),
+			"different dense area on the two clients");
+		var member = await run.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest");
+		var owner = Text(await run.ActionAsync(host, "state", token), "steamId");
+		Require(owner.Length > 0 && owner != member, "expected two distinct players");
+		var baseline = new DenseMovementBaseline(owner, member, items);
 		if (!restored)
 		{
-			Require((await SaveContinueCycle.SaveAndNameAsync(context, token)).Length > 0, "no command cut");
-			await File.WriteAllLinesAsync(Path.Combine(context.SaveRoot!, "dense.fixture"), ids, token);
+			await SaveContinueCycle.SaveAsync(context, token);
+			await File.WriteAllTextAsync(path, JsonSerializer.Serialize(baseline), token);
+			context.Note($"saved {items.Count} central items");
 		}
 		else
 		{
-			var original = await File.ReadAllLinesAsync(Path.Combine(context.SaveRoot!, "dense.fixture"), token);
-			Require(ids.IsSupersetOf(original), "missing saved objects");
+			baseline = JsonSerializer.Deserialize<DenseMovementBaseline>(await File.ReadAllTextAsync(path, token))
+				?? throw new AssertionException("missing saved baseline");
+			baseline.CheckRestored(new DenseMovementBaseline(owner, member, items));
+			context.Note($"same pair continued with all {baseline.Items.Count} saved central items");
 		}
 
 		// Evaluating a second recipe stalls the game thread. Read only after the pass ends.
-		var mark = AcceptanceLog.Mark(context.HostLogPath);
-		await Read(guest, "sample");
-		await Read(host, "sample");
-		await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "CUO density sample finished", TimeSpan.FromSeconds(26), token);
-		using var tick = new PeriodicTimer(TimeSpan.FromSeconds(2));
-		var watch = Stopwatch.StartNew();
-		do
+		var hostMark = AcceptanceLog.Mark(context.HostLogPath);
+		var guestMark = AcceptanceLog.Mark(guestLog);
+		await Task.WhenAll(Read(guest, "sample"), Read(host, "sample"));
+		const string finished = "CUO density sample finished";
+		var budget = TimeSpan.FromSeconds(40);
+		var markers = await Task.WhenAll(
+			AcceptanceLog.WaitAsync(context.HostLogPath, hostMark, finished, budget, token),
+			AcceptanceLog.WaitAsync(guestLog, guestMark, finished, budget, token));
+		Require(markers[0] != null, "host movement sample did not finish");
+		Require(markers[1] != null, "guest movement sample did not finish");
+		var frames = await Task.WhenAll(Read(host, "read"), Read(guest, "read"));
+		foreach (var (role, row) in new[] { ("host", frames[0]), ("guest", frames[1]) })
 		{
-			var frames = await Task.WhenAll(Read(host, "read"), Read(guest, "read"));
-			if (frames.All(row => row.GetProperty("finished").GetBoolean()))
+			foreach (var phase in row.GetProperty("result").EnumerateArray())
 			{
-				foreach (var (role, row) in new[] { ("host", frames[0]), ("guest", frames[1]) })
-				{
-					foreach (var phase in row.GetProperty("result").EnumerateArray())
-					{
-						context.Read(role + " " + Text(phase, "phase"), phase);
-					}
-				}
-				foreach (var url in new[] { host, guest })
-				{
-					var comparison = await Read(url, "compare");
-					context.Read(url == host ? "host layout" : "guest layout", comparison);
-					Require(Number(comparison, "count") > 0 && Number(comparison, "differences") == 0, "changed layout membership or order");
-				}
-				var member = await run.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest after movement");
-				await Command($"/tp {member} {Number(site, "x")} {Number(site, "y")}");
-				var target = await UntilAsync(() => Read(guest, "near"), s => ids.Contains(Text(s, "target")), "moving back to the pile", token);
-				var id = Text(target, "target");
-				Task<JsonElement> Interact(string mode) => fixture.ReadAsync(guest, "category-items", token, ("mode", mode), ("id", id));
-				Require((await Interact("pickup")).GetProperty("held").GetBoolean(), "pickup failed");
-				await UntilAsync(() => Read(host, "inspect"), s => !Ids(s).Contains(id), "host pickup", token);
-				Require(!(await Interact("drop")).GetProperty("held").GetBoolean(), "release failed");
-				await UntilAsync(() => Read(host, "inspect"), s => Ids(s).Contains(id), "host release", token);
-				context.Note("guest picked up and released " + Text(target, "kind") + " with its original id");
-				return;
+				context.Read(role + " " + Text(phase, "phase"), phase);
 			}
-		} while (watch.Elapsed.TotalSeconds < 40 && await tick.WaitForNextTickAsync(token));
-		throw new AssertionException("the movement sample did not finish");
+			var stalls = DenseMovementBaseline.CheckSample(row, role == "guest");
+			context.Note($"{role} intervals of at least 100 ms during sampling: {stalls}");
+		}
+		foreach (var url in new[] { host, guest })
+		{
+			var comparison = await Read(url, "compare");
+			context.Read(url == host ? "host layout" : "guest layout", comparison);
+			Require(Number(comparison, "count") > 0 && Number(comparison, "differences") == 0, "changed layout membership or order");
+		}
+
+		await Command($"/tp {member} {Number(site, "x")} {Number(site, "y")}");
+		var target = await UntilAsync(() => Read(guest, "near"), s => baseline.Items.ContainsKey(Text(s, "target")), "moving back to the pile", token);
+		var id = Text(target, "target");
+		Task<JsonElement> Interact(string mode) => fixture.ReadAsync(guest, "category-items", token, ("mode", mode), ("id", id));
+		Require((await Interact("pickup")).GetProperty("held").GetBoolean(), "pickup failed");
+		await UntilAsync(() => Read(host, "inspect"), s => baseline.InGuestHands(s, id), "host confirmed guest custody", token);
+		Require(!(await Interact("drop")).GetProperty("held").GetBoolean(), "release failed");
+		await Task.WhenAll(new[] { host, guest }.Select(url =>
+			UntilAsync(() => Read(url, "inspect"), s => baseline.Released(s, id), "released item", token)));
+		context.Note("guest picked up and released " + Text(target, "kind") + " with its original id on both clients");
 
 		Task<JsonElement> Read(string url, string mode) => fixture.ReadAsync(url, "dense-movement", token, ("mode", mode));
-		Task<JsonElement> Ready(string url) => UntilAsync(() => Read(url, "freeze"), s => Number(s, "items") >= 50, "dense scene", token);
-		static HashSet<string> Ids(JsonElement row) => row.GetProperty("ids").EnumerateArray().Select(x => x.ToString()).ToHashSet();
+		Task<JsonElement> Ready(string url) => UntilAsync(() => Read(url, "freeze"),
+			s => Number(s, "items") >= 50 && Number(s, "unbound") == 0, "dense scene", token);
 
 		async Task Command(string line)
 		{

@@ -12,7 +12,7 @@ internal static class RunCommand
 {
 	internal const string Usage =
 		"run --game-dir <install> [--out <dir>] [--suite <names|core|all>] [--fresh] [--parallel-setup] [--owned|--no-launch|--reuse] " +
-		"[--delay-between-cases <s>] [--all] [--pids <file>] " +
+		"[--cold-continue (owned dense-movement only)] [--delay-between-cases <s>] [--all] [--pids <file>] " +
 		"[--steam-exe <exe>] [--sandboxie <start.exe>] [--guest-box <box>] [--guest-root <install>] " +
 		"[--alt-box <box>] [--alt-root <install>] [--host-url <ws>] [--guest-url <ws>] [--alt-url <ws>] " +
 		"[--host-box <box>] [--host-root <install>] [--ip-port <port>] [--frames <dir>] [--frames-interval-ms <n>]";
@@ -23,11 +23,17 @@ internal static class RunCommand
 		var repoRoot = RepoPaths.RepositoryRoot();
 		var project = Path.Combine(repoRoot, "tests", "CasualtiesUnknownOnline.AcceptanceSuite");
 		var outDir = arguments.Optional("out") ?? Path.Combine(repoRoot, ".acceptance", "suite");
-		var reportDir = Path.Combine(outDir, "report");
 		var saveRoot = Path.Combine(outDir, "saves");
 		var pidsPath = arguments.Optional("pids") ?? Path.Combine(outDir, "pids.json");
 		var gameDir = arguments.Required("game-dir");
 		var owned = arguments.Optional("owned") is not null;
+		var coldContinue = arguments.Optional("cold-continue") is not null;
+		if (coldContinue && (!owned || arguments.Optional("suite") != "dense-movement"
+			|| arguments.Optional("all") is not null || arguments.Optional("reuse") is not null
+			|| arguments.Optional("out") is null || Path.Exists(outDir)))
+		{
+			throw new CommandFailure(64, "--cold-continue requires --owned --suite dense-movement and a new --out directory.");
+		}
 		var tileStart = arguments.Optional("tile-start");
 		PairRunCommand.CheckCoordinator(owned && tileStart is not null);
 
@@ -145,7 +151,6 @@ internal static class RunCommand
 		var suiteArgs = new List<string>
 		{
 			"--suite", arguments.Optional("suite") ?? "all",
-			"--out", reportDir,
 			"--game-dir", gameDir,
 			"--save-root", saveRoot,
 			"--pids", pidsPath,
@@ -185,24 +190,49 @@ internal static class RunCommand
 
 		var framesDir = arguments.Optional("frames");
 		var framesInterval = arguments.OptionalNumber("frames-interval-ms", 700);
-		using var frames = framesDir is null ? null : new FrameRecorder(Path.Combine(outDir, framesDir), pidsPath, framesInterval);
+		var exit = RunLeg(outDir);
+		if (exit != 0 || !coldContinue)
+		{
+			return exit;
+		}
 
-		var suiteWatch = Stopwatch.StartNew();
-		var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs], repoRoot, Path.Combine(outDir, "suite.log"),
-			stopFile is null ? null : Stopping, owned ? launcher : null);
-		suiteWatch.Stop();
-		if (owned && suiteExit == 1 && launcher is not null)
+		var baseline = Path.Combine(hostSaveRoot ?? saveRoot, AcceptanceSuite.Cases.DenseMovementCase.BaselineName);
+		if (!File.Exists(baseline))
 		{
-			SaveInterruptionEvidence(launcher, reportDir);
+			throw new CommandFailure(1, "Missing saved item baseline. Refusing to measure a second fresh world.");
 		}
-		if (frames is not null)
+
+		Console.WriteLine("Restarting both clients to continue the saved dense world.");
+		// A failed restart must remain distinguishable from a completed single run during cleanup.
+		var continued = Directory.CreateDirectory(Path.Combine(outDir, "continued"));
+		buildWatch.Reset();
+		launchWatch.Restart();
+		launcher!.RestartPair(Stopping);
+		launchWatch.Stop();
+		return RunLeg(continued.FullName);
+
+		int RunLeg(string directory)
 		{
-			Console.WriteLine($"frames: {frames.Captured} frame(s) under {Path.Combine(outDir, framesDir!)}");
+			var reportDir = Path.Combine(directory, "report");
+			Directory.CreateDirectory(reportDir);
+			using var frames = framesDir is null ? null : new FrameRecorder(Path.Combine(directory, framesDir), pidsPath, framesInterval);
+			var suiteWatch = Stopwatch.StartNew();
+			var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs, "--out", reportDir], repoRoot, Path.Combine(directory, "suite.log"),
+				stopFile is null ? null : Stopping, owned ? launcher : null);
+			suiteWatch.Stop();
+			if (owned && suiteExit == 1 && launcher is not null)
+			{
+				SaveInterruptionEvidence(launcher, reportDir);
+			}
+			if (frames is not null)
+			{
+				Console.WriteLine($"frames: {frames.Captured} frame(s) under {Path.Combine(directory, framesDir!)}");
+			}
+			Console.WriteLine(
+				$"suite build: {buildWatch.Elapsed.TotalSeconds:F1}s; launch to endpoints: {launchWatch.Elapsed.TotalSeconds:F1}s; " +
+				$"suite wall: {suiteWatch.Elapsed.TotalSeconds:F1}s; exit: {suiteExit}");
+			return suiteExit;
 		}
-		Console.WriteLine(
-			$"suite build: {buildWatch.Elapsed.TotalSeconds:F1}s; launch to endpoints: {launchWatch.Elapsed.TotalSeconds:F1}s; " +
-			$"suite wall: {suiteWatch.Elapsed.TotalSeconds:F1}s; exit: {suiteExit}");
-		return suiteExit;
 
 		bool Stopping() => File.Exists(stopFile);
 

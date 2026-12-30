@@ -29,15 +29,15 @@
 		var differences = 0;
 		foreach (System.Type type in groups.Keys)
 		{
-			var rows = (System.Collections.IList)groups[type];
+			var components = (System.Collections.IList)groups[type];
 			watch.Restart();
 			var expected = UnityEngine.Object.FindObjectsOfType(type,true);
 			reference += watch.Elapsed.TotalMilliseconds;
-			if (expected.Length != rows.Count) { differences++; continue; }
+			if (expected.Length != components.Count) { differences++; continue; }
 			for (int i=0; i<expected.Length; i++)
 			{
-				if (expected[i] != (UnityEngine.Object)rows[i]) differences++;
-				if (!((Component)rows[i]).gameObject.activeInHierarchy) inactive++;
+				if (expected[i] != (UnityEngine.Object)components[i]) differences++;
+				if (!((Component)components[i]).gameObject.activeInHierarchy) inactive++;
 				count++;
 			}
 		}
@@ -80,18 +80,33 @@
 	var sprites = new System.Collections.Generic.List<UnityEngine.SpriteRenderer>();
 	var names = new System.Collections.Generic.HashSet<string>();
 	var identities = new System.Collections.Generic.List<string>();
+	var rows = new System.Collections.Generic.List<object>();
+	var unbound = 0;
 	foreach (var item in Item.allItems)
 	{
 		if (!item || item.transform.parent || !item.rb) continue;
 		var pos = item.transform.position;
 		if (Mathf.Abs(pos.y-y) > 6f || Mathf.Abs(pos.x-x) > 7f) continue;
 		var identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
-		if (!identity || identity.Id == 0) continue;
+		if (!identity || identity.Id == 0) { unbound++; continue; }
 		items.Add(item);
 		names.Add(item.id);
 		identities.Add(identity.Id.ToString());
+		rows.Add(new {id=identity.Id.ToString(),kind=item.id});
 		sprites.Add(item.GetComponent<UnityEngine.SpriteRenderer>());
 		if (mode == "freeze" || mode == "sample") item.rb.gravityScale = 0f;
+	}
+	if (mode == "inspect")
+	{
+		var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority))
+			as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
+		var carried = new System.Collections.Generic.List<object>();
+		foreach (var entry in kernel.QueryItems().Values)
+		{
+			if (entry.Location.Kind == CasualtiesUnknownOnline.GameState.Domains.Items.ItemLocationKind.Carried)
+				carried.Add(new {id=entry.Identity.InstanceId.ToString(),owner=entry.Location.Owner.Value.ToString()});
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,rows,unbound,carried});
 	}
 	if (mode == "near")
 	{
@@ -193,7 +208,6 @@
 			finally
 			{
 				recorder.GetMethod("Stop",flags).Invoke(null,null);
-				UnityEngine.Debug.Log("CUO density sample finished");
 				if (guest && camera && camera.body)
 				{
 					native.noClip = wasFlying;
@@ -205,5 +219,5 @@
 		}
 		camera.StartCoroutine(Observe());
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new {ok=true,items=items.Count,types=names.Count,total=Item.allItems.Count,ids=identities});
+	return System.Text.Json.JsonSerializer.Serialize(new {ok=true,items=items.Count,types=names.Count,total=Item.allItems.Count,unbound,rows});
 }))()

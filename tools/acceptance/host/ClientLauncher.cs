@@ -675,15 +675,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("The managed host must have exited before crash recovery.");
 		}
 
-		if (_displayWatcher is not null)
-		{
-			if (!_displayWatcher.WaitForExit(5000) || _displayWatcher.ExitCode != 0)
-			{
-				throw new InvalidOperationException("The prior desktop display preferences were not confirmed restored.");
-			}
-			_displayWatcher.Dispose();
-			_displayWatcher = null;
-		}
+		FinishDisplayRestore();
 
 		var client = _clients.Single(item => item.Name == "host");
 		_ownedProcesses.Remove(client.Name);
@@ -706,6 +698,46 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		TrackConfiguration(client.Name, replacement);
 		WindowQuiet.Release(replacement, TileFor(client.Name));
 		WritePids();
+	}
+
+	/// <summary>Keep both disposable profiles under this launcher until the restored run ends.</summary>
+	internal void RestartPair(Func<bool> stopping)
+	{
+		if (!_options.Owned || _clients.Count != 2 || stopping()
+			|| _clients.Any(client => OwnedProcess(client.Name) is not { HasExited: false } game
+				|| Endpoints.ListeningProcessId(client.Url) != game.Id))
+		{
+			throw new InvalidOperationException("A cold Continue needs both live clients from this launcher.");
+		}
+
+		CloseOwnedClients(allowTermination: false);
+		FinishDisplayRestore();
+		foreach (var process in _ownedProcesses.Values)
+		{
+			process.Dispose();
+		}
+		_ownedProcesses.Clear();
+		_ownedStarts.Clear();
+		_clients.Clear();
+		if (!Launch(stopping))
+		{
+			throw new InvalidOperationException("The replacement pair did not start for Continue.");
+		}
+		WritePids();
+	}
+
+	private void FinishDisplayRestore()
+	{
+		if (_displayWatcher is null)
+		{
+			return;
+		}
+		if (!_displayWatcher.WaitForExit(5000) || _displayWatcher.ExitCode != 0)
+		{
+			throw new InvalidOperationException("The prior desktop display preferences were not confirmed restored.");
+		}
+		_displayWatcher.Dispose();
+		_displayWatcher = null;
 	}
 
 	public void WritePids()
@@ -780,10 +812,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			if (_options.Owned)
 			{
 				CloseOwnedClients();
-				if (_displayWatcher is not null && (!_displayWatcher.WaitForExit(5000) || _displayWatcher.ExitCode != 0))
-				{
-					throw new InvalidOperationException("The desktop display preferences were not confirmed restored.");
-				}
+				FinishDisplayRestore();
 			}
 		}
 		finally
@@ -837,7 +866,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 	}
 
-	private void CloseOwnedClients()
+	private void CloseOwnedClients(bool allowTermination = true)
 	{
 		var failures = new List<Exception>();
 		var closing = new List<(string Name, Process Process)>();
@@ -871,6 +900,10 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			{
 				if (!process.WaitForExit(10_000))
 				{
+					if (!allowTermination)
+					{
+						throw new TimeoutException($"The {name} did not exit normally before Continue.");
+					}
 					Log($"managed {name} PID {process.Id} did not close gracefully, terminating");
 					process.Kill();
 					if (!process.WaitForExit(15_000))

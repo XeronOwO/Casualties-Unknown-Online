@@ -147,21 +147,27 @@ $cutoff = (Get-Date).AddDays(-$KeepDays)
 
 function Measure-Run([IO.DirectoryInfo] $Directory) {
     $measurement = Measure-Output $Directory
-    $report = Join-Path $Directory.FullName 'report/report.json'
     $reason = if ($measurement.Linked) { 'Link' }
     elseif ($Directory.Name -in $tracked) { 'Tracked' }
     elseif ($Directory.Name -in $citations) { 'Cited' }
     elseif ($Directory.Name -match '(^|[._-])(backup|backups|restore)([._-]|$)') { 'Protected' }
     elseif ($measurement.LastWriteTime -ge $cutoff) { 'Recent' }
-    elseif (![IO.File]::Exists($report)) { 'No report' }
     else {
-        try {
-            $runReport = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-            if (!$runReport.finishedAtUtc -or !$runReport.build.artifact -or !$runReport.cases -or $runReport.interruption -or
-                ($runReport.cases | Where-Object { !$_.name -or $_.verdict -notin 'PASS', 'FAIL' })) {
-                'Incomplete'
-            }
-        } catch { 'Invalid report' }
+        $continued = Join-Path $Directory.FullName 'continued'
+        $legs = @($Directory.FullName)
+        if ([IO.Directory]::Exists($continued)) { $legs += $continued }
+        foreach ($leg in $legs) {
+            $report = Join-Path $leg 'report/report.json'
+            if (![IO.File]::Exists($report)) { 'No report'; break }
+            try {
+                $runReport = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+                if (!$runReport.finishedAtUtc -or !$runReport.build.artifact -or !$runReport.cases -or $runReport.interruption -or
+                    ($runReport.cases | Where-Object { !$_.name -or $_.verdict -notin 'PASS', 'FAIL' })) {
+                    'Incomplete'
+                    break
+                }
+            } catch { 'Invalid report'; break }
+        }
     }
     $measurement | Add-Member -NotePropertyName BlockedBy -NotePropertyValue $reason -PassThru
 }

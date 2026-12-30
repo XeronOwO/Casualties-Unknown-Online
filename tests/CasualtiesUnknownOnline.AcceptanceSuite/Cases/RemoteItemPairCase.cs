@@ -33,6 +33,17 @@ internal sealed class RemoteItemPairCase : AcceptanceCase
 				target = Text(stacks[1], "id");
 				await VerifyAsync(kind + " before merge", [source, target], row =>
 					Carried(row, source, from, kind, 0.75f, stacks[0]) && Carried(row, target, to, kind, 0.5f, stacks[1]));
+				if (kind == "bandage")
+				{
+					// A local panel opens over the teammate slot after the raycast. Neither
+					// body may pay for a merge against a display object. Retry on the same pair.
+					var blocked = await fixture.ReleaseAsync(viewer, "local" + Text(stacks[0], "slot"), target, to,
+						role + " covered release", token, coverSlot: true);
+					Require(Text(blocked, "dragAfter") == "none" && blocked.GetProperty("castItemProxy").GetBoolean(),
+						"covered release did not end on the teammate's slot " + blocked);
+					await VerifyAsync("covered bandages", [source, target], row =>
+						Carried(row, source, from, kind, 0.75f, stacks[0]) && Carried(row, target, to, kind, 0.5f, stacks[1]));
+				}
 				await ReleaseAsync(kind + " combine", "local" + Text(stacks[0], "slot"));
 				await VerifyAsync(kind + " after merge", [source, target], row =>
 					Carried(row, source, from, kind, 0.25f, stacks[0]) && Carried(row, target, to, kind, 1f, stacks[1]));

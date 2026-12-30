@@ -489,16 +489,6 @@ internal sealed class ItemWorldSync(
 		rows.TryGetValue(itemId, out var row)
 		&& row.Location.Kind == ItemLocationKind.Terminal;
 
-	/// <summary>True while a departure report is REGISTERED, NOT yet sent, and still OWED (the item is a standalone
-	/// world item right now): a body drop's carrier holds it for one frame so the game's own <c>DropItem</c> →
-	/// <c>ThrowItem</c> pair can set the final velocity, and a container unload's waits for the rest of its bracket
-	/// (a container load re-homes the item and reports that move itself). While this is true nothing may announce the
-	/// departure — an inventory snapshot that reaches the peers first makes them read the change as a move without an
-	/// event ("left the inventory without an event sync", batch `20261005-e`), so both of the owner's re-report entry
-	/// points ask this before they send. The departure report itself is the announcement, and the periodic character
-	/// snapshot converges what it misses.</summary>
-	internal bool HasPendingDropReport => _dropState.HasReportOwed;
-
 	/// <summary>The world was left (scene switch / session end) — a pending departure cannot resolve anymore; cancel it so the operation trace stays balanced.</summary>
 	internal void ResetPending() => _departures.ResetPending();
 

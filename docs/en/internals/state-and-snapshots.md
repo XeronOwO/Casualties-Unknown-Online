@@ -50,10 +50,10 @@ dropped must never be the thing that decides who owns something.
   on the next eligible update. A full update replaces any diff due in that frame. The baseline
   interval for fluid recovery is one second, and for item and trader snapshots it is five seconds.
   Pressure can lengthen these intervals. Enemy refresh and settled item updates use elapsed time.
-- The periodic character snapshot — one per second — is a different mechanism with a different job: it
-  is the fallback and replay channel that heals whatever the dedicated events did not deliver. In
-  `src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs` the report interval is
-  declared as `CharacterReportInterval = 1f; // guest → host character snapshot (1 Hz)`.
+- Once a second, a character snapshot helps peers recover changes they missed. If carried items
+  still need IDs or a drop is waiting for its final velocity, the owner waits for those events
+  before capturing the latest inventory. An immediate update, such as switching hands, follows
+  the same rule. See `CharacterReportCadence` and `CharacterDataSync`.
 
 ## Dedicated events over snapshots
 

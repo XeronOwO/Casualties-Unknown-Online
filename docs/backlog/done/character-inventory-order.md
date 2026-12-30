@@ -1,0 +1,73 @@
+# Inventory event order
+
+- Status: Done
+- Priority: High
+
+## Design
+
+[Item custody](../../design/model/item-custody.md) in `docs/design/model/item-custody.md`.
+
+## Outcome
+
+A player can release a carried item just as a periodic character update is due. The other player should receive the item event with its final motion before an inventory snapshot can announce the departure. Entry should register starting supplies before the first periodic inventory capture. A short hold must not discard another inventory change or delay injury handling. Leaving still requires the owner's final character state.
+
+## Evidence
+
+In a two-client terrain check a drill was picked up and dropped in one frame. The host committed its deferred drop, but the guest's snapshot comparison reported the disappearance. Four starting items also triggered that comparison together during entry. The logs establish arrival order at the comparison, not packet loss. The frame pump captured the periodic character before the registration and drop steps. Only some callers of the immediate report checked for an outstanding departure.
+
+### Follow-up on December 31, 2026
+
+With publication moved after the item steps, a second world in the same lobby still reported four departures. The new supplies had counters 5 through 8. All four warnings named counters 1 through 4 from the previous world. Reset the display cache at run entry without changing the saved character or the queued handover. Keep the comparison active within the new run.
+
+The same pair exposed two failures after swapping roles. The host's bandage changed locally from 75% to 25% while its authoritative row stayed at 75%. The host's bag transfer also failed to move its two children. Both releases selected a teammate's slot, but neither sent an intent. In the other direction, children moved while the next character report still found stale contents. Check the release context, ownership events and displayed contents separately.
+
+## Changes and checks
+
+The owner now runs the periodic capture after registration and the drop flush. All immediate callers go through the same decision. While a departure or registration is outstanding the publisher remembers that a change occurred, then captures the latest state at the first opportunity. A hand swap cannot consume the regular deadline for a pending prosthetic fit. Injury reporting remains early in the frame. The exit capture and save cut retain their independent timing.
+
+Starting a run or successfully loading one clears the old display, including for members following the host. Only participants apply an inventory transfer to a body. Everyone with a display of either player now projects the same committed event into the displayed slot or bag. The [release rules](../../design/mechanics/remote-inventory-entries.md#rules-and-states) protect a teammate's slot when a local panel takes focus during a drag.
+
+Run `CharacterReportCadenceTests` for registration, a drop crossing a periodic deadline, multiple immediate requests, a new body, a negative timer and clock wrap. `RemoteIntentReportOrderGateTests` checks both publishing paths, the four callers that used to discard a request, the frame order and world entry. `CloneFactTableDivergenceMonitorTests` models a third observer, a repeated transfer with a sibling left behind, participant roles, a world drop and a lobby reused across runs. A real unannounced disappearance still warns.
+
+## Direct IP checks on December 31, 2026
+
+Both clients ran game 27388784 with Debug Acceptance `0.1.0+5115dcf00-dirty`. Deployment matched 65 files. The isolated second client logged a Steam initialization failure before setup. These runs used the IP transport. Identifiers below are the first 12 SHA-256 digits of the installed adapter.
+
+- `39AF2C3E762B`, 326.6 s including 29.9 s of shared setup. The five entry, command, save, mounted-object and late-join checks passed. The two inventory cases failed as described above. There were 21 host and 11 guest warnings in the cases, four more outside and no in-case errors.
+- `31BB7F6338F3`, 224.9 s including 30.7 s of shared setup. Starting supplies, a second world with mounted objects, late join, both directions of pairing and transfers passed. The two clients recorded no inventory divergence. The suite recorded ten host and nine guest warnings, three outside and no in-case errors. The failed run had no panel reading at release. A clear foreground in the successful run cannot identify which surface owned the original failed gesture.
+
+### Final adapter
+
+Plugin `D739C0DFBC8F`, adapter `4EA406BD68EC`, Runtime `D6238D33CF30` and Acceptance `C9E11A6B516A` on both clients. Repeat with a fresh owned pair and the cases below. The suite followed the normal world and save paths. The drag checks called the native release handler with a staged hit on a live slot and compared both local objects with both copies of the authoritative state. They do not measure mouse precision. Unit tests forced the timer boundaries. The live drops ran on the ordinary timer.
+
+The first run took 332.9 s including 31.1 s of setup. There were 14 host and 11 guest warnings in the cases and three outside, with no in-case errors. The host committed two throws and two deferred drops during the drill comparison. Neither client logged an inventory divergence.
+
+| Case | Result on this run |
+|---|---|
+| `starting-supplies` | The guest's four items matched the host's starting plan. |
+| `world-commands` | Both players saw the saved edits. Two drills kept gravity 0 for the native control and 1 for the online command after pickup and release. |
+| `save-continue` | Both views recovered the other player's four items and their colors. All 110 geyser types matched across the save, restore and native startup. |
+| `mounted-building`, `late-join` | A new world in the same lobby and a member joining an existing world passed without comparing the new kit against the old one. |
+| `remote-liquid`, `remote-item-pair`, `remote-container-transfer` | Failed the release precondition on the host. Each recorded the native console taking input over the displayed backpack. The forced panel conflict left both bandages at 75% and 50% on both clients. |
+
+The native drill control calls the original spawn delegate directly. Its first cheat warning can open the console. A local panel then owns input even though a remote slot can still be the first hit. The control now restores the console and selection in its cleanup. The inventory fixture also checks both clients for a previous console before starting. The game keeps the warning and its normal achievement behavior.
+
+### Verification after fixture repair
+
+The same installed files passed `--owned --fresh --suite world-commands,remote-liquid,remote-item-pair,remote-container-transfer`. Total time was 286.0 s including 29.3 s of setup. Both clients verified 382 patch targets. The console was closed before the native command, opened during it and closed afterwards. The previous selection was restored. The online command left the console closed. The three inventory cases did not need to close a leftover console.
+
+| Case | Seconds | Host / guest warnings | Observations |
+|---|---|---|---|
+| World commands | 73.9 | 6 / 3 | Both drills retained the expected gravity. Neither client reported a missing inventory event. |
+| Liquid | 86.5 | 3 / 3 | Both operators cancelled, lost permission, selected a quantity and poured quickly. Owner and operator readings agreed, including after rejoining. |
+| Item pairs | 71.5 | 3 / 2 | With the crafting panel covering a remote slot, neither player lost bandage condition. Retrying the same gesture without the panel changed 75% and 50% to 25% and 100% in both directions. Tweezers, battery insertion, removal, reuse and the rejoined flashlight passed. |
+| Container transfer | 20.9 | 0 / 0 | Both directions moved two children into an empty bag, one into a nearly full bag and none into a full bag. Both clients agreed on the parent and remaining children. |
+
+There were three more warnings outside the cases and no in-case errors. Warnings included test content, reconnects, empty carried sets during restaging and temporary differences between objects and ownership rows. Both final custody samples had zero mismatches. Neither client logged a character inventory divergence. Both processes closed and the launcher verified both configuration restores. The third observer was exercised by code tests only.
+
+## Run sheet
+
+- [x] Cover a due report overlapping a drop, an immediate request, a new session and the clock boundary.
+- [x] Check all ordinary inventory sends at their common source. Keep the exit snapshot and the divergence diagnostics.
+- [x] Exercise both players, item use, entry and recovery. Record which races were forced and which observations depended on timing.
+- [x] Start a second world in the lobby. Check both directions of combining items and moving a whole or partial container, including the next character report.

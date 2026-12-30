@@ -53,8 +53,8 @@ remote-driven `CombineItems` has its craft report suppressed by `CraftingPatches
 
 | Mechanism × change × evidence | Evidence |
 |---|---|
-| Both re-report entry points ask the pending-drop query, with the polarity that holds the state back | `RemoteIntentReportOrderGateTests.EveryReReportEntryPoint_AsksThePendingDropQueryFirst` — RED on the pre-fix tree ("never asks `HasPendingDropReport`" for the applier, and the gate did not exist for the bridge), green after; the matcher is pinned by nine positive/negative samples including the reversed polarity and a condition that merely names the query |
-| The query reads the drop machine's unsent report, in the file that owns it | `RemoteIntentReportOrderGateTests.ThePendingDropQuery_ReadsTheDropMachinesUnsentReport` |
+| The two original guards held immediate reports until the drop was sent. The shared publisher now retains requests from all producers. | `RemoteIntentReportOrderGateTests.ProducersLeaveDeferredRequestsWithThePublisher` |
+| The publisher checks the pending machine for a departure still owed before it captures a character. | `RemoteIntentReportOrderGateTests.OnlyTheLeavingBodyCanBypassTheInventoryHold` |
 | The deferral the rule depends on is the machine's own: a same-frame settle is refused, a later one succeeds | `tests/CasualtiesUnknownOnline.Tests/Items/DropPendingStateTests` (`TrySettle_SameFrame_Rejected`, `TrySettle_NextFrame_AliveStandalone_Consumed`) |
 | The peer-side half the order depends on — a drop report removes the item from the clone fact table before the next snapshot — is unchanged and still pinned | `CloneFactTableDivergenceMonitorTests` (the monitor still warns when only the snapshot carries a change) |
 

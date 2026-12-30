@@ -73,6 +73,7 @@ internal sealed class RunSaveCoordinator(
 		// This half runs for EVERY entry, the tutorial included: abandoning a stale
 		// restore is not a save-repository action.
 		_parameters.CancelRestorePending();
+		_characterData.ResetRunView();
 		if (_session.Role == SessionRole.Guest)
 		{
 			// The host sends a returning guest's record before WorldJoin. Restoring its stats
@@ -164,6 +165,7 @@ internal sealed class RunSaveCoordinator(
 			return false;
 		}
 
+		_characterData.ResetRunView();
 		_world.SetHostRunPending(true);
 
 		// The host's own character comes back the same way a respawn's does: queued on

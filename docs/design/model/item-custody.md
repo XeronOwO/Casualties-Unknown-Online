@@ -50,6 +50,17 @@ for every item mechanic; the mechanic pages cite it.
   is still arriving. Wait for the entry decision and any wipe and restore before
   sending either a full carried set or a character snapshot. The local fallback
   for missing supplies cannot authorize retiring saved items.
+- **Register and release items before publishing the character.** The generation
+  edge only arms the carried set. Wait for the next frame to register it. A
+  drop may also need a frame to acquire its final throw velocity. Hold both
+  regular snapshots and immediate inventory updates while either step is
+  outstanding. Capture the current body once it settles. Health events, the
+  save cut and the final snapshot on departure keep their own timing.
+- **A remote inventory display belongs to one run.** Starting a new world in
+  the same lobby, following the host into it or continuing a save clears the
+  previous display and pending capture. The archived character and the
+  handover queued for the incoming body stay intact. A layer change within a
+  run does not by itself discard the display.
 - **A rejoined client's counter is resumed, not restarted.** The coordinator keeps "per-guest counter watermarks (guest to
   host reports, host to guest grants on handshake completion)" because "a crashed-and-rejoined guest's counter restarts from
   zero and would reuse ids the host's tables still hold". The registration itself travels as "an ABSOLUTE set and repeated on
@@ -223,6 +234,11 @@ The holder's client writes its own side of an item's state and the host arbitrat
   depend on the clients' live views.
 - each **owner's client** checks its own live objects. A single owner can run a native call directly. When a pour, ordinary combination
   or battery insertion spans two owners, the host matches both replies and commits both changes before each client applies its part.
+
+Every observer also projects a committed transfer into the remote inventories it has already seen.
+Remove the item from the sender, including from a nested bag, then show it once in the recipient's
+slot or container. A drop has no receiving slot. Only the participants apply the result to a live body.
+The next character snapshot still checks these displays for missed events.
 
 **The family's one permission is the host rule `RemoteBackpackAccess`** (decision 263): `allow` (any visible member), `unconscious_or_dead` (the
 operation only on an unconscious or dead other player), `deny` (nothing). The middle value is not "hide the pack": a conscious owner's backpack

@@ -201,8 +201,8 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 	}
 
 	private void Send(RemoteDragIntent intent, RemoteDragOutcome outcome) => Send(intent, outcome.OwnerSteamId);
-	internal static bool NeedsInventoryReport(RemoteDragIntent intent, ulong owner, ulong local, bool dropPending) =>
-		!dropPending && !intent.Kind.IsContinuousGesture() && local != 0 && owner != 0 && intent.TargetBodySteamId != 0
+	internal static bool NeedsInventoryReport(RemoteDragIntent intent, ulong owner, ulong local) =>
+		!intent.Kind.IsContinuousGesture() && local != 0 && owner != 0 && intent.TargetBodySteamId != 0
 		&& owner != intent.TargetBodySteamId && (owner == local || intent.TargetBodySteamId == local);
 
 	/// <summary>
@@ -240,8 +240,8 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 		}
 
 		// A pickup registers custody before the next character snapshot contains the item. The host
-		// validates both inventories, so send our current one on the same reliable channel first.
-		if (NeedsInventoryReport(intent, ownerSteamId, LocalSteamId, domains.ItemWorldSync.HasPendingDropReport))
+		// validates both inventories. Request a fresh snapshot first, subject to the shared drop hold.
+		if (NeedsInventoryReport(intent, ownerSteamId, LocalSteamId))
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(domains.Run.LocalBody);
 		}

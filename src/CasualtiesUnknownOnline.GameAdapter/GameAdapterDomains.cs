@@ -335,7 +335,10 @@ internal sealed class GameAdapterDomains
 			playerDeaths,
 			time,
 			loggerFactory.CreateLogger<StartingSupplyCoordinator>());
-		CharacterDataSync = new CharacterDataSync(session, world, characterData, mapper,
+		ItemIds = itemIds;
+		var itemDropState = new ItemDropState();
+		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, StartingSupplies);
+		CharacterDataSync = new CharacterDataSync(session, world, characterData, mapper, itemDropState, CarriedInventoryReporter,
 			new CloneInventoryRenderer(loggerFactory.CreateLogger<CloneInventoryRenderer>(), items),
 			FactTable,
 			restoreApplier,
@@ -372,8 +375,6 @@ internal sealed class GameAdapterDomains
 		ItemReconcile = new ItemReconcile(session, items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());
 		var itemReports = new ItemReportCommitter(items, OperationTrace, loggerFactory.CreateLogger<ItemReportCommitter>());
-		ItemIds = itemIds; // ids are (counter, SteamId) — the counter reports the high-water mark and resumes from the host's grant on join/reconnect; the container owns the instance so the console /give seam allocates through the same counter
-		var itemDropState = new ItemDropState();
 		var blockBreakState = new BlockBreakPendingState();
 		TrapDrops = new TrapDropPendingState();
 		var itemDepartures = new ItemDepartureReports(session, items, DropGuard, itemDropState, OperationTrace, itemReports, ItemIds, loggerFactory.CreateLogger<ItemDepartureReports>());
@@ -396,7 +397,6 @@ internal sealed class GameAdapterDomains
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
-		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, StartingSupplies);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, time, loggerFactory.CreateLogger<EnemySyncCoordinator>());

@@ -138,7 +138,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			}
 		}
 
-		if (changed && !domains.ItemWorldSync.HasPendingDropReport)
+		if (changed)
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
 		}

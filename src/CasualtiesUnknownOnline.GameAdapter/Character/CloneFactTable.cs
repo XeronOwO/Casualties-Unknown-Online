@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
@@ -66,13 +68,13 @@ internal sealed class CloneFactTable(ILogger log)
 			// non-(-1) SlotIndex), the item has left that container: move it
 			// from any nested position to the top-level fact list instead of
 			// leaving the stale nested copy behind.
-			if (TryReplaceNested(data.Items, item))
+			if (CarriedItemUseTree.Replace(data.Items, item.InstanceId, item))
 			{
 				if (slotKnown && item.SlotIndex != -1)
 				{
 					for (var i = 0; i < data.Items.Count; i++)
 					{
-						if (RemoveNested(data.Items[i], item.InstanceId))
+						if (CarriedItemUseTree.Remove(data.Items[i].Contents, item.InstanceId))
 						{
 							break;
 						}
@@ -202,7 +204,7 @@ internal sealed class CloneFactTable(ILogger log)
 
 		foreach (var entry in data.Items)
 		{
-			if (RemoveNested(entry, itemId))
+			if (CarriedItemUseTree.Remove(entry.Contents, itemId))
 			{
 				HeadMouthRule.Refresh(data);
 				_log.LogInformation("[CarriedSync] removed {ItemId} from {Owner}'s snapshot contents — {Reason}", itemId, owner, reason);
@@ -212,49 +214,51 @@ internal sealed class CloneFactTable(ILogger log)
 		}
 	}
 
-	private static bool RemoveNested(CharacterItemMsg entry, ulong itemId)
+	/// <summary>Apply a committed move to the remote displays, including a third player's view of both bags.</summary>
+	internal void ApplyTransfer(PlayerInventoryTransferEvent transfer, ulong local)
 	{
-		for (var i = 0; i < entry.Contents.Count; i++)
+		var id = transfer.Item.Identity.InstanceId;
+		var from = transfer.FromSteamId;
+		var to = transfer.ToSteamId;
+		if (id == 0)
 		{
-			var content = entry.Contents[i];
-			if (content.InstanceId == itemId)
-			{
-				entry.Contents.RemoveAt(i);
-				return true;
-			}
-
-			if (RemoveNested(content, itemId))
-			{
-				// The target was found deeper inside `content`; that recursive
-				// call already removed it. `content` itself is only the ancestor
-				// container and must stay in place.
-				return true;
-			}
+			return;
 		}
 
-		return false;
-	}
-
-	/// <summary>Recursively replace one entry by instance id inside the carried
-	/// tree (top-level entries first, then each entry's Contents). Returns false
-	/// when the item is not in the tree at all.</summary>
-	private static bool TryReplaceNested(List<CharacterItemMsg> entries, CharacterItemMsg replacement)
-	{
-		for (var i = 0; i < entries.Count; i++)
+		if (from != 0 && from != local && from != to)
 		{
-			if (entries[i].InstanceId == replacement.InstanceId)
-			{
-				entries[i] = replacement;
-				return true;
-			}
-
-			if (TryReplaceNested(entries[i].Contents, replacement))
-			{
-				return true;
-			}
+			RemoveOwnedRow(from, id, "transferred to another player.");
 		}
 
-		return false;
+		if (to == local || transfer.Destination == PlayerInventoryDestination.Drop || !_cloneData.TryGetValue(to, out var data))
+		{
+			return;
+		}
+
+		var destination = data.Items;
+		if (transfer.TargetParentItemId != 0)
+		{
+			var parent = ItemDestinationResolver.FindCarriedItem(data.Items, transfer.TargetParentItemId);
+			if (parent is null)
+			{
+				return;
+			}
+
+			destination = parent.Contents;
+		}
+
+		// A carried update may already have arrived. Keep one copy at the committed destination.
+		CarriedItemUseTree.Remove(data.Items, id);
+		if (transfer.OccupantId != 0)
+		{
+			CarriedItemUseTree.Remove(data.Items, transfer.OccupantId);
+		}
+
+		var item = PlayerInteractionKernelCodec.ToCharacterItem(transfer.Item);
+		destination.Add(item);
+		RemoveMovedDescendantDuplicates(data.Items, item);
+		HeadMouthRule.Refresh(data);
+		CloneSnapshotUpdated?.Invoke(to);
 	}
 
 	/// <summary>

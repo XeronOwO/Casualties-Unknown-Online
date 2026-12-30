@@ -26,6 +26,8 @@ internal sealed class CharacterDataSync(
 	IWorldControl world,
 	ICharacterDataControl characterData,
 	IMapper mapper,
+	ItemDropState drops,
+	CarriedInventoryReporter carried,
 	CloneInventoryRenderer inventoryRenderer,
 	CloneFactTable factTable,
 	CharacterRestoreApplier restoreApplier,
@@ -65,21 +67,11 @@ internal sealed class CharacterDataSync(
 		remove => _factTable.CloneSnapshotUpdated -= value;
 	}
 
-	/// <summary>
-	/// The restore's WHEN: the queue, the position gate, the two-frame rhythm, the
-	/// native-field report and the wearable forward. The queue is injected rather than
-	/// owned — it is also the world's answer to "does this world have a character for
-	/// me?", which the starting-supplies decision reads at the moment a body appears
-	/// (<see cref="StartingSupplyCoordinator"/>). One queue, two readers — a second
-	/// instance would let the two disagree about whether this player is new, which is
-	/// exactly the confusion a grant must not have. Built on first use: it needs the
-	/// favourite-mark sync this class creates for itself.
-	/// </summary>
+	/// <summary>Restore and supply decisions share one queue so both agree on a player's first entry.</summary>
 	private LocalCharacterRestore? _restoreRunner;
 
 	private LocalCharacterRestore RestoreRunner =>
 		_restoreRunner ??= new(_world, restoreApplier, wearables, _favouriteMarks, restore, _log);
-	private const float CharacterReportInterval = 1f; // guest → host character snapshot (1 Hz)
 
 	/// <summary>The owner-state event: the limb latch, the injury rise, and the payload both send. Built on first use</summary>
 	/// <remarks>because it needs this object's own capture helpers, which the 1 Hz report and the heal reset share — the same capture, so the event cannot carry a
@@ -98,7 +90,7 @@ internal sealed class CharacterDataSync(
 	private OwnerStateEventReporter OwnerState =>
 		_ownerState ??= new(_session, _characterData, CaptureHealth, CaptureLimbs, _log);
 
-	private long _nextCharacterReportMs;
+	private readonly CharacterReportCadence _cadence = new();
 
 	/// <summary>Read-only view for the clone renderer: latest snapshot per SteamId.</summary>
 	internal IReadOnlyDictionary<ulong, CharacterDataMsg> CloneData => _factTable.CloneData;
@@ -350,7 +342,7 @@ internal sealed class CharacterDataSync(
 	internal void ApplyCloneInventory(Body clone, CharacterDataMsg data, ulong ownerSteamId) =>
 		_inventoryRenderer.ApplyCloneInventory(clone, data, ownerSteamId);
 
-	/// <summary>Pump: re-report the character snapshot on the 1 Hz interval (only when the body exists).</summary>
+	/// <summary>Update health before restore. Inventory publication follows the item events later in the frame.</summary>
 	internal void Update(Body? localBody)
 	{
 		// The applied reset's authority event retries on this cadence while this body exists: it is
@@ -380,33 +372,39 @@ internal sealed class CharacterDataSync(
 		}
 
 		OwnerState.ReportInjury(localBody);
+	}
 
-		var nowMs = Environment.TickCount;
-		if (nowMs < _nextCharacterReportMs)
+	internal void PublishPeriodic(Body? localBody) => Publish(localBody, immediate: false);
+
+	internal void ReportInventoryChanged(Body? localBody) => Publish(localBody, immediate: true);
+
+	private void Publish(Body? localBody, bool immediate)
+	{
+		if (localBody == null || (immediate && !_session.SessionActive) || Reports.HoldingOldBody || !supplies.CanPublishInventory())
 		{
 			return;
 		}
 
-		_nextCharacterReportMs = nowMs + (long)(CharacterReportInterval * 1000f);
-		Reports.Send(CaptureWithDeaths(localBody, out var nativeFailure), throttled: true, nativeFailure);
-	}
+		var kind = _cadence.Take(Environment.TickCount, immediate, carried.RegistrationPending || drops.HasReportOwed);
+		if (kind == CharacterReportCadence.Kind.None)
+		{
+			if (immediate)
+			{
+				_log.LogDebug("[CloneRender] inventory change deferred until carried registration and drop reports finish.");
+			}
 
+			return;
+		}
 
-	/// <summary>An inventory-internal move finished (SwapSlots/SwitchHands) — re-report right away (the 1 Hz throttle alone reads as a 1-2 s delay on the peer's clone).</summary>
-	internal void ReportInventoryChanged(Body? localBody)
-	{
-		if (localBody != null && _session.SessionActive && supplies.CanPublishInventory()) // Unity object — ==
+		if (kind == CharacterReportCadence.Kind.Immediate)
 		{
 			_log.LogInformation("[CloneRender] local body changed — immediate re-report.");
-			Reports.Send(CaptureWithDeaths(localBody, out var nativeFailure), throttled: false, nativeFailure);
 		}
+
+		Reports.Send(CaptureWithDeaths(localBody, out var nativeFailure), throttled: kind == CharacterReportCadence.Kind.Periodic, nativeFailure);
 	}
 
-	/// <summary>
-	/// Every full snapshot this client sends carries its own death count — the one capture seam the 1 Hz
-	/// report, the immediate re-reports, the cut and the leave-world snapshot share, so none of them can
-	/// send the character without its count (decision 2026-11-14; the same record carries the skills and limbs).
-	/// </summary>
+	/// <summary>All full captures include the local death count, including cuts and the final report on exit.</summary>
 	private CharacterDataMsg CaptureWithDeaths(Body body, out string? nativeFailure)
 	{
 		var captured = _favouriteMarks.Capture(body, out nativeFailure);
@@ -495,20 +493,24 @@ internal sealed class CharacterDataSync(
 		}
 	}
 
-	/// <summary>Clear session-owned state without resetting the character's own death count.</summary>
+	/// <summary>Both roles can change worlds without leaving the lobby. Keep the incoming restore.</summary>
+	internal void ResetRunView()
+	{
+		_cadence.Reset();
+		_factTable.Clear();
+	}
+
 	internal void ResetSessionState()
 	{
+		ResetRunView();
 		Reports.HoldingOldBody = false;
 		Reports.ClearPendingFits();
 		_healResetReports.Clear();
 		_vitals.TrackLocalBody(null);
 		_ownerState?.ResetInjury();
 		RestoreRunner.Clear();
-		_factTable.Clear();
 		_favouriteMarks.Reset();
-		// The death count is NOT cleared here: it is a fact of the character, and the character
-		// outlives the session (the archive carries it back). A new character is the only thing
-		// that starts at zero, and StartingSupplyCoordinator recognizes that edge whether or not it grants items.
+		// A death count belongs to the saved character and survives a lobby change.
 	}
 
 	internal void HoldReportsFromReplacedRun() => Reports.HoldingOldBody = true;
@@ -516,6 +518,7 @@ internal sealed class CharacterDataSync(
 	/// <summary>Leaving the world (death, menu) — push a final snapshot so the host's save carries the state at the moment of leaving, not the last 1 Hz report (a death → re-enter cycle would otherwise restore the pre-death state).</summary>
 	internal void NotifyBodyLeft(Body prevBody)
 	{
+		_cadence.Reset();
 		// Neither a pending reset nor a vitals row may follow the body out of the world.
 		_healResetReports.Clear();
 		_vitals.TrackLocalBody(null);

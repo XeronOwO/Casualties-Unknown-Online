@@ -213,23 +213,9 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 		return true;
 	}
 
-	/// <summary>
-	/// A patch observed a local inventory change and asks for the immediate clone re-report. The order rule
-	/// lives here because this is the patch layer's ONE entry point for it: the caller reports the change's
-	/// item FACT first (slot move, wear, pickup, craft report), then the snapshot — a peer compares an
-	/// arriving snapshot against the facts it already holds, so one that overtakes its event reads as a move
-	/// without a report and fires the divergence pair (`20261005-e` read the drop's single line, `20261025-b` one pair per wear/swap); while a DROP report is registered but not yet sent, the snapshot is deferred, and the periodic one converges.
-	/// </summary>
-	public void OnInventoryChanged()
-	{
-		if (domains.ItemWorldSync.HasPendingDropReport)
-		{
-			domains.Log.LogDebug("[CloneRender] inventory change deferred — a drop report is pending (it announces the change on the next frame).");
-			return;
-		}
-
+	/// <summary>Report the item event first. The publisher keeps the request until any deferred drop settles.</summary>
+	public void OnInventoryChanged() =>
 		domains.CharacterDataSync.ReportInventoryChanged(domains.Run.LocalBody);
-	}
 
 	public bool IsOnlineUiModalOpen => domains.MenuInput.IsOnlineUiModalOpen;
 

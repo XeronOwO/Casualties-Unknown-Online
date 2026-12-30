@@ -49,14 +49,6 @@ internal sealed class ItemDepartureReports(
 	/// <summary>True while a REPLAY of a peer's fact is being applied — the local departure hooks must stay silent (call identity lives in CallContext, not a bool).</summary>
 	private static bool IsReplayedFact => CallContext.IsReplayedRemoteFact;
 
-	/// <summary>True while a departure report is REGISTERED, NOT yet sent, and still OWED — the query the two re-report
-	/// entry points ask through <see cref="ItemWorldSync"/>: a body drop's carrier holds it for one frame so the game's
-	/// own <c>DropItem</c> → <c>ThrowItem</c> pair can set the final velocity, and a container unload's waits for the rest
-	/// of its bracket (a container load re-homes the item and reports that move itself). An inventory snapshot that reaches
-	/// the peers first makes them read the change as a move without an event ("left the inventory without an event sync",
-	/// batch `20261005-e`).</summary>
-	internal bool HasPendingDropReport => _dropState.HasReportOwed;
-
 	/// <summary>The world was left (scene switch / session end) — a pending departure cannot resolve anymore; cancel it so the operation trace stays balanced. Its own per-call set: the reset can run from a report's own call stack, the shape the flush's comment argues against for shared buffers.</summary>
 	internal void ResetPending()
 	{

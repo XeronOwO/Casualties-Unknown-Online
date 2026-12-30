@@ -158,6 +158,8 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		{
 			var check = await fixture.ReadAsync(host, "drill-gravity", token, ("route", route));
 			context.Read(route + " drill release", check);
+			Require(Flag(check, "consoleBefore") == Flag(check, "consoleAfter") && Flag(check, "selectionRestored"),
+				route + " drill control changed console focus " + check);
 			var rows = Rows(check).ToArray();
 			Require(rows.Length == 2 && rows.Count(row => Flag(row, "thrown")) == 1
 				&& rows.All(row => Flag(row, "held") && Flag(row, "released")

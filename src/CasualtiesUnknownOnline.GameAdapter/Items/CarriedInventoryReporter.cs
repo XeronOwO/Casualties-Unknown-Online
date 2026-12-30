@@ -58,6 +58,9 @@ internal sealed class CarriedInventoryReporter(
 	/// <summary>The last frame's restore state — its falling edge is the moment a restored carried set became the body's own.</summary>
 	private bool _entryPending;
 
+	/// <summary>Generation arms registration one frame before the first capture can assign item ids.</summary>
+	internal bool RegistrationPending { get; private set; } = true;
+
 	/// <summary>Pump: detect the generation-finished falling edge and open the
 	/// registration opportunity — the report itself goes out on the next frame, when
 	/// the runtime's cadence asks for it (that extra frame keeps the enumeration
@@ -68,6 +71,7 @@ internal sealed class CarriedInventoryReporter(
 	/// converges too. The host's own registration is spent by its first due frame.</summary>
 	internal void Update()
 	{
+		RegistrationPending = true;
 		var generating = HarmonyTraverse.IsGenerating();
 		if (generating)
 		{
@@ -128,6 +132,8 @@ internal sealed class CarriedInventoryReporter(
 
 			_items.SendCarriedInventory(CaptureItems());
 		}
+
+		RegistrationPending = false;
 	}
 
 	/// <summary>First use may precede the inventory pump. An allocated id is not a registered item.</summary>

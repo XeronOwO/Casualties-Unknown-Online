@@ -39,8 +39,7 @@ public class CrossPlayerDragPairTests
 			Assert.Equal(reverse ? Remote : Local, owner);
 			Assert.Equal(reverse ? Local : Remote, intent.TargetBodySteamId);
 			Assert.Equal(kind, intent.Kind);
-			Assert.True(RemoteDragIntentDispatcher.NeedsInventoryReport(intent, owner, Local, dropPending: false));
-			Assert.False(RemoteDragIntentDispatcher.NeedsInventoryReport(intent, owner, Local, dropPending: true));
+			Assert.True(RemoteDragIntentDispatcher.NeedsInventoryReport(intent, owner, Local));
 			Assert.Equal(source, intent.ItemInstanceId);
 			Assert.Equal(-1, intent.TargetSlotIndex);
 			Assert.Equal(-1, intent.TargetLimbIndex);
@@ -66,7 +65,7 @@ public class CrossPlayerDragPairTests
 	public void OnlyAReleaseInvolvingBothBodiesPublishesTheOperatorsInventory(RemoteInventoryIntentKind kind, ulong owner, ulong target, bool expected)
 	{
 		var intent = new RemoteDragIntent(kind, RemoteItem, 0, -1, target, -1);
-		Assert.Equal(expected, RemoteDragIntentDispatcher.NeedsInventoryReport(intent, owner, Local, dropPending: false));
+		Assert.Equal(expected, RemoteDragIntentDispatcher.NeedsInventoryReport(intent, owner, Local));
 	}
 
 	[Theory]

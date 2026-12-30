@@ -98,7 +98,7 @@ internal static class PlayerCameraDragUsePatch
 			var mode = GiveGestureModePolicy.Read(__instance);
 			if (mode == GiveGestureMode.OwnUi)
 			{
-				if (DragGiveTargetResolver.BlockedTradeSlot(__instance, uiCasts))
+				if (DragGiveTargetResolver.BlockedRemoteSlot(__instance, uiCasts))
 				{
 					__instance.PlayUISound(PlayerCamera.UISoundType.Deny, 1f);
 					ClearDrag(__instance);

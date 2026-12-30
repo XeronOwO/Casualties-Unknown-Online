@@ -17,6 +17,13 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		HostId = Text(await context.Session.ActionAsync(Host, "state", token), "steamId");
 		context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest"));
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(name, token, allowCloseWithoutSight: false, requireMemberSight: true));
+		// A previous case may have opened the game's console. The backpack can still
+		// render underneath it, but the operator no longer owns the release.
+		var closed = await Task.WhenAll(ReadAsync(Host, "console-close", token), ReadAsync(Guest, "console-close", token));
+		if (closed.Any(side => side.GetProperty("wasActive").GetBoolean()))
+		{
+			context.Note($"Closed a previous console before dragging (host {Text(closed[0], "wasActive")}, guest {Text(closed[1], "wasActive")}).");
+		}
 		var rule = Text(await ReadAsync(Host, "host-rules-read", token), "remoteBackpackAccess");
 		Require(rule is "allow" or "deny" or "unconscious_or_dead", "cannot read the backpack rule");
 		_original = rule;
@@ -69,15 +76,21 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		await UntilAsync(() => ReadAsync(Guest, "host-rules-read", token), s => Text(s, "remoteBackpackAccess") == value, "backpack rule", token);
 	}
 
-	internal async Task<JsonElement> ReleaseAsync(string viewer, string slot, string target, string owner, string label, CancellationToken token, bool requireBag = false)
+	internal async Task<JsonElement> ReleaseAsync(string viewer, string slot, string target, string owner, string label, CancellationToken token,
+		bool requireBag = false, bool coverSlot = false)
 	{
 		var state = await UntilAsync(() => GestureAsync(viewer, "list", token), s =>
 			s.GetProperty("viewOpen").GetBoolean() && s.GetProperty("buttons").EnumerateArray().Any(IsTarget)
 			&& (slot.StartsWith("local", StringComparison.Ordinal) || s.GetProperty("buttons").EnumerateArray().Any(b => Text(b, "itemId") == slot)),
 			label + " missing displayed item", token);
 		var index = Text(state.GetProperty("buttons").EnumerateArray().Single(IsTarget), "i");
-		var result = await GestureAsync(viewer, "release", token, slot, index);
+		var result = await GestureAsync(viewer, coverSlot ? "covered-release" : "release", token, slot, index);
 		context.Read(label, result);
+		if (coverSlot || slot.StartsWith("local", StringComparison.Ordinal))
+		{
+			Require(Text(result, "gestureMode") == (coverSlot ? "OwnUi" : "DisplayedBackpack"),
+				label + " unexpected UI during release " + result);
+		}
 		Require(Text(result, "calls") == "none" && Text(result, "castItemId") == target && Text(result, "castItemOwner") == owner
 			&& (slot.StartsWith("local", StringComparison.Ordinal) || (Text(result, "itemId") == slot && Text(result, "itemOwner") == owner))
 			&& (!requireBag || result.GetProperty("itemParentContainer").GetBoolean())

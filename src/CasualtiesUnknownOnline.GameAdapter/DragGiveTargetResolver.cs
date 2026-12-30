@@ -59,10 +59,11 @@ internal static class DragGiveTargetResolver
 		return default;
 	}
 
-	// A trade owns the gesture, but InvButton.get_body still displays the teammate's slot indices.
-	internal static bool BlockedTradeSlot(PlayerCamera camera, List<RaycastResult> uiCasts)
+	// A local panel can take the gesture while InvButton still displays the teammate's slots.
+	// Letting native inventory code mutate that proxy would consume only the local half of a pair.
+	internal static bool BlockedRemoteSlot(PlayerCamera camera, List<RaycastResult> uiCasts)
 	{
-		if (!RemoteBackpackView.IsOpen || !camera.tradeMenu.activeSelf)
+		if (!RemoteBackpackView.IsOpen || GiveGestureModePolicy.Read(camera) != GiveGestureMode.OwnUi)
 		{
 			return false;
 		}

@@ -178,26 +178,7 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 			return;
 		}
 
-		if (domains.ItemWorldSync.HasPendingDropReport)
-		{
-			// A drop report is registered but not sent yet: its carrier holds it for the
-			// next frame so the game's own DropItem → ThrowItem pair can settle the final
-			// velocity, which is why a same-frame flush is refused by design. Announcing
-			// the change now would reach the peers BEFORE that report — they apply a
-			// snapshot that lost an item whose event is still in flight and log
-			// "left the inventory without an event sync" (batch 20261005-e, operator and
-			// third peer, both owner directions). The question is asked about the PENDING
-			// STATE rather than about the intent kind, so it also covers a kind whose
-			// native call left a drop behind on a path that did not land (R9's slot
-			// release refused after it dropped the two slot occupants). The periodic
-			// character snapshot still converges whatever the drop report misses.
-			_log.LogInformation("[RemoteIntent] replayed native {Kind} on item {Item} — a drop report is pending and announces it on the next frame, so no immediate re-report.",
-				msg.Kind, msg.ItemInstanceId);
-			return;
-		}
-
-		// The owner's own scene changed: the immediate re-report makes every
-		// clone (including the remote-backpack viewer) converge now.
+		// Leave the request with the publisher even if this release also scheduled a drop.
 		domains.CharacterDataSync.ReportInventoryChanged(body);
 		_log.LogInformation("[RemoteIntent] replayed native {Kind} on item {Item} (container {Container}, slot {Slot}).",
 			msg.Kind, msg.ItemInstanceId, msg.TargetContainerInstanceId, msg.TargetSlotIndex);

@@ -100,6 +100,7 @@ internal sealed class FrameTick(
 		domains.EntityEventSync.ApplyPendingTrapSnapshot(domains.Run.IsEnteringWorld);
 		domains.CarriedInventoryReporter.Update(); // both sides: register/report the carried inventory with instance ids once the local generation finished
 		domains.ItemWorldSync.FlushPendingDrop(); // a drop that was not thrown reports at end of frame (one drop = one report)
+		domains.CharacterDataSync.PublishPeriodic(domains.Run.LocalBody);
 		domains.EntityEventSync.FlushPendingDrops(); // a destructive trap's building-death drops fold into the same event after the hold window
 		domains.BlockBreakSync.FlushPendingBlockBreak(); // a break's drops fold in one frame after the break — the break + drops go out as ONE message
 		using (latency.Measure("ItemPosition"))

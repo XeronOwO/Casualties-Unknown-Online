@@ -11,6 +11,11 @@
 	var tools = pool["tool"].FindAll(name => name == "heavydrill" || name == "minilaserdrill");
 	if (tools.Count != 2 || pool.ContainsKey(sample)) return "{\"ok\":false,\"error\":\"drill-pool\"}";
 	var before = new System.Collections.Generic.HashSet<Item>(UnityEngine.Object.FindObjectsOfType<Item>());
+	var panel = ConsoleScript.instance;
+	var consoleBefore = panel != null && panel.active;
+	var events = UnityEngine.EventSystems.EventSystem.current;
+	var selection = events != null ? events.currentSelectedGameObject : null;
+	var openedByControl = false;
 	pool.Add(sample,tools);
 	try
 	{
@@ -27,7 +32,21 @@
 			if (!console.TryExecute("/spawncategory " + sample + " player")) return "{\"ok\":false,\"error\":\"command-rejected\"}";
 		}
 	}
-	finally { pool.Remove(sample); }
+	finally
+	{
+		pool.Remove(sample);
+		// The native delegate can open the achievement warning and select the console input.
+		// Leave the game's warning and achievement state intact, restoring only the test's UI.
+		if (route == "native" && !consoleBefore && panel != null && panel.active)
+		{
+			openedByControl = true;
+			panel.ToggleActiveState();
+			if (events != null && events.currentSelectedGameObject == panel.input.gameObject)
+			{
+				events.SetSelectedGameObject(selection);
+			}
+		}
+	}
 
 	var rows = new System.Collections.Generic.List<object>();
 	var aim = body.targetLookPos;
@@ -58,5 +77,7 @@
 		}
 	}
 	finally { body.targetLookPos = aim; }
-	return System.Text.Json.JsonSerializer.Serialize(new {ok=true,rows});
+	var consoleAfter = panel != null && panel.active;
+	var selectionRestored = events == null || events.currentSelectedGameObject == selection;
+	return System.Text.Json.JsonSerializer.Serialize(new {ok=true,rows,consoleBefore,openedByControl,consoleAfter,selectionRestored});
 }))()

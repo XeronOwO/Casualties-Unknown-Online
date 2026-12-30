@@ -78,7 +78,9 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 
 - **Across two inventories**, `DragGiveTargetResolver` checks R2 through R6 on the first hit before either body can drop or replace
   an item. This applies in both directions, including dragging a teammate's item onto your own open ring. A blocked interaction
-  consumes the release. Both the preview and release use the operator's current `expanddesc` binding.
+  consumes the release. If a local panel takes focus after the pointer targets a teammate's slot, the preview
+  marks the slot unavailable and release leaves both items unchanged. The local panel can still handle its own
+  controls. Both the preview and release use the operator's current `expanddesc` binding.
 - **Within the displayed inventory**, CUO opens a window when the dragged item is a display proxy. There is a release window in
   `HandleReleaseDragging`, a WHILE-DRAGGING window per frame for the two continuous sites — and closes it in the same patch's finalizer, so a
   throwing native body cannot leak a window into the next frame. Inside the window the native mutation calls above are recorded and their originals

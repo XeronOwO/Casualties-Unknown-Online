@@ -7,7 +7,7 @@
 //          while-dragging: castItem, castItemId, castItemProxy, favouritedBefore, favouritedAfter, overlaps, ringStagedDistance
 //          medical: limb, limbLookingAt, selectedLimbIndex, selectedIsLocal, woundViewOpen, castIsWoundViewLimb
 //          probe: leniency, uiScale, radialCircleTag, radialCircleRadius, radialMenuScale, pointerDistanceOverScale, centerButtonCount, centerButtonTag, centerButtonSlot, radialOpen, dragItem, buttonCount
-//          release pair: viewOpen, focusSet, focusedSteamId, castIsBody, castOverlaps, castItem, castItemId, castItemProxy, castItemOwner, castItemParent, castIsContainer, castContentsBefore, castContentsAfter, castPosX, castPosY, dragIsContainer, dragPosX, dragPosY, childCount, children, childInCast, childParentAfter
+//          release pair: viewOpen, focusSet, focusedSteamId, gestureMode, panels, castIsBody, castOverlaps, castItem, castItemId, castItemProxy, castItemOwner, castItemParent, castIsContainer, castContentsBefore, castContentsAfter, castPosX, castPosY, dragIsContainer, dragPosX, dragPosY, childCount, children, childInCast, childParentAfter
 //
 // The release's own target probe. The native branch reads the CAST BUTTON's own item
 // (PlayerCamera.cs:1540) and Container.LoadItem then decides on two inputs — CanHoldItem and
@@ -404,7 +404,7 @@
 			+ ",\"targetX\":" + (aimFocusPosition.x + aimDelta.x).ToString("0.###", aimInv)
 			+ ",\"targetY\":" + (aimFocusPosition.y + aimDelta.y).ToString("0.###", aimInv) + "}";
 	}
-	if (mode != "release" && mode != "hover" && mode != "while-dragging" && mode != "medical") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be list, open, close, probe, wound-view, aim-ring, hover, while-dragging, medical or release\"}"; }
+	if (mode != "release" && mode != "covered-release" && mode != "hover" && mode != "while-dragging" && mode != "medical") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be list, open, close, probe, wound-view, aim-ring, hover, while-dragging, medical, covered-release or release\"}"; }
 	Item target = null;
 	var targetId = 0UL;
 	if (itemArg.StartsWith("local", System.StringComparison.Ordinal)) {
@@ -679,10 +679,36 @@
 		: new UnityEngine.Vector2(mouse.x, mouse.y);
 	var release = typeof(PlayerCamera).GetMethod("HandleReleaseDragging", instanceFlags);
 	if (release == null) { return "{\"ok\":false,\"error\":\"no-method\"}"; }
+	// Read the controlling surface before the native release can close it or change focus.
+	var policy = findType("CasualtiesUnknownOnline.GameAdapter.GiveGestureModePolicy");
+	var gestureMode = "unknown";
+	var panels = new System.Collections.Generic.List<string>();
 	var failure = "none";
-	try { release.Invoke(camera, new object[] { casts }); } catch (System.Exception ex) { failure = ex.GetType().Name + ": " + ex.Message; }
+	// Force the panel race in this call only. The owning fixture checks both inventories afterwards.
+	var coverSlot = mode == "covered-release" && !camera.craftingPanel.activeSelf;
+	try
+	{
+		if (coverSlot) camera.craftingPanel.SetActive(true);
+		gestureMode = policy?.GetMethod("Read", staticFlags)?.Invoke(null, new object[] {camera})?.ToString() ?? "unknown";
+		if (PauseHandler.paused) panels.Add("pause");
+		if (ConsoleScript.instance != null && ConsoleScript.instance.active) panels.Add("console");
+		if (LiquidTransfer.instance != null) panels.Add("liquid");
+		if (MinigameBase.main != null && MinigameBase.main.currentMinigame != null) panels.Add("minigame");
+		foreach (var panel in new [] { camera.woundView, camera.craftingPanel, camera.tradeMenu, camera.itemCustomizer, camera.gunMenu, camera.containerMenu })
+		{
+			if (panel != null && panel.activeInHierarchy) panels.Add(panel.name);
+		}
+		release.Invoke(camera, new object[] { casts });
+	}
+	catch (System.Exception ex) { failure = ex.GetType().Name + ": " + ex.Message; }
+	finally
+	{
+		if (coverSlot) camera.craftingPanel.SetActive(false);
+	}
 	var marker2 = markerOf(markerType, target);
 	return "{\"ok\":true,\"mode\":\"release\""
+		+ ",\"gestureMode\":\"" + gestureMode + "\""
+		+ ",\"panels\":" + System.Text.Json.JsonSerializer.Serialize(panels)
 		+ ",\"item\":\"" + itemArg + "\""
 		+ ",\"itemId\":" + (marker2 == null ? targetId : fieldOf(marker2, "Id")).ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"itemOwner\":" + (marker2 == null ? "0" : fieldOf(marker2, "OwnerSteamId").ToString(System.Globalization.CultureInfo.InvariantCulture))

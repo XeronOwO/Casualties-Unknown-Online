@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -33,6 +35,108 @@ public class CloneFactTableDivergenceMonitorTests
 	private const ulong TrashBagId = 1147077248963;
 	private const ulong DogFoodId = 1155667183555;
 	private const ulong MaterialId = 1147077248964;
+
+	[Fact]
+	public void ObserverSeesOneChildMoveBeforeEitherOwnersNextSnapshot()
+	{
+		var recorder = new RecordingLoggerFactory();
+		var table = CreateTable(recorder);
+		var target = TopLevel(TrashBagId + 2, "duffelbag");
+		var child = Nested(MaterialId, "cloth");
+		var retained = Nested(DogFoodId, "dogfood");
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(Bag([child, retained])));
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot(target));
+		var move = new PlayerInventoryTransferEvent(Owner, Owner + 1, PlayerInteractionKernelCodec.FromCharacterItem(child),
+			target.InstanceId, PlayerInventoryDestination.Container, ExactDestination: true);
+
+		Invoke(table, "ApplyTransfer", move, Owner + 2);
+		Invoke(table, "ApplyTransfer", move, Owner + 2);
+		var clones = CloneData(table);
+		Assert.Equal(DogFoodId, Assert.Single(Assert.Single(clones[Owner].Items).Contents).InstanceId);
+		Assert.Equal(MaterialId, Assert.Single(Assert.Single(clones[Owner + 1].Items).Contents).InstanceId);
+		var received = TopLevel(target.InstanceId, "duffelbag");
+		received.Contents.Add(child);
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(Bag([retained])));
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot(received));
+		Assert.Empty(recorder.Messages(LogLevel.Warning, string.Empty));
+	}
+
+	[Fact]
+	public void ARefusedPlacementReturnsOnlyTheMovedChildToItsOriginalBag()
+	{
+		var recorder = new RecordingLoggerFactory();
+		var table = CreateTable(recorder);
+		var child = Nested(MaterialId, "cloth");
+		var sibling = Nested(DogFoodId, "dogfood");
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(Bag([child, sibling])));
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot());
+		var offered = new PlayerInventoryTransferEvent(Owner, Owner + 1,
+			PlayerInteractionKernelCodec.FromCharacterItem(TopLevel(MaterialId, "cloth")), ExactDestination: true);
+		Invoke(table, "ApplyTransfer", offered, Owner + 2);
+		Assert.Equal(MaterialId, Assert.Single(CloneData(table)[Owner + 1].Items).InstanceId);
+		var returned = new PlayerInventoryTransferEvent(Owner + 1, Owner, PlayerInteractionKernelCodec.FromCharacterItem(child),
+			TrashBagId, PlayerInventoryDestination.Container, Returned: true);
+		Invoke(table, "ApplyTransfer", returned, Owner + 2);
+		Assert.Empty(CloneData(table)[Owner + 1].Items);
+		var restored = Assert.Single(CloneData(table)[Owner].Items);
+		Assert.Equal(2, restored.Contents.Count);
+		Assert.Contains(restored.Contents, item => item.InstanceId == MaterialId);
+		Assert.Contains(restored.Contents, item => item.InstanceId == DogFoodId);
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot());
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(Bag([child, sibling])));
+		Assert.Empty(recorder.Messages(LogLevel.Warning, string.Empty));
+	}
+
+	[Fact]
+	public void ACommittedSlotReplacementCannotLeaveTwoItemsInTheSameDisplayedSlot()
+	{
+		var recorder = new RecordingLoggerFactory();
+		var table = CreateTable(recorder);
+		var received = TopLevel(MaterialId, "cloth");
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(TopLevel(DogFoodId, "dogfood")));
+		var move = new PlayerInventoryTransferEvent(Owner + 1, Owner, PlayerInteractionKernelCodec.FromCharacterItem(received),
+			ExactDestination: true, OccupantId: DogFoodId);
+		Invoke(table, "ApplyTransfer", move, Owner + 1);
+		Assert.Equal(MaterialId, Assert.Single(CloneData(table)[Owner].Items).InstanceId);
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(received));
+		Assert.Empty(recorder.Messages(LogLevel.Warning, string.Empty));
+	}
+
+	[Fact]
+	public void ATransferProjectsOnlyRemoteInventoriesAndAWorldDropAddsNothing()
+	{
+		var table = CreateTable(new RecordingLoggerFactory());
+		var item = TopLevel(MaterialId, "cloth");
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(item));
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot());
+		var move = new PlayerInventoryTransferEvent(Owner, Owner + 1, PlayerInteractionKernelCodec.FromCharacterItem(item));
+		Invoke(table, "ApplyTransfer", move, Owner);
+		Assert.Single(CloneData(table)[Owner].Items);
+		Assert.Equal(MaterialId, Assert.Single(CloneData(table)[Owner + 1].Items).InstanceId);
+		Invoke(table, "ApplyTransfer", move with { FromSteamId = Owner + 1, ToSteamId = Owner }, Owner);
+		Assert.Empty(CloneData(table)[Owner + 1].Items);
+		Invoke(table, "ApplyTransfer", move with { FromSteamId = 0, Destination = PlayerInventoryDestination.Drop }, Owner);
+		Assert.Empty(CloneData(table)[Owner + 1].Items);
+	}
+
+	[Fact]
+	public void ASecondRunInTheLobbyReplacesTheDisplayWithoutEditingTheArchive()
+	{
+		var recorder = new RecordingLoggerFactory();
+		var table = CreateTable(recorder);
+		var saved = Snapshot(TopLevel(DogFoodId, "dogfood"));
+		Invoke(table, "ApplySnapshot", Owner, saved);
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot(TopLevel(MaterialId, "cloth")));
+		Invoke(table, "Clear");
+		var fresh = TopLevel(DogFoodId + 4, "dogfood");
+		Invoke(table, "ApplyCarriedInventory", Owner, new List<CharacterItemMsg> { fresh });
+		Assert.Equal(DogFoodId, Assert.Single(saved.Items).InstanceId);
+		Assert.Equal(fresh.InstanceId, Assert.Single(Assert.Single(CloneData(table)).Value.Items).InstanceId);
+		Invoke(table, "ApplySnapshot", Owner, Snapshot(fresh));
+		Assert.Empty(recorder.Messages(LogLevel.Warning, string.Empty));
+		Invoke(table, "ApplySnapshot", Owner, Snapshot());
+		Assert.Contains("left the inventory", Assert.Single(recorder.Messages(LogLevel.Warning, string.Empty)), StringComparison.Ordinal);
+	}
 
 	[Fact]
 	public void ReconnectedOwner_DoesNotLeaveAnOldCloneForTheSameInventory()

@@ -2454,7 +2454,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
 
-      "quote": "_nextCharacterReportMs = nowMs + (long)(CharacterReportInterval * 1000f);"
+      "quote": "var kind = _cadence.Take(Environment.TickCount, immediate, carried.RegistrationPending || drops.HasReportOwed);"
 
     },
 
@@ -3508,9 +3508,9 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterReportCadence.cs",
 
-      "quote": "_nextCharacterReportMs = nowMs + (long)(CharacterReportInterval * 1000f);"
+      "quote": "if (!immediate && (_lastPeriodicMs is not { } last || unchecked((uint)(nowMs - last)) >= 1000))"
 
     },
 
@@ -3522,7 +3522,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
 
-      "quote": "_nextCharacterReportMs = nowMs + (long)(CharacterReportInterval * 1000f);"
+      "quote": "internal void PublishPeriodic(Body? localBody) => Publish(localBody, immediate: false);"
 
     },
 
@@ -3582,7 +3582,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
 
-      "quote": "Reports.Send(CaptureWithDeaths(localBody, out var nativeFailure), throttled: false, nativeFailure);"
+      "quote": "internal void ReportInventoryChanged(Body? localBody) => Publish(localBody, immediate: true);"
 
     },
 
@@ -8488,9 +8488,9 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterReportCadence.cs",
 
-      "quote": "private const float CharacterReportInterval = 1f; // guest → host character snapshot (1 Hz)"
+      "quote": "if (!immediate && (_lastPeriodicMs is not { } last || unchecked((uint)(nowMs - last)) >= 1000))"
 
     },
 

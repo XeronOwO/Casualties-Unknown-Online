@@ -49,21 +49,72 @@ internal static class OnlineUiControlFactory
 	{
 		if (button.targetGraphic is Image image)
 		{
-			// Clear the prefab tint immediately. Fading from its initial white flashes a solid row.
+			// The native button sprite has an opaque body. Keep the row light enough for the world to remain
+			// visible, then draw the boundary ourselves so lowering the fill never makes the action disappear.
 			image.sprite = null;
 			image.type = Image.Type.Simple;
-			image.color = new Color(1f, 1f, 1f, 0.3f);
-			image.canvasRenderer.SetColor(Color.clear);
+			image.color = new Color(1f, 1f, 1f, 0.08f);
 			image.raycastTarget = true;
+			CreateMenuRowOutline((RectTransform)button.transform);
 			button.transition = Selectable.Transition.ColorTint;
 			var colors = button.colors;
-			colors.normalColor = Color.clear;
-			colors.highlightedColor = new Color(1f, 1f, 1f, 0.55f);
-			colors.pressedColor = Color.white;
+			colors.normalColor = new Color(1f, 1f, 1f, 0.08f);
+			colors.highlightedColor = new Color(1f, 1f, 1f, 0.18f);
+			colors.pressedColor = new Color(1f, 1f, 1f, 0.28f);
 			colors.selectedColor = colors.highlightedColor;
 			colors.fadeDuration = 0f;
 			button.colors = colors;
 		}
+	}
+
+	private const float MenuRowEdgeThickness = 1.5f;
+
+	private static readonly string[] MenuRowEdgeNames =
+	[
+		"CUO Menu Row Edge Top",
+		"CUO Menu Row Edge Bottom",
+		"CUO Menu Row Edge Left",
+		"CUO Menu Row Edge Right",
+	];
+
+	private static void CreateMenuRowOutline(RectTransform button)
+	{
+		foreach (var name in MenuRowEdgeNames)
+		{
+			if (button.Find(name) is not RectTransform line)
+			{
+				line = OnlineUiSurfaceParts.CreateRect(name, button, typeof(Image), typeof(LayoutElement));
+				line.GetComponent<LayoutElement>().ignoreLayout = true;
+				var image = line.GetComponent<Image>();
+				image.color = new Color(1f, 1f, 1f, 0.52f);
+				image.raycastTarget = false;
+			}
+		}
+
+		PinMenuRowEdge(button, MenuRowEdgeNames[0], top: true, vertical: false);
+		PinMenuRowEdge(button, MenuRowEdgeNames[1], top: false, vertical: false);
+		PinMenuRowEdge(button, MenuRowEdgeNames[2], top: true, vertical: true);
+		PinMenuRowEdge(button, MenuRowEdgeNames[3], top: false, vertical: true);
+	}
+
+	private static void PinMenuRowEdge(RectTransform button, string name, bool top, bool vertical)
+	{
+		if (button.Find(name) is not RectTransform line)
+		{
+			return;
+		}
+
+		var side = top ? 1f : 0f;
+		line.anchorMin = vertical ? new Vector2(side, 0f) : new Vector2(0f, side);
+		line.anchorMax = vertical ? new Vector2(side, 1f) : new Vector2(1f, side);
+		line.pivot = new Vector2(0.5f, 0.5f);
+		line.sizeDelta = vertical ? new Vector2(MenuRowEdgeThickness, 0f) : new Vector2(0f, MenuRowEdgeThickness);
+		line.offsetMin = vertical
+			? new Vector2(line.offsetMin.x, 0f)
+			: new Vector2(0f, line.offsetMin.y);
+		line.offsetMax = vertical
+			? new Vector2(line.offsetMax.x, 0f)
+			: new Vector2(0f, line.offsetMax.y);
 	}
 
 	/// <summary>The game's own button row — the prefab its settings screen uses for a language row, and the

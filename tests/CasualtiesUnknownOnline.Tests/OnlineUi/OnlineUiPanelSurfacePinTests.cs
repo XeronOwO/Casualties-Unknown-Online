@@ -106,6 +106,12 @@ public sealed class OnlineUiPanelSurfacePinTests
 			"The menu should keep its width at the click point.");
 
 	[Fact]
+	public void ThePlayerMenuKeepsVisibleButtonOutlines() =>
+		Assert.True(
+			KeepsVisibleButtonOutlines(Adapter("OnlineUiControlFactory.cs")),
+			"The right-click menu must keep a light button boundary when its translucent fill is reduced.");
+
+	[Fact]
 	public void ThePanelsOwnIdentityHolds() =>
 		Assert.True(
 			ThePanelsHaveTheirOwnIdsAndSwallowThePointer(AdapterPanelView(), RuntimeControlIds()),
@@ -342,6 +348,15 @@ public sealed class OnlineUiPanelSurfacePinTests
 	/// <summary>The panels keep the rects the player last saw them at.</summary>
 	private static bool KeepsItsRect(string menuSource) =>
 		Flatten(menuSource).Contains("internal const float Width = 200f;", StringComparison.Ordinal);
+
+	private static bool KeepsVisibleButtonOutlines(string factorySource)
+	{
+		var flat = Flatten(factorySource);
+		return flat.Contains("CreateMenuRowOutline((RectTransform)button.transform);", StringComparison.Ordinal)
+			&& flat.Contains("private const float MenuRowEdgeThickness = 1.5f;", StringComparison.Ordinal)
+			&& flat.Contains("image.color = new Color(1f, 1f, 1f, 0.52f);", StringComparison.Ordinal)
+			&& !flat.Contains("canvasRenderer.SetColor(Color.clear)", StringComparison.Ordinal);
+	}
 
 	private static bool ThePanelsHaveTheirOwnIdsAndSwallowThePointer(string panelViewSource, string controlIdsSource) =>
 		Flatten(controlIdsSource).Contains("public const string WindowClose = \"window.close\";", StringComparison.Ordinal)

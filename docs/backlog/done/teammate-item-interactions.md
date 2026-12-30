@@ -133,3 +133,12 @@ The remaining limits are intentional. Personal permission prompts, riding, PvP a
 commands are separate work. The live checks use the managed development clients and
 do not claim public-network latency or subjective visual taste beyond the captured
 interaction states.
+
+### Visual follow-up, 2026-12-30
+
+The first translucent player-menu pass cleared the native row graphic completely,
+which left the right-click actions without a visible boundary. Each player-menu
+button now keeps a low-alpha fill and receives four thin white edge lines. Hover
+and press use slightly stronger fills, while the hit area, row height and menu
+placement remain unchanged. The focused `remote-backpack-nested` live case passed
+after deployment, and the UI surface pin suite covers the outline contract.

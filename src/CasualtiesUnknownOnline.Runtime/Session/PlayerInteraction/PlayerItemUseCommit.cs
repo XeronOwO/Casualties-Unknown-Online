@@ -52,7 +52,7 @@ internal sealed class PlayerItemUseCommit(
 	internal void SaveBloodDraw(ulong owner, ulong donor, CharacterDataMsg donorAfter, ulong bagId)
 	{
 		RefreshInventory(owner, bagId, RootId(bagId));
-		characters.SaveCharacterData(donor, donorAfter);
+		characters.SaveTreatment(owner, donor, donorAfter);
 	}
 
 	internal bool CommitItemAfterUse(ulong owner, CharacterItemMsg item, bool destroyed)

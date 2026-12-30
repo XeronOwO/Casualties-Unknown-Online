@@ -14,9 +14,9 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// patient update. It holds no pending offers; the interaction lifecycle must own them.</summary>
 internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, CharacterDataStore characters, ISessionControl session)
 {
-	internal FleshRebuilderOffer? Capture(ulong operatorId, ulong patient, ulong toolId, int headIndex)
+	internal FleshRebuilderOffer? Capture(ulong operatorId, ulong patient, ulong toolId, int headIndex, ulong rescuer = 0)
 	{
-		if (session.Role != SessionRole.Host || operatorId == 0 || patient == 0 || operatorId == patient || headIndex < 0
+		if (session.Role != SessionRole.Host || operatorId == 0 || patient == 0 || (rescuer == 0 ? operatorId : rescuer) == patient || headIndex < 0
 			|| Snapshot(patient) is not { Health: { Alive: true } } body
 			|| new KernelWorldGenerationSource(authority).Current is not { } generation
 			|| WorldReportGeneration.Relate(generation, body.Generation) != WorldGenerationRelation.Current
@@ -37,7 +37,7 @@ internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, Ch
 		}
 
 		var load = Array.AsReadOnly(contents.Select(row => new ExpectedRevision(row.Identity.InstanceId, row.Revision)).ToArray());
-		return new FleshRebuilderOffer(operatorId, patient, headIndex, body.Deaths, generation, new(toolId, tool.Revision), load);
+		return new FleshRebuilderOffer(operatorId, patient, headIndex, body.Deaths, generation, new(toolId, tool.Revision), load, rescuer);
 	}
 
 	internal bool TryCommit(FleshRebuilderOffer offer, FleshRebuilderEffect effect)
@@ -80,7 +80,7 @@ internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, Ch
 		var use = new CommittedFleshRebuilderUse(operation.Value, offer.Generation.LayerIndex, offer.PatientDeaths, effect, offer.HeadIndex, epoch.Value);
 		var status = new UpdatePlayerStatusCommand(authority.NextOperationId(), actor, epoch, kind, updated with { LastRebuilderTreatment = use });
 		var result = new RecordPlayerItemUseResultCommand(operation, actor, epoch, kind, offer.Operator, offer.Patient,
-			offer.Tool.AggregateId, false, null, null, null, [], [], offer.HeadIndex, [], FleshRebuilder: use);
+			offer.Tool.AggregateId, false, null, null, null, [], [], offer.HeadIndex, [], FleshRebuilder: use, OperatorSteamId: offer.Rescuer);
 		var commit = new CompositeGameCommand(operation, actor, epoch, kind, [spend, status, result]);
 		var paid = CharacterDataClone.Of(operatorData);
 		foreach (var ingredient in offer.Load)
@@ -90,7 +90,15 @@ internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, Ch
 
 		return authority.TryExecuteHostCommand(commit, actor.Value, "flesh-rebuilder", out _, out _, () =>
 		{
-			characters.StoreCommittedCharacter(offer.Operator, paid);
+			if (offer.Operator == offer.Patient)
+			{
+				treated.Items = paid.Items;
+			}
+			else
+			{
+				characters.StoreCommittedCharacter(offer.Operator, paid);
+			}
+
 			characters.StoreCommittedCharacter(offer.Patient, treated);
 			if (offer.Patient != session.LocalSteamId)
 			{

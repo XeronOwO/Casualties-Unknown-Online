@@ -48,10 +48,10 @@ that entered the body.
 
 | Condition | The player reads |
 |---|---|
-| the container has nothing to drink | `use.refused.container_nothing_to_drink` |
-| the target is unconscious | `use.refused.target_unconscious` |
+| the container has nothing to drink | `refusal.container_has_nothing_to_drink` |
+| the target is unconscious | `refusal.patient_is_unconscious` |
 | the action is not a drink (the definition says otherwise) | the definition is named and nothing is run |
-| the item is an injectable | `use.refused.injectable_needs_medical_view` |
+| the item is an injectable | `refusal.injection_goes_through_the_medical_view` |
 
 ## Who judges
 

@@ -48,4 +48,8 @@ public sealed class PlayerHealRequestMsg
 		get => _limbSelection <= 0 ? -1 : _limbSelection - 1;
 		set => _limbSelection = value >= 0 ? value + 1 : 0;
 	}
+
+	/// <summary>Holder of the selected supply. Zero denotes the operator's own item.</summary>
+	[ProtoMember(4)]
+	public ulong ItemOwnerSteamId { get; set; }
 }

@@ -67,8 +67,8 @@ medical view can act on. A revive is the game's own revival of that body.
 
 | Condition | The player reads |
 |---|---|
-| treating a dead body | `use.refused.target_dead` |
-| feeding a dead body | `use.refused.target_dead` |
+| treating a dead body | `refusal.patient_is_dead` |
+| feeding a dead body | `refusal.patient_is_dead` |
 | reviving without the means | the game's own condition, no CUO line |
 
 ## Who judges

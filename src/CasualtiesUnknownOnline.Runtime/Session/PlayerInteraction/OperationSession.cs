@@ -13,6 +13,7 @@ internal sealed class OperationSession
 {
 	internal ulong OperationId;
 	internal ulong Operator;
+	internal ulong ItemOwner;
 	internal ulong Target;
 	internal ulong ItemInstanceId;
 	internal string ItemId = "";

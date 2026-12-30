@@ -24,9 +24,7 @@ internal sealed class MedicalOperationInjectionApplier(
 	ILogger log)
 {
 	private readonly PlayerCharacterAccess _access = access;
-	private readonly IItemControl _items = items;
-	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
-	private readonly ISessionControl _session = session;
+	private readonly PlayerItemUseCommit _commit = new(session, access, items, kernelAuthority, log);
 	private readonly ILogger _log = log;
 
 	internal bool TryApplyDelta(OperationSession session, float requested, out MedicalOperationStateMsg? state)
@@ -44,7 +42,7 @@ internal sealed class MedicalOperationInjectionApplier(
 			return false;
 		}
 
-		var userData = _access.GetCharacterData(session.Operator);
+		var userData = _access.GetCharacterData(session.ItemOwner);
 		var targetData = _access.GetCharacterData(session.Target);
 		if (userData is null || targetData?.Health is null)
 		{
@@ -52,16 +50,14 @@ internal sealed class MedicalOperationInjectionApplier(
 			return false;
 		}
 
-		var itemIndex = PlayerItemIndex.Find(userData, session.ItemInstanceId);
-		if (itemIndex < 0 || itemIndex >= userData.Items.Count)
+		if (!_access.CanUseSupply(session.Operator, session.ItemOwner, session.ItemInstanceId)
+			|| !_commit.TryResolveCarried(session.ItemOwner, userData, session.ItemInstanceId, out var supply)
+			|| supply.ItemId != session.ItemId)
 		{
-			_log.LogWarning("[MedicalOps] operation {OperationId} delta skipped: item lost from {Operator}.", session.OperationId, session.Operator);
 			return false;
 		}
 
-		var newUserData = PlayerCharacterAccess.CloneCharacter(userData);
-		var newItem = newUserData.Items[itemIndex];
-
+		var newItem = PlayerCharacterAccess.CloneItem(supply);
 		if (!LiquidDrainPlan.TryCreate(newItem.Liquids, effective, out var plan) || plan.Count == 0)
 		{
 			_log.LogWarning("[MedicalOps] operation {OperationId} delta skipped: cannot build a drain plan for {ItemId}.", session.OperationId, newItem.ItemId);
@@ -70,8 +66,10 @@ internal sealed class MedicalOperationInjectionApplier(
 
 		CarriedItemUseTree.ApplyDrain(newItem, plan);
 
-		_access.SaveCharacterData(session.Operator, newUserData);
-		SyncOperatorItemAfterUpdate(session.Operator, newItem);
+		if (!_commit.CommitItemAfterUse(session.ItemOwner, newItem, false))
+		{
+			return false;
+		}
 
 		session.CommittedMl += effective;
 		session.Sequence++;
@@ -80,6 +78,7 @@ internal sealed class MedicalOperationInjectionApplier(
 		{
 			OperationId = session.OperationId,
 			OperatorSteamId = session.Operator,
+			ItemOwnerSteamId = session.ItemOwner,
 			TargetSteamId = session.Target,
 			ItemInstanceId = session.ItemInstanceId,
 			LimbIndex = session.LimbIndex,
@@ -108,19 +107,15 @@ internal sealed class MedicalOperationInjectionApplier(
 		MedicalOperationTerminalReason reason,
 		IReadOnlyList<LiquidStackMsg>? finalDose = null)
 	{
-		var userData = _access.GetCharacterData(session.Operator);
+		var userData = _access.GetCharacterData(session.ItemOwner);
 		var targetData = _access.GetCharacterData(session.Target);
 		CharacterItemMsg? itemAfter = null;
 		CharacterHealthMsg? health = null;
 		List<CharacterLimbMsg> limbs = [];
 
-		if (userData is not null)
+		if (userData is not null && _commit.TryResolveCarried(session.ItemOwner, userData, session.ItemInstanceId, out var supply))
 		{
-			var idx = PlayerItemIndex.Find(userData, session.ItemInstanceId);
-			if (idx >= 0 && idx < userData.Items.Count)
-			{
-				itemAfter = PlayerCharacterAccess.CloneItem(userData.Items[idx]);
-			}
+			itemAfter = PlayerCharacterAccess.CloneItem(supply);
 		}
 
 		if (targetData is not null)
@@ -133,6 +128,7 @@ internal sealed class MedicalOperationInjectionApplier(
 		{
 			OperationId = session.OperationId,
 			OperatorSteamId = session.Operator,
+			ItemOwnerSteamId = session.ItemOwner,
 			TargetSteamId = session.Target,
 			ItemInstanceId = session.ItemInstanceId,
 			LimbIndex = session.LimbIndex,
@@ -148,24 +144,4 @@ internal sealed class MedicalOperationInjectionApplier(
 
 	private static List<LiquidStackMsg> ClonePlan(IReadOnlyList<LiquidStackMsg> plan) =>
 		[.. plan.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })];
-
-	private void SyncOperatorItemAfterUpdate(ulong operatorSteamId, CharacterItemMsg item)
-	{
-		if (operatorSteamId != _session.LocalSteamId)
-		{
-			_items.UpdateTransferredItem(operatorSteamId, item.InstanceId, PlayerCharacterAccess.CloneItem(item));
-			return;
-		}
-
-		var current = _kernelAuthority.FindItem(item.InstanceId);
-		if (current is null)
-		{
-			_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, item.InstanceId, item.ItemId, item, out _, out _);
-		}
-		else
-		{
-			_kernelAuthority.TryUpdateState(_session.LocalSteamId, item.InstanceId, item, out _, out _);
-		}
-	}
-
 }

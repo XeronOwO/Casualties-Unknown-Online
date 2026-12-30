@@ -48,7 +48,7 @@ internal sealed class PlayerDomainModule : IDomainModule
 				c.ItemConditionAfter,
 				c.HealedLimbIndex,
 				c.Health,
-				c.Limbs)),
+				c.Limbs, c.OperatorSteamId)),
 			RecordPlayerItemUseResultCommand c => DecideItemUse(c, state),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown player command {command.GetType().Name}"),
 		};
@@ -97,13 +97,13 @@ internal sealed class PlayerDomainModule : IDomainModule
 				c.TargetRunsLimbAction,
 				c.BecameLimbComponent,
 				c.BloodVolumeAfterDraw,
-				c.FleshRebuilder);
+				c.FleshRebuilder, c.OperatorSteamId);
 		if (c.BloodVolumeAfterDraw is not { } blood)
 		{
 			return DomainDecision.Accept(result);
 		}
 
-		if (float.IsNaN(blood) || float.IsInfinity(blood) || c.UserSteamId == c.TargetSteamId
+		if (float.IsNaN(blood) || float.IsInfinity(blood) || (c.OperatorSteamId == 0 ? c.UserSteamId : c.OperatorSteamId) == c.TargetSteamId
 			|| c.ItemAfter is not { } filled || c.ItemDestroyed)
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, "invalid paired blood draw result");

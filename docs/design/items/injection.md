@@ -28,10 +28,10 @@ injection path inside a medical operation the operator and the patient perform t
 
 | Condition | The player reads |
 |---|---|
-| an injectable arrived through the drag | `use.refused.injectable_needs_medical_view` |
-| the item is not the operator's | `use.refused.not_yours` |
-| no patient selected | `use.refused.no_patient_selected` |
-| the item has no identity | `use.refused.no_network_identity` |
+| an injectable arrived through the drag | `refusal.injection_goes_through_the_medical_view` |
+| the supply disappeared or access changed | `refusal.supply_unavailable` |
+| no patient selected | `refusal.no_patient_selected` |
+| the item has no identity | `refusal.item_has_no_network_identity` |
 
 ## Who judges
 

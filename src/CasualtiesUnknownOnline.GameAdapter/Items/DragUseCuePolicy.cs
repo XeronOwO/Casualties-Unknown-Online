@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
@@ -7,6 +8,14 @@ internal static class DragUseCuePolicy
 {
 	internal static bool CanPreview(bool inSession, bool localDrag, bool interactHeld, GiveGestureMode mode) =>
 		inSession && localDrag && interactHeld && mode == GiveGestureMode.DisplayedBackpack;
+
+	// A proxy comes from one backpack. The other backpack may receive a dose, but
+	// the two-party inventory protocol cannot move slots between two bystanders.
+	internal static bool DifferentBackpack(ulong holder, ulong displayed) =>
+		holder != 0 && displayed != 0 && holder != displayed;
+
+	internal static ulong SupplyId(Item item) =>
+		RemoteDragProxyQuery.IsProxy(item) ? RemoteDragProxyQuery.InstanceId(item) : OperationTrace.IdOf(item);
 
 	internal static DragUseCue Decide(ulong target, bool readOnly, bool bound, DragCueAction action)
 	{
@@ -50,7 +59,7 @@ internal static class DragUseCuePolicy
 			domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
 		var medical = family == ItemUseFamily.None && LocalUseItemEligibility.IsMedicalLimbUseItem(
 			item, domains.LimbUseSemantics, domains.SolidFoodSemantics);
-		return CheckSight(domains, Decide(RemoteBackpackView.FocusedSteamId, RemoteBackpackView.IsReadOnly, OperationTrace.IdOf(item) != 0,
+		return CheckSight(domains, Decide(RemoteBackpackView.FocusedSteamId, RemoteBackpackView.IsReadOnly, SupplyId(item) != 0,
 			Center(family, item.condition, medical, camera.blockItemUsage)));
 	}
 

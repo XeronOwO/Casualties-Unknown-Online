@@ -25,4 +25,5 @@ public sealed record PlayerItemUseResultEvent(
 	bool TargetRunsLimbAction = false,
 	bool BecameLimbComponent = false,
 	float? BloodVolumeAfterDraw = null,
-	CommittedFleshRebuilderUse? FleshRebuilder = null) : PlayerEvent;
+	CommittedFleshRebuilderUse? FleshRebuilder = null,
+	ulong OperatorSteamId = 0) : PlayerEvent;

@@ -445,7 +445,8 @@ internal sealed class OnlineUiOverlay
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId) || ctx.AnchorQuery?.HasLeftPlay(remote.SteamId) == true)
+			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId) || ctx.AnchorQuery?.HasLeftPlay(remote.SteamId) == true
+				|| ctx.AnchorQuery?.IsNamedOnWheel(remote.SteamId) == true)
 			{
 				continue;
 			}
@@ -471,7 +472,7 @@ internal sealed class OnlineUiOverlay
 			_worldMarkers.Add(OnlineUiWorldMarker.Nameplate(
 				x,
 				y,
-				ctx.DisplayName(remote.SteamId),
+				ctx.PlayerLabel(remote.SteamId),
 				ctx.F("hud.distance", Mathf.RoundToInt(WorldUnits.ToMeters(distance))),
 				ToRgba(ctx.PlayerColor(remote.SteamId)), bodyTop));
 		}
@@ -496,7 +497,7 @@ internal sealed class OnlineUiOverlay
 			_worldMarkers.Add(OnlineUiWorldMarker.Ping(
 				ping.X,
 				ping.Y,
-				ctx.DisplayName(ping.SenderSteamId),
+				ctx.PlayerLabel(ping.SenderSteamId),
 				ping.Kind,
 				now - ping.PlacedAtMs,
 				new OnlineUiNativeRgba(
@@ -543,7 +544,7 @@ internal sealed class OnlineUiOverlay
 			return ctx.T("spectator.free_hint");
 		}
 
-		var name = ctx.DisplayName(ctx.WatchingSteamId);
+		var name = ctx.PlayerLabel(ctx.WatchingSteamId);
 		if (!ctx.Vitals.TryGet(ctx.WatchingSteamId, out var vitals))
 		{
 			return ctx.F("spectator.strip_plain", name);

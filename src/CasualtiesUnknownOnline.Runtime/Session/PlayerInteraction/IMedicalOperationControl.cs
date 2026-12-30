@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 public interface IMedicalOperationControl
 {
 	/// <summary>Any role: request a medical operation (guest → host on the wire; host handles locally).</summary>
-	void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex);
+	void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0);
 
 	/// <summary>Host only: a medical-operation start request arrived.</summary>
 	void HandleStartRequest(ulong sender, MedicalOperationStartRequestMsg msg);
@@ -49,7 +49,7 @@ public interface IMedicalOperationControl
 	void HandleCancelRequest(ulong sender, MedicalOperationCancelMsg msg);
 
 	/// <summary>Any role: request joining or starting the shared shrapnel session for a remote limb (guest → host on the wire; host handles locally).</summary>
-	void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex);
+	void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0);
 
 	/// <summary>Host only: a shrapnel session start/join request arrived.</summary>
 	void HandleShrapnelStartRequest(ulong sender, MedicalOperationStartRequestMsg msg);
@@ -67,7 +67,7 @@ public interface IMedicalOperationControl
 	void HandleShrapnelEndRequest(ulong sender, MedicalOperationEndRequestMsg msg);
 
 	/// <summary>Any role: start a Stage 3 medical operation (bandage/removal/dislocation/defib/amputation).</summary>
-	void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind);
+	void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind, ulong itemOwnerSteamId = 0);
 
 	/// <summary>Any role: send one Stage 3 semantic update for an accepted operation.</summary>
 	void SendOtherUpdate(ulong operationId, MedicalOperationUpdateAction action, float value1 = 0f, float value2 = 0f, float value3 = 0f, bool flag1 = false);

@@ -105,7 +105,7 @@ internal sealed class OnlineUiHost
 	/// time, so the label and the roster cannot disagree.
 	/// </summary>
 	internal string DisplayName(ulong steamId) =>
-		_context is { } context ? context.DisplayName(steamId) : $"player-{steamId:X}";
+		_context is { } context ? context.PlayerLabel(steamId) : $"player-{steamId:X}";
 
 	/// <summary>
 	/// Whether a CUO surface that takes over the game's own input is up this frame: the Online UI window and the

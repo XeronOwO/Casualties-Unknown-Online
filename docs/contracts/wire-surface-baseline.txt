@@ -775,6 +775,7 @@ member|MedicalOperationEndCommittedMsg|13|MedicalOperationKind|single
 member|MedicalOperationEndCommittedMsg|14|float|single
 member|MedicalOperationEndCommittedMsg|15|CharacterItemMsg|single
 member|MedicalOperationEndCommittedMsg|16|bool|single
+member|MedicalOperationEndCommittedMsg|17|uint64|single
 member|MedicalOperationEndRequestMsg|1|uint64|single
 member|MedicalOperationEndRequestMsg|2|float|single
 member|MedicalOperationStartAckMsg|1|uint64|single
@@ -791,6 +792,7 @@ member|MedicalOperationStartRequestMsg|1|uint64|single
 member|MedicalOperationStartRequestMsg|2|uint64|single
 member|MedicalOperationStartRequestMsg|3|int32|single
 member|MedicalOperationStartRequestMsg|4|MedicalOperationKind|single
+member|MedicalOperationStartRequestMsg|5|uint64|single
 member|MedicalOperationStateMsg|1|uint64|single
 member|MedicalOperationStateMsg|2|uint64|single
 member|MedicalOperationStateMsg|3|uint64|single
@@ -809,6 +811,7 @@ member|MedicalOperationStateMsg|15|bool|single
 member|MedicalOperationStateMsg|16|bool|single
 member|MedicalOperationStateMsg|17|string|single
 member|MedicalOperationStateMsg|18|float|single
+member|MedicalOperationStateMsg|19|uint64|single
 member|MedicalOperationTargetCheckAnswerMsg|1|uint64|single
 member|MedicalOperationTargetCheckAnswerMsg|2|bool|single
 member|MedicalOperationTargetCheckAnswerMsg|3|string|single
@@ -893,6 +896,7 @@ member|PlayerColorUpdateMsg|3|NetColorRgbaMsg|single
 member|PlayerHealRequestMsg|1|uint64|single
 member|PlayerHealRequestMsg|2|uint64|single
 member|PlayerHealRequestMsg|3|int32|single
+member|PlayerHealRequestMsg|4|uint64|single
 member|PlayerHealResultMsg|1|uint64|single
 member|PlayerHealResultMsg|2|uint64|single
 member|PlayerHealResultMsg|3|uint64|single
@@ -901,6 +905,7 @@ member|PlayerHealResultMsg|5|float|single
 member|PlayerHealResultMsg|6|int32|single
 member|PlayerHealResultMsg|7|CharacterHealthMsg|single
 member|PlayerHealResultMsg|8|CharacterLimbMsg|repeated
+member|PlayerHealResultMsg|9|uint64|single
 member|PlayerInventoryGiveRequestMsg|1|uint64|single
 member|PlayerInventoryGiveRequestMsg|2|string|single
 member|PlayerInventoryGiveRequestMsg|3|int32|single
@@ -940,6 +945,7 @@ member|PlayerItemUseRequestMsg|1|uint64|single
 member|PlayerItemUseRequestMsg|2|uint64|single
 member|PlayerItemUseRequestMsg|3|int32|single
 member|PlayerItemUseRequestMsg|4|float|single
+member|PlayerItemUseRequestMsg|5|uint64|single
 member|PlayerItemUseResultMsg|1|uint64|single
 member|PlayerItemUseResultMsg|2|uint64|single
 member|PlayerItemUseResultMsg|3|uint64|single
@@ -955,6 +961,7 @@ member|PlayerItemUseResultMsg|14|bool|single
 member|PlayerItemUseResultMsg|15|bool|single
 member|PlayerItemUseResultMsg|16|bool|single
 member|PlayerItemUseResultMsg|17|float|single
+member|PlayerItemUseResultMsg|18|uint64|single
 member|PlayerJoinMsg|1|uint64|single
 member|PlayerJoinMsg|2|NetworkEntityIdMsg|single
 member|PlayerJoinMsg|3|NetworkEntityIdMsg|single

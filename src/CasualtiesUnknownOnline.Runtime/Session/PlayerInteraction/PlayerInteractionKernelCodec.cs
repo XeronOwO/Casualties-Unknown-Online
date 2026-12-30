@@ -274,6 +274,7 @@ public static class PlayerInteractionKernelCodec
 		new()
 		{
 			HealerSteamId = e.HealerSteamId,
+			OperatorSteamId = e.OperatorSteamId,
 			TargetSteamId = e.TargetSteamId,
 			ItemInstanceId = e.ItemInstanceId,
 			ItemDestroyed = e.ItemDestroyed,
@@ -287,6 +288,7 @@ public static class PlayerInteractionKernelCodec
 		new()
 		{
 			UserSteamId = e.UserSteamId,
+			OperatorSteamId = e.OperatorSteamId,
 			TargetSteamId = e.TargetSteamId,
 			ItemInstanceId = e.ItemInstanceId,
 			ItemDestroyed = e.ItemDestroyed,

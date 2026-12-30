@@ -66,8 +66,7 @@ internal static class OnlineUiMemberListDrawer
 	{
 		var tags = (row.IsHost ? ctx.T("member.host") : "") + (row.IsLocal ? ctx.T("member.you") : "");
 		var colorHex = ColorUtility.ToHtmlStringRGBA(new Color(row.Color.R, row.Color.G, row.Color.B, row.Color.A));
-		var id = row.PeerIdHex is null ? "" : $" ({row.SteamId})";
-		return $"<color=#{colorHex}>{row.Name}{id}{tags}</color>";
+		return $"<color=#{colorHex}>{row.DisplayLabel}{tags}</color>";
 	}
 
 	internal static string RosterStatus(OnlineUiContext ctx, OnlineUiMemberRow row)
@@ -240,7 +239,7 @@ internal static class OnlineUiMemberListDrawer
 				$"member.open_medical.{steamId:X}",
 				ctx.T("member.open_medical"),
 				80f,
-				() => ctx.OpenRemoteMedical?.Invoke(steamId, ctx.DisplayName(steamId))));
+				() => ctx.OpenRemoteMedical?.Invoke(steamId, row.DisplayLabel)));
 		}
 
 		if (row.CanOpenBackpack && ctx.OpenRemoteBackpack is { } open)
@@ -249,7 +248,7 @@ internal static class OnlineUiMemberListDrawer
 				$"member.open_backpack.{steamId:X}",
 				ctx.T("member.open_backpack"),
 				BackpackButtonWidth,
-				() => open(steamId, ctx.DisplayName(steamId))));
+				() => open(steamId, row.DisplayLabel)));
 		}
 
 		if (row.CanCarry)

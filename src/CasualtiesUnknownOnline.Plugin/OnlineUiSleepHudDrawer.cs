@@ -33,7 +33,7 @@ internal static class OnlineUiSleepHudDrawer
 		};
 		var players = new List<SleepingMember>
 		{
-			new(ctx.Session.LocalSteamId, ctx.DisplayName(ctx.Session.LocalSteamId), localSleeping),
+			new(ctx.Session.LocalSteamId, ctx.PlayerLabel(ctx.Session.LocalSteamId), localSleeping),
 		};
 
 		var inWorldIds = ctx.Session.Members
@@ -44,7 +44,7 @@ internal static class OnlineUiSleepHudDrawer
 		{
 			if (inWorldIds.Contains(remote.SteamId))
 			{
-				players.Add(new SleepingMember(remote.SteamId, ctx.DisplayName(remote.SteamId), remote.Sleeping));
+				players.Add(new SleepingMember(remote.SteamId, ctx.PlayerLabel(remote.SteamId), remote.Sleeping));
 			}
 		}
 
@@ -64,13 +64,7 @@ internal static class OnlineUiSleepHudDrawer
 			return null;
 		}
 
-		var duplicateNames = players
-			.GroupBy(player => player.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-			.Where(group => group.Count() > 1)
-			.Select(group => group.Key)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		string Names(IEnumerable<SleepingMember> members) => string.Join(", ", members.Select(player =>
-			duplicateNames.Contains(player.Name.Trim()) ? $"{player.Name} ({player.SteamId})" : player.Name));
+		static string Names(IEnumerable<SleepingMember> members) => string.Join(", ", members.Select(player => player.Name));
 
 		var sleeping = players.Where(player => player.Sleeping).ToArray();
 		var awake = players.Where(player => !player.Sleeping).ToArray();

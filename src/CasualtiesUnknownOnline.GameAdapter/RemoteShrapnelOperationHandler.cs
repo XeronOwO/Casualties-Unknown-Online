@@ -402,7 +402,7 @@ internal sealed class RemoteShrapnelOperationHandler
 
 		_activeShrapnel = session;
 		RemoteShrapnelMinigamePatch.ResetLastHeld();
-		_domains.PlayerInteraction.MedicalOperations.SendShrapnelStartRequest(target, itemInstanceId, Array.IndexOf(limb.body.limbs, limb));
+		_domains.PlayerInteraction.MedicalOperations.SendShrapnelStartRequest(target, itemInstanceId, Array.IndexOf(limb.body.limbs, limb), RemoteInventoryItemId.Holder(item));
 		_domains.Log.LogInformation("[MedicalView] started remote shrapnel minigame for {Target} limb {Limb} (tweezers={Tweezers}).",
 			target, Array.IndexOf(limb.body.limbs, limb), tweezers);
 		return true;

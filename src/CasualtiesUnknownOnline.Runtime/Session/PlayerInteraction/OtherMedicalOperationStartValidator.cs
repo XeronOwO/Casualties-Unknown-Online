@@ -12,13 +12,24 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// </summary>
 internal static class OtherMedicalOperationStartValidator
 {
+	internal static bool Supports(MedicalOperationKind kind) =>
+		kind is MedicalOperationKind.Bandage
+			or MedicalOperationKind.SplintRemoval
+			or MedicalOperationKind.TourniquetRemoval
+			or MedicalOperationKind.Dislocation
+			or MedicalOperationKind.Aed
+			or MedicalOperationKind.ManualDefib
+			or MedicalOperationKind.Amputation
+			or MedicalOperationKind.Cpr
+			or MedicalOperationKind.ProstheticRepair;
+
 	internal static bool TryValidate(
-		CharacterDataMsg operatorData,
+		CharacterDataMsg supplies,
 		MedicalOperationStartRequestMsg msg,
 		out string reason)
 	{
 		reason = "";
-		var itemId = msg.ItemInstanceId == 0 ? "" : FindItemId(operatorData, msg.ItemInstanceId);
+		var itemId = CarriedItemUseTree.TryFind(supplies.Items, msg.ItemInstanceId, out var item) ? item.ItemId : "";
 		switch (msg.Kind)
 		{
 			case MedicalOperationKind.Bandage:
@@ -52,18 +63,5 @@ internal static class OtherMedicalOperationStartValidator
 				reason = "Unsupported operation.";
 				return false;
 		}
-	}
-
-	private static string FindItemId(CharacterDataMsg data, ulong itemInstanceId)
-	{
-		for (var i = 0; i < data.Items.Count; i++)
-		{
-			if (data.Items[i].InstanceId == itemInstanceId)
-			{
-				return data.Items[i].ItemId;
-			}
-		}
-
-		return "";
 	}
 }

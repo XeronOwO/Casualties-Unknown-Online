@@ -165,7 +165,8 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("IRemoteBackpackPatchBridge", AdapterDir + "IRemoteBackpackPatchBridge.cs", true,
 		[
-			"AutoOpenRemoteBackpackForDrag",
+			"UpdateTeammateWheel",
+			"ReleaseTeammateWheel",
 			"EmitRemoteDragIntents",
 			"EmitRemoteWhileDraggingFrame",
 			"IsInventoryItemReserved",

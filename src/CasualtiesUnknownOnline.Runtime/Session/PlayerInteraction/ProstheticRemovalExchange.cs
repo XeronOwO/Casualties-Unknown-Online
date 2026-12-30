@@ -26,18 +26,19 @@ internal sealed class ProstheticRemovalExchange(
 	internal WorldGenerationMsg? Stamp() => _generation.Stamp();
 	internal bool HoldsTool(OtherMedicalOperationSession operation) =>
 		kernelAuthority.FindItem(operation.ItemInstanceId) is { } item
-		&& ItemLocationChain.HolderOf(item, kernelAuthority.FindItem) == operation.Operator;
+		&& ItemLocationChain.HolderOf(item, kernelAuthority.FindItem) == operation.ItemOwner;
 
 	internal bool CanGrant(ulong actor, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem,
 		IEnumerable<OtherMedicalOperationSession> openSessions) =>
 		CurrentGeneration is not null && msg.LimbIndex > 2
 		&& !openSessions.Any(open => open.Kind == MedicalOperationKind.Amputation && open.Target == target && open.LimbIndex == msg.LimbIndex)
-		&& access.GetCharacterData(actor) is { Health: { Alive: true, Conscious: true } } data
+		&& access.GetCharacterData(actor) is { Health: { Alive: true, Conscious: true } }
+		&& access.GetCharacterData(msg.Holder(actor)) is { } data
 		&& OtherMedicalOperationStartValidator.TryValidate(data, msg, out _)
-		&& PlayerItemIndex.Find(data, msg.ItemInstanceId) is var itemIndex && itemIndex >= 0
-		&& data.Items[itemIndex] is { Condition: > 0f } currentItem && currentItem.ItemId == originalItem?.ItemId
+		&& CarriedItemUseTree.TryFind(data.Items, msg.ItemInstanceId, out var currentItem)
+		&& currentItem.Condition > 0f && currentItem.ItemId == originalItem?.ItemId
 		&& kernelAuthority.FindItem(msg.ItemInstanceId) is { } held
-		&& ItemLocationChain.HolderOf(held, kernelAuthority.FindItem) == actor;
+		&& ItemLocationChain.HolderOf(held, kernelAuthority.FindItem) == msg.Holder(actor);
 
 	internal ProstheticRemovalInstructionMsg? CreateGrant(OtherMedicalOperationSession operation)
 	{

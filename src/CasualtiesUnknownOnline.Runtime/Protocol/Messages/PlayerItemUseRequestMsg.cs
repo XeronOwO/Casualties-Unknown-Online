@@ -70,4 +70,8 @@ public sealed class PlayerItemUseRequestMsg
 	/// </summary>
 	[ProtoMember(4)]
 	public float DoseMl { get; set; }
+
+	/// <summary>Holder of the selected supply. Zero denotes the operator's own item.</summary>
+	[ProtoMember(5)]
+	public ulong ItemOwnerSteamId { get; set; }
 }

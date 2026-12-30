@@ -65,6 +65,7 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 	{
 		var result = await ReadAsync(Host, "console-run", token, ("line", "/gamerule remoteBackpackAccess " + value));
 		Require(result.GetProperty("accepted").GetBoolean(), "backpack rule refused " + result);
+		await UntilAsync(() => ReadAsync(Host, "host-rules-read", token), s => Text(s, "remoteBackpackAccess") == value, "host backpack rule", token);
 		await UntilAsync(() => ReadAsync(Guest, "host-rules-read", token), s => Text(s, "remoteBackpackAccess") == value, "backpack rule", token);
 	}
 

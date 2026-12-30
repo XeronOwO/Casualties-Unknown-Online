@@ -82,4 +82,8 @@ public sealed class MedicalOperationEndCommittedMsg
 	/// <summary>The patient's body already ran this operation; the snapshot is for observers only.</summary>
 	[ProtoMember(16)]
 	public bool ImmediateProstheticRemoval { get; set; }
+
+	/// <summary>Holder of the selected supply. Zero denotes the operator's own item.</summary>
+	[ProtoMember(17)]
+	public ulong ItemOwnerSteamId { get; set; }
 }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -26,6 +28,22 @@ namespace CasualtiesUnknownOnline;
 /// </summary>
 internal sealed class OnlineUiContext
 {
+	private int _labelFrame = -1;
+	private Dictionary<ulong, string>? _labels;
+
+	internal string PlayerLabel(ulong id)
+	{
+		var frame = UnityEngine.Time.frameCount;
+		if (_labels == null || _labelFrame != frame)
+		{
+			var peers = Session.Members.Select(m => m.SteamId).Append(Session.LocalSteamId);
+			_labels = OnlineUiMemberLabel.ForRoster(peers, DisplayName);
+			_labelFrame = frame;
+		}
+
+		return _labels.TryGetValue(id, out var name) ? name : DisplayName(id);
+	}
+
 	internal SteamService Steam = null!;
 
 	internal SessionService Session = null!;

@@ -58,7 +58,8 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 		PlayerInteractionHealth? health,
 		IReadOnlyList<PlayerInteractionLimb> limbs,
 		out CommittedBatch? batch,
-		out Rejection? rejection) =>
+		out Rejection? rejection,
+		ulong operatorSteamId = 0) =>
 		TryExecute(
 			new RecordPlayerHealResultCommand(
 				_kernelAuthority.NextOperationId(),
@@ -72,7 +73,7 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 				itemConditionAfter,
 				healedLimbIndex,
 				health,
-				limbs),
+				limbs, OperatorSteamId: operatorSteamId),
 			actor,
 			"record-player-heal-result",
 			out batch,
@@ -95,7 +96,8 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 		bool targetRunsLimbAction,
 		bool becameLimbComponent,
 		out CommittedBatch? batch,
-		out Rejection? rejection) =>
+		out Rejection? rejection,
+		ulong operatorSteamId = 0) =>
 		TryExecute(
 			new RecordPlayerItemUseResultCommand(
 				_kernelAuthority.NextOperationId(),
@@ -115,13 +117,13 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 				drinkDose,
 				targetEatsTheItem,
 				targetRunsLimbAction,
-				becameLimbComponent),
+				becameLimbComponent, OperatorSteamId: operatorSteamId),
 			actor,
 			"record-player-item-use-result",
 			out batch,
 			out rejection);
 
-	internal bool TryCommitBloodDraw(ulong host, ulong owner, ulong donor, PlayerInteractionItem filled, ulong bagRevision, float bloodAfter, Action beforePublish)
+	internal bool TryCommitBloodDraw(ulong host, ulong owner, ulong donor, PlayerInteractionItem filled, ulong bagRevision, float bloodAfter, Action beforePublish, ulong operatorSteamId = 0)
 	{
 		const AuthorityKind authority = AuthorityKind.HostOnly;
 		var operation = _kernelAuthority.NextOperationId();
@@ -131,7 +133,7 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 		var update = new UpdateItemStateCommand(operation, actor, epoch, authority, id, filled.Data, bagRevision);
 		var result = new RecordPlayerItemUseResultCommand(operation, actor, epoch, authority, owner, donor,
 			id, false, filled, null, null, [], [], BloodDrawPlan.NativeLimbIndex, [],
-			BloodVolumeAfterDraw: bloodAfter, BagRevision: bagRevision + 1);
+			BloodVolumeAfterDraw: bloodAfter, BagRevision: bagRevision + 1, OperatorSteamId: operatorSteamId);
 		var draw = new CompositeGameCommand(operation, actor, epoch, authority, [update, result]);
 		return _kernelAuthority.TryExecuteHostCommand(draw, host, "blood-draw", out _, out _, beforePublish);
 	}

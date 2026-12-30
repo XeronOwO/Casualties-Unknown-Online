@@ -116,7 +116,7 @@ public interface IPlayerInteractionControl
 	bool TryGetCarried(ulong carrierSteamId, out ulong carriedSteamId);
 
 	/// <summary>Any role: request a heal from the Online UI (guest → host on the wire; host handles locally). ItemInstanceId 0 = host auto-selects a carried medical item; targetLimbIndex -1 = most-injured auto pick.</summary>
-	void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1);
+	void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, ulong itemOwnerSteamId = 0);
 
 	/// <summary>Host only: a heal request arrived (from the wire or the host's own UI).</summary>
 	void HandleHealRequest(ulong sender, PlayerHealRequestMsg msg);
@@ -138,7 +138,7 @@ public interface IPlayerInteractionControl
 	/// every family the host computes for itself and for a family this path refuses.
 	/// </summary>
 	/// <returns>False on local refusal or send failure. A guest still awaits the host's verdict.</returns>
-	bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f);
+	bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f, ulong itemOwnerSteamId = 0);
 
 	/// <summary>Host only: a consumable-use request arrived (from the wire or the host's own UI).</summary>
 	void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg);

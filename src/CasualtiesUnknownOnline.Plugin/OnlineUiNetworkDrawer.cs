@@ -45,7 +45,7 @@ internal static class OnlineUiNetworkDrawer
 		page.Section(ctx.T("network.peer_rtt"));
 		foreach (var member in session.Members)
 		{
-			var name = ctx.DisplayName(member.SteamId);
+			var name = ctx.PlayerLabel(member.SteamId);
 			var rtt = member.RttMs >= 0f ? $"{member.RttMs:F0} ms" : ctx.T("common.pending");
 			page.Muted($"{name}: {rtt}");
 		}

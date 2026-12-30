@@ -201,7 +201,7 @@ internal sealed class RemoteOtherMedicalOperationHandler
 		RemoteOtherMedicalItemRestore.Clear(session.ItemInstanceId);
 		RemoteOtherUseSessions.Arm(session);
 		_domains.PlayerInteraction.MedicalOperations.SendOtherStartRequest(
-			session.Target, session.ItemInstanceId, session.LimbIndex, session.Kind);
+			session.Target, session.ItemInstanceId, session.LimbIndex, session.Kind, RemoteInventoryItemId.Holder(item));
 		return true;
 	}
 
@@ -246,7 +246,7 @@ internal sealed class RemoteOtherMedicalOperationHandler
 		RemoteOtherUseSessions.Arm(session);
 		RemoteOtherMedicalMinigamePatch.Reset();
 		_domains.PlayerInteraction.MedicalOperations.SendOtherStartRequest(
-			session.Target, session.ItemInstanceId, session.LimbIndex, session.Kind);
+			session.Target, session.ItemInstanceId, session.LimbIndex, session.Kind, RemoteInventoryItemId.Holder(item));
 		_domains.Log.LogInformation("[MedicalView] started remote {Kind} minigame for {Target} limb {Limb} (item {ItemId}).",
 			session.Kind, session.Target, session.LimbIndex, item?.id ?? "-");
 		return true;

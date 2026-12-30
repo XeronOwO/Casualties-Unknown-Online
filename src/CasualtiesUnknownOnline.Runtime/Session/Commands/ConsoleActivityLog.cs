@@ -99,10 +99,10 @@ internal sealed class ConsoleActivityLog : IDisposable, ISessionReset
 					Add(transfer.FromSteamId, transfer.ToSteamId, key, transfer.Item.Identity.DefinitionId);
 					break;
 				case PlayerHealResultEvent heal:
-					Add(heal.HealerSteamId, heal.TargetSteamId, key);
+					Add(heal.OperatorSteamId == 0 ? heal.HealerSteamId : heal.OperatorSteamId, heal.TargetSteamId, key);
 					break;
 				case PlayerItemUseResultEvent use:
-					Add(use.UserSteamId, use.TargetSteamId, key, use.WornItem?.Identity.DefinitionId);
+					Add(use.OperatorSteamId == 0 ? use.UserSteamId : use.OperatorSteamId, use.TargetSteamId, key, use.WornItem?.Identity.DefinitionId);
 					break;
 			}
 		}

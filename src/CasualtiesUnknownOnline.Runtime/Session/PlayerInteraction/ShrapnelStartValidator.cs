@@ -21,7 +21,8 @@ internal static class ShrapnelStartValidator
 		CharacterDataMsg? operatorData,
 		MedicalOperationStartRequestMsg msg,
 		MedicalOperationClaims claims,
-		out string reason)
+		out string reason,
+		CharacterDataMsg? supplies = null)
 	{
 		reason = "";
 
@@ -39,14 +40,12 @@ internal static class ShrapnelStartValidator
 
 		if (msg.ItemInstanceId != 0)
 		{
-			var itemIndex = PlayerItemIndex.Find(operatorData, msg.ItemInstanceId);
-			if (itemIndex < 0 || itemIndex >= operatorData.Items.Count)
+			if (!CarriedItemUseTree.TryFind((supplies ?? operatorData).Items, msg.ItemInstanceId, out var item))
 			{
 				reason = "Tweezers not found.";
 				return false;
 			}
 
-			var item = operatorData.Items[itemIndex];
 			if (!IsTweezers(item.ItemId) || item.Condition <= 0f)
 			{
 				reason = "Item is not usable tweezers.";

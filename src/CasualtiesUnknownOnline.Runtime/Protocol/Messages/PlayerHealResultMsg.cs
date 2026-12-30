@@ -46,4 +46,8 @@ public sealed class PlayerHealResultMsg
 	/// <summary>The target's post-heal full limb state.</summary>
 	[ProtoMember(8)]
 	public List<CharacterLimbMsg> Limbs { get; set; } = [];
+
+	/// <summary>The player who performed the gesture. The supply can be held by a different player.</summary>
+	[ProtoMember(9)]
+	public ulong OperatorSteamId { get; set; }
 }

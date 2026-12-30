@@ -21,19 +21,16 @@ internal static class InjectionStartValidator
 		ILimbUseSemantics semantics,
 		CharacterDataMsg operatorData,
 		ulong itemInstanceId,
-		out int itemIndex,
+		out CharacterItemMsg item,
 		out string reason)
 	{
 		reason = "";
-		itemIndex = PlayerItemIndex.Find(operatorData, itemInstanceId);
-		if (itemIndex < 0 || itemIndex >= operatorData.Items.Count)
+		if (!CarriedItemUseTree.TryFind(operatorData.Items, itemInstanceId, out item))
 		{
-			itemIndex = -1;
 			reason = "Item not found.";
 			return false;
 		}
 
-		var item = operatorData.Items[itemIndex];
 		if (!InjectionAdmission.IsInjectableContainer(semantics, item.ItemId, item.Liquids))
 		{
 			reason = "Item is not injectable.";

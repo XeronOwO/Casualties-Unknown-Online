@@ -91,4 +91,8 @@ public sealed class MedicalOperationStateMsg
 
 	[ProtoMember(18)]
 	public float DressingFraction { get; set; }
+
+	/// <summary>Holder of the selected supply. Zero denotes the operator's own item.</summary>
+	[ProtoMember(19)]
+	public ulong ItemOwnerSteamId { get; set; }
 }

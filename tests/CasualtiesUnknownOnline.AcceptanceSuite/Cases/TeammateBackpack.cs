@@ -55,13 +55,78 @@ internal static class TeammateBackpack
 			TimeSpan.FromSeconds(6), token);
 		RemoteInventoryFixture.Require(HasControl(names, Key(first)) && HasControl(names, Key(second)), "both names must be available");
 		await session.ActionAsync(host, "click", token, ("-Control", Key(other)));
-		context.Read("other name selected", await RemoteInventoryFixture.UntilAsync(() => Gesture("read", other),
+		var layout = await RemoteInventoryFixture.UntilAsync(() => Gesture("read", other),
 			x => x.GetProperty("targetMatched").GetBoolean() && x.GetProperty("insideMenu").GetBoolean()
-				&& x.GetProperty("buttons").GetInt32() >= 3, "other player and contained menu buttons", token));
+				&& x.GetProperty("buttons").GetInt32() >= 3, "other player and contained menu buttons", token);
+		context.Read("other name selected", layout);
+		RemoteInventoryFixture.Require(layout.GetProperty("panelAlpha").GetSingle() is > 0 and <= 0.45f &&
+			layout.GetProperty("lightRows").GetBoolean() && layout.GetProperty("marks").GetInt32() == 1
+			&& layout.GetProperty("prefixes").GetInt32() == 2,
+			"expected a single transparent menu backing and one selected name " + layout);
 		var view = $"menu.member.open_backpack.{ulong.Parse(other, CultureInfo.InvariantCulture):X}";
 		var actions = await session.WaitUntilAsync(host, row => HasControl(row, view), TimeSpan.FromSeconds(6), token);
 		RemoteInventoryFixture.Require(HasControl(actions, view), "backpack action did not follow the selected name");
 		await Gesture("dismiss", other);
+		await fixture.ReadAsync(host, "virtual-input", token, ("mode", "move"), ("x", "920"), ("y", "500"), ("button", "0"));
+		try
+		{
+			await CheckDragOverlapAsync(context, fixture, first, token);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await fixture.ReadAsync(host, "virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0"));
+		}
+	}
+
+	private static async Task CheckDragOverlapAsync(CaseContext context, RemoteInventoryFixture fixture, string peer, CancellationToken token)
+	{
+		var host = context.Session.HostUrl;
+		var id = "0";
+		Task<JsonElement> Drag(string mode) => fixture.ReadAsync(host, "drag-hover", token, ("mode", mode), ("id", id), ("slot", "-1"));
+		await Drag("drop");
+		var source = await RemoteInventoryFixture.UntilAsync(() => Drag("source"), s => RemoteInventoryFixture.Text(s, "id") != "0",
+			"overlap test item", token);
+		id = RemoteInventoryFixture.Text(source, "id");
+		await Drag("start");
+		try
+		{
+			await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => RemoteInventoryFixture.Text(s, "drag") == id,
+				"held item before selecting a player", token);
+			var body = (await fixture.ReadAsync(context.Session.MemberUrl, "body-read", token)).GetProperty("localBody");
+			await fixture.ReadAsync(context.Session.AltUrl, "body-place", token,
+				("x", body.GetProperty("positionX").GetRawText()), ("y", body.GetProperty("positionY").GetRawText()));
+			var point = await RemoteInventoryFixture.UntilAsync(
+				() => fixture.ReadAsync(host, "teammate-menu", token, ("mode", "shared-point"), ("peer", peer)),
+				s => s.TryGetProperty("x", out _), "shared visible body area", token);
+			await fixture.ReadAsync(host, "virtual-input", token, ("mode", "move"), ("x", point.GetProperty("x").GetRawText()),
+				("y", point.GetProperty("y").GetRawText()), ("button", "0"));
+			var first = await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => s.GetProperty("distinct").GetBoolean()
+				&& s.GetProperty("selected").GetInt32() >= 0, "two readable names under the pointer", token);
+			context.Read("two possible recipients", first);
+			RemoteInventoryFixture.Require(first.GetProperty("scrollHint").GetBoolean()
+				&& first.GetProperty("nameAlpha").GetSingle() is > 0 and <= 0.45f
+				&& first.GetProperty("ringAlpha").GetSingle() is > 0 and <= 0.45f, "missing hint or opaque wheel " + first);
+			await Drag("scroll");
+			var scrolled = await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => s.GetProperty("selected").GetInt32()
+				== 1 - first.GetProperty("selected").GetInt32(), "wheel selected the other player", token);
+			context.Read("scroll changed the target", scrolled);
+			await Drag("switch");
+			var next = await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => s.GetProperty("selected").GetInt32()
+				== first.GetProperty("selected").GetInt32(), "sliding back to the original name while holding", token);
+			context.Read("slide returned to first recipient without opening a panel", next);
+			RemoteInventoryFixture.Require(RemoteInventoryFixture.Text(next, "drag") == id &&
+				!next.GetProperty("open").GetBoolean() && !next.GetProperty("chart").GetBoolean(), "switch consumed the drag");
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await fixture.ReadAsync(host, "drag-hover", cleanup.Token, ("mode", "release"), ("id", id), ("slot", "-1"));
+		}
+
+		context.Read("neutral release left item in place", await RemoteInventoryFixture.UntilAsync(() => Drag("read"),
+			s => RemoteInventoryFixture.Text(s, "drag") == "0" && s.GetProperty("ground").GetBoolean()
+			&& !s.GetProperty("wheel").GetBoolean(), "neutral cancellation", token));
 	}
 
 	internal static async Task UseAsync(CaseContext context, string viewer, string ownerId, bool denied, CancellationToken token)

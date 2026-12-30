@@ -183,6 +183,10 @@ internal sealed class OnlineUiControlView
 		var button = element.Kind is OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch
 			? OnlineUiControlFactory.ButtonOn(root, caption)
 			: null;
+		if (typography.IsPlayerMenu && button != null)
+		{
+			OnlineUiControlFactory.PrepareMenuRow(button);
+		}
 		var toggle = control != null ? control.GetComponent<Toggle>() : null;
 		var dropdown = control != null ? control.GetComponent<TMP_Dropdown>() : null;
 		var input = control != null ? control.GetComponent<TMP_InputField>() : null;
@@ -412,10 +416,11 @@ internal sealed class OnlineUiControlView
 			return;
 		}
 
-		if (!_layout.preferredHeight.Equals(OnlineUiWindowLayout.ControlHeight))
+		var height = _typography.IsPlayerMenu ? 31f : OnlineUiWindowLayout.ControlHeight;
+		if (!_layout.preferredHeight.Equals(height))
 		{
-			_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;
-			_layout.minHeight = OnlineUiWindowLayout.ControlHeight;
+			_layout.preferredHeight = height;
+			_layout.minHeight = height;
 		}
 	}
 

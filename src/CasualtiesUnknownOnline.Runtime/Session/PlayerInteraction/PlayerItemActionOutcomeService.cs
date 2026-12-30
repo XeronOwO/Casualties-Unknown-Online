@@ -50,8 +50,8 @@ internal sealed class PlayerItemActionOutcomeService(
 	/// The host admitted a cross-player use of this item by this actor — remember who owns it, the item's definition as it is NOW (the reports are
 	/// classified by it), and the limb when the family is about one.
 	/// </summary>
-	internal void Admit(ulong actor, ulong itemId, ulong owner, string definitionId, int limbIndex = -1) =>
-		_uses.Grant(actor, itemId, owner, definitionId, limbIndex);
+	internal void Admit(ulong actor, ulong itemId, ulong owner, string definitionId, int limbIndex = -1, ulong operatorId = 0) =>
+		_uses.Grant(actor, itemId, owner, definitionId, limbIndex, operatorId);
 
 	/// <summary>Session ended: an admission belongs to the session that issued it.</summary>
 	public void ResetSessionState()
@@ -74,7 +74,7 @@ internal sealed class PlayerItemActionOutcomeService(
 	internal PlayerItemUseResultMsg? HandleOutcome(ulong sender, PlayerItemActionOutcomeMsg msg)
 	{
 		if (msg.ItemInstanceId == 0
-			|| !_uses.TryTake(sender, msg.ItemInstanceId, out var owner, out var appliedLimbIndex, out var admittedDefinition))
+			|| !_uses.TryTake(sender, msg.ItemInstanceId, out var owner, out var appliedLimbIndex, out var admittedDefinition, out var operatorId))
 		{
 			_log.LogWarning("[ItemUse] No outstanding use by {Actor} for item {ItemId}.", sender, msg.ItemInstanceId);
 			return null;
@@ -167,6 +167,7 @@ internal sealed class PlayerItemActionOutcomeService(
 			return new PlayerItemUseResultMsg
 			{
 				UserSteamId = owner,
+				OperatorSteamId = operatorId,
 				TargetSteamId = sender,
 				ItemInstanceId = originalItem.InstanceId,
 				// The owner's own object is gone either way: the native apply destroyed the
@@ -192,6 +193,7 @@ internal sealed class PlayerItemActionOutcomeService(
 		return new PlayerItemUseResultMsg
 		{
 			UserSteamId = owner,
+			OperatorSteamId = operatorId,
 			TargetSteamId = sender,
 			ItemInstanceId = originalItem.InstanceId,
 			ItemDestroyed = destroyed,

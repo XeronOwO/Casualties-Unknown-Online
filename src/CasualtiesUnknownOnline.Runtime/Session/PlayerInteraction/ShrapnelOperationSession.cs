@@ -17,6 +17,7 @@ internal sealed class ShrapnelOperationSession
 	internal int Sequence;
 	internal long LastUpdateMs;
 	internal readonly HashSet<ulong> Operators = [];
+	internal readonly Dictionary<ulong, ulong> ItemOwners = [];
 	internal readonly Dictionary<ulong, ulong> OperatorItems = [];
 	internal readonly Dictionary<int, ShrapnelPieceState> Pieces = [];
 

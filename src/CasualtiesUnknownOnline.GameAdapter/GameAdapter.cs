@@ -36,13 +36,8 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
-/// Game Adapter for the current Casualties Unknown (Demo) build (architecture.md
-/// §4). The only layer that knows game types. Thin coordinator: owns the
-/// lifecycle (probe/install/uninstall), the Update pump (orchestrating the
-/// domain pumps) and the Runtime boundary interfaces. The Harmony patch bridge,
-/// session wiring and direct player-interaction apply side live in real
-/// top-level collaborators, and the deep domain logic lives in the modules
-/// composed by <see cref="GameAdapterDomains"/>.
+/// Coordinates native patches, frame updates and runtime ports. The bridge, session
+/// binding and interaction handlers delegate gameplay to <see cref="GameAdapterDomains"/>.
 /// </summary>
 public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnlineUiSurface, ILocalVoluntaryWake, ISleepPatchPort, ICuoService, IModEntitySpawner, IModItemSpawner, IModTilePlacer, IModStructurePlacer, IModLiquidPlacer, IModNativeApiProvider, ILayerPanelVisibilityPump
 {
@@ -361,6 +356,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool IPlayerAnchorQuery.TryGetRemoteBodyBounds(ulong steamId, out RemoteScreenTarget target) =>
 		_domains.Renderer.TryGetRemoteBodyBounds(steamId, out target);
+
+	bool IPlayerAnchorQuery.IsNamedOnWheel(ulong steamId) => _domains.DragUse.IsNamedOnWheel(steamId);
 
 	bool IPlayerAnchorQuery.HasLeftPlay(ulong steamId) => _domains.Renderer.HasLeftPlay(steamId);
 

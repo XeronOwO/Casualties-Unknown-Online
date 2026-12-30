@@ -61,14 +61,12 @@ internal sealed class RemoteMedicalOperationHandler
 			return false;
 		}
 
-		// A remote-backpack display proxy belongs to another player's
-		// inventory; in the medical view the acting player can only use their
-		// own carried item on the remote subject.
-		if (dragItem.GetComponent<RemoteCloneRender>() != null) // Unity object — ==
+		var proxy = dragItem.GetComponent<RemoteCloneRender>() != null;
+		var marker = dragItem.GetComponent<RemoteInventoryItemId>();
+		if (proxy && (marker == null || marker.OwnerSteamId == 0 || RemoteBackpackView.ReadOnlyDrag
+			|| !_domains.Session.IsRemoteInWorld(marker.OwnerSteamId)))
 		{
-			_domains.Log.LogWarning("[MedicalView] refused limb use: dragged item {ItemId} is a remote display proxy, not a local medical item.",
-				dragItem.id);
-			_domains.PlayerInteraction.NotifyUseRefused(RefuseLimbUse("refusal.not_yours_to_use"));
+			_domains.PlayerInteraction.NotifyUseRefused(RefuseLimbUse("refusal.supply_unavailable"));
 			return false;
 		}
 
@@ -80,8 +78,9 @@ internal sealed class RemoteMedicalOperationHandler
 			return false;
 		}
 
-		var instance = dragItem.GetComponent<ItemInstanceId>();
-		if (instance == null || instance.Id == 0) // Unity object — ==
+		var identity = dragItem.GetComponent<ItemInstanceId>();
+		var instanceId = proxy ? marker!.Id : identity != null ? identity.Id : 0;
+		if (instanceId == 0)
 		{
 			_domains.Log.LogWarning("[MedicalView] refused limb use: local item {ItemId} has no authoritative instance id.",
 				dragItem.id);
@@ -97,7 +96,7 @@ internal sealed class RemoteMedicalOperationHandler
 			return false;
 		}
 
-		var dispatch = TryDispatchLimbUse(dragItem, limbIndex, target, instance.Id);
+		var dispatch = TryDispatchLimbUse(dragItem, limbIndex, target, instanceId);
 		if (dispatch == LimbUseDispatch.Refused)
 		{
 			return false;
@@ -173,7 +172,7 @@ internal sealed class RemoteMedicalOperationHandler
 
 		if (RemoteHealProfiles.IsHealItem(dragItem.id))
 		{
-			_domains.PlayerInteraction.SendHealRequest(target, itemInstanceId, limbIndex);
+			_domains.PlayerInteraction.SendHealRequest(target, itemInstanceId, limbIndex, RemoteInventoryItemId.Holder(dragItem));
 			_domains.Log.LogInformation("[MedicalView] requested heal of {Target} limb {Limb} with {ItemId} (id {InstanceId}).",
 				target, limbIndex, dragItem.id, itemInstanceId);
 			return LimbUseDispatch.Dispatched;
@@ -203,7 +202,7 @@ internal sealed class RemoteMedicalOperationHandler
 		// so the request is the whole gesture and the clip is the delegate's own —
 		// DispatchedNative is what keeps this table from replaying a second copy of it.
 		var native = LimbToolAdmission.IsLimbTool(_domains.LimbUseSemantics, _domains.SolidFoodSemantics, dragItem.id);
-		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex))
+		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex, itemOwnerSteamId: RemoteInventoryItemId.Holder(dragItem)))
 		{
 			return LimbUseDispatch.Refused;
 		}
@@ -239,7 +238,7 @@ internal sealed class RemoteMedicalOperationHandler
 			return false;
 		}
 
-		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex, doseMl))
+		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex, doseMl, RemoteInventoryItemId.Holder(dragItem)))
 		{
 			return false;
 		}

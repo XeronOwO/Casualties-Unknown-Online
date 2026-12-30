@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
@@ -54,6 +55,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		ISessionControl session,
 		PacketSender sender,
 		ICharacterDataControl characters,
+		IHostRules hostRules,
 		IItemControl items,
 		IPlayerInteractionVisibility visibility,
 		ILocalCharacterCapture localCapture,
@@ -72,7 +74,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		_time = time;
 		_log = log;
 		_injectionReports = new MedicalInjectionReportBuffer(session, sender, adaptiveRates, time, log);
-		_access = new PlayerCharacterAccess(session, characters);
+		_access = new PlayerCharacterAccess(session, characters, hostRules, kernelAuthority, visibility);
 		_applier = new MedicalOperationInjectionApplier(_access, _items, kernelAuthority, session, log);
 		_bodyGate = new MedicalTargetBodyGate(session, sender, _access, localCapture, time, log, () => new KernelWorldGenerationSource(kernelAuthority).Current);
 		_shrapnel = new ShrapnelOperationSessionService(
@@ -136,7 +138,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 
 	// ---- IMedicalOperationControl: client send surface ----
 
-	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex)
+	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -146,6 +148,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		var msg = new MedicalOperationStartRequestMsg
 		{
 			TargetSteamId = targetSteamId,
+			ItemOwnerSteamId = itemOwnerSteamId,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = targetLimbIndex,
 			Kind = MedicalOperationKind.Injection,
@@ -228,8 +231,8 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 	// shrapnel-specific multi-operator state lives in the shrapnel domain
 	// service and is forwarded here through the same Start/State/End events.
 
-	public void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex) =>
-		_shrapnel.SendStartRequest(targetSteamId, itemInstanceId, targetLimbIndex);
+	public void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0) =>
+		_shrapnel.SendStartRequest(targetSteamId, itemInstanceId, targetLimbIndex, itemOwnerSteamId);
 
 	public void HandleShrapnelStartRequest(ulong sender, MedicalOperationStartRequestMsg msg) =>
 		_shrapnel.HandleStartRequest(sender, msg);
@@ -248,8 +251,8 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 
 	// ---- IMedicalOperationControl: Stage 3 other-action surface ----
 
-	public void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind) =>
-		_other.SendStartRequest(targetSteamId, itemInstanceId, targetLimbIndex, kind);
+	public void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind, ulong itemOwnerSteamId = 0) =>
+		_other.SendStartRequest(targetSteamId, itemInstanceId, targetLimbIndex, kind, itemOwnerSteamId);
 
 	public void SendOtherUpdate(ulong operationId, MedicalOperationUpdateAction action, float value1 = 0f, float value2 = 0f, float value3 = 0f, bool flag1 = false) =>
 		_other.SendUpdate(operationId, action, value1, value2, value3, flag1);
@@ -504,7 +507,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		_bodyGate.OnMemberRemoved(steamId);
 		foreach (var session in _active.Values.ToList())
 		{
-			if (session.Operator == steamId || session.Target == steamId)
+			if (session.Operator == steamId || session.Target == steamId || session.ItemOwner == steamId)
 			{
 				_log.LogWarning("[MedicalOps] operation {OperationId} terminated because {SteamId} left the session.", session.OperationId, steamId);
 				Terminate(session, MedicalOperationTerminalReason.Disconnected);

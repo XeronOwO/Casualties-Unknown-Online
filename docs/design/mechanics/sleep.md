@@ -54,9 +54,9 @@ bed, and the game treats it as ordinary sleep.
 
 | Condition | The player reads |
 |---|---|
-| the target is unconscious from injury, awake status is required and the body is not asleep | `use.refused.target_unconscious` |
-| the target is dead | `use.refused.target_dead` |
-| the operator itself is not conscious | `use.refused.not_conscious` |
+| the target is unconscious from injury, awake status is required and the body is not asleep | `refusal.patient_is_unconscious` |
+| the target is dead | `refusal.patient_is_dead` |
+| the operator itself is not conscious | `refusal.user_not_conscious` |
 
 ## Who judges
 

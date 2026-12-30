@@ -20,7 +20,7 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 	{
 		Clear();
 		var camera = PlayerCamera.main;
-		if (dragItem == null || camera == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld) // Unity objects
+		if (domains.DragUse.Choosing || dragItem == null || camera == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld) // Unity objects
 		{
 			return;
 		}
@@ -43,6 +43,26 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 		{
 			_cue = new DragUseCue(DragCueAction.Unavailable, RemoteBackpackView.FocusedSteamId);
 			ResetCenter(camera);
+			return;
+		}
+
+		if (!local && held && RemoteBackpackView.IsOpen && GiveGestureModePolicy.Read(camera) == GiveGestureMode.DisplayedBackpack
+			&& DragUseCuePolicy.DifferentBackpack(RemoteDragProxyQuery.OwnerSteamId(dragItem), RemoteBackpackView.FocusedSteamId))
+		{
+			if (DragGiveTargetResolver.Resolve(dragItem, camera, uiCasts) != null)
+			{
+				_cue = new DragUseCue(DragCueAction.Unavailable, RemoteBackpackView.FocusedSteamId);
+				ResetCenter(camera);
+			}
+			else if (DragUseCenter.IsUnderPointer(camera))
+			{
+				_cue = DragUseCuePolicy.ForCenter(domains, camera, dragItem);
+				if (!_cue.CanUse)
+				{
+					ResetCenter(camera);
+				}
+			}
+
 			return;
 		}
 

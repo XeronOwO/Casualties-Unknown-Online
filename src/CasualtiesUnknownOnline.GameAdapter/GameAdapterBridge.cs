@@ -311,8 +311,13 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public bool IsInventoryItemReserved(Item? item) => domains.Session.SessionActive && item != null
 		&& domains.PlayerInteraction.IsInventoryItemReserved(OperationTrace.IdOf(item));
 
-	public void AutoOpenRemoteBackpackForDrag(Item? dragItem, bool allowHover = true) =>
-		domains.DragUse.AutoOpenFor(dragItem, allowHover);
+	public bool UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default)
+	{
+		domains.DragUse.UpdateWheel(dragItem, allowHover, pointer);
+		return domains.DragUse.Choosing;
+	}
+
+	public bool ReleaseTeammateWheel(Item item) => domains.DragUse.Release(item);
 
 	public void ReportRemoteDragUnresolved(Item dragItem) => _remoteDragIntents.ReportUnresolved(dragItem);
 

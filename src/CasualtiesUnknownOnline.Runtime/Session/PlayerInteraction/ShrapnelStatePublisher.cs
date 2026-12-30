@@ -33,6 +33,6 @@ internal sealed class ShrapnelStatePublisher(
 		}
 
 		MedicalOperationStateMsg For(ulong recipient) =>
-			_writer.BuildState(shrapnel, recipient, patientChanged, recipient == joined);
+			_writer.BuildState(shrapnel, recipient, patientChanged, joined);
 	}
 }

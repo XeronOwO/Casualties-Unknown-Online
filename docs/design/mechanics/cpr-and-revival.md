@@ -71,8 +71,8 @@ There is no native CPR: the accepted record states that "Native `Assembly-CSharp
 |---|---|
 | the operator is too weak to compress | `medical.cpr_too_weak` |
 | the operator has no stamina for the press | `medical.cpr_exhausted` |
-| the target is dead | `use.refused.target_dead` |
-| no patient selected | `use.refused.no_patient_selected` |
+| the target is dead | `refusal.patient_is_dead` |
+| no patient selected | `refusal.no_patient_selected` |
 
 ## Who judges
 

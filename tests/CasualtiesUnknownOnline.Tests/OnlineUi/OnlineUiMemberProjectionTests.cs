@@ -582,6 +582,8 @@ public sealed class OnlineUiMemberProjectionTests
 
 		Assert.Equal(Remote.ToString("X"), rows[0].PeerIdHex);
 		Assert.Equal(Other.ToString("X"), rows[1].PeerIdHex);
+		Assert.Equal("#200 Alice", rows[0].DisplayLabel);
+		Assert.Equal("#300 alice", rows[1].DisplayLabel);
 	}
 
 	[Fact]
@@ -595,6 +597,8 @@ public sealed class OnlineUiMemberProjectionTests
 
 		Assert.Null(rows[0].PeerIdHex);
 		Assert.Null(rows[1].PeerIdHex);
+		Assert.Equal("Alice", rows[0].DisplayLabel);
+		Assert.Equal("Bob", rows[1].DisplayLabel);
 	}
 
 	[Fact]
@@ -733,7 +737,7 @@ public sealed class OnlineUiMemberProjectionTests
 
 			public MedicalSessionCutCounts PendingCutSessions => new(0, 0, 0);
 
-			public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex) { }
+			public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0) { }
 			public void HandleStartRequest(ulong sender, MedicalOperationStartRequestMsg msg) { }
 			public void HandleTargetCheckRequest(ulong sender, MedicalOperationTargetCheckRequestMsg msg) { }
 			public void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg) { }
@@ -746,13 +750,13 @@ public sealed class OnlineUiMemberProjectionTests
 			public void HandleEndRequest(ulong sender, MedicalOperationEndRequestMsg msg) { }
 			public void SendCancelRequest(ulong operationId) { }
 			public void HandleCancelRequest(ulong sender, MedicalOperationCancelMsg msg) { }
-			public void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex) { }
+			public void SendShrapnelStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0) { }
 			public void HandleShrapnelStartRequest(ulong sender, MedicalOperationStartRequestMsg msg) { }
 			public void SendShrapnelUpdate(ulong operationId, ShrapnelPieceUpdate update) { }
 			public void HandleShrapnelUpdate(ulong sender, MedicalOperationUpdateMsg msg) { }
 			public void SendShrapnelEndRequest(ulong operationId) { }
 			public void HandleShrapnelEndRequest(ulong sender, MedicalOperationEndRequestMsg msg) { }
-			public void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind) { }
+			public void SendOtherStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind, ulong itemOwnerSteamId = 0) { }
 			public void SendOtherUpdate(ulong operationId, MedicalOperationUpdateAction action, float value1 = 0f, float value2 = 0f, float value3 = 0f, bool flag1 = false) { }
 			public void SendOtherEndRequest(ulong operationId, float total = 0f) { }
 			public void FireStartAckReceived(MedicalOperationStartAckMsg msg) => StartAckReceived?.Invoke(msg);
@@ -906,7 +910,7 @@ public sealed class OnlineUiMemberProjectionTests
 			return false;
 		}
 
-		public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1)
+		public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, ulong itemOwnerSteamId = 0)
 		{
 		}
 
@@ -924,7 +928,7 @@ public sealed class OnlineUiMemberProjectionTests
 			remove { }
 		}
 
-		public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f) => false;
+		public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f, ulong itemOwnerSteamId = 0) => false;
 
 		public void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg)
 		{

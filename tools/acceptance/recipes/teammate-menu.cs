@@ -41,7 +41,7 @@
 	};
 	var pickupWon = false;
 	var onScreen = anchors.TryGetRemoteBodyBounds(peer, out var primary);
-	if (mode == "overlap")
+	if (mode == "overlap" || mode == "shared-point")
 	{
 		var session = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
 		var found = false;
@@ -54,6 +54,7 @@
 			var bottom = UnityEngine.Mathf.Min(primary.Bottom, secondary.Bottom);
 			if (left >= right || top >= bottom) { continue; }
 			point = new UnityEngine.Vector2((left + right) / 2f, UnityEngine.Screen.height - (top + bottom) / 2f);
+			if (mode == "shared-point") return System.Text.Json.JsonSerializer.Serialize(new { ok=true, point.x, point.y });
 			if (pickup(point))
 			{
 				press(point);
@@ -84,10 +85,15 @@
 		if (mode == "open" && pickup(point))
 		{
 			// Leave the item alone. Choose a clear point on the same player's torso.
-			foreach (var ratio in new [] { 0.45f, 0.6f, 0.3f, 0.75f })
+			foreach (var fx in new [] { 0.5f, 0.25f, 0.75f, 0.1f, 0.9f })
 			{
-				var torso = new UnityEngine.Vector2(primary.X, UnityEngine.Screen.height - UnityEngine.Mathf.Lerp(primary.Top, primary.Bottom, ratio));
-				if (!pickup(torso)) { point = torso; break; }
+				foreach (var ratio in new [] { 0.45f, 0.6f, 0.3f, 0.75f, 0.15f, 0.9f })
+				{
+					var torso = new UnityEngine.Vector2(UnityEngine.Mathf.Lerp(primary.Left, primary.Right, fx),
+						UnityEngine.Screen.height - UnityEngine.Mathf.Lerp(primary.Top, primary.Bottom, ratio));
+					if (!pickup(torso)) { point = torso; break; }
+				}
+				if (!pickup(point)) { break; }
 			}
 		}
 	}
@@ -109,14 +115,28 @@
 	if (mode != "read") { press(point); }
 	var insideMenu = true;
 	var buttons = 0;
+	var panelAlpha = 0f;
+	var width = 0f;
+	var height = 0f;
+	var lightRows = true;
+	var marks = 0;
+	var prefixes = 0;
 	if (mode == "read")
 	{
 		var panel = UnityEngine.GameObject.Find("CUO Online UI Player Menu");
 		if (panel != null)
 		{
 			var rect = (UnityEngine.RectTransform)panel.transform;
+			panelAlpha = panel.GetComponent<UnityEngine.UI.Image>().color.a;
+			width = rect.rect.width;
+			height = rect.rect.height;
 			foreach (var button in panel.GetComponentsInChildren<UnityEngine.UI.Button>(false))
 			{
+				var text = button.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+				if (text && text.text.StartsWith("#", System.StringComparison.Ordinal)) { prefixes++; }
+				var marker = button.transform.Find("Target");
+				if (marker && marker.GetComponent<UnityEngine.UI.Image>().enabled) { marks++; }
+				if (button.image == null || button.image.sprite != null || !button.image.raycastTarget || button.colors.normalColor.a > 0.01f || button.image.color.a > 0.31f) { lightRows = false; }
 				var corners = new UnityEngine.Vector3[4];
 				((UnityEngine.RectTransform)button.transform).GetWorldCorners(corners);
 				foreach (var corner in corners)
@@ -134,6 +154,6 @@
 	var sessionView = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
 	var visibility = (CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionVisibility)field(ctx, "Visibility");
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, insideMenu, buttons, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, insideMenu, buttons, panelAlpha, lightRows, width, height, marks, prefixes, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
 		watching = field(ctx, "IsSpectator"), sight = visibility.HasLineOfSight(sessionView.LocalSteamId, peer), left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

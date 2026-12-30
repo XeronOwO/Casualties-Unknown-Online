@@ -17,6 +17,43 @@ public static class OnlineUiMemberLabel
 
 	private const string Ellipsis = "…";
 
+	/// <summary>Resolve against the whole roster before a view filters by reach, sleep or overlap.</summary>
+	internal static Dictionary<ulong, string> ForRoster(IEnumerable<ulong> peers, Func<ulong, string> displayName)
+	{
+		var names = new Dictionary<ulong, string>();
+		var repeated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var id in peers)
+		{
+			if (names.ContainsKey(id))
+			{
+				continue;
+			}
+
+			var name = displayName(id).Replace('\r', ' ').Replace('\n', ' ').Trim();
+			names.Add(id, name);
+			if (!seen.Add(name) || name.Length == 0)
+			{
+				repeated.Add(name);
+			}
+		}
+
+		if (repeated.Count > 0)
+		{
+			foreach (var id in names.Keys.ToArray())
+			{
+				var name = names[id];
+				if (repeated.Contains(name))
+				{
+					var number = ShortId(id, names.Keys);
+					names[id] = name.Length == 0 ? number : number + " " + name;
+				}
+			}
+		}
+
+		return names;
+	}
+
 	/// <summary>Keep a distinguishing part of the ID before a name that may be clipped.</summary>
 	internal static string ShortId(ulong id, IEnumerable<ulong> peers)
 	{

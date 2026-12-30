@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using Microsoft.Extensions.Logging;
 
@@ -53,7 +54,8 @@ internal static class NativeLimbToolApply
 			return false;
 		}
 
-		if (!domains.StandingMaterializer.TryGetStandingItem(itemInstanceId, out var item))
+		var carried = CarriedItemLocator.TryFind(body, itemInstanceId, out var item);
+		if (!carried && !domains.StandingMaterializer.TryGetStandingItem(itemInstanceId, out item))
 		{
 			domains.Log.LogWarning("[ItemUse] the limb tool on item {ItemId} cannot run: no standing object stands for that id on this client.", itemInstanceId);
 			return false;
@@ -62,7 +64,7 @@ internal static class NativeLimbToolApply
 		// The category, not only the marker: the item's owner may have dropped it while
 		// the request was in flight, and treating this body with an item that just left
 		// the inventory would spend a resource its owner no longer offers.
-		if (!StandingItems.Is(item))
+		if (!carried && !StandingItems.Is(item))
 		{
 			domains.Log.LogWarning("[ItemUse] the limb tool on item {ItemId} cannot run: its data row is no longer a carried row on this client.", itemInstanceId);
 			return false;

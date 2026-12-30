@@ -29,6 +29,9 @@ internal sealed class RemoteMedicalCoordinator(
 	private readonly IMapper _mapper = mapper;
 	private readonly ILogger<RemoteMedicalCoordinator> _log = log;
 
+	internal bool HasHealth(ulong steamId) =>
+		_characterData.CloneData.TryGetValue(steamId, out var data) && data.Health is not null;
+
 	internal bool Open(ulong steamId, string displayName)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)

@@ -28,10 +28,10 @@ and the body's own rules decide whether that place can take it.
 
 | Condition | The player reads |
 |---|---|
-| the garment has no place on the target | `use.refused.garment_no_place` |
-| that limb or slot is not available | `use.refused.limb_or_slot_unavailable` |
-| the target is dead | `use.refused.target_dead` |
-| the item is not the operator's | `use.refused.not_yours` |
+| the garment has no place on the target | `refusal.garment_has_no_place` |
+| that limb or slot is not available | `refusal.slot_unavailable` |
+| the target is dead | `refusal.patient_is_dead` |
+| the supply disappeared or access changed | `refusal.supply_unavailable` |
 
 ## Who judges
 

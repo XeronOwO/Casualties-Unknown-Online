@@ -30,6 +30,8 @@ public sealed class DragTargetSelection
 	/// <summary>The current target, or null before any range has been entered during this drag.</summary>
 	public ulong? Target { get; private set; }
 
+	internal IReadOnlyList<ulong> Candidates => _inRange;
+
 	/// <summary>Whether the cursor is currently inside the target's detection range.</summary>
 	public bool IsTargetInRange => Target is { } target && IsInRange(target);
 

@@ -37,7 +37,7 @@ internal sealed class OtherMedicalOperationSessionService(
 	private readonly MedicalTargetBodyGate _bodyGate = bodyGate;
 	private readonly MedicalOperationIdAllocator _operationIds = operationIds;
 	private readonly ILogger _log = log;
-	private readonly OtherMedicalOperationApplier _applier = new(access, items, kernelAuthority, session);
+	private readonly OtherMedicalOperationApplier _applier = new(access, items, kernelAuthority, session, log);
 	private readonly ProstheticRepairOperationApplier _repair = new(access, kernelAuthority, session);
 	private readonly OtherMedicalRemovalApplier _removal = new(access, items, kernelAuthority, session, log);
 	private readonly ProstheticRemovalExchange _prosthetic = new(session, sender, access, bodyGate, time, kernelAuthority, log);
@@ -67,7 +67,7 @@ internal sealed class OtherMedicalOperationSessionService(
 
 	// ---- Client send surface ----
 
-	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind)
+	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, MedicalOperationKind kind, ulong itemOwnerSteamId = 0)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -77,6 +77,7 @@ internal sealed class OtherMedicalOperationSessionService(
 		var msg = new MedicalOperationStartRequestMsg
 		{
 			TargetSteamId = targetSteamId,
+			ItemOwnerSteamId = itemOwnerSteamId,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = targetLimbIndex,
 			Kind = kind,
@@ -154,7 +155,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (!IsStage3Kind(msg.Kind))
+		if (!OtherMedicalOperationStartValidator.Supports(msg.Kind))
 		{
 			// Answered, not dropped. This family is the facade's fallback for every kind that is neither
 			// an injection nor a fragment pull, so an unnamed or unknown kind lands HERE — and it used to
@@ -170,8 +171,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		var operatorData = _access.GetCharacterData(sender);
-		if (operatorData?.Health is not { } operatorHealth || !operatorHealth.Conscious || !operatorHealth.Alive)
+		if (_access.GetCharacterData(sender)?.Health is not { Alive: true, Conscious: true })
 		{
 			RejectStart(sender, target, msg, "Operator is not conscious/alive.");
 			return;
@@ -183,16 +183,22 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
+		var holder = msg.Holder(sender);
+		if (!_access.CanUseSupply(sender, holder, msg.ItemInstanceId) || _access.GetCharacterData(holder) is not { } supplies)
+		{
+			RejectStart(sender, target, msg, "The selected supply is unavailable.");
+			return;
+		}
+
 		var isRepair = msg.Kind == MedicalOperationKind.ProstheticRepair;
-		if (!isRepair && !OtherMedicalOperationStartValidator.TryValidate(operatorData, msg, out var itemReason))
+		if (!isRepair && !OtherMedicalOperationStartValidator.TryValidate(supplies, msg, out var itemReason))
 		{
 			RejectStart(sender, target, msg, itemReason);
 			return;
 		}
 
-		var itemIndex = isRepair || msg.ItemInstanceId == 0 ? -1 : PlayerItemIndex.Find(operatorData, msg.ItemInstanceId);
-		var originalItem = isRepair ? _repair.CurrentMaterial(sender, msg.ItemInstanceId)
-			: itemIndex >= 0 ? operatorData.Items[itemIndex] : null;
+		var originalItem = isRepair ? _repair.CurrentMaterial(holder, msg.ItemInstanceId)
+			: CarriedItemUseTree.TryFind(supplies.Items, msg.ItemInstanceId, out var found) ? found : null;
 		if (isRepair && originalItem is null)
 		{
 			RejectStart(sender, target, msg, "Prosthetic repair material is unavailable.");
@@ -263,7 +269,7 @@ internal sealed class OtherMedicalOperationSessionService(
 		var repairPatches = 0;
 		if (msg.Kind == MedicalOperationKind.ProstheticRepair)
 		{
-			repairPatches = _repair.AvailablePatches(sender, originalItem);
+			repairPatches = _repair.AvailablePatches(msg.Holder(sender), originalItem);
 			if (repairPatches == 0 || _sessions.Values.Any(open => open.Kind == msg.Kind && open.Target == target && open.LimbIndex == msg.LimbIndex))
 			{
 				RejectStart(sender, target, msg, "Repair material is unavailable or this limb already has a repair in progress.");
@@ -284,6 +290,7 @@ internal sealed class OtherMedicalOperationSessionService(
 		{
 			OperationId = _operationIds.Next(),
 			Operator = sender,
+			ItemOwner = msg.Holder(sender),
 			Target = target,
 			ItemInstanceId = msg.ItemInstanceId,
 			ItemId = originalItem?.ItemId ?? "",
@@ -358,6 +365,12 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		if (session.ProstheticCheckId != 0)
 		{
+			return;
+		}
+
+		if (!_access.CanUseSupply(sender, session.ItemOwner, session.ItemInstanceId))
+		{
+			Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Cancelled);
 			return;
 		}
 
@@ -514,7 +527,7 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		foreach (var session in _sessions.Values.ToList())
 		{
-			if (session.Target == steamId || (session.Operator == steamId && !session.HasIrreversibleGrant && session.OrganicCut?.FinalExposure.HasValue != true))
+			if (session.Target == steamId || ((session.Operator == steamId || session.ItemOwner == steamId) && !session.HasIrreversibleGrant && session.OrganicCut?.FinalExposure.HasValue != true))
 			{
 				Settlement.PrepareTerminal(session);
 				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);
@@ -584,15 +597,4 @@ internal sealed class OtherMedicalOperationSessionService(
 			Kind = msg.Kind,
 		}, operatorId);
 	}
-
-	private static bool IsStage3Kind(MedicalOperationKind kind) =>
-		kind is MedicalOperationKind.Bandage
-			or MedicalOperationKind.SplintRemoval
-			or MedicalOperationKind.TourniquetRemoval
-			or MedicalOperationKind.Dislocation
-			or MedicalOperationKind.Aed
-			or MedicalOperationKind.ManualDefib
-			or MedicalOperationKind.Amputation
-			or MedicalOperationKind.Cpr
-			or MedicalOperationKind.ProstheticRepair;
 }

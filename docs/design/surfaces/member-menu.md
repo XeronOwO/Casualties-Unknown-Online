@@ -4,12 +4,20 @@ The menu a player opens on a teammate, and the actions it offers.
 
 ## What the player does
 
-Right-click a visible teammate to open the menu at the pointer. A single target has a
-heading. For overlapping bodies, the highlighted name button identifies the closest
-player and their actions are available immediately. Choose another name only if needed.
-For duplicate names, show enough trailing digits of the peer ID before the name to
-distinguish it, including when a long name is shortened. Hover to read the full name
-and ID. All buttons share a column that stays inside the panel and viewport.
+Right-click a visible teammate with an empty pointer. An item already being dragged
+uses the [two-panel wheel](drag-cue.md). A single target has a heading. For
+overlapping bodies, a white mark identifies the selected name. The nearest body
+starts selected. Click a different name to change the target.
+
+Use the roster to distinguish duplicate names, even if only one of the players
+is under the pointer. Put a number sign and enough trailing decimal digits to be
+unique before the name, so truncation preserves the number. Keep unique names
+plain. Apply the same order on the wheel, in the roster, in the opened view and
+on world labels. A name button's hover text gives the full ID for duplicates.
+Use one translucent black backdrop, white text and a faint hover fill. Reserve
+space for the selection mark so switching never moves the text. The minimum
+width is 200 canvas units. Each action has a 31-unit hit area, including empty
+space to either side. Measure long labels and keep the column inside the viewport.
 Using an action closes the menu. Click outside to cancel. The Online window's Players page
 lists people and permissions. It has no gameplay buttons.
 

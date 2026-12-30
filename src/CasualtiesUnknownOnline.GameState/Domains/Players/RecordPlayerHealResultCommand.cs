@@ -20,4 +20,5 @@ public sealed record RecordPlayerHealResultCommand(
 	float ItemConditionAfter,
 	int HealedLimbIndex,
 	PlayerInteractionHealth? Health,
-	IReadOnlyList<PlayerInteractionLimb> Limbs) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	IReadOnlyList<PlayerInteractionLimb> Limbs,
+	ulong OperatorSteamId = 0) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);

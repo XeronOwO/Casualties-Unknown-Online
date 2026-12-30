@@ -359,6 +359,6 @@ internal static class OnlineUiHomeDrawer
 	{
 		var color = ctx.PlayerColor(steamId);
 		var hex = ColorUtility.ToHtmlStringRGBA(new Color(color.R, color.G, color.B, color.A));
-		return $"<color=#{hex}>{ctx.DisplayName(steamId)}</color>";
+		return $"<color=#{hex}>{ctx.PlayerLabel(steamId)}</color>";
 	}
 }

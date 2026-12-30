@@ -117,7 +117,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 	{
 		{ nameof(ThePageStartsBelowTheTabStrip), "adapter/OnlineUiWindowView.cs", "shell.spacing = OnlineUiWindowLayout.TabGap;", "shell.spacing = 0f;", "bands stacked with no gap between them" },
 		{ nameof(ThePageStartsBelowTheTabStrip), "adapter/OnlineUiWindowView.cs", "DeclareBandHeight(tabRow, TabHeight);", "// the tab strip declares no height of its own", "a tab strip the engine cannot size" },
-		{ nameof(EveryControlOfAPageIsTheSameCompactHeight), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;", "_layout.preferredHeight = _rect.sizeDelta.y;", "a control that takes the game's own authored height" },
+		{ nameof(EveryControlOfAPageIsTheSameCompactHeight), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = height;", "_layout.preferredHeight = _rect.sizeDelta.y;", "a control that takes the game's own authored height" },
 		{ nameof(ALabelIsAsTallAsItsWrappedText), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = -1f;", "_layout.preferredHeight = _typography.Size + OnlineUiControlFactory.LabelHeightPadding;", "a label pinned to one line while its text wraps" },
 		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "ApplyRowRoomToText(_caption);", "// the label keeps the page's own edge", "a name that is a line of its own, starting at the page's edge while every row's label starts inside it" },
 		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "text.margin = new Vector4(inset, margin.y, inset, margin.w);", "text.margin = new Vector4(inset, margin.y, 0f, margin.w);", "a trailing value touching the viewport frame" },
@@ -235,9 +235,10 @@ public sealed class OnlineUiLayoutDetailPinTests
 	{
 		var flat = Flatten(controlSource);
 
-		return flat.Contains("if (!_layout.preferredHeight.Equals(OnlineUiWindowLayout.ControlHeight))", StringComparison.Ordinal)
-			&& flat.Contains("_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal)
-			&& flat.Contains("_layout.minHeight = OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal);
+		return flat.Contains("var height = _typography.IsPlayerMenu ? 31f : OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal)
+			&& flat.Contains("if (!_layout.preferredHeight.Equals(height))", StringComparison.Ordinal)
+			&& flat.Contains("_layout.preferredHeight = height;", StringComparison.Ordinal)
+			&& flat.Contains("_layout.minHeight = height;", StringComparison.Ordinal);
 	}
 
 	/// <summary>A label leaves its own height to TMP (the layout element that knows the wrapped text) and

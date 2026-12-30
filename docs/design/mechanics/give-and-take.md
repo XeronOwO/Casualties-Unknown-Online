@@ -4,7 +4,7 @@ Handing an item to a teammate, and taking one from their displayed backpack.
 
 ## What the player does
 
-Open a teammate's backpack through the member menu or by dragging an item over them. To **give**, release
+Open a teammate's backpack through the member menu or the left half of the drag wheel. To **give**, release
 an item from your inventory or the ground over their slot or container. To **take**, drag an item out of
 their backpack, bring up your own ring while holding the drag and release over one of your slots. Releasing
 on an ordinary slot while the teammate's ring is still open rearranges their inventory.
@@ -42,10 +42,11 @@ An empty slot needs no displacement. A normal pickup requires `canPickUp`, reach
 `Body.cs:1467-1508` checks `!item.Stats.onlyHoldInHands || this.slots[slot].isHand` even for the forced
 pickups in a swap. Only an accepted pickup unloads a child from its parent container.
 
-**One release, one destination.** Hold the dragged item over a teammate for a quarter second to open
-their pack. The native rounded outline brightens over the body during that interval. Crossing another person,
-leaving the body, losing reach or opening your own inventory resets it. A refused attempt can be retried by
-moving away and back. Moving from the body to a displayed slot preserves its owner.
+**One release, one destination.** Rest over the intended body to reveal the
+wheel, then hold over its left half. The outline brightens as the wheel opens.
+Crossing another person, leaving the body, losing reach or opening your own
+inventory resets the initial hold. Once open, the wheel keeps its target until
+a deliberate switch. Moving to a displayed slot preserves its owner.
 A hit on the displayed slot or container takes
 priority over centre use. Only a release outside both keeps the game's world action. The [drag cue](../surfaces/drag-cue.md)
 and release use the same checks. A rejected hit never falls through to self-use or a drop.

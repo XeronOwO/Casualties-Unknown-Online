@@ -11,6 +11,14 @@ slot or a container, uses or wears one from it, loads a battery into it, pours f
 (a GIVE). The expectation is always the same: the thing happens exactly as it would in their own inventory, with the game's own sounds and
 animations, exactly once.
 
+A drag can leave the inventory without ending the gesture. Rest over a body and
+choose the [chart](medical-view.md) to use the selected supply on a limb. The
+item keeps its original holder. Within its own pack the native centre still
+handles use and wear. If a different pack is selected, a centre use identifies
+the new recipient separately. Inventory transfers require the operator to be
+one of the two parties. An attempt to move a slot directly between two other
+people cannot rearrange the first person's inventory.
+
 To pour, drag a carried bottle onto another bottle. The two bottles can belong to different players. Hold `expanddesc` at release to pour as much as fits,
 or release without it, choose an amount in the native picker and confirm. `iteminteract` or `pause` cancels the picker.
 

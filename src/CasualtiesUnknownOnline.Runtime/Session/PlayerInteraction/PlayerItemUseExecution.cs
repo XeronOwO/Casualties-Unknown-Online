@@ -96,7 +96,8 @@ internal sealed class PlayerItemUseExecution(
 		int limbIndex,
 		float doseMl,
 		ItemUseEntry entry,
-		bool requireUserConscious)
+		bool requireUserConscious,
+		ulong operatorId)
 	{
 		if (!_characters.IsInWorld(user) || !_characters.IsInWorld(target))
 		{
@@ -193,7 +194,7 @@ internal sealed class PlayerItemUseExecution(
 
 		if (family == ItemUseFamily.BloodDraw)
 		{
-			return TryDrawBlood(user, target, targetData, originalItem);
+			return TryDrawBlood(operatorId, user, target, targetData, originalItem);
 		}
 
 		var newItem = PlayerCharacterAccess.CloneItem(originalItem);
@@ -299,12 +300,13 @@ internal sealed class PlayerItemUseExecution(
 			// cost) — so the host's whole part of the request is the ADMISSION: the
 			// grant the eater's one outcome report is matched against, because without
 			// it that report would be one member writing another member's item.
-			_outcomes.Admit(target, originalItem.InstanceId, user, originalItem.ItemId);
+			_outcomes.Admit(target, originalItem.InstanceId, user, originalItem.ItemId, operatorId: operatorId);
 			_log.LogInformation("[ItemUse] {User} offers {ItemId} (id {InstanceId}) to {Target} — the eat runs on the eater's own client.",
 				user, originalItem.ItemId, originalItem.InstanceId, target);
 			PublishUse(new PlayerItemUseResultMsg
 			{
 				UserSteamId = user,
+				OperatorSteamId = operatorId,
 				TargetSteamId = target,
 				ItemInstanceId = originalItem.InstanceId,
 				TargetEatsTheItem = true,
@@ -327,7 +329,7 @@ internal sealed class PlayerItemUseExecution(
 
 			if (originalItem.ItemId == SpendFleshRebuilderLoadCommand.ToolDefinition)
 			{
-				return BeginRebuilder(user, target, originalItem.InstanceId, limbIndex);
+				return BeginRebuilder(operatorId, user, target, originalItem.InstanceId, limbIndex);
 			}
 
 			// The limb tool belongs to the affected side exactly as the eat above does:
@@ -343,12 +345,13 @@ internal sealed class PlayerItemUseExecution(
 			// The deleted RemoteLimbToolCatalog's transcribed numbers (condition cost,
 			// per-tool body deltas, the component fields, the timed ramp) are what this
 			// branch no longer carries.
-			_outcomes.Admit(target, originalItem.InstanceId, user, originalItem.ItemId, limbIndex);
+			_outcomes.Admit(target, originalItem.InstanceId, user, originalItem.ItemId, limbIndex, operatorId);
 			_log.LogInformation("[ItemUse] {User} uses {ItemId} (id {InstanceId}) on {Target} — the item's own limb action runs on the affected side.",
 				user, originalItem.ItemId, originalItem.InstanceId, target);
 			PublishUse(new PlayerItemUseResultMsg
 			{
 				UserSteamId = user,
+				OperatorSteamId = operatorId,
 				TargetSteamId = target,
 				ItemInstanceId = originalItem.InstanceId,
 				TargetRunsLimbAction = true,
@@ -384,6 +387,7 @@ internal sealed class PlayerItemUseExecution(
 		PublishUse(new PlayerItemUseResultMsg
 		{
 			UserSteamId = user,
+			OperatorSteamId = operatorId,
 			TargetSteamId = target,
 			ItemInstanceId = originalItem.InstanceId,
 			ItemDestroyed = destroyed,
@@ -398,7 +402,7 @@ internal sealed class PlayerItemUseExecution(
 		return null;
 	}
 
-	private RefusalReason? TryDrawBlood(ulong user, ulong donor, CharacterDataMsg donorData, CharacterItemMsg offered)
+	private RefusalReason? TryDrawBlood(ulong operatorId, ulong user, ulong donor, CharacterDataMsg donorData, CharacterItemMsg offered)
 	{
 		var donorHealth = donorData.Health!; // common admission requires a living target
 		if (!RemoteBackpackAccessPolicy.MayOperate(hostRules.RemoteBackpackAccess, true, donorHealth.Conscious, donorHealth.Alive))
@@ -406,7 +410,7 @@ internal sealed class PlayerItemUseExecution(
 			return RefuseItemUse("refusal.blood_draw_view_only");
 		}
 
-		if (!visibility.HasLineOfSight(user, donor))
+		if (!visibility.HasLineOfSight(operatorId, donor))
 		{
 			return RefuseItemUse("refusal.blood_draw_out_of_sight");
 		}
@@ -429,7 +433,7 @@ internal sealed class PlayerItemUseExecution(
 		var bagResult = new PlayerInteractionItem(bag.Identity, fill);
 
 		if (!_resultAuthority.TryCommitBloodDraw(_session.LocalSteamId, user, donor, bagResult, bag.Revision, bloodAfter,
-			() => _commit.SaveBloodDraw(user, donor, donorAfter, bag.Identity.InstanceId)))
+			() => _commit.SaveBloodDraw(user, donor, donorAfter, bag.Identity.InstanceId), operatorId))
 		{
 			return RefuseItemUse("refusal.blood_draw_unavailable");
 		}
@@ -439,23 +443,23 @@ internal sealed class PlayerItemUseExecution(
 		return null;
 	}
 
-	private RefusalReason? BeginRebuilder(ulong user, ulong target, ulong itemId, int headIndex)
+	private RefusalReason? BeginRebuilder(ulong operatorId, ulong user, ulong target, ulong itemId, int headIndex)
 	{
 		const string unavailable = "refusal.cannot_be_used_this_way";
-		if (!visibility.HasLineOfSight(user, target) || rebuilder.Capture(user, target, itemId, headIndex) is not { } offer)
+		if (!visibility.HasLineOfSight(operatorId, target) || rebuilder.Capture(user, target, itemId, headIndex, operatorId) is not { } offer)
 		{
 			return RefuseItemUse(unavailable);
 		}
 
-		bodyChecks.CheckFleshRebuilder(user, target, headIndex, new WorldGenerationMsg
+		bodyChecks.CheckFleshRebuilder(operatorId, target, headIndex, new WorldGenerationMsg
 		{
 			RunEpoch = offer.Generation.RunEpoch,
 			LayerIndex = offer.Generation.LayerIndex,
 		}, offer.PatientDeaths, effect =>
 		{
-			if (effect == FleshRebuilderEffect.None || !visibility.HasLineOfSight(user, target) || !rebuilder.TryCommit(offer, effect))
+			if (effect == FleshRebuilderEffect.None || !visibility.HasLineOfSight(operatorId, target) || !_characters.CanUseSupply(operatorId, user, itemId) || !rebuilder.TryCommit(offer, effect))
 			{
-				notifyRefused(user, target, itemId, RefuseItemUse(unavailable));
+				notifyRefused(operatorId, target, itemId, RefuseItemUse(unavailable));
 			}
 		});
 		return null;
@@ -487,7 +491,7 @@ internal sealed class PlayerItemUseExecution(
 			msg.TargetRunsLimbAction,
 			msg.BecameLimbComponent,
 			out _,
-			out var rejection))
+			out var rejection, msg.OperatorSteamId))
 		{
 			_log.LogWarning("[ItemUse] kernel result rejected {User} -> {Target}: {Reason} ({Message}).",
 				msg.UserSteamId, msg.TargetSteamId, rejection!.Reason, rejection.Message);

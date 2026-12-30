@@ -160,4 +160,8 @@ public sealed class PlayerItemUseResultMsg
 	internal CommittedFleshRebuilderUse? FleshRebuilder { get; set; }
 	internal WorldGenerationMsg? FleshRebuilderGeneration { get; set; }
 	internal IReadOnlyList<ulong> FleshRebuilderPaidItems { get; set; } = [];
+
+	/// <summary>The player who performed the gesture. The supply can be held by a different player.</summary>
+	[ProtoMember(18)]
+	public ulong OperatorSteamId { get; set; }
 }

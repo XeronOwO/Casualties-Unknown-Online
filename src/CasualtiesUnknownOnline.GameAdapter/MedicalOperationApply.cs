@@ -27,12 +27,13 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 
 		if (msg.Kind is MedicalOperationKind.ProstheticRepair or MedicalOperationKind.Bandage && msg.ItemDestroyed)
 		{
-			domains.CharacterDataSync.RetireCarriedItem(msg.OperatorSteamId, msg.ItemInstanceId);
+			domains.CharacterDataSync.RetireCarriedItem(msg.ItemOwnerSteamId, msg.ItemInstanceId);
 		}
 
 		ApplyProgress(
 			msg.OperationId,
 			msg.OperatorSteamId,
+			msg.ItemOwnerSteamId == 0 ? msg.OperatorSteamId : msg.ItemOwnerSteamId,
 			msg.TargetSteamId,
 			msg.ItemInstanceId,
 			msg.LimbIndex,
@@ -79,6 +80,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		ApplyProgress(
 			msg.OperationId,
 			msg.OperatorSteamId,
+			msg.ItemOwnerSteamId == 0 ? msg.OperatorSteamId : msg.ItemOwnerSteamId,
 			msg.TargetSteamId,
 			msg.ItemInstanceId,
 			msg.LimbIndex,
@@ -96,6 +98,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 	private void ApplyProgress(
 		ulong operationId,
 		ulong operatorSteamId,
+		ulong itemOwnerSteamId,
 		ulong targetSteamId,
 		ulong itemInstanceId,
 		int limbIndex,
@@ -148,12 +151,12 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
-			if (operatorLocal && (itemAfter is not null || itemDestroyed))
+			if (itemOwnerSteamId == domains.Session.LocalSteamId && (itemAfter is not null || itemDestroyed))
 			{
 				var item = CarriedItemLocator.FindById(body, itemInstanceId);
 				if (item == null) // Unity object — ==
 				{
-					domains.Log.LogWarning("[MedicalOps] local operator item {ItemId} not found — authoritative item update skipped.", itemInstanceId);
+					domains.Log.LogWarning("[MedicalOps] local supply {ItemId} not found — authoritative item update skipped.", itemInstanceId);
 				}
 				else if (itemDestroyed)
 				{
@@ -235,7 +238,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		// result on completion or interruption. Dressing stock travels separately.
 		if (kind is MedicalOperationKind.Injection or MedicalOperationKind.Bandage)
 		{
-			if ((firstInjection && changed) || (terminal && (targetLocal || operatorLocal)))
+			if ((firstInjection && changed) || (terminal && (targetLocal || operatorLocal || itemOwnerSteamId == domains.Session.LocalSteamId)))
 			{
 				domains.CharacterDataSync.ReportInventoryChanged(body);
 			}

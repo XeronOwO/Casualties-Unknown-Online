@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -14,13 +15,10 @@ internal interface IRemoteBackpackPatchBridge
 	/// <summary>The local player's SteamId — the destination identity a slot release produces when the ring is back on the local body.</summary>
 	ulong LocalSteamId { get; }
 
-	/// <summary>
-	/// Only a continuous local drag over a teammate can open a backpack. Pass a null item to end
-	/// the drag, or disable hovering while crossing a slot to preserve the displayed destination.
-	/// </summary>
-	void AutoOpenRemoteBackpackForDrag(Item? dragItem, bool allowHover = true);
+	bool UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default);
 
-	/// <summary>A display proxy was released but carries no authoritative identity, so the gesture cannot become an intent — reported, never silently dropped.</summary>
+	bool ReleaseTeammateWheel(Item item);
+
 	void ReportRemoteDragUnresolved(Item dragItem);
 
 	/// <summary>

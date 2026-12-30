@@ -345,7 +345,8 @@ public sealed class OnlineUiWindowSurfacePinTests
 		var sizing = Flatten(sizingSource);
 		var factory = Flatten(factorySource);
 
-		return flat.Contains("_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal)
+		return flat.Contains("var height = _typography.IsPlayerMenu ? 31f : OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal)
+			&& flat.Contains("_layout.preferredHeight = height;", StringComparison.Ordinal)
 			&& flat.Contains("(fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", StringComparison.Ordinal)
 			&& flat.Contains("OnlineUiControlSizing.EffectiveWidth(element, _caption, _typography.Size, _controlAuthoredWidth);", StringComparison.Ordinal)
 			&& sizing.Contains("OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize)", StringComparison.Ordinal)

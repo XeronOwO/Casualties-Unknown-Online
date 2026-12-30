@@ -65,7 +65,14 @@ internal sealed class InjectionStartCoordinator(
 			return;
 		}
 
-		if (!InjectionStartValidator.TryValidateOperator(_limbUseSemantics, userData, msg.ItemInstanceId, out var itemIndex, out var itemReason))
+		var holder = msg.Holder(operation);
+		if (!_access.CanUseSupply(operation, holder, msg.ItemInstanceId) || _access.GetCharacterData(holder) is not { } supplies)
+		{
+			_publisher.RejectStart(operation, target, msg, "The selected supply is unavailable.");
+			return;
+		}
+
+		if (!InjectionStartValidator.TryValidateOperator(_limbUseSemantics, supplies, msg.ItemInstanceId, out var originalItem, out var itemReason))
 		{
 			_log.LogWarning(
 				"[MedicalOps] refused start: {Operator} has no usable item (requested {ItemId}): {Reason}",
@@ -74,7 +81,6 @@ internal sealed class InjectionStartCoordinator(
 			return;
 		}
 
-		var originalItem = userData.Items[itemIndex];
 		if (TryRejectClaimed(operation, target, msg))
 		{
 			return;
@@ -143,6 +149,7 @@ internal sealed class InjectionStartCoordinator(
 		{
 			OperationId = _operationIds.Next(),
 			Operator = operation,
+			ItemOwner = msg.Holder(operation),
 			Target = target,
 			ItemInstanceId = originalItem.InstanceId,
 			ItemId = originalItem.ItemId,

@@ -45,10 +45,10 @@ Two protections guard this entry, and both are read on the machine: the picked l
 
 | Condition | The player reads |
 |---|---|
-| a limb tool arrived without a limb | `use.refused.limb_tool_needs_medical_view` |
-| that limb or slot is unavailable | `use.refused.limb_or_slot_unavailable` |
-| the target is dead | `use.refused.target_dead` |
-| the item is not the operator's | `use.refused.not_yours` |
+| a limb tool arrived without a limb | `refusal.limb_tool_needs_the_medical_views_limb` |
+| that limb or slot is unavailable | `refusal.slot_unavailable` |
+| the target is dead | `refusal.patient_is_dead` |
+| the supply disappeared or access changed | `refusal.supply_unavailable` |
 
 ## Who judges
 

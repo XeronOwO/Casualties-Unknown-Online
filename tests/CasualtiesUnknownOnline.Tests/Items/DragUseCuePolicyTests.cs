@@ -8,6 +8,16 @@ namespace CasualtiesUnknownOnline.Tests.Gate;
 
 public class DragUseCuePolicyTests
 {
+	[Theory]
+	[InlineData(0, 20, false)]
+	[InlineData(10, 0, false)]
+	[InlineData(10, 10, false)]
+	[InlineData(10, 20, true)]
+	public void AProxyMayOnlyRearrangeSlotsInItsOwnBackpack(ulong holder, ulong displayed, bool separate)
+	{
+		Assert.Equal(separate, DragUseCuePolicy.DifferentBackpack(holder, displayed));
+	}
+
 	private const ulong Target = 2002;
 	private const ulong Source = 48;
 

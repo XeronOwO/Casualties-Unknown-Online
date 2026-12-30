@@ -4,11 +4,11 @@ Applying an item to a teammate: food, a drink, a wearable, a topical, a limb too
 
 ## What the player does
 
-Holds the right button on an item in their own inventory, drags it, and releases it over a teammate — either inside the
-teammate's use circle (the circle drawn at the centre of a displayed body view) or, for the wound view's actions, over a
-limb the medical view has selected. The player expects the teammate to receive exactly what they would receive from using
-the item on themselves: the item is consumed, its own effect lands on that body, the sound and animation play, and the
-item's remaining state is what both clients then show.
+Hold the item interaction button to drag an item from an accessible inventory.
+Rest over the intended player and choose a panel. Release at the backpack
+centre for general use or equipment, or over a limb in the medical chart for
+treatment. An item in the patient's own bag can be used without handing it
+to the operator first. Both clients see the cost and the effect once.
 
 ## What the game itself does
 
@@ -104,25 +104,24 @@ is playing a different game.
 
 | Condition | Key |
 |---|---|
-| one of the two players is not in the world | `use.refused.not_in_world` |
-| either player has no character data yet | `use.refused.no_character_data` |
-| the operator is not conscious | `use.refused.not_conscious` |
-| the item is not carried by the operator | `use.refused.not_carrying` |
-| nothing usable is left to apply | `use.refused.nothing_usable` |
-| the food would leave something behind | `use.refused.food_leaves_something` |
-| the item cannot be used through this entry | `use.refused.not_this_way` |
-| the target is dead | `use.refused.target_dead` |
-| the target is unconscious and the family needs it awake | `use.refused.target_unconscious` |
-| the wearable has no place on the target | `use.refused.garment_no_place` |
-| the named limb or slot is unavailable | `use.refused.limb_or_slot_unavailable` |
-| an injectable must go through the medical view | `use.refused.injectable_needs_medical_view` |
-| a topical needs the limb the wound view opened | `use.refused.topical_needs_wound_view` |
-| the container has nothing to drink | `use.refused.container_nothing_to_drink` |
-| a limb tool needs the limb the medical view carries | `use.refused.limb_tool_needs_medical_view` |
-| the item is not the operator's to use | `use.refused.not_yours` |
-| the medical view has no patient selected | `use.refused.no_patient_selected` |
-| the item has no network identity yet | `use.refused.no_network_identity` |
-| the item cannot be applied to a wound | `use.refused.cannot_apply_to_wound` |
+| one of the two players is not in the world | `refusal.not_in_world` |
+| either player has no character data yet | `refusal.no_character_data` |
+| the operator is not conscious | `refusal.user_not_conscious` |
+| the named holder no longer carries that item | `refusal.not_carrying_the_item` |
+| nothing usable is left to apply | `refusal.nothing_usable` |
+| the item cannot be used through this entry | `refusal.cannot_be_used_this_way` |
+| the target is dead | `refusal.patient_is_dead` |
+| the target is unconscious and the family needs it awake | `refusal.patient_is_unconscious` |
+| the wearable has no place on the target | `refusal.garment_has_no_place` |
+| the named limb or slot is unavailable | `refusal.slot_unavailable` |
+| an injectable must go through the medical view | `refusal.injection_goes_through_the_medical_view` |
+| a topical needs the limb the wound view opened | `refusal.topical_needs_the_wound_views_limb` |
+| the container has nothing to drink | `refusal.container_has_nothing_to_drink` |
+| a limb tool needs the limb the medical view carries | `refusal.limb_tool_needs_the_medical_views_limb` |
+| the item is gone or access to its holder changed | `refusal.supply_unavailable` |
+| the medical view has no patient selected | `refusal.no_patient_selected` |
+| the item has no network identity yet | `refusal.item_has_no_network_identity` |
+| the item cannot be applied to a wound | `refusal.cpr_needs_the_patients_body` |
 
 Every sentence is rendered by the client that reads it, in that client's language; the refusal travels as the key, never
 as prose.
@@ -133,20 +132,21 @@ as prose.
 
 ## Who judges
 
-The host validates the request (both players in world, the item really carried, the family's target gate) and admits it.
-The family whose effect belongs to the target's body is then EXECUTED on that body's own client, which runs the game's
-own action and reports what the item became; the host matches that report against the admission and hands the item's
-state back to its owner. A cross-player use is host-validated and is never predicted by the acting client.
+The host checks the operator's condition, access to the supply, the current
+item instance, the target and the action's requirements. The patient's client
+runs body effects. The host matches the report to the admission and settles the
+item on its holder. A display copy cannot establish possession.
 
 ## What travels
 
-The request names the item's identity, the target, and — for the wound view's actions — the limb, plus a dose where the
-dose is measured. The answer carries the family's outcome for the item and, on a refusal, the key. The item's identity
-never changes hands: only its state and its holder do.
+The request identifies the supply holder, item, target, optional limb and dose.
+The sender identifies the operator. A result identifies the operator separately
+from the inventory that pays. A refusal returns a localization key. Only an
+action that actually transfers the item can change its holder.
 
 ## What the player sees and hears
 
-The operator sees the item leave their hands and the target react; the target's own client runs the game's action, so the
+The operator sees the target react and the item update in its original inventory. The target's own client runs the game's action, so the
 eating, drinking or applying animation and sound are the game's own, and the game's own "in use" sound is heard by the
 players near the action. A refusal reaches the operator as one line in their language plus the game's deny sound, and it
 must never be a gesture that silently does nothing.

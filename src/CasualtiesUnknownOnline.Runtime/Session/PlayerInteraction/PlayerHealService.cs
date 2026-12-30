@@ -36,7 +36,7 @@ internal sealed class PlayerHealService(
 	public event Action<PlayerHealResultMsg>? HealReceived;
 
 	/// <summary>Online UI entry: the local player uses one carried medical item on another player (0 = host auto-select).</summary>
-	public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1)
+	public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, ulong itemOwnerSteamId = 0)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -52,6 +52,7 @@ internal sealed class PlayerHealService(
 		var msg = new PlayerHealRequestMsg
 		{
 			TargetSteamId = targetSteamId,
+			ItemOwnerSteamId = itemOwnerSteamId,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = targetLimbIndex,
 		};
@@ -113,8 +114,16 @@ internal sealed class PlayerHealService(
 			return;
 		}
 
-		var itemId = msg.ItemInstanceId != 0 ? msg.ItemInstanceId : FirstHealItem(healerData);
-		if (itemId == 0 || !_commit.TryResolveCarried(healer, healerData, itemId, out var originalItem)
+		var holder = msg.ItemOwnerSteamId == 0 ? healer : msg.ItemOwnerSteamId;
+		if (!_characters.CanUseSupply(healer, holder, msg.ItemInstanceId)
+			|| _characters.GetCharacterData(holder) is not { } supplies)
+		{
+			_log.LogInformation("[Heal] selected supply is unavailable for {Healer}.", healer);
+			return;
+		}
+
+		var itemId = msg.ItemInstanceId != 0 ? msg.ItemInstanceId : FirstHealItem(supplies);
+		if (itemId == 0 || !_commit.TryResolveCarried(holder, supplies, itemId, out var originalItem)
 			|| !float.IsFinite(originalItem.Condition) || originalItem.Condition <= 0f)
 		{
 			_log.LogWarning("[Heal] refused: {Healer} has no usable medical item (requested {ItemId}).", healer, msg.ItemInstanceId);
@@ -143,18 +152,19 @@ internal sealed class PlayerHealService(
 		RemoteHealApplication.Apply(newTargetData.Health!, healedLimb, profile);
 		newTargetData.Limbs[limbIndex] = healedLimb;
 
-		if (!_commit.CommitItemAfterUse(healer, consumed, destroyed))
+		if (!_commit.CommitItemAfterUse(holder, consumed, destroyed))
 		{
 			return;
 		}
-		_characters.SaveCharacterData(target, newTargetData);
+		_characters.SaveTreatment(holder, target, newTargetData);
 
 		_log.LogInformation(
 			"[Heal] {Healer} heals {Target} with {ItemId} (id {InstanceId}) on limb {Limb}; item destroyed={Destroyed}.",
 			healer, target, originalItem.ItemId, originalItem.InstanceId, limbIndex, destroyed);
 		PublishHeal(new PlayerHealResultMsg
 		{
-			HealerSteamId = healer,
+			HealerSteamId = holder,
+			OperatorSteamId = healer,
 			TargetSteamId = target,
 			ItemInstanceId = originalItem.InstanceId,
 			ItemDestroyed = destroyed,
@@ -185,7 +195,7 @@ internal sealed class PlayerHealService(
 			msg.Health is null ? null : PlayerInteractionKernelCodec.FromCharacterHealth(msg.Health),
 			[.. msg.Limbs.Select(PlayerInteractionKernelCodec.FromCharacterLimb)],
 			out _,
-			out var rejection))
+			out var rejection, msg.OperatorSteamId))
 		{
 			_log.LogWarning("[Heal] kernel result rejected {Healer} -> {Target}: {Reason} ({Message}).",
 				msg.HealerSteamId, msg.TargetSteamId, rejection!.Reason, rejection.Message);

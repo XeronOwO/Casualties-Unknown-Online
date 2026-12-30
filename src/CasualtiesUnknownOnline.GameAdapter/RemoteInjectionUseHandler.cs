@@ -236,7 +236,7 @@ internal sealed class RemoteInjectionUseHandler
 		};
 
 		_activeSyringe = session;
-		_domains.PlayerInteraction.MedicalOperations.SendStartRequest(target, itemInstanceId, limbIndex);
+		_domains.PlayerInteraction.MedicalOperations.SendStartRequest(target, itemInstanceId, limbIndex, RemoteInventoryItemId.Holder(dragItem));
 		if (!ReferenceEquals(_activeSyringe, session))
 		{
 			// The start was refused locally before the native action could run (no

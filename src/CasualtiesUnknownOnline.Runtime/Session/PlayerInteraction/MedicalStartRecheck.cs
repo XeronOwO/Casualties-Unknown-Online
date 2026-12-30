@@ -39,6 +39,13 @@ internal static class MedicalStartRecheck
 			return MedicalStartRecheckOutcome.Reject;
 		}
 
+		if (access.GetCharacterData(operatorId)?.Health is not { Alive: true, Conscious: true }
+			|| !access.CanUseSupply(operatorId, msg.Holder(operatorId), msg.ItemInstanceId))
+		{
+			reason = "The operator or selected supply is no longer available.";
+			return MedicalStartRecheckOutcome.Reject;
+		}
+
 		if (claims.IsOperatorBusy(operatorId))
 		{
 			reason = "Operator already has an active medical operation.";

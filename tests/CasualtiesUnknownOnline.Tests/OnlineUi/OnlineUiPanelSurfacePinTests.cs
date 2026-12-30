@@ -100,7 +100,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 			"The context menu and roster share one dispatch table.");
 
 	[Fact]
-	public void ThePanelRectsAreTheImguiRects() =>
+	public void ThePlayerMenuKeepsItsCompactMinimumWidth() =>
 		Assert.True(
 			KeepsItsRect(Plugin("OnlineUiPlayerContextMenu.cs")),
 			"The menu should keep its width at the click point.");
@@ -129,7 +129,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 		{ nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule), "adapter/OnlineUiPanelView.cs", "\t\t\tbounds.width,", "\t\t\tScreen.width,", "a clamp that mixes the canvas's units with screen pixels (the review's F1: correct only at canvas scale 1)" },
 		{ nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule), "adapter/OnlineUiPanelView.cs", "if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, _point, camera, out var pointer))", "var pointer = _point; if (false)", "a pointer that is never converted out of screen pixels" },
 		{ nameof(TheMenuNamespacesItsActions), "plugin/OnlineUiPlayerContextMenu.cs", "private const string IdPrefix = \"menu.\";", "private const string IdPrefix = \"\";", "a menu action without a namespace" },
-		{ nameof(ThePanelRectsAreTheImguiRects), "plugin/OnlineUiPlayerContextMenu.cs", "internal const float Width = 240f;", "internal const float Width = 200f;", "a menu that moved or shrank" },
+		{ nameof(ThePlayerMenuKeepsItsCompactMinimumWidth), "plugin/OnlineUiPlayerContextMenu.cs", "internal const float Width = 200f;", "internal const float Width = 240f;", "a return to the oversized minimum column" },
 		{ nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName), "adapter/OnlineUiPanelView.cs", "_title.enableWordWrapping = false;", "_title.enableWordWrapping = true;", "a title that wraps onto a second line under the first action" },
 		{ nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName), "adapter/OnlineUiPanelView.cs", "ApplyWidth(TitleFitWidth(model));", "ApplyWidth(model.Width);", "a panel whose width ignores the name it has to draw" },
 		{ nameof(ThePanelsOwnIdentityHolds), "runtime/OnlineUiControlIds.cs", "public const string WindowClose = \"window.close\";", "public const string WindowClose = \"close\";", "an unqualified close control" },
@@ -176,7 +176,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 		nameof(TheTitleIsOneLineAndThePanelWidensToItsMeasuredName) => TheTitleFitsOnOneLine,
 		nameof(ThePointAnchoredPanelIsPlacedByTheRuntimesRule) => PlacedByTheRuntimeRule,
 		nameof(TheMenuNamespacesItsActions) => NamespacesItsIds,
-		nameof(ThePanelRectsAreTheImguiRects) => KeepsItsRect,
+		nameof(ThePlayerMenuKeepsItsCompactMinimumWidth) => KeepsItsRect,
 		nameof(ThePanelsOwnIdentityHolds) => broken => broken.Contains("class OnlineUiControlIds", StringComparison.Ordinal)
 			? ThePanelsHaveTheirOwnIdsAndSwallowThePointer(AdapterPanelView(), broken)
 			: ThePanelsHaveTheirOwnIdsAndSwallowThePointer(broken, RuntimeControlIds()),
@@ -341,7 +341,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 
 	/// <summary>The panels keep the rects the player last saw them at.</summary>
 	private static bool KeepsItsRect(string menuSource) =>
-		Flatten(menuSource).Contains("internal const float Width = 240f;", StringComparison.Ordinal);
+		Flatten(menuSource).Contains("internal const float Width = 200f;", StringComparison.Ordinal);
 
 	private static bool ThePanelsHaveTheirOwnIdsAndSwallowThePointer(string panelViewSource, string controlIdsSource) =>
 		Flatten(controlIdsSource).Contains("public const string WindowClose = \"window.close\";", StringComparison.Ordinal)

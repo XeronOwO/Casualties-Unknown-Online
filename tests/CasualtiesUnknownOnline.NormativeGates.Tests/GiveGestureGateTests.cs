@@ -87,12 +87,12 @@ public class GiveGestureGateTests
 		Assert.Contains("GiveGestureModePolicy.Read(", open, StringComparison.Ordinal);
 		Assert.Contains("GiveGestureMode.OwnUi", open, StringComparison.Ordinal);
 		Assert.True(
-			OrderHolds(open, "GiveGestureMode.OwnUi", "AutoOpenRemoteBackpackForDrag"),
+			OrderHolds(open, "GiveGestureMode.OwnUi", "UpdateTeammateWheel"),
 			"the range must not be read while the player's own UI is open");
 
 		// The drag's selection must still END when the drag stops in the own UI: that path never reaches the
 		// item branch, and without this call the next gesture keeps the previous target's opened-for state.
-		Assert.Contains("AutoOpenRemoteBackpackForDrag(null)", open, StringComparison.Ordinal);
+		Assert.Contains("UpdateTeammateWheel(null)", open, StringComparison.Ordinal);
 	}
 
 	/// <summary>

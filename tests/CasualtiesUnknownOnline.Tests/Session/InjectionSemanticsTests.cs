@@ -120,28 +120,28 @@ public class InjectionSemanticsTests
 			FakeLimbUseSemantics.Instance,
 			Operator(Container(42, "waterbottle", ("morphine", 100f))),
 			42,
-			out var itemIndex,
+			out var item,
 			out var reason);
 
 		Assert.False(accepted);
 		// The index still names the item the validator rejected, so the caller's
 		// log points at the item the operator actually offered.
-		Assert.Equal(0, itemIndex);
+		Assert.Equal(42UL, item.InstanceId);
 		Assert.Equal("Item is not injectable.", reason);
 	}
 
 	[Fact]
-	public void StartValidator_AcceptsAnInjectableContainerAndNamesItsIndex()
+	public void StartValidator_AcceptsAnInjectableContainerAndReturnsTheSelectedItem()
 	{
 		var accepted = InjectionStartValidator.TryValidateOperator(
 			FakeLimbUseSemantics.Instance,
 			Operator(Container(7, "saline", ("saline", 750f)), Container(42, "combatpen", ("highgradestimulant", 60f))),
 			42,
-			out var itemIndex,
+			out var item,
 			out var reason);
 
 		Assert.True(accepted);
-		Assert.Equal(1, itemIndex);
+		Assert.Equal(42UL, item.InstanceId);
 		Assert.Equal("", reason);
 	}
 

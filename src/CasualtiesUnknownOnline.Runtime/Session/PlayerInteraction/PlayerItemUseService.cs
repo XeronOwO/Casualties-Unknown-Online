@@ -83,7 +83,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 	public event Action<PlayerItemUseResultMsg>? UseReceived;
 
 	/// <summary>Online UI entry: the local player uses one carried non-injectable consumable on another player (0 = host auto-select).</summary>
-	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f)
+	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f, ulong itemOwnerSteamId = 0)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -99,6 +99,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		var msg = new PlayerItemUseRequestMsg
 		{
 			TargetSteamId = targetSteamId,
+			ItemOwnerSteamId = itemOwnerSteamId,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = targetLimbIndex,
 			DoseMl = doseMl,
@@ -128,7 +129,16 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 			return false;
 		}
 
-		var refusal = _execution.TryExecute(user, target, msg.ItemInstanceId, msg.LimbIndex, msg.DoseMl, EntryOf(msg.LimbIndex), requireUserConscious: true);
+		var holder = msg.ItemOwnerSteamId == 0 ? user : msg.ItemOwnerSteamId;
+		if (holder != user && (!_characters.CanUseSupply(user, holder, msg.ItemInstanceId)
+			|| !_characters.IsInWorld(user) || _characters.GetCharacterData(user)?.Health is not { Alive: true, Conscious: true }))
+		{
+			NotifyRefused(user, target, msg.ItemInstanceId, new RefusalReason("refusal.supply_unavailable"));
+			return false;
+		}
+
+		var refusal = _execution.TryExecute(holder, target, msg.ItemInstanceId, msg.LimbIndex, msg.DoseMl,
+			EntryOf(msg.LimbIndex), requireUserConscious: holder == user, operatorId: user);
 		if (refusal is { } reason)
 		{
 			NotifyRefused(user, target, msg.ItemInstanceId, reason);
@@ -238,7 +248,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 			return;
 		}
 
-		var refusal = _execution.TryExecute(itemOwner, requester, itemInstanceId, targetLimbIndex, doseMl, ItemUseEntry.Limb, requireUserConscious: false);
+		var refusal = _execution.TryExecute(itemOwner, requester, itemInstanceId, targetLimbIndex, doseMl, ItemUseEntry.Limb, requireUserConscious: false, operatorId: requester);
 		if (refusal is { } reason)
 		{
 			NotifyRefused(requester, itemOwner, itemInstanceId, reason);

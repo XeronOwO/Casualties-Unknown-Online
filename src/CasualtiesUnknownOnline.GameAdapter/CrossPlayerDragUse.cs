@@ -1,5 +1,10 @@
+using System.Collections.Generic;
+using System.Linq;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.OnlineUi;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
@@ -7,177 +12,123 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
-/// <summary>
-/// KrokMP-style cross-player item use by drag: when the local player releases a dragged item on the DISPLAYED
-/// backpack's centre, this routes the existing cross-player use request instead of letting the native local action
-/// run. The detection range no longer decides the release (user ruling 2026-10-23): it only chooses whose backpack
-/// is displayed. Remote render clones deliberately have no colliders, so overlap is a world-space radius around
-/// the authoritative stream position rather than Physics2D.OverlapPoint.
-///
-/// <para>
-/// The target is the player whose backpack is displayed. The same selection opens that backpack when the cursor
-/// rests on a teammate. A continuous hover opens the backpack, releasing on one of its
-/// slots gives, releasing on its centre uses or wears the item on that player, and a release anywhere else keeps
-/// the game's own drop semantics. The give gesture's own-UI gate lives at the two patches
-/// (<see cref="GiveGestureModePolicy"/>): while the player's own ring or a panel is open, nothing here runs.
-/// </para>
-/// </summary>
+/// <summary>Choose a teammate in the world before committing to a panel or a direct use.</summary>
 internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 {
 	private readonly DragTargetSelection _selection = new();
-
 	private readonly DragOpenHover _hover = new();
+	private readonly DragWheelSelection _wheel = new();
+	private readonly TeammateDragWheel _view = new();
 	private Item? _dragSource;
 	private ulong? _lastLoggedTarget;
+	private ulong _chart;
+	private bool _cancelled;
 
-	/// <summary>
-	/// Whether the cursor is inside the current target's detection range — the condition the give's automatic open
-	/// reads. A USE is no longer decided by the range: it is the displayed backpack's centre (user ruling
-	/// 2026-10-23).
-	/// </summary>
 	internal bool IsTargetInRange => _selection.IsTargetInRange;
+	internal bool Choosing => _wheel.Target != 0;
+	internal bool IsNamedOnWheel(ulong id) => _wheel.Lists(id);
 
-	/// <summary>
-	/// The single per-frame read of the targeting gesture: starts a drag, ends one, and returns this frame's target.
-	/// The automatic backpack open calls it every while-dragging frame; the second call in one frame sees the same
-	/// ranges and returns the same target. (The cue no longer reads the range: it names the displayed centre.)
-	/// </summary>
-	internal ulong? Observe(Item? dragItem)
+	private ulong? Observe(Vector2 pointer)
 	{
-		if (dragItem == null) // Unity object — ==
+		// The right-click menu and the drag must agree about the visible player, including a crouched or fallen body.
+		_selection.BeginFrame(pointer.x, Screen.height - pointer.y);
+		var remotes = domains.Entities.RemotePlayers;
+		for (var i = 0; i < remotes.Count; i++)
+		{
+			var remote = remotes[i];
+			if (!remote.IsLocal && domains.Session.IsRemoteInWorld(remote.SteamId)
+				&& domains.Renderer.TryGetRemoteBodyBounds(remote.SteamId, out var area))
+			{
+				_selection.Consider(remote.SteamId, area.X, area.Y, (area.Right - area.Left) * 0.5f, (area.Bottom - area.Top) * 0.5f);
+			}
+		}
+
+		_selection.EndFrame();
+		var target = IsTargetInRange ? _selection.Target : null;
+		if (target != _lastLoggedTarget)
+		{
+			_lastLoggedTarget = target;
+			domains.Log.LogDebug("[DragUse] candidate {SteamId} among {Count} bodies under the pointer.", target, _selection.Candidates.Count);
+		}
+
+		return target;
+	}
+
+	private Dictionary<ulong, string>? _labels;
+
+	private string Name(ulong id) => _labels != null && _labels.TryGetValue(id, out var label) ? label : "";
+
+	private bool Available(ulong id) => id != 0 && domains.Session.IsRemoteInWorld(id)
+		&& !domains.Renderer.HasLeftPlay(id) && domains.Renderer.TryGetRemoteBody(id, out var body) && body != null;
+
+	private bool ValidSource(Item item, Body local)
+	{
+		if (!RemoteDragProxyQuery.IsProxy(item))
+		{
+			return local.DoPickupCheck(item, true);
+		}
+
+		var owner = RemoteInventoryItemId.Holder(item);
+		return Available(owner) && RemoteDragProxyQuery.InstanceId(item) != 0 && !RemoteBackpackView.ReadOnlyDrag
+			&& domains.RemoteBackpack.CanOperate(owner)
+			&& domains.InteractionVisibility.HasLineOfSight(domains.Session.LocalSteamId, owner);
+	}
+
+	internal void UpdateWheel(Item? dragItem, bool allowHover, Vector2 pointer)
+	{
+		if (dragItem == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld
+			|| domains.Run.LocalBody is not { } local || PlayerCamera.main == null)
 		{
 			EndDrag();
-			return null;
+			return;
 		}
 
 		if (_dragSource != dragItem)
 		{
 			EndDrag();
 			_dragSource = dragItem;
-			_selection.Begin();
 		}
 
-		var camera = Camera.main;
-		if (camera == null) // Unity object — ==
+		if (_chart != 0)
 		{
-			return null;
-		}
-
-		var mouseWorld = camera.ScreenToWorldPoint(Input.mousePosition);
-		_selection.BeginFrame(mouseWorld.x, mouseWorld.y);
-		var remotes = domains.Entities.RemotePlayers;
-		var considered = 0;
-		for (var i = 0; i < remotes.Count; i++)
-		{
-			var remote = remotes[i];
-			if (remote.IsLocal || !domains.Session.IsRemoteInWorld(remote.SteamId) || domains.Renderer.HasLeftPlay(remote.SteamId))
-			{
-				continue;
-			}
-
-			// The detection range is the MODEL's own box, measured from the render clone's collider — the prefab the
-			// game actually uses — so a cursor on an arm counts and a cursor a metre away does not. A clone that is not
-			// rendered yet falls back to the local body's own model, which is the same prefab every player shares.
-			if (!TryModelHalfSize(remote.SteamId, out var halfWidth, out var halfHeight))
-			{
-				continue;
-			}
-
-			considered++;
-			_selection.Consider(remote.SteamId, remote.Position.X, remote.Position.Y, halfWidth, halfHeight);
-		}
-
-		_selection.EndFrame();
-		if (_selection.Target != _lastLoggedTarget)
-		{
-			_lastLoggedTarget = _selection.Target;
-			if (_selection.Target is { } picked)
-			{
-				// Row 3 of the ticket: the log names the pick AND how many models were under consideration, so a
-				// reading can tell "the last entered range won" from "only one player was in range".
-				domains.Log.LogDebug("[DragUse] display target {SteamId} picked among {Count} candidate(s) at ({X:0.##},{Y:0.##}).",
-					picked, considered, mouseWorld.x, mouseWorld.y);
-			}
-			else
-			{
-				domains.Log.LogDebug("[DragUse] no display target among {Count} candidate(s) at ({X:0.##},{Y:0.##}).",
-					considered, mouseWorld.x, mouseWorld.y);
-			}
-		}
-
-		return _selection.Target;
-	}
-
-	/// <summary>
-	/// Half the model's own collider size for <paramref name="steamId"/>: the render clone's box when it exists (a
-	/// disabled collider still carries its size), else the local body's box (the same prefab), with the native crouch
-	/// rule applied — the body halves its collider's height while crouching, and the clone's own box does not follow that
-	/// on its own.
-	/// </summary>
-	private bool TryModelHalfSize(ulong steamId, out float halfWidth, out float halfHeight)
-	{
-		if (domains.Renderer.TryGetRemoteBody(steamId, out var remote) && remote != null) // Unity object — ==
-		{
-			var crouching = remote.crouching;
-			if (TryColliderHalfSize(remote, crouching, out halfWidth, out halfHeight))
-			{
-				return true;
-			}
-		}
-
-		return domains.Run.LocalBody is { } local // Unity object — ==
-			? TryColliderHalfSize(local, local.crouching, out halfWidth, out halfHeight)
-			: NoModel(out halfWidth, out halfHeight);
-	}
-
-	private static bool NoModel(out float halfWidth, out float halfHeight)
-	{
-		halfWidth = 0f;
-		halfHeight = 0f;
-		return false;
-	}
-
-	private static bool TryColliderHalfSize(Body body, bool crouching, out float halfWidth, out float halfHeight)
-	{
-		var collider = body.GetComponent<BoxCollider2D>();
-		if (collider == null) // Unity object — ==
-		{
-			halfWidth = 0f;
-			halfHeight = 0f;
-			return false;
-		}
-
-		var size = collider.size;
-		halfWidth = size.x * 0.5f;
-		halfHeight = (size.y * 0.5f) * (crouching ? 0.5f : 1f);
-		return halfWidth > 0f && halfHeight > 0f;
-	}
-
-	/// <summary>
-	/// The give gesture's entry: a continuous hover by a LOCAL item's drag opens that player's backpack, so the
-	/// player never has to know a panel hotkey to give something away. A proxy drag (the take direction)
-	/// opens nothing, and a target already displayed is not re-opened. The open applies the same access rule
-	/// and line-of-sight check every other entry uses.
-	/// </summary>
-	internal void AutoOpenFor(Item? dragItem, bool allowHover)
-	{
-		if (dragItem == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld
-			|| dragItem.GetComponent<RemoteCloneRender>() != null)
-		{
-			EndDrag();
+			_cancelled |= !RemoteMedicalView.IsOpen || RemoteMedicalView.TargetSteamId != _chart;
 			return;
 		}
 
-		if (!allowHover || Observe(dragItem) is not { } target || !IsTargetInRange
-			|| (RemoteBackpackView.IsOpen && RemoteBackpackView.FocusedSteamId == target)
+		if (NativeWorldUi.BlocksInteraction || NativeWorldUi.HasPlayerPanel(PlayerCamera.main) || !local.conscious)
+		{
+			_cancelled |= Choosing;
+			CloseWheel();
+			return;
+		}
+
+		if (_cancelled)
+		{
+			if (Observe(pointer) == null || !IsTargetInRange)
+			{
+				_cancelled = false;
+			}
+
+			return;
+		}
+
+		var pos = pointer / Mathf.Max(0.01f, PlayerCamera.uiScale);
+		if (Choosing)
+		{
+			Move(dragItem, local, pointer, pos);
+			return;
+		}
+
+		if (!allowHover || Observe(pointer) is not { } target || !IsTargetInRange
 			|| !domains.Renderer.TryGetRemoteBody(target, out var body) || body == null
-			|| domains.Run.LocalBody is not { } local || !local.DoPickupCheck(dragItem, true))
+			|| (!RemoteDragProxyQuery.IsProxy(dragItem) && RemoteBackpackView.IsOpen && RemoteBackpackView.FocusedSteamId == target)
+			|| !ValidSource(dragItem, local))
 		{
 			_hover.Reset();
 			return;
 		}
 
-		if (!_hover.Advance(target, Time.unscaledTime))
+		if (!_hover.Advance(target, Time.unscaledTime, pos.x, pos.y))
 		{
 			if (_hover.Progress < 1f)
 			{
@@ -187,9 +138,110 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			return;
 		}
 
-		var displayName = domains.Session.TryGetMember(target, out var member) ? member.DisplayName : "";
+		_wheel.Open(target, _selection.Candidates);
+		var session = domains.Session;
+		_labels = OnlineUiMemberLabel.ForRoster(session.Members.Select(m => m.SteamId).Append(session.LocalSteamId),
+			id => session.TryGetMember(id, out var member) ? member.DisplayName : session.LocalDisplayName);
+		var (pack, medical) = DisabledReasons(target);
+		if (!_view.Show(_wheel, Name, pointer, domains.Localization.T("wheel.backpack"), domains.Localization.T("member.open_medical"),
+			pack, medical, domains.Localization.T("wheel.scroll")))
+		{
+			CloseWheel();
+			return;
+		}
+
+		if (RemoteBackpackView.IsOpen)
+		{
+			RemoteBackpackView.Close();
+		}
+
+		domains.DragUseCue.Clear();
+		DragTargetIndicator.Show(body, 1f);
+	}
+
+	private (string Backpack, string Medical) DisabledReasons(ulong target)
+	{
+		if (!domains.InteractionVisibility.HasLineOfSight(domains.Session.LocalSteamId, target))
+		{
+			var reason = domains.Localization.T("wheel.blocked");
+			return (reason, reason);
+		}
+
+		return (domains.RemoteBackpack.AllowsOpening ? "" : domains.Localization.T("wheel.denied"),
+			domains.RemoteMedical.HasHealth(target) ? "" : domains.Localization.T("wheel.waiting"));
+	}
+
+	private void Move(Item item, Body local, Vector2 pointer, Vector2 position)
+	{
+		if (!Available(_wheel.Target) || !domains.Renderer.TryGetRemoteBodyBounds(_wheel.Target, out _) || !ValidSource(item, local))
+		{
+			_cancelled = true;
+			CloseWheel();
+			return;
+		}
+
+		if (!_view.Hit(pointer, out var hit))
+		{
+			CloseWheel();
+			return;
+		}
+
+		var (pack, medical) = DisabledReasons(_wheel.Target);
+		var enabled = hit.Part switch
+		{
+			DragWheelPart.Backpack => pack.Length == 0,
+			DragWheelPart.Medical => medical.Length == 0,
+			_ => true,
+		};
+		var previous = _wheel.Target;
+		var panel = _wheel.Move(hit, Time.unscaledTime, position.x, position.y, enabled, Input.mouseScrollDelta.y);
+		var target = _wheel.Target;
+		if (!Available(target) || !domains.Renderer.TryGetRemoteBody(target, out var body) || body == null)
+		{
+			_cancelled = true;
+			CloseWheel();
+			return;
+		}
+
+		DragTargetIndicator.Show(body, 1f);
+		if (target != previous)
+		{
+			(pack, medical) = DisabledReasons(target);
+		}
+
+		_view.Highlight(hit, _wheel, pack, medical);
+		if (panel == DragWheelPart.None)
+		{
+			return;
+		}
+
+		var displayName = Name(target);
+		CloseWheel();
+		if (!domains.InteractionVisibility.HasLineOfSight(domains.Session.LocalSteamId, target))
+		{
+			DragUseCuePolicy.Refuse(domains, DragCueAction.OutOfSight);
+			_cancelled = true;
+			return;
+		}
+
+		if (panel == DragWheelPart.Medical)
+		{
+			if (domains.RemoteMedical.Open(target, displayName))
+			{
+				_chart = target;
+			}
+			else
+			{
+				_cancelled = true;
+				DragUseCuePolicy.Refuse(domains, DragCueAction.Unavailable);
+			}
+
+			return;
+		}
+
 		if (!domains.RemoteBackpack.Open(target, displayName))
 		{
+			_cancelled = true;
 			return;
 		}
 
@@ -208,36 +260,52 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			camera.UpdateWearables();
 		}
 
-		domains.Log.LogInformation(
-			"[BackpackView] opened {SteamId}'s backpack after a continuous drag hover.",
-			target);
+		domains.Log.LogInformation("[BackpackView] opened {SteamId} from the teammate wheel.", target);
 	}
 
-	/// <summary>Ends the drag's selection and the open state that belongs to it. Idempotent.</summary>
-	private void EndDrag()
+	internal bool Release(Item item)
 	{
-		_hover.Reset();
-		if (_dragSource is null)
+		if (_dragSource != item)
 		{
-			return;
+			return false;
 		}
 
+		if (_cancelled || (_chart != 0 && (!RemoteMedicalView.IsOpen || RemoteMedicalView.TargetSteamId != _chart
+			|| !Available(_chart) || domains.Run.LocalBody is not { } operatorBody || !ValidSource(item, operatorBody))))
+		{
+			EndDrag();
+			return true;
+		}
+
+		if (!Choosing)
+		{
+			return false;
+		}
+
+		// The wheel chooses a panel only. Releasing over any segment cancels the drag.
+		EndDrag();
+		return true;
+	}
+
+	private void CloseWheel()
+	{
+		_hover.Reset();
+		_wheel.Close();
+		_labels = null;
+		_view.Hide();
+	}
+
+	internal void EndDrag()
+	{
+		CloseWheel();
+		_chart = 0;
+		_cancelled = false;
 		_dragSource = null;
 		_lastLoggedTarget = null;
 		_selection.Begin();
-
-		// The drag's own view outlives the drag after a give (the item's landing is what the giver is looking
-		// at); its "opened by the drag" flag must not, or the NEXT drag's release would close it as its own.
 		RemoteBackpackView.ClearAutoOpened();
 	}
 
-	/// <summary>
-	/// The displayed backpack's centre release (user ruling 2026-10-23): the item is used or worn on the player whose
-	/// backpack is displayed. The detection range plays no part here — the displayed player IS the target; an item
-	/// with no use/wear action is consumed by the caller and nothing happens, so the native centre can never use or
-	/// wear it on the giver instead. A successful use does NOT close the backpack: the vanilla single-player ring
-	/// stays open after a centre use and this follows it.
-	/// </summary>
 	public bool TryUseOnDisplayed(Item? dragItem, Body? localBody)
 	{
 		if (dragItem == null || localBody == null) // Unity objects — ==
@@ -265,7 +333,7 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			return false;
 		}
 
-		if (!localBody.DoPickupCheck(dragItem, false))
+		if (!ValidSource(dragItem, localBody))
 		{
 			return false;
 		}
@@ -284,8 +352,9 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			}
 		}
 
-		var instanceId = OperationTrace.IdOf(dragItem);
-		if (!domains.PlayerInteraction.SendUseRequest(targetSteamId, instanceId, doseMl: doseMl))
+		var instanceId = DragUseCuePolicy.SupplyId(dragItem);
+		if (!domains.PlayerInteraction.SendUseRequest(targetSteamId, instanceId, doseMl: doseMl,
+			itemOwnerSteamId: RemoteInventoryItemId.Holder(dragItem)))
 		{
 			return false;
 		}

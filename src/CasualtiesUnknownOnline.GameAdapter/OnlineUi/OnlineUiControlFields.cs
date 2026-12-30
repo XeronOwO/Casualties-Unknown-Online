@@ -48,6 +48,7 @@ internal sealed class OnlineUiControlFields
 	/// <summary>The graphic a selected button tints: the tab row's current page and the Home page's transport
 	/// switch read as chosen, not only as a differently coloured caption.</summary>
 	private readonly Image? _selectionGraphic;
+	private readonly Image? _menuMarker;
 
 	/// <summary>The image a colour block tints; only a <see cref="OnlineUiElementKind.ColorSwatch"/> has one.</summary>
 	private readonly Image? _swatch;
@@ -89,6 +90,10 @@ internal sealed class OnlineUiControlFields
 		_rowLabel = rowLabel;
 		_valueText = valueText;
 		_selectionGraphic = selectionGraphic;
+		if (typography.IsPlayerMenu && selectionGraphic != null)
+		{
+			_menuMarker = OnlineUiControlFactory.CreateTargetMark(selectionGraphic.transform);
+		}
 		_swatch = swatch;
 		_toggle = toggle;
 		_dropdown = dropdown;
@@ -158,7 +163,7 @@ internal sealed class OnlineUiControlFields
 				if (_caption != null)
 				{
 					_caption.text = element.Text;
-					_caption.color = ToColor(element.Color);
+					_caption.color = _typography.IsPlayerMenu ? Color.white : ToColor(element.Color);
 					_caption.fontSize = _typography.SizeOf(element.Style);
 					_caption.fontStyle = OnlineUiControlTypography.WeightOf(element.Style);
 					_caption.alignment = element.TextAlignment == OnlineUiTextAlignment.Trailing
@@ -170,6 +175,11 @@ internal sealed class OnlineUiControlFields
 			case OnlineUiElementKind.Button:
 				if (_caption != null)
 				{
+					if (_typography.IsPlayerMenu)
+					{
+						_caption.enableAutoSizing = false;
+						_caption.fontSize = _typography.Size;
+					}
 					_caption.text = element.Text;
 				}
 
@@ -188,6 +198,13 @@ internal sealed class OnlineUiControlFields
 	{
 		if (_caption == null || _selectionGraphic == null)
 		{
+			return;
+		}
+
+		if (_menuMarker != null)
+		{
+			_menuMarker.enabled = element.Selected;
+			_caption.color = Color.white;
 			return;
 		}
 

@@ -24,4 +24,10 @@ internal sealed class RemoteInventoryItemId : MonoBehaviour, IModItemIdentity
 	/// remote view has closed (Tab-switch transfer into the local backpack).
 	/// </summary>
 	internal ulong OwnerSteamId;
+
+	internal static ulong Holder(Item? item)
+	{
+		var marker = item != null ? item.GetComponent<RemoteInventoryItemId>() : null;
+		return marker != null ? marker.OwnerSteamId : 0;
+	}
 }

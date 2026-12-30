@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -9,6 +10,8 @@ using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;
@@ -37,14 +40,16 @@ public sealed class MedicalOperationConcurrencyTests
 
 	private sealed record World(TestNode Host, TestNode Guest1, TestNode Guest2);
 
-	private static World CreateThreeNode()
+	private static World CreateThreeNode(RemoteBackpackAccess access = RemoteBackpackAccess.Allow)
 	{
 		var clock = new FakeClock();
 		var network = new FakeNetwork(clock: clock);
 		var hostSteam = new FakeSteamService(HostId) { LobbyOwner = HostId, LobbyMembers = [HostId] };
 		var g1Steam = new FakeSteamService(Guest1Id) { LobbyOwner = HostId, LobbyMembers = [HostId, Guest1Id, Guest2Id] };
 		var g2Steam = new FakeSteamService(Guest2Id) { LobbyOwner = HostId, LobbyMembers = [HostId, Guest1Id, Guest2Id] };
-		var host = TestNode.Create(HostId, network, hostSteam, clock, pumpFirstFrame: true);
+		var host = TestNode.Create(HostId, network, hostSteam, clock, pumpFirstFrame: true,
+			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(
+				new MutableOptionsMonitor<HostRulesOptions>(new HostRulesOptions { RemoteBackpackAccess = access }))));
 		var g1 = TestNode.Create(Guest1Id, network, g1Steam, clock, pumpFirstFrame: true);
 		var g2 = TestNode.Create(Guest2Id, network, g2Steam, clock, pumpFirstFrame: true);
 		host.Steam.FireLobbyCreated(LobbyId);
@@ -155,6 +160,92 @@ public sealed class MedicalOperationConcurrencyTests
 		Assert.True(kernel.TrySpawnCarried(owner, instanceId, definitionId, Item(instanceId, definitionId, condition), out _, out _));
 		Assert.True(kernel.TryApplyLimb(owner, instanceId, new ActorId(owner), limbIndex, null, out _, out _));
 		return instanceId;
+	}
+
+	[Theory]
+	[InlineData(RemoteBackpackAccess.Deny, false)]
+	[InlineData(RemoteBackpackAccess.UnconsciousOrDeadOnly, false)]
+	[InlineData(RemoteBackpackAccess.Allow, true)]
+	public void AClosedBackpackOnlyBlocksBorrowing(RemoteBackpackAccess access, bool borrowed)
+	{
+		var world = CreateThreeNode(access);
+		var characters = world.Host.Services.GetRequiredService<ICharacterDataControl>();
+		var patient = SnapshotWithLimbs(Guest1Id, true, Limb(0));
+		var helper = Snapshot(HostId, true);
+		patient.Items.Add(Item(77, "bandage"));
+		helper.Items.Add(Item(78, "bandage"));
+		characters.SaveHostCharacterData(helper);
+		characters.SaveCharacterData(Guest1Id, patient);
+		PlayerInteractionTestSession.SeedOwnBody(world.Guest1, patient);
+		MarkInWorld(world.Host);
+		MarkInWorld(world.Guest1);
+		var ops = Ops(world.Host);
+		MedicalOperationStartAckMsg? ack = null;
+		ops.StartAckReceived += m => ack = m;
+		ops.SendOtherStartRequest(Guest1Id, 77, 0, MedicalOperationKind.Bandage, Guest1Id);
+		Assert.Equal(borrowed, ack!.Accepted);
+		if (!borrowed)
+		{
+			ops.SendOtherStartRequest(Guest1Id, 78, 0, MedicalOperationKind.Bandage);
+			Assert.True(ack.Accepted, ack.RejectReason);
+		}
+	}
+
+	[Fact]
+	public void AHandedOffDressingCannotHealOrChargeTheNewOwner()
+	{
+		var (world, characters, patient) = CreateVictimWorld(Limb(0));
+		var item = Item(77, "bandage");
+		patient.Items.Add(item);
+		characters.SaveCharacterData(Guest1Id, patient);
+		var items = world.Host.Services.GetRequiredService<IItemControl>();
+		items.AdoptTransferredItem(Guest1Id, 77, item);
+		var ops = Ops(world.Guest2);
+		MedicalOperationStartAckMsg? ack = null;
+		ops.StartAckReceived += m => ack = m;
+		ops.SendOtherStartRequest(Guest1Id, 77, 0, MedicalOperationKind.Bandage, Guest1Id);
+		Assert.True(ack!.Accepted, ack.RejectReason);
+		items.AdoptTransferredItem(Guest2Id, 77, item);
+		ops.SendOtherUpdate(ack.OperationId, MedicalOperationUpdateAction.Wrap);
+		Assert.Equal(0f, VictimLimb(characters, 0).SkinHealAmount);
+		Assert.Equal(1f, Assert.Single(items.GetTransferredItems(Guest2Id)).Item.Condition);
+	}
+
+	[Theory]
+	[InlineData(true, 1f)]
+	[InlineData(false, 0.001f)]
+	public void PatientDressing_OperatorControlsWrapAndPatientKeepsBothChanges(bool hostHelps, float stock)
+	{
+		var (w, characters, victim) = CreateVictimWorld(Limb(0), Limb(1));
+		var dressing = Item(77, "bandage", stock);
+		victim.Items.Add(dressing);
+		characters.SaveCharacterData(Guest1Id, victim);
+		w.Host.Services.GetRequiredService<IItemControl>().AdoptTransferredItem(Guest1Id, 77, dressing);
+		var helper = hostHelps ? w.Host : w.Guest2;
+		var ops = Ops(helper);
+		MedicalOperationStartAckMsg? ack = null;
+		MedicalOperationStateMsg? progress = null;
+		ops.StartAckReceived += m => ack = m;
+		Ops(w.Guest1).StateReceived += m => progress = m;
+		ops.SendOtherStartRequest(Guest1Id, 77, 1, MedicalOperationKind.Bandage, Guest1Id);
+		Assert.True(ack!.Accepted, ack.RejectReason);
+		ops.SendOtherUpdate(ack.OperationId, MedicalOperationUpdateAction.Wrap);
+		Assert.Equal(hostHelps ? HostId : Guest2Id, progress!.OperatorSteamId);
+		Assert.Equal(Guest1Id, progress.ItemOwnerSteamId);
+		var after = characters.GetSavedCharacter(Guest1Id)!;
+		Assert.True(after.Limbs[1].SkinHealAmount > 0f);
+		Assert.Equal(0f, after.Limbs[0].SkinHealAmount);
+		if (stock == 1f)
+		{
+			Assert.Equal(1f - 1f / 216f, Assert.Single(after.Items).Condition, 5);
+		}
+		else
+		{
+			Assert.True(progress.ItemDestroyed);
+			Assert.Empty(after.Items);
+		}
+		Assert.Empty(characters.GetSavedCharacter(Guest2Id)!.Items);
+		Assert.Empty(characters.GetHostCharacterData()!.Items);
 	}
 
 	[Fact]
@@ -268,10 +359,7 @@ public sealed class MedicalOperationConcurrencyTests
 	public void SameLimb_SameItem_TheSecondOperatorCannotShareTheItem()
 	{
 		var (w, characters, _) = CreateVictimWorld(Limb(0), Limb(1), Limb(2));
-		// The same instance id is deliberately seeded on both operators (the
-		// reservation id is the conflict key), so this pins the ITEM claim rather
-		// than the limb: two operators on one limb are allowed, one item is not.
-		characters.SaveHostCharacterData(Snapshot(HostId, true, Item(42, "bandage")));
+		// Two rescuers reach for the same real dressing in one backpack.
 		var shared = Item(42, "bandage");
 		characters.SaveCharacterData(Guest2Id, Snapshot(Guest2Id, true, shared));
 		w.Host.Services.GetRequiredService<IItemControl>().AdoptTransferredItem(Guest2Id, 42, shared);
@@ -283,7 +371,7 @@ public sealed class MedicalOperationConcurrencyTests
 		hostOps.StartAckReceived += m => firstAck = m;
 		secondOps.StartAckReceived += m => secondAck = m;
 
-		hostOps.SendOtherStartRequest(Guest1Id, 42, 1, MedicalOperationKind.Bandage);
+		hostOps.SendOtherStartRequest(Guest1Id, 42, 1, MedicalOperationKind.Bandage, Guest2Id);
 		secondOps.SendOtherStartRequest(Guest1Id, 42, 1, MedicalOperationKind.Bandage);
 
 		Assert.True(firstAck!.Accepted, firstAck.RejectReason);

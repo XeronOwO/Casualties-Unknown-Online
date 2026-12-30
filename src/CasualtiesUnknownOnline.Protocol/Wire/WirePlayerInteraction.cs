@@ -177,4 +177,7 @@ public sealed class WirePlayerInteraction
 	/// <summary>A Shift release plays the container sound only on its first successful load.</summary>
 	[ProtoMember(33)]
 	public bool SuppressContainerSound { get; set; }
+
+	[ProtoMember(34)]
+	public ulong OperatorSteamId { get; set; }
 }

@@ -35,6 +35,7 @@ public static class KernelPlayerInteractionWireMapper
 		new()
 		{
 			FromSteamId = e.HealerSteamId,
+			OperatorSteamId = e.OperatorSteamId,
 			ToSteamId = e.TargetSteamId,
 			ItemInstanceId = e.ItemInstanceId,
 			ItemDestroyed = e.ItemDestroyed,
@@ -49,6 +50,7 @@ public static class KernelPlayerInteractionWireMapper
 		var wire = new WirePlayerInteraction
 		{
 			FromSteamId = e.UserSteamId,
+			OperatorSteamId = e.OperatorSteamId,
 			ToSteamId = e.TargetSteamId,
 			ItemInstanceId = e.ItemInstanceId,
 			ItemDestroyed = e.ItemDestroyed,
@@ -114,7 +116,7 @@ public static class KernelPlayerInteractionWireMapper
 			p.ItemConditionAfter,
 			p.HealedLimbIndex,
 			FromWireHealth(p.Health),
-			[.. p.Limbs.Select(FromWireLimb)]);
+			[.. p.Limbs.Select(FromWireLimb)], p.OperatorSteamId);
 
 	public static PlayerItemUseResultEvent FromWireItemUseResult(WirePlayerInteraction p) =>
 		new(
@@ -133,7 +135,7 @@ public static class KernelPlayerInteractionWireMapper
 			p.TargetRunsLimbAction,
 			p.BecameLimbComponent,
 			p.BloodVolumeAfterDraw,
-			p.FleshRebuilder is { } treatment ? FromWireRebuilderUse(treatment) : null);
+			p.FleshRebuilder is { } treatment ? FromWireRebuilderUse(treatment) : null, p.OperatorSteamId);
 
 	internal static WireFleshRebuilderUse ToWireRebuilderUse(CommittedFleshRebuilderUse treatment) => new()
 	{

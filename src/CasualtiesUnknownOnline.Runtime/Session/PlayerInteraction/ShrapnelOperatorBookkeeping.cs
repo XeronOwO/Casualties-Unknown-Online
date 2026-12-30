@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -19,9 +18,8 @@ internal static class ShrapnelOperatorBookkeeping
 		ShrapnelOperationSession shrapnel,
 		ulong operatorId,
 		ulong itemInstanceId,
-		CharacterDataMsg userData,
+		ulong holder,
 		MedicalOperationClaims claims,
-		ShrapnelSessionStateWriter writer,
 		ITimeSource time,
 		ILogger log)
 	{
@@ -31,7 +29,7 @@ internal static class ShrapnelOperatorBookkeeping
 		{
 			claims.TryReserveItem(itemInstanceId);
 			shrapnel.OperatorItems[operatorId] = itemInstanceId;
-			writer.DrainTweezers(operatorId, itemInstanceId, userData);
+			shrapnel.ItemOwners[operatorId] = holder;
 		}
 
 		shrapnel.LastUpdateMs = time.NowMs;
@@ -55,6 +53,7 @@ internal static class ShrapnelOperatorBookkeeping
 		if (shrapnel.OperatorItems.TryGetValue(operatorId, out var itemId))
 		{
 			shrapnel.OperatorItems.Remove(operatorId);
+			shrapnel.ItemOwners.Remove(operatorId);
 			claims.ReleaseItem(itemId);
 		}
 	}
@@ -67,5 +66,6 @@ internal static class ShrapnelOperatorBookkeeping
 		}
 
 		shrapnel.OperatorItems.Clear();
+		shrapnel.ItemOwners.Clear();
 	}
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using HarmonyLib;
 using UnityEngine;
@@ -51,6 +52,36 @@ internal static class PlayerCameraDragUsePatch
 		if (dragItem == null) // Unity object — ==
 		{
 			return true;
+		}
+
+		if (PatchBridge.Impl?.ReleaseTeammateWheel(dragItem) == true)
+		{
+			RemoteBackpackView.EndProxyDrag();
+			ClearDrag(__instance);
+			return false;
+		}
+
+		if (RemoteMedicalView.IsOpen && RemoteMedicalView.IsNativeWoundViewOpen() && !DragGiveTargetResolver.OverSlot(uiCasts))
+		{
+			foreach (var hit in uiCasts)
+			{
+				if (hit.gameObject.GetComponent<WoundViewLimb>() is { } limb)
+				{
+					if (__instance.body.conscious && !NativeWorldUi.BlocksInteraction
+						&& (RemoteDragProxyQuery.IsProxy(dragItem) || __instance.body.DoPickupCheck(dragItem, false))
+						&& PatchBridge.Impl?.IsInventoryItemReserved(dragItem) != true)
+					{
+						PatchBridge.Impl?.TryHandleRemoteMedicalLimbUse(dragItem, limb.limb);
+					}
+
+					break;
+				}
+			}
+
+			// A missed or refused treatment must not fall through to a world drop.
+			RemoteBackpackView.EndProxyDrag();
+			ClearDrag(__instance);
+			return false;
 		}
 
 		if (dragItem.GetComponent<RemoteCloneRender>() == null) // Unity object — ==
@@ -146,6 +177,18 @@ internal static class PlayerCameraDragUsePatch
 		}
 
 		// A pair spanning two inventories must be claimed before a native call can change the local half.
+		if (RemoteBackpackView.IsOpen && DragUseCuePolicy.DifferentBackpack(owner, RemoteBackpackView.FocusedSteamId))
+		{
+			// Never replay an operation on a different backpack as a rearrangement of the source.
+			__state.Center = remotePanel && DragGiveTargetResolver.Resolve(dragItem, __instance, uiCasts) == null
+				&& DragUseCenter.IsUnderPointer(__instance);
+			var used = __state.Center && PatchBridge.Impl?.TryHandleDraggedItemUseOnRemote(dragItem, __instance.body) == true;
+			__instance.PlayUISound(used ? PlayerCamera.UISoundType.Click : PlayerCamera.UISoundType.Deny, 1f);
+			RemoteBackpackView.EndProxyDrag();
+			ClearDrag(__instance);
+			return false;
+		}
+
 		if (DragGiveTargetResolver.ResolveTake(dragItem, __instance, uiCasts) is { } take)
 		{
 			if (PatchBridge.Impl?.ReportLocalReleaseOntoProxy(dragItem, take) == true)

@@ -26,9 +26,9 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 		state = null;
 		var material = ProstheticRepairMaterial.For(operation.ItemId);
 		if (operation.RepairPatchesRemaining <= 0
-			|| FindHeldMaterial(kernel, operation.Operator, operation.ItemInstanceId) is not { Data.Condition: > 0f } stock
+			|| FindHeldMaterial(kernel, operation.ItemOwner, operation.ItemInstanceId) is not { Data.Condition: > 0f } stock
 			|| stock.Identity.DefinitionId != operation.ItemId
-			|| characters.GetCharacterData(operation.Operator) is not { } operatorData
+			|| characters.GetCharacterData(operation.ItemOwner) is not { } operatorData
 			|| characters.GetCharacterData(operation.Target) is not { Health.Alive: true } targetData
 			|| operation.LimbIndex < 0 || operation.LimbIndex >= targetData.Limbs.Count
 			|| !ProstheticRepairMaterial.CanRepair(targetData.Limbs[operation.LimbIndex], material.ProsthesisId)
@@ -43,7 +43,7 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 		var consumed = itemAfter.Condition == 0f;
 		var committed = consumed
 			? kernel.TryDestroy(session.LocalSteamId, stock.Identity.InstanceId, TerminalKind.Consumed, out _, out _)
-			: kernel.TryUpdateState(operation.Operator, stock.Identity.InstanceId, itemAfter, out _, out _);
+			: kernel.TryUpdateState(operation.ItemOwner, stock.Identity.InstanceId, itemAfter, out _, out _);
 		if (!committed)
 		{
 			return false;
@@ -59,7 +59,7 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 			carried.Condition = itemAfter.Condition;
 		}
 
-		var newTarget = PlayerCharacterAccess.CloneCharacter(targetData);
+		var newTarget = operation.ItemOwner == operation.Target ? newOperator : PlayerCharacterAccess.CloneCharacter(targetData);
 		var limb = newTarget.Limbs[operation.LimbIndex];
 		var patch = 100f / limb.ProstheticMaxHoles!.Value;
 		if (repairBone)
@@ -74,7 +74,11 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 
 		operation.RepairPatchesRemaining--;
 		operation.Progress++;
-		characters.SaveCharacterData(operation.Operator, newOperator);
+		if (operation.ItemOwner != operation.Target)
+		{
+			characters.SaveCharacterData(operation.ItemOwner, newOperator);
+		}
+
 		characters.SaveCharacterData(operation.Target, newTarget);
 		state = OtherMedicalOperationApplier.BuildState(operation, newOperator, newTarget, consumed ? null : itemAfter);
 		state.TargetHealth = null;

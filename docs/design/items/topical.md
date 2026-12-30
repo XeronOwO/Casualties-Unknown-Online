@@ -26,10 +26,10 @@ condition) rather than the body's.
 
 | Condition | The player reads |
 |---|---|
-| the topical arrived without the wound view's limb | `use.refused.topical_needs_wound_view` |
-| the named limb is unavailable | `use.refused.limb_or_slot_unavailable` |
-| the item cannot be applied to a wound | `use.refused.cannot_apply_to_wound` |
-| the target is dead | `use.refused.target_dead` |
+| the topical arrived without the wound view's limb | `refusal.topical_needs_the_wound_views_limb` |
+| the named limb is unavailable | `refusal.slot_unavailable` |
+| the item cannot be applied to a wound | `refusal.cpr_needs_the_patients_body` |
+| the target is dead | `refusal.patient_is_dead` |
 
 ## Who judges
 

@@ -64,7 +64,7 @@ internal sealed class ShrapnelOperationSessionService(
 
 	// ---- Client send surface ----
 
-	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex)
+	public void SendStartRequest(ulong targetSteamId, ulong itemInstanceId, int targetLimbIndex, ulong itemOwnerSteamId = 0)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -74,6 +74,7 @@ internal sealed class ShrapnelOperationSessionService(
 		var msg = new MedicalOperationStartRequestMsg
 		{
 			TargetSteamId = targetSteamId,
+			ItemOwnerSteamId = itemOwnerSteamId,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = targetLimbIndex,
 			Kind = MedicalOperationKind.Shrapnel,
@@ -198,7 +199,14 @@ internal sealed class ShrapnelOperationSessionService(
 		}
 
 		var userData = _access.GetCharacterData(sender);
-		if (!ShrapnelStartValidator.TryValidateOperator(sender, userData, msg, _claims, out var reason))
+		var holder = msg.Holder(sender);
+		if (!_access.CanUseSupply(sender, holder, msg.ItemInstanceId) || _access.GetCharacterData(holder) is not { } supplies)
+		{
+			RejectStart(sender, target, msg, "The selected supply is unavailable.");
+			return;
+		}
+
+		if (!ShrapnelStartValidator.TryValidateOperator(sender, userData, msg, _claims, out var reason, supplies))
 		{
 			RejectStart(sender, target, msg, reason);
 			return;
@@ -216,7 +224,7 @@ internal sealed class ShrapnelOperationSessionService(
 				return;
 			}
 
-			CommitStart(sender, target, msg, userData!, verdict.ShrapnelCount);
+			CommitStart(sender, target, msg, verdict.ShrapnelCount);
 		});
 	}
 
@@ -226,7 +234,7 @@ internal sealed class ShrapnelOperationSessionService(
 	/// departure or another operator's claim that landed in that window must not be
 	/// overridden by a verdict that predates it.
 	/// </summary>
-	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, CharacterDataMsg userData, int shrapnelCount)
+	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, int shrapnelCount)
 	{
 		switch (MedicalStartRecheck.Run(_access, _claims, sender, target, msg, out var rejectReason))
 		{
@@ -239,6 +247,12 @@ internal sealed class ShrapnelOperationSessionService(
 		}
 
 		var itemInstanceId = msg.ItemInstanceId;
+		if (itemInstanceId != 0 && !_writer.DrainTweezers(msg.Holder(sender), itemInstanceId))
+		{
+			RejectStart(sender, target, msg, "Tweezers no longer available.");
+			return;
+		}
+
 		var key = (target, msg.LimbIndex);
 		// A session that already exists for this limb is the shared session of that
 		// limb's pieces, and this start JOINS it as a second operator — the join is the
@@ -258,7 +272,7 @@ internal sealed class ShrapnelOperationSessionService(
 				shrapnel.OperationId, target, msg.LimbIndex, shrapnelCount);
 		}
 
-		ShrapnelOperatorBookkeeping.Join(shrapnel, sender, itemInstanceId, userData, _claims, _writer, _time, _log);
+		ShrapnelOperatorBookkeeping.Join(shrapnel, sender, itemInstanceId, msg.Holder(sender), _claims, _time, _log);
 
 		SendStartAck(new MedicalOperationStartAckMsg
 		{

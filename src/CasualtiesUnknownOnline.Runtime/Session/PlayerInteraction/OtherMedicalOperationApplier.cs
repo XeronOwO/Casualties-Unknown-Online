@@ -1,5 +1,5 @@
 using System;
-using CasualtiesUnknownOnline.GameState.Domains.Items;
+using Microsoft.Extensions.Logging;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 
@@ -15,13 +15,13 @@ internal sealed class OtherMedicalOperationApplier(
 	PlayerCharacterAccess access,
 	IItemControl items,
 	ItemKernelAuthority kernelAuthority,
-	ISessionControl session)
+	ISessionControl session,
+	ILogger log)
 {
 
 	private readonly PlayerCharacterAccess _access = access;
-	private readonly IItemControl _items = items;
+	private readonly PlayerItemUseCommit _commit = new(session, access, items, kernelAuthority, log);
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
-	private readonly ISessionControl _session = session;
 	private static readonly Random Rng = new();
 
 	/// <summary>The CPR family's physiology, split out when stage 2 added the oxygen channel (the debt row's instruction).</summary>
@@ -67,21 +67,12 @@ internal sealed class OtherMedicalOperationApplier(
 			return false;
 		}
 
-		var operatorData = _access.GetCharacterData(session.Operator);
 		var targetData = _access.GetCharacterData(session.Target);
-		if (operatorData is null || targetData is null || session.LimbIndex < 0 || session.LimbIndex >= targetData.Limbs.Count)
+		if (targetData is null || session.LimbIndex < 0 || session.LimbIndex >= targetData.Limbs.Count
+			|| Supply(session) is not { } newItem)
 		{
 			return false;
 		}
-
-		var itemIndex = FindItemIndex(operatorData, session.ItemInstanceId);
-		if (itemIndex < 0 || itemIndex >= operatorData.Items.Count)
-		{
-			return false;
-		}
-
-		var newOperator = PlayerCharacterAccess.CloneCharacter(operatorData);
-		var newItem = PlayerCharacterAccess.CloneItem(newOperator.Items[itemIndex]);
 		var newTarget = PlayerCharacterAccess.CloneCharacter(targetData);
 		var limb = newTarget.Limbs[session.LimbIndex];
 		if (limb.Dismembered)
@@ -100,23 +91,17 @@ internal sealed class OtherMedicalOperationApplier(
 		// Accumulated float error must not leave a sliver for one extra turn.
 		var destroyed = remaining <= step * 1.001f;
 		var portion = destroyed ? remaining : step;
-		RemoteBandageMinigameCatalog.ApplyPortion(newTarget.Health!, limb, profile, portion);
-		session.DressingLeft = newItem.Condition = destroyed ? 0f : remaining - portion;
+		newItem.Condition = destroyed ? 0f : remaining - portion;
+		if (!_commit.CommitItemAfterUse(session.ItemOwner, newItem, destroyed))
+		{
+			return false;
+		}
+
+		session.DressingLeft = newItem.Condition;
 		session.Progress = Math.Min(1f, session.Progress + portion);
-		if (destroyed)
-		{
-			newOperator.Items.RemoveAll(i => i.InstanceId == session.ItemInstanceId);
-		}
-		else
-		{
-			newOperator.Items[itemIndex] = newItem;
-		}
-
-		_access.SaveCharacterData(session.Operator, newOperator);
-		_access.SaveCharacterData(session.Target, newTarget);
-		SyncOperatorItem(session.Operator, newItem, destroyed);
-
-		state = BuildState(session, newOperator, newTarget, destroyed ? null : newItem);
+		RemoteBandageMinigameCatalog.ApplyPortion(newTarget.Health!, limb, profile, portion);
+		_access.SaveTreatment(session.ItemOwner, session.Target, newTarget);
+		state = BuildState(session, null, newTarget, destroyed ? null : newItem);
 		state.DressingId = session.ItemId;
 		state.DressingFraction = portion;
 		state.ItemDestroyed = destroyed;
@@ -175,20 +160,10 @@ internal sealed class OtherMedicalOperationApplier(
 	internal bool ApplyAedStage(OtherMedicalOperationSession session, MedicalOperationUpdateAction action, float stageCode, out MedicalOperationStateMsg? state)
 	{
 		state = null;
-		var operatorData = _access.GetCharacterData(session.Operator);
-		if (operatorData is null)
+		if (Supply(session) is not { } newItem)
 		{
 			return false;
 		}
-
-		var itemIndex = FindItemIndex(operatorData, session.ItemInstanceId);
-		if (itemIndex < 0 || itemIndex >= operatorData.Items.Count)
-		{
-			return false;
-		}
-
-		var newOperator = PlayerCharacterAccess.CloneCharacter(operatorData);
-		var newItem = PlayerCharacterAccess.CloneItem(newOperator.Items[itemIndex]);
 
 		if (action == MedicalOperationUpdateAction.Shock)
 		{
@@ -209,7 +184,6 @@ internal sealed class OtherMedicalOperationApplier(
 
 			newItem.Condition = Math.Max(0f, newItem.Condition - 0.14f);
 			session.AedShockApplied = true;
-			ApplyDefibrillation(session, chance: 1f);
 		}
 		else if (action == MedicalOperationUpdateAction.Stage && stageCode <= 0.5f)
 		{
@@ -237,20 +211,18 @@ internal sealed class OtherMedicalOperationApplier(
 		}
 
 		var destroyed = newItem.Condition <= 0f;
-		if (destroyed)
+		if (!_commit.CommitItemAfterUse(session.ItemOwner, newItem, destroyed))
 		{
-			newOperator.Items.RemoveAll(i => i.InstanceId == session.ItemInstanceId);
-		}
-		else
-		{
-			newOperator.Items[itemIndex] = newItem;
+			return false;
 		}
 
-		_access.SaveCharacterData(session.Operator, newOperator);
-		SyncOperatorItem(session.Operator, newItem, destroyed: destroyed);
+		if (action == MedicalOperationUpdateAction.Shock)
+		{
+			ApplyDefibrillation(session, chance: 1f);
+		}
 
 		var targetData = _access.GetCharacterData(session.Target);
-		state = BuildState(session, newOperator, targetData, destroyed ? null : newItem);
+		state = BuildState(session, null, targetData, destroyed ? null : newItem);
 		state.ItemDestroyed = destroyed;
 		return true;
 	}
@@ -258,40 +230,23 @@ internal sealed class OtherMedicalOperationApplier(
 	internal bool ApplyManualShock(OtherMedicalOperationSession session, float charge, out MedicalOperationStateMsg? state)
 	{
 		state = null;
-		var operatorData = _access.GetCharacterData(session.Operator);
-		if (operatorData is null)
+		if (Supply(session) is not { } newItem)
 		{
 			return false;
 		}
-
-		var itemIndex = FindItemIndex(operatorData, session.ItemInstanceId);
-		if (itemIndex < 0 || itemIndex >= operatorData.Items.Count)
-		{
-			return false;
-		}
-
-		var newOperator = PlayerCharacterAccess.CloneCharacter(operatorData);
-		var newItem = PlayerCharacterAccess.CloneItem(newOperator.Items[itemIndex]);
 		newItem.Condition = Math.Max(0f, newItem.Condition - charge / 4000f);
 		var destroyed = newItem.Condition <= 0f;
-		if (destroyed)
+		if (!_commit.CommitItemAfterUse(session.ItemOwner, newItem, destroyed))
 		{
-			newOperator.Items.RemoveAll(i => i.InstanceId == session.ItemInstanceId);
+			return false;
 		}
-		else
-		{
-			newOperator.Items[itemIndex] = newItem;
-		}
-
-		_access.SaveCharacterData(session.Operator, newOperator);
-		SyncOperatorItem(session.Operator, newItem, destroyed: destroyed);
 
 		var targetData = _access.GetCharacterData(session.Target);
 		var fibrillation = targetData?.Health?.FibrillationProgress ?? 0f;
 		var chance = Math.Max(0f, Math.Min(1f, 1f - Math.Abs(fibrillation - charge * 0.5f) / 40f));
 		ApplyDefibrillation(session, chance);
 
-		state = BuildState(session, newOperator, _access.GetCharacterData(session.Target), destroyed ? null : newItem);
+		state = BuildState(session, null, _access.GetCharacterData(session.Target), destroyed ? null : newItem);
 		state.ItemDestroyed = destroyed;
 		return true;
 	}
@@ -304,52 +259,35 @@ internal sealed class OtherMedicalOperationApplier(
 			return;
 		}
 
-		var operatorData = _access.GetCharacterData(session.Operator);
-		if (operatorData is null)
+		if (Supply(session) is not { } newItem)
 		{
 			return;
 		}
-
-		var itemIndex = FindItemIndex(operatorData, session.ItemInstanceId);
-		if (itemIndex < 0)
-		{
-			return;
-		}
-
-		var newOperator = PlayerCharacterAccess.CloneCharacter(operatorData);
-		var newItem = PlayerCharacterAccess.CloneItem(newOperator.Items[itemIndex]);
 		newItem.Condition = Math.Max(0f, newItem.Condition - elapsedSeconds / 800f);
 		var destroyed = newItem.Condition <= 0f;
-		if (destroyed)
+		if (!_commit.CommitItemAfterUse(session.ItemOwner, newItem, destroyed))
 		{
-			newOperator.Items.RemoveAll(i => i.InstanceId == session.ItemInstanceId);
+			return;
 		}
-		else
-		{
-			newOperator.Items[itemIndex] = newItem;
-		}
-
-		_access.SaveCharacterData(session.Operator, newOperator);
-		SyncOperatorItem(session.Operator, newItem, destroyed: destroyed);
 		session.ManualDefibSeconds += elapsedSeconds;
 	}
 
 	internal MedicalOperationEndCommittedMsg BuildTerminal(OtherMedicalOperationSession session, MedicalOperationTerminalReason reason)
 	{
 		var targetData = _access.GetCharacterData(session.Target);
-		var operatorData = _access.GetCharacterData(session.Operator);
 		var itemAfter = session.Kind == MedicalOperationKind.ProstheticRepair
-			? (ProstheticRepairOperationApplier.FindHeldMaterial(_kernelAuthority, session.Operator, session.ItemInstanceId) is { } material
+			? (ProstheticRepairOperationApplier.FindHeldMaterial(_kernelAuthority, session.ItemOwner, session.ItemInstanceId) is { } material
 				? ItemKernelAuthority.ToCharacterItem(material) : null)
-			: operatorData is null ? null : FindItemAfter(operatorData, session.ItemInstanceId);
+			: Supply(session);
 		var awarded = session.Kind is MedicalOperationKind.SplintRemoval or MedicalOperationKind.TourniquetRemoval
-			? FindAwardedItem(operatorData, session)
+			? FindAwardedItem(_access.GetCharacterData(session.Operator), session)
 			: null;
 
 		return new MedicalOperationEndCommittedMsg
 		{
 			OperationId = session.OperationId,
 			OperatorSteamId = session.Operator,
+			ItemOwnerSteamId = session.ItemOwner,
 			TargetSteamId = session.Target,
 			ItemInstanceId = session.ItemInstanceId,
 			LimbIndex = session.LimbIndex,
@@ -374,6 +312,7 @@ internal sealed class OtherMedicalOperationApplier(
 		{
 			OperationId = session.OperationId,
 			OperatorSteamId = session.Operator,
+			ItemOwnerSteamId = session.ItemOwner,
 			TargetSteamId = session.Target,
 			ItemInstanceId = session.ItemInstanceId,
 			LimbIndex = session.LimbIndex,
@@ -411,49 +350,17 @@ internal sealed class OtherMedicalOperationApplier(
 		_access.SaveCharacterData(session.Target, newTarget);
 	}
 
-	private void SyncOperatorItem(ulong operatorId, CharacterItemMsg item, bool destroyed)
+	private CharacterItemMsg? Supply(OtherMedicalOperationSession operation)
 	{
-		if (destroyed)
+		if (operation.ItemInstanceId == 0 || _access.GetCharacterData(operation.ItemOwner) is not { } inventory
+			|| !_commit.TryResolveCarried(operation.ItemOwner, inventory, operation.ItemInstanceId, out var item)
+			|| item.ItemId != operation.ItemId)
 		{
-			if (operatorId == _session.LocalSteamId)
-			{
-				var current = _kernelAuthority.FindItem(item.InstanceId);
-				if (current is not null)
-				{
-					_kernelAuthority.TryDestroy(_session.LocalSteamId, item.InstanceId, TerminalKind.Consumed, out _, out _);
-				}
-			}
-			else
-			{
-				_items.RemoveTransferredItem(operatorId, item.InstanceId);
-				var kernel = _kernelAuthority.FindItem(item.InstanceId);
-				if (kernel is not null)
-				{
-					_kernelAuthority.TryDestroy(_session.LocalSteamId, item.InstanceId, TerminalKind.Consumed, out _, out _);
-				}
-			}
-
-			return;
+			return null;
 		}
 
-		if (operatorId == _session.LocalSteamId)
-		{
-			var current = _kernelAuthority.FindItem(item.InstanceId);
-			if (current is null)
-			{
-				_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, item.InstanceId, item.ItemId, item, out _, out _);
-			}
-			else
-			{
-				_kernelAuthority.TryUpdateState(_session.LocalSteamId, item.InstanceId, item, out _, out _);
-			}
-		}
-		else
-		{
-			_items.UpdateTransferredItem(operatorId, item.InstanceId, PlayerCharacterAccess.CloneItem(item));
-		}
+		return PlayerCharacterAccess.CloneItem(item);
 	}
-
 	private CharacterItemMsg? FindAwardedItem(CharacterDataMsg? operatorData, OtherMedicalOperationSession session)
 	{
 		if (operatorData is null || session.AwardedItemId == 0)
@@ -476,17 +383,6 @@ internal sealed class OtherMedicalOperationApplier(
 		}
 
 		return -1;
-	}
-
-	private static CharacterItemMsg? FindItemAfter(CharacterDataMsg data, ulong itemId)
-	{
-		if (itemId == 0)
-		{
-			return null;
-		}
-
-		var index = FindItemIndex(data, itemId);
-		return index < 0 || index >= data.Items.Count ? null : PlayerCharacterAccess.CloneItem(data.Items[index]);
 	}
 
 	private static float RandomRange(float min, float max) => (float)(Rng.NextDouble() * (max - min) + min);

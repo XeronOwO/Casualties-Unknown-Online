@@ -4,10 +4,11 @@ Opening a teammate's wound view, choosing a limb, and applying treatment to it.
 
 ## What the player does
 
-Opens a teammate's medical view from the member menu, sees that body's limbs and their condition, picks a limb, and
-releases a treatment over it — a bandage, a splint, a topical, a limb tool, or an injection. The player expects the
-treatment to land on the limb they picked, with the game's own medical animation, sound and outcome, and to cost what
-that treatment costs.
+Right-click a teammate and open the chart, or hold a dressing, tool or medicine
+over the body and choose the right half of the [wheel](../surfaces/drag-cue.md).
+The item can come from the patient's own accessible inventory, including a bag.
+Select the injured limb and complete the usual gesture. The patient sees the
+result and the supply holder sees the cost, even when both are the same player.
 
 ## What the game itself does
 
@@ -137,22 +138,29 @@ medical operation the two clients perform together, which is why the drag gestur
 
 | Condition | The player reads |
 |---|---|
-| the item cannot be applied to a wound | `use.refused.cannot_apply_to_wound` |
-| the item is not the operator's | `use.refused.not_yours` |
-| no patient is selected | `use.refused.no_patient_selected` |
-| the item has no identity | `use.refused.no_network_identity` |
-| an injectable was dragged instead of opened | `use.refused.injectable_needs_medical_view` |
-| a topical arrived without the wound view's limb | `use.refused.topical_needs_wound_view` |
-| a limb tool arrived without a limb | `use.refused.limb_tool_needs_medical_view` |
-| the named limb or slot is unavailable | `use.refused.limb_or_slot_unavailable` |
+| the item cannot be applied to a wound | `refusal.cpr_needs_the_patients_body` |
+| the supply disappeared or access changed | `refusal.supply_unavailable` |
+| no patient is selected | `refusal.no_patient_selected` |
+| the item has no identity | `refusal.item_has_no_network_identity` |
+| an injectable was dragged instead of opened | `refusal.injection_goes_through_the_medical_view` |
+| a topical arrived without the wound view's limb | `refusal.topical_needs_the_wound_views_limb` |
+| a limb tool arrived without a limb | `refusal.limb_tool_needs_the_medical_views_limb` |
+| the named limb or slot is unavailable | `refusal.slot_unavailable` |
 
 ## Who judges
 
-The host validates the request. The treatment's effect belongs to the patient's body, so the patient's own client runs
-the game's own action on its own limb; the operator's client shows the gesture and the item's departure. An injection's
-operation is performed by both clients together, with the patient's side producing the outcome.
+The host checks the operator, patient, supply holder and item instance. The
+patient's client applies body effects. The operator controls the procedure.
+Recheck borrowed supplies during treatment and settlement. Movement out of
+reach, loss of access, an exhausted item or a different holder must not charge
+another item. Keep the current inventory when saving a patient who supplied
+the treatment.
 
 ## What travels
+
+The start request, session state and settlement distinguish the operator from
+the holder. A zero supply holder on a request means the operator supplies it.
+The item's network identity binds progress and cancellation to the same item.
 
 Each accepted injection increment carries the actual mixture and remaining item state. Only the patient applies
 the effect. The first increment and the terminal result prompt full reports, including on cancellation. Between
@@ -181,8 +189,6 @@ splint and the game's own sounds; the patient sees their own body react to the t
 
 - The exact per-treatment costs and thresholds (what a bandage, splint, topical or injection costs the patient and the
   operator) are not yet recorded here; the game's own tables hold them.
-- The loaded portable flesh rebuilder does not treat a remote patient or spend the operator's ingredients. The native action
-  checks the tool's direct children, but the patient-side copy has no native child items even when all three are present in
-  its received inventory data. See the [paired control](../../evidence/verification.md#loaded-flesh-rebuilder).
-- The shrapnel multi-injury flow's multiplayer behaviour has open acceptance rows; recorded in the review block of
-  `../../backlog/`.
+- The [loaded rebuilder](../../backlog/done/1.0-remote-loaded-flesh-rebuilder.md) and
+  [shrapnel procedures](../../backlog/done/remote-medical-stage-2-shrapnel-multiplayer.md)
+  have separate verification records. Recheck them when their native procedures change.

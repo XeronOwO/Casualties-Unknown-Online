@@ -16,6 +16,8 @@ public sealed class OnlineUiMemberRow
 
 	public string Name { get; init; } = "";
 
+	internal string DisplayLabel { get; init; } = "";
+
 	/// <summary>The effective marker color used for the member's name in the UI.</summary>
 	public PlayerColorValue Color { get; init; }
 

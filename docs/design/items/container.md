@@ -75,7 +75,6 @@ container, so it can be carried, dropped, given and looked inside while it holds
 |---|---|
 | the container cannot hold the item | a line naming the container and the reason |
 | the container is view-only | the backpack notice's gesture refusal |
-| the item would leave a container behind when handed over | `use.refused.food_leaves_something` (the food case; other kinds are refused by their own rule) |
 
 ## Who judges
 

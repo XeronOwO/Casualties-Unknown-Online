@@ -4,9 +4,10 @@ Opening a teammate's backpack, looking inside it, and closing it.
 
 ## What the player does
 
-Right-clicks a teammate or holds a dragged item over them for a quarter second to open their backpack on their own screen, looks through the pack's
-contents — the body's slots and any container inside it — and closes it by the same means or by walking away. The player
-expects to see exactly what that teammate carries, live, without touching it unless the host's rules allow a hand-over.
+Right-click a teammate and choose their backpack. When already dragging an item,
+rest over the teammate and choose the left half of the [wheel](../surfaces/drag-cue.md).
+The pack shows the teammate's slots and containers. Its contents stay live.
+Room rules decide which actions are available. Close it or walk away to leave.
 
 ## What the game itself does
 

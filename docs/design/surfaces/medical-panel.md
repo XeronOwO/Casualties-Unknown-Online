@@ -4,18 +4,16 @@ The panel that shows a teammate's wounds and offers the treatments.
 
 ## What the player does
 
-Opens a teammate's medical panel, looks at their limbs and wounds, selects a limb, and applies a treatment. The player
-expects the panel to be the PATIENT's body — not the viewer's — and the actions it offers to be the ones that apply to that
-patient right now.
+Choose medical care from the teammate menu or from the right half of the
+[drag wheel](drag-cue.md). The chart identifies the patient. A held supply
+survives the transition from backpack to chart. Drop it on a limb to treat it.
+Releasing in empty chart space cancels the gesture.
 
 ## What it is
 
-The game's own medical UI — its `WoundView` chart — opened with a REMOTE focus. The ticket that accepted it states the
-shape: "`OpenRemoteMedical(steamId, displayName)` opens the game's own WoundView medical panel for an in-world remote
-player", a display-only body copy is created "from the `Experiment` template" and "projects the remote player's latest 1 Hz
-`CharacterDataMsg` (health, limbs, skills) onto it", and "`RemoteMedicalPatches` keep the native view read-only while it is
-focused on a remote player: nap, radial use/wear, and special limb actions are blocked". It is not a CUO panel, and the
-live remote render clone is never mutated by this path.
+CUO populates the native wound chart with a display body built from the patient's
+latest condition. The rendered character in the world stays separate. The chart
+owns limb selection. Backpack controls stay in the backpack.
 
 ## Parts and states
 
@@ -46,9 +44,9 @@ live remote render clone is never mutated by this path.
 
 | Condition | The player reads |
 |---|---|
-| no patient selected | `use.refused.no_patient_selected` |
-| the treatment cannot be applied to a wound | `use.refused.cannot_apply_to_wound` |
-| the item is not the operator's | `use.refused.not_yours` |
+| no patient selected | `refusal.no_patient_selected` |
+| the treatment cannot be applied to a wound | `refusal.cpr_needs_the_patients_body` |
+| the supply disappeared or access changed | `refusal.supply_unavailable` |
 | the operator cannot compress | `medical.cpr_too_weak`, `medical.cpr_exhausted` |
 
 ## Who judges

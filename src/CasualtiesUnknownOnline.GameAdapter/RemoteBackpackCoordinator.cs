@@ -145,6 +145,11 @@ internal sealed class RemoteBackpackCoordinator(
 	/// client has not received yet counts as unknown, and unknown fails closed: the
 	/// client can only refuse an operation, never be the reason one is allowed.
 	/// </summary>
+	internal bool AllowsOpening => AccessInForce() is not { } rule || RemoteBackpackAccessPolicy.MayOpen(rule);
+
+	internal bool CanOperate(ulong steamId) => AccessInForce() is not { } rule
+		|| (RemoteBackpackAccessPolicy.MayOpen(rule) && !IsViewOnly(steamId, rule));
+
 	private bool IsViewOnly(ulong steamId, RemoteBackpackAccess access)
 	{
 		var known = _vitals.TryGet(steamId, out var vitals);

@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline;
 /// <summary>Right-click a visible teammate to act on that body. Pickups retain priority.</summary>
 internal sealed class OnlineUiPlayerContextMenu
 {
-	/// <summary>The menu's width in the surface's canvas units — the IMGUI menu's own rect.</summary>
-	internal const float Width = 240f;
+	/// <summary>Minimum column width. Longer names and translated actions can widen it.</summary>
+	internal const float Width = 200f;
 
 	/// <summary>Fill the single column between the two six-unit insets.</summary>
 	private const float RowWidth = Width - 12f;
@@ -119,7 +119,7 @@ internal sealed class OnlineUiPlayerContextMenu
 
 		if (_hits.Count < 2 || !DrawOverlappingBodies(ctx, page, rows, target))
 		{
-			page.Section(BuildContextTitle(ctx, row));
+			page.Label(BuildContextTitle(ctx, row));
 		}
 
 		var menuActions = OnlineUiMemberListDrawer.InteractionActions(ctx, row);
@@ -167,9 +167,8 @@ internal sealed class OnlineUiPlayerContextMenu
 			{
 				continue;
 			}
-			var prefix = row.PeerIdHex is null ? "" : OnlineUiMemberLabel.ShortId(id, rows.Select(member => member.SteamId)) + " ";
-			var title = prefix + (row.IsDead ? ctx.T("member.context_dead") + " " : "") + row.Name;
-			var fullName = row.PeerIdHex is null ? row.Name : $"{row.Name} ({id})";
+			var title = BuildContextTitle(ctx, row);
+			var fullName = row.PeerIdHex is null ? row.Name : $"#{id} {row.Name}";
 			page.Button($"target.{id:X}", title, () =>
 			{
 				if (_targetSteamId == target && CanTarget(ctx, id, out _))
@@ -206,5 +205,5 @@ internal sealed class OnlineUiPlayerContextMenu
 	}
 
 	private static string BuildContextTitle(OnlineUiContext ctx, OnlineUiMemberRow row)
-		=> OnlineUiMemberLabel.FormatContextTitle(row.PeerIdHex is null ? row.Name : $"{row.Name} ({row.SteamId})", row.IsDead, ctx.T("member.context_dead"));
+		=> OnlineUiMemberLabel.FormatContextTitle(row.DisplayLabel, row.IsDead, ctx.T("member.context_dead"));
 }

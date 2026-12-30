@@ -16,4 +16,5 @@ public sealed record PlayerHealResultEvent(
 	float ItemConditionAfter,
 	int HealedLimbIndex,
 	PlayerInteractionHealth? Health,
-	IReadOnlyList<PlayerInteractionLimb> Limbs) : PlayerEvent;
+	IReadOnlyList<PlayerInteractionLimb> Limbs,
+	ulong OperatorSteamId = 0) : PlayerEvent;

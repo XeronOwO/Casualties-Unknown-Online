@@ -46,7 +46,7 @@ internal sealed class DirectGestureCase : AcceptanceCase
 		Require(Flag(start, "nativeCue"), "the original outline was not visible before targeting");
 		await Drag(host, "cross", id);
 		var left = await Visit("crossed without opening");
-		Require(!Flag(left, "open") && !Flag(left, "cue"), "leaving the body kept the hover");
+		Require(!Flag(left, "open") && !Flag(left, "wheel") && !Flag(left, "cue"), "leaving the body kept the hover");
 		await Drag(host, "away", id);
 		await Drag(host, "release", id);
 		await Wait(host, id, s => Text(s, "drag") == "0" && Flag(s, "ground") && !Flag(s, "cue"), "cancelled drop");
@@ -55,12 +55,23 @@ internal sealed class DirectGestureCase : AcceptanceCase
 		await Drag(host, "start", id);
 		await Wait(host, id, s => Text(s, "drag") == id, "second ground drag");
 		await Drag(host, "visit", id);
-		var denied = await Visit("denied once");
-		Require(!Flag(denied, "open") && !Flag(denied, "cue") && Flag(denied, "ground"), "denial kept a visible target");
+		var neutral = await Visit("centre stayed neutral");
+		Require(Flag(neutral, "wheel") && Flag(neutral, "named") && !Flag(neutral, "scrollHint") && !Flag(neutral, "open"), "missing name or unsolicited open " + neutral);
+		await Drag(host, "backpack", id);
+		var denied = await Wait(host, id, s => Flag(s, "packDisabled") && Flag(s, "wheel") && Number(s, "hoveringFor") >= 0.4f, "disabled backpack kept its place");
+		Require(!Flag(denied, "open") && Flag(denied, "ground") && Number(denied, "left") < 0 && Number(denied, "right") > 0,
+			"denied segment changed layout or opened");
 		await Drag(host, "away", id);
 		await fixture.RuleAsync("allow", token);
 		await Drag(host, "visit", id);
-		var opened = await Visit("opened after returning");
+		var returned = await Visit("returned with the item");
+		Require(Flag(returned, "wheel") && !Flag(returned, "open") && !Flag(returned, "packDisabled")
+			&& Number(returned, "left") == Number(denied, "left") && Number(returned, "right") == Number(denied, "right"),
+			"access change moved or bypassed the wheel");
+		await Drag(host, "backpack", id);
+		var opened = await Wait(host, id, s => Flag(s, "open") && !Flag(s, "wheel"), "opened selected backpack");
+		await Wait(host, id, s => Number(s, "scale") >= 0.98f, "backpack ring ready");
+		await Drag(host, "centre", id);
 		Require(Flag(opened, "open") && Text(opened, "focus") == Text(opened, "peer"), "wrong backpack " + opened);
 		var centre = await Wait(host, id, s => Number(s, "scale") >= 0.98f && Text(s, "label").Length > 0 && !Flag(s, "truncated"),
 			"radial expanded");

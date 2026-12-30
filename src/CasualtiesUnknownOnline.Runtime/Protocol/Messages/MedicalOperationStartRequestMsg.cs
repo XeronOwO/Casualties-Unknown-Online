@@ -31,4 +31,10 @@ public sealed class MedicalOperationStartRequestMsg
 	/// <summary>The operation category; the builder always names it (the default is <see cref="MedicalOperationKind.None"/>).</summary>
 	[ProtoMember(4)]
 	public MedicalOperationKind Kind { get; set; }
+
+	/// <summary>Holder of the selected supply. Zero denotes the operator's own item.</summary>
+	[ProtoMember(5)]
+	public ulong ItemOwnerSteamId { get; set; }
+
+	internal ulong Holder(ulong actor) => ItemOwnerSteamId == 0 ? actor : ItemOwnerSteamId;
 }

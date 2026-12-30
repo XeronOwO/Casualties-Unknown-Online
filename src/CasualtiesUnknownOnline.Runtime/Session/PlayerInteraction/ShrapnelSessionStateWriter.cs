@@ -28,9 +28,7 @@ internal sealed class ShrapnelSessionStateWriter(
 	private const float DefaultY = -316.85f;
 
 	private readonly PlayerCharacterAccess _access = access;
-	private readonly IItemControl _items = items;
-	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
-	private readonly ISessionControl _session = session;
+	private readonly PlayerItemUseCommit _commit = new(session, access, items, kernelAuthority, log);
 	private readonly ILogger _log = log;
 
 	internal void InitializePieces(ShrapnelOperationSession shrapnel, int activeCount)
@@ -47,36 +45,18 @@ internal sealed class ShrapnelSessionStateWriter(
 		}
 	}
 
-	internal void DrainTweezers(ulong operatorId, ulong itemInstanceId, CharacterDataMsg userData)
+	internal bool DrainTweezers(ulong holder, ulong itemInstanceId)
 	{
-		var newData = PlayerCharacterAccess.CloneCharacter(userData);
-		var index = PlayerItemIndex.Find(newData, itemInstanceId);
-		if (index < 0 || index >= newData.Items.Count)
+		if (_access.GetCharacterData(holder) is not { } data
+			|| !_commit.TryResolveCarried(holder, data, itemInstanceId, out var item)
+			|| !ShrapnelStartValidator.IsTweezers(item.ItemId) || !(item.Condition > 0f))
 		{
-			return;
+			return false;
 		}
 
-		var newItem = PlayerCharacterAccess.CloneItem(newData.Items[index]);
-		newItem.Condition = Math.Max(0f, newItem.Condition - TweezersConditionCost);
-		newData.Items[index] = newItem;
-		_access.SaveCharacterData(operatorId, newData);
-
-		if (operatorId != _session.LocalSteamId)
-		{
-			_items.UpdateTransferredItem(operatorId, itemInstanceId, PlayerCharacterAccess.CloneItem(newItem));
-		}
-		else
-		{
-			var current = _kernelAuthority.FindItem(itemInstanceId);
-			if (current is null)
-			{
-				_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, itemInstanceId, newItem.ItemId, newItem, out _, out _);
-			}
-			else
-			{
-				_kernelAuthority.TryUpdateState(_session.LocalSteamId, itemInstanceId, newItem, out _, out _);
-			}
-		}
+		var spent = PlayerCharacterAccess.CloneItem(item);
+		spent.Condition = Math.Max(0f, spent.Condition - TweezersConditionCost);
+		return _commit.CommitItemAfterUse(holder, spent, false);
 	}
 
 	/// <summary>
@@ -141,26 +121,27 @@ internal sealed class ShrapnelSessionStateWriter(
 		_access.SaveCharacterData(shrapnel.Target, newData);
 	}
 
-	internal MedicalOperationStateMsg BuildState(ShrapnelOperationSession shrapnel, ulong recipient, bool patientChanged, bool joined)
+	internal MedicalOperationStateMsg BuildState(ShrapnelOperationSession shrapnel, ulong recipient, bool patientChanged, ulong joined)
 	{
 		// A grasp or pointer move changes the shared pieces only. Sending an earlier body here
 		// would overwrite a concurrent injury and trigger an immediate report from the patient.
 		var targetData = patientChanged ? _access.GetCharacterData(shrapnel.Target) : null;
-		var isOperator = shrapnel.Operators.Contains(recipient);
-		var operatorId = isOperator ? recipient : shrapnel.Operators.FirstOrDefault();
-
+		var operatorId = shrapnel.Operators.Contains(recipient) ? recipient : shrapnel.Operators.FirstOrDefault();
+		var holder = shrapnel.ItemOwners.TryGetValue(joined, out var owner) ? owner : 0;
 		ulong itemInstanceId = 0;
 		CharacterItemMsg? itemAfter = null;
-		if (isOperator && shrapnel.OperatorItems.TryGetValue(recipient, out var itemId))
+		if (holder == recipient && shrapnel.OperatorItems.TryGetValue(joined, out var itemId))
 		{
+			operatorId = joined;
 			itemInstanceId = itemId;
-			itemAfter = joined ? FindItemAfter(recipient, itemId) : null;
+			itemAfter = FindItemAfter(holder, itemId);
 		}
 
 		return new MedicalOperationStateMsg
 		{
 			OperationId = shrapnel.OperationId,
 			OperatorSteamId = operatorId,
+			ItemOwnerSteamId = holder,
 			TargetSteamId = shrapnel.Target,
 			ItemInstanceId = itemInstanceId,
 			LimbIndex = shrapnel.LimbIndex,
@@ -213,8 +194,8 @@ internal sealed class ShrapnelSessionStateWriter(
 			return null;
 		}
 
-		var index = PlayerItemIndex.Find(data, itemInstanceId);
-		return index < 0 || index >= data.Items.Count ? null : PlayerCharacterAccess.CloneItem(data.Items[index]);
+		return CarriedItemUseTree.TryFind(data.Items, itemInstanceId, out var item)
+			? PlayerCharacterAccess.CloneItem(item) : null;
 	}
 
 }

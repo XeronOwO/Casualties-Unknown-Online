@@ -35,7 +35,7 @@ internal static class OnlineUiRidingHudDrawer
 
 		var button = OnlineUiElementModel.Button(
 			StopControlId,
-			ctx.F("ride.get_down_from", ctx.DisplayName(carrierId)),
+			ctx.F("ride.get_down_from", ctx.PlayerLabel(carrierId)),
 			320f);
 		return OnlineUiPanelModel.BottomCenter("", 360f, [OnlineUiRowModel.Of(button)]);
 	}

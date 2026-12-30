@@ -2,10 +2,13 @@
 
 ## What the player does
 
-Drag a carried item, a bag's contents or a ground item over a teammate. The rounded outline marks the
-intended recipient. Hold there for a quarter second to open their backpack. With the backpack visible, point
-at the centre to use or wear the item, a container to store it, or a slot to give it. Read the action and
-the recipient's name before releasing. A replacement warns that the old item will land on the ground.
+Hold the item interaction button on a carried item, a bag's contents, a teammate's
+item or an item on the ground. Rest over a teammate until the outline fills. Keep
+holding and choose the backpack on the left or medical chart on the right.
+In the backpack, release at the centre to use or wear the item, over a container
+to store it or over a slot to give it. The cue names the action and recipient.
+A replacement warns that the old item will land on the ground. In the chart,
+release over the intended limb to treat it.
 
 ## What it is
 
@@ -14,6 +17,26 @@ in the 1.0.2 assembly resets the centre each frame, tests the radius and paints 
 `dragheretowear`. CUO reads those same dimensions and the game's pointer after the native hover pass.
 
 ## Rules and states
+
+- **Opening.** Hold over the same body for 0.25 seconds within three scaled pointer
+  units of the initial position. Passing across the body resets this timer even on
+  a slow pass. The wheel starts neutral. After leaving the centre, hold over one
+  enabled segment for 0.18 seconds. A partial rim shows the hold. The shape and
+  hit test share radii 40 and 118 and leave a seam between the two halves.
+- **Choosing a player.** The wheel lists the players under the original pointer.
+  A white mark identifies the current target when several bodies overlap. Only
+  then show the scroll hint. Scroll to cycle, or rest over a name to select it.
+  A scroll cancels pending activation until the pointer leaves that row or segment.
+  Use the [member menu](member-menu.md) numbering convention. Suppress duplicate
+  overhead labels and the item tooltip while choosing.
+- **Leaving.** Move away to dismiss the wheel and continue the drag. Release on
+  the wheel to cancel without spending or dropping the item. Losing the target
+  or closing a chart cannot redirect a release to the local body.
+- **Stable directions.** Every panel on a selection wheel has a fixed direction and arc.
+  Preserve the layout when the item, player, state or rules change. Dim an unavailable
+  segment in place, show the reason and keep it inert. Apply this rule to future segments.
+  Never compact the remaining choices or substitute an item action. Players learn one
+  direction for each destination. Check the same pointer coordinates across states.
 
 - [DragTargetIndicator](../../../src/CasualtiesUnknownOnline.GameAdapter/DragTargetIndicator.cs) uses the native
   outline once per frame, on the selected character only. [DragOpenHover](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/DragOpenHover.cs)

@@ -12,4 +12,5 @@ internal sealed record FleshRebuilderOffer(
 	int PatientDeaths,
 	WorldReportGeneration Generation,
 	ExpectedRevision Tool,
-	IReadOnlyList<ExpectedRevision> Load);
+	IReadOnlyList<ExpectedRevision> Load,
+	ulong Rescuer = 0);

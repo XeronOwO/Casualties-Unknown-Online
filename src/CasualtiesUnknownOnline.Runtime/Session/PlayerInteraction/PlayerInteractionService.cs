@@ -132,7 +132,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		_medicalOperations = medicalOperations;
 		_session = session;
 
-		var access = new PlayerCharacterAccess(session, characters);
+		var access = new PlayerCharacterAccess(session, characters, hostRules, kernelAuthority, visibility);
 		var resultAuthority = new PlayerInteractionResultAuthority(kernelAuthority);
 		var settlement = new InventoryTransferSettlement(session, kernelAuthority, characterStore, items);
 		_take = new PlayerInventoryTakeService(session, sender, access, items, hostRules, visibility, kernelAuthority, resultAuthority, settlement, itemContainerFit, log);
@@ -234,8 +234,8 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public bool TryGetCarried(ulong carrierSteamId, out ulong carriedSteamId) =>
 		_carry.TryGetCarried(carrierSteamId, out carriedSteamId);
 
-	public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1) =>
-		_heal.SendHealRequest(targetSteamId, itemInstanceId, targetLimbIndex);
+	public void SendHealRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, ulong itemOwnerSteamId = 0) =>
+		_heal.SendHealRequest(targetSteamId, itemInstanceId, targetLimbIndex, itemOwnerSteamId);
 
 	public void HandleHealRequest(ulong sender, PlayerHealRequestMsg msg) =>
 		_heal.HandleHealRequest(sender, msg);
@@ -243,8 +243,8 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public void FireHealReceived(PlayerHealResultMsg msg) =>
 		_heal.FireHealReceived(msg);
 
-	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f) =>
-		_itemUse.SendUseRequest(targetSteamId, itemInstanceId, targetLimbIndex, doseMl);
+	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f, ulong itemOwnerSteamId = 0) =>
+		_itemUse.SendUseRequest(targetSteamId, itemInstanceId, targetLimbIndex, doseMl, itemOwnerSteamId);
 
 	public void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg) =>
 		_itemUse.HandleUseRequest(sender, msg);

@@ -22,6 +22,50 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// </summary>
 internal static class OnlineUiControlFactory
 {
+	// Leave the terrain visible even when the native tooltip uses a solid sprite.
+	internal static Color WorldBackdrop(RectTransform? reference)
+	{
+		const float limit = 0.42f;
+		var opacity = reference != null && reference.TryGetComponent<Graphic>(out var graphic) && graphic.color.a > 0f
+			? Mathf.Min(limit, graphic.color.a)
+			: limit;
+		return new Color(0f, 0f, 0f, opacity);
+	}
+
+	internal static Image CreateTargetMark(Transform parent)
+	{
+		var mark = OnlineUiSurfaceParts.CreateRect("Target", parent, typeof(Image), typeof(LayoutElement));
+		mark.GetComponent<LayoutElement>().ignoreLayout = true;
+		mark.anchorMin = mark.anchorMax = new Vector2(0f, 0.5f);
+		mark.sizeDelta = new Vector2(4f, 18f);
+		mark.anchoredPosition = new Vector2(5f, 0f);
+		var image = mark.GetComponent<Image>();
+		image.raycastTarget = false;
+		image.enabled = false;
+		return image;
+	}
+
+	internal static void PrepareMenuRow(Button button)
+	{
+		if (button.targetGraphic is Image image)
+		{
+			// Clear the prefab tint immediately. Fading from its initial white flashes a solid row.
+			image.sprite = null;
+			image.type = Image.Type.Simple;
+			image.color = new Color(1f, 1f, 1f, 0.3f);
+			image.canvasRenderer.SetColor(Color.clear);
+			image.raycastTarget = true;
+			button.transition = Selectable.Transition.ColorTint;
+			var colors = button.colors;
+			colors.normalColor = Color.clear;
+			colors.highlightedColor = new Color(1f, 1f, 1f, 0.55f);
+			colors.pressedColor = Color.white;
+			colors.selectedColor = colors.highlightedColor;
+			colors.fadeDuration = 0f;
+			button.colors = colors;
+		}
+	}
+
 	/// <summary>The game's own button row — the prefab its settings screen uses for a language row, and the
 	/// one whose sprite and typography the window's chrome reads.</summary>
 	internal const string ButtonRowPrefabPath = "Special/GameSettingLanguage";

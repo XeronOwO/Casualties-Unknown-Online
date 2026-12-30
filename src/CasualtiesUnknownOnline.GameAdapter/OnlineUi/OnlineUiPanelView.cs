@@ -150,12 +150,18 @@ internal sealed class OnlineUiPanelView
 
 		OnlineUiControlFactory.ReadRowTemplate(root.transform, out var typography, out var sprite, out var imageType, out var pixelsPerUnit);
 
-		// The panel keeps the game's own border exactly as the window does (S4): the sprite stays UNTINTED on
-		// the panel's own image — the sprite is what carries the game's border — and the dark surface the
-		// panel reads on is a fill inside it that ignores the panel's layout group, because it is chrome and
-		// not a row.
-		OnlineUiControlFactory.MakeFrame(root, sprite, imageType, pixelsPerUnit, PanelTint);
 		var panel = root.GetComponent<Image>();
+		var playerMenu = hoverEntered == OnlineUiIntentKind.ContextMenuHoverEntered;
+		if (playerMenu)
+		{
+			var ui = GlobalDark.main;
+			panel.color = OnlineUiControlFactory.WorldBackdrop(ui != null ? ui.hoverDescriptionBackground : null);
+			typography = typography with { Size = Mathf.Min(typography.Size, 18f), IsPlayerMenu = true };
+		}
+		else
+		{
+			OnlineUiControlFactory.MakeFrame(root, sprite, imageType, pixelsPerUnit, PanelTint);
+		}
 
 		// The panel is a raycast target on purpose: a click inside it belongs to CUO's surface and must not
 		// fall through to the game's menu or the world behind it.
@@ -163,7 +169,7 @@ internal sealed class OnlineUiPanelView
 
 		var layout = root.GetComponent<VerticalLayoutGroup>();
 		layout.padding = new RectOffset((int)ContentPadding, (int)ContentPadding, (int)ContentPadding, (int)ContentPadding);
-		layout.spacing = LineSpacing;
+		layout.spacing = playerMenu ? 1f : LineSpacing;
 		layout.childAlignment = TextAnchor.UpperLeft;
 		layout.childControlWidth = true;
 		layout.childControlHeight = true;
@@ -279,7 +285,7 @@ internal sealed class OnlineUiPanelView
 			// own layout dirty for. The one rebuild this panel needs is in PlaceAtPoint, where the panel's own
 			// height is read.
 			_rows.Reorder();
-			_titleBar.SetSiblingIndex(Mathf.Min(1, _root.transform.childCount - 1));
+			_titleBar.SetSiblingIndex(_typography.IsPlayerMenu ? 0 : Mathf.Min(1, _root.transform.childCount - 1));
 		}
 
 		ApplyAnchor(model);

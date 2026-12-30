@@ -23,6 +23,31 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class ItemUseTests
 {
 	[Fact]
+	public void PatientCanDrinkFromTheirOwnPackedBottleWithoutMovingThePackOrPayingTwice()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var water = WaterBottle(42);
+		water.SlotIndex = -1;
+		var bag = Item(10, "bag", slot: -5);
+		bag.Contents = [water];
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		characters.SaveHostCharacterData(Snapshot(HostId, true, bag));
+		Assert.True(kernel.TrySpawnCarried(HostId, 10, bag.ItemId, bag, out _, out _));
+		Assert.True(kernel.TrySpawn(HostId, new ItemIdentity(42, water.ItemId), ItemLocation.Contained(new ActorId(HostId), 10), water, out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, 42, doseMl: 100f, itemOwnerSteamId: HostId);
+		var result = Assert.Single(UseResults(received));
+		Assert.Equal(GuestId, result.OperatorSteamId);
+		Assert.Equal(HostId, result.UserSteamId);
+		Assert.Equal(HostId, result.TargetSteamId);
+		Assert.Equal(100f, Assert.Single(result.DrinkDose).Amount);
+		Assert.Equal(400f, Assert.Single(kernel.FindItem(42)!.Value.Data.Liquids).Amount);
+		Assert.Equal(400f, Assert.Single(Assert.Single(Assert.Single(characters.GetHostCharacterData()!.Items).Contents).Liquids).Amount);
+		Assert.Empty(characters.GetSavedCharacter(GuestId)!.Items);
+	}
+
+	[Fact]
 	public void UsingAPackedDrink_FollowsTheWornPackAcrossHandover_AndKeepsItsSiblings()
 	{
 		var (host, guest, received) = CreateSession();

@@ -41,14 +41,7 @@ public static class OnlineUiMemberProjection
 		var memberMap = members.ToDictionary(m => m.SteamId, m => m);
 		var rows = new List<OnlineUiMemberRow>();
 
-		var duplicateNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var group in lobbyMembers
-			.Select(displayName)
-			.GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
-			.Where(group => group.Count() > 1))
-		{
-			duplicateNames.Add(group.Key);
-		}
+		var labels = OnlineUiMemberLabel.ForRoster(lobbyMembers, displayName);
 
 		foreach (var memberId in lobbyMembers)
 		{
@@ -139,12 +132,14 @@ public static class OnlineUiMemberProjection
 			var canAdminMember = canAdmin && !isLocal && member is not null;
 
 			var name = displayName(memberId);
-			var showPeerId = duplicateNames.Contains(name);
+			var label = labels[memberId];
+			var showPeerId = label != name.Replace('\r', ' ').Replace('\n', ' ').Trim();
 
 			rows.Add(new OnlineUiMemberRow
 			{
 				SteamId = memberId,
 				Name = name,
+				DisplayLabel = label,
 				PeerIdHex = showPeerId ? memberId.ToString("X") : null,
 				Color = getColor?.Invoke(memberId) ?? PlayerColorResolver.Resolve(memberId),
 				IsHost = memberId == lobbyOwner,

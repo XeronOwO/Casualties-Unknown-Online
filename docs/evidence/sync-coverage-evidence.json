@@ -4122,7 +4122,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerHealService.cs",
 
-      "quote": "if (!_commit.CommitItemAfterUse(healer, consumed, destroyed))"
+      "quote": "if (!_commit.CommitItemAfterUse(holder, consumed, destroyed))"
 
     },
 

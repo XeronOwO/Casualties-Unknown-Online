@@ -29,7 +29,7 @@ a refusal line (something did not).
 
 ## Refusals it can carry
 
-Every `use.refused.*` key of the cross-player use family, the console's own refusals, and the backpack gesture's refusal.
+Every `refusal.*` key of the cross-player use family, the console's own refusals, and the backpack gesture's refusal.
 
 **Not every refusal reaches the player, and the seam says which.** The admission verdict has three shapes, not two:
 `src/CasualtiesUnknownOnline.Application/Kernel/CommandAdmissionKind.cs` declares `Admitted` ("the submission continues to

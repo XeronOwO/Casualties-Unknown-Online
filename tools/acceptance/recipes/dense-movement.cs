@@ -45,11 +45,27 @@
 	}
 	if (mode == "read")
 	{
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true, finished=phases != null && phases.Count == 5, result=phases});
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true, finished=phases != null && phases.Count == 6, result=phases});
 	}
 	var x = 12;
 	var y = (int)level.halfHeight - 244;
-	if (mode == "site") return System.Text.Json.JsonSerializer.Serialize(new {ok=true,x,y,width=level.width,height=level.height});
+	// Cross the native probe threshold at one fixed cell, even on a slow frame.
+	var crossing = Mathf.CeilToInt(level.halfHeight * 0.2f) - 1;
+	var probeY = crossing - 25;
+	if (mode == "site") return System.Text.Json.JsonSerializer.Serialize(new {ok=true,x,y,probeY,width=level.width,height=level.height});
+	if (mode == "terrain")
+	{
+		int solid = 0, ring = 0;
+		var center = level.WorldToBlockPos(new Vector2(x,probeY));
+		for (int dx=-6;dx<=6;dx++)
+		for (int dy=-6;dy<=6;dy++)
+		{
+			if (level.GetBlock(center + new Vector2Int(dx,dy)) == 0) continue;
+			if (dx*dx+dy*dy < 36) solid++;
+			else ring++;
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,solid,ring});
+	}
 	if (mode == "chunk")
 	{
 		var size = WorldGeneration.CHUNKSIZE;
@@ -183,6 +199,7 @@
 		var wasFlying = native.noClip;
 		var wasSimulated = camera.body.rb.simulated;
 		var previousPosition = native.noClipPos;
+		var eligible = level.canStartMercRun;
 		System.Collections.IEnumerator Observe()
 		{
 			var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -193,15 +210,21 @@
 			var maxima = new int[9];
 			try
 			{
-				if (guest) { native.noClip = true; camera.body.rb.simulated = false; native.noClipPos = original; }
+				if (guest) { native.noClip = true; camera.body.rb.simulated = false; native.noClipPos = original; level.canStartMercRun = true; }
 				yield return null;
-				foreach (var phase in new [] {"idle","approach","pass","return","away"})
+				foreach (var phase in new [] {"idle","approach","pass","return","away","repeat"})
 				{
+					if (phase=="repeat" && guest)
+					{
+						native.noClipPos = new Vector2(x,y+29);
+						camera.body.transform.position = native.noClipPos;
+						yield return null;
+					}
+					bool crossed = false;
 					var duration = phase=="idle" ? 2800 : (phase=="pass" || phase=="return") ? 3200 : 5400;
 					gaps.Clear();
 					peaks.Clear();
-					var chunkCalls = 0;
-					var chunkMicros = 0;
+					var terrain = new int[12];
 					System.Array.Clear(maxima,0,maxima.Length);
 					var prev = sw.ElapsedTicks;
 					var mem = System.GC.CollectionCount(0);
@@ -222,7 +245,15 @@
 							if (phase=="approach") height = Mathf.Lerp(original.y,y+29,t);
 							if (phase=="pass") height = Mathf.Lerp(y+29,y-26,t);
 							if (phase=="return") height = Mathf.Lerp(y-26,y+29,t);
-							if (phase=="away") height = Mathf.Lerp(y+29,y-210,t);
+							if (phase=="away" || phase=="repeat")
+							{
+								height = Mathf.Lerp(y+29,y-210,t);
+								if (!crossed && height < level.halfHeight * 0.2f)
+								{
+									height = crossing;
+									crossed = true;
+								}
+							}
 							native.noClipPos = new Vector2(x,height);
 							camera.body.transform.position = native.noClipPos;
 						}
@@ -249,12 +280,15 @@
 							spent[i] = (int)(ticks[i]*scale);
 							maxima[i] = Mathf.Max(maxima[i],spent[i]);
 						}
-						int chunkTime = (int)(ticks[10]*scale);
-						chunkCalls += (int)ticks[11];
-						chunkMicros += chunkTime;
-						if (gap>max || gap>=40000 || spent[8]>=10000 || current>mem || active!=before || spent[2]>0 || spent[3]>0 || ticks[11]>1)
+						for (var k=0;k<terrain.Length;k+=2)
 						{
-							peaks.Add(new [] {(int)sw.ElapsedMilliseconds,gap,active,visible,current-mem,spent[0],spent[1],spent[2],spent[3],spent[4],spent[5],spent[6],spent[7],spent[8],(int)ticks[9],chunkTime,(int)ticks[11]});
+							terrain[k] += (int)(ticks[k+10]*scale);
+							terrain[k+1] += (int)ticks[k+11];
+						}
+						if (gap>max || gap>=40000 || spent[8]>=10000 || current>mem || active!=before || spent[2]>0 || spent[3]>0 || ticks[11]>1 || ticks[13]>0)
+						{
+							peaks.Add(new [] {(int)sw.ElapsedMilliseconds,gap,active,visible,current-mem,spent[0],spent[1],spent[2],spent[3],spent[4],spent[5],spent[6],spent[7],spent[8],(int)ticks[9],
+								(int)(ticks[10]*scale),(int)ticks[11],(int)(ticks[12]*scale),(int)ticks[13],(int)(ticks[14]*scale),(int)(ticks[16]*scale),(int)(ticks[18]*scale),(int)(ticks[20]*scale)});
 						}
 						max = Mathf.Max(max,gap);
 						before = active;
@@ -263,12 +297,14 @@
 					}
 					gaps.Sort();
 					phases.Add(new {phase,frames=gaps.Count,low,high,shown,max,p50=gaps[gaps.Count/2],p99=gaps[gaps.Count*99/100],
-						collections=count,work=(int[])maxima.Clone(),events=peaks.ToArray(),chunkCalls,chunkMicros});
+						collections=count,work=(int[])maxima.Clone(),events=peaks.ToArray(),
+						chunkMicros=terrain[0],chunkCalls=terrain[1],carves=terrain[3],terrain});
 				}
 			}
 			finally
 			{
 				recorder.GetMethod("Stop",flags).Invoke(null,null);
+				if (guest && level) level.canStartMercRun = eligible;
 				if (guest && camera && camera.body)
 				{
 					native.noClip = wasFlying;

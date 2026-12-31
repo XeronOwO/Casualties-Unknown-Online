@@ -40,8 +40,8 @@ the same change — its doc comment in `ProtocolVersion.cs` is the per-number lo
 
 | # | Rule | Where | Pinned by |
 |---|---|---|---|
-| 1 | A claimed air write that finds the cell standing is applied through the game's own roll | `RemoteBreakPresentation.Route` | `RemoteBreakPresentationTests.Route_PresentsExactlyTheUnappliedBreak` (8 rows) |
-| 2 | A claimed write that finds the cell already air is a plain write — the once-only guard | same | `Route_PresentsABreakOnce_EvenWhenItsWriteIsRepeated` |
+| 1 | A claimed air write that finds the cell standing is applied through the game's own roll | `RemoteBreakPresentation.Route` | `RemoteBreakPresentationTests.Route_PresentsExactlyTheUnappliedBreak` |
+| 2 | A matching reply presents no second break. As of 2026-12-31 it also skips the duplicate tile write. | `RemoteBlockWrite.Apply` | `Route_PresentsABreakOnce_EvenWhenItsWriteIsRepeated` and `MatchingReplyLeavesTheNativeChunkAndAnyNewDamageAlone` |
 | 3 | The roll's damage is the local lethal remainder, never the received number | `RemoteBreakPresentation.LethalDamage` | `LethalDamage_IsTheRemainderOfTheGamesOwnRow` (6 rows) + `LethalDamage_IsNeverNegative` |
 | 4 | Every `BlockPlacedMsg` build site states its claim | the four producers | `BlockBreakPresentationGateTests.EveryBlockPlacedConstructionSite_StampsThePresentationClaim` |
 | 5 | Both receive paths apply through the shared applier; the applier consults the rule and reaches `DamageBlock`; the presentation is never re-implemented from clip names | `WorldEventSync`, `BlockBreakSync`, `RemoteBlockWrite` | `TheReceivePaths_HandEveryAppliedWriteToTheSharedApplier`, `TheApplier_ConsultsThePureRuleAndRunsTheGamesOwnRoll` |

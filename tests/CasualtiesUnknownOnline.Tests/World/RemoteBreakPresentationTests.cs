@@ -21,16 +21,18 @@ namespace CasualtiesUnknownOnline.Tests.World;
 public class RemoteBreakPresentationTests
 {
 	[Theory]
-	[InlineData(true, (ushort)0, true, RemoteBreakPresentation.Action.NativeBreak)] // a break this side has not applied yet: the block still stands here
-	[InlineData(true, (ushort)0, false, RemoteBreakPresentation.Action.WriteOnly)] // this side's own break echo, a repeated report, a relay of a break it computed: the cell is already air
-	[InlineData(true, (ushort)7, true, RemoteBreakPresentation.Action.WriteOnly)] // a placement carries no break claim
-	[InlineData(true, (ushort)7, false, RemoteBreakPresentation.Action.WriteOnly)]
-	[InlineData(false, (ushort)0, true, RemoteBreakPresentation.Action.WriteOnly)] // an earthquake/environment break, a snapshot row, a correction: silent where it came from, so silent here
-	[InlineData(false, (ushort)0, false, RemoteBreakPresentation.Action.WriteOnly)]
-	[InlineData(false, (ushort)7, true, RemoteBreakPresentation.Action.WriteOnly)]
-	[InlineData(false, (ushort)7, false, RemoteBreakPresentation.Action.WriteOnly)]
-	public void Route_PresentsExactlyTheUnappliedBreak(bool playerBreak, ushort writtenBlock, bool cellHeldBlock, RemoteBreakPresentation.Action expected) =>
-		Assert.Equal(expected, RemoteBreakPresentation.Route(playerBreak, writtenBlock, cellHeldBlock));
+	[InlineData(true, (ushort)0, (ushort)7, RemoteBreakPresentation.Action.NativeBreak)]
+	[InlineData(true, (ushort)0, (ushort)0, RemoteBreakPresentation.Action.Unchanged)]
+	[InlineData(true, (ushort)7, (ushort)9, RemoteBreakPresentation.Action.WriteOnly)]
+	[InlineData(true, (ushort)7, (ushort)0, RemoteBreakPresentation.Action.WriteOnly)]
+	[InlineData(false, (ushort)0, (ushort)7, RemoteBreakPresentation.Action.WriteOnly)]
+	[InlineData(false, (ushort)0, (ushort)0, RemoteBreakPresentation.Action.Unchanged)]
+	[InlineData(false, (ushort)7, (ushort)9, RemoteBreakPresentation.Action.WriteOnly)]
+	[InlineData(false, (ushort)7, (ushort)0, RemoteBreakPresentation.Action.WriteOnly)]
+	[InlineData(false, (ushort)7, (ushort)7, RemoteBreakPresentation.Action.Unchanged)]
+	[InlineData(true, (ushort)7, (ushort)7, RemoteBreakPresentation.Action.Unchanged)]
+	public void Route_PresentsExactlyTheUnappliedBreak(bool playerBreak, ushort writtenBlock, ushort standingBlock, RemoteBreakPresentation.Action expected) =>
+		Assert.Equal(expected, RemoteBreakPresentation.Route(playerBreak, writtenBlock, standingBlock));
 
 	[Fact]
 	public void Route_PresentsABreakOnce_EvenWhenItsWriteIsRepeated()
@@ -39,8 +41,8 @@ public class RemoteBreakPresentationTests
 		// (the host's relay echo, the breaker's fallback re-report, a duplicate
 		// air write) finds the cell air. That cell state is the whole once-only
 		// guard — no extra ledger, and no double audio for one break.
-		Assert.Equal(RemoteBreakPresentation.Action.NativeBreak, RemoteBreakPresentation.Route(playerBreak: true, writtenBlock: 0, cellHeldBlock: true));
-		Assert.Equal(RemoteBreakPresentation.Action.WriteOnly, RemoteBreakPresentation.Route(playerBreak: true, writtenBlock: 0, cellHeldBlock: false));
+		Assert.Equal(RemoteBreakPresentation.Action.NativeBreak, RemoteBreakPresentation.Route(playerBreak: true, writtenBlock: 0, standingBlock: 7));
+		Assert.Equal(RemoteBreakPresentation.Action.Unchanged, RemoteBreakPresentation.Route(playerBreak: true, writtenBlock: 0, standingBlock: 0));
 	}
 
 	[Theory]

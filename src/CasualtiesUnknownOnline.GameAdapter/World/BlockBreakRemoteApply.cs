@@ -250,7 +250,7 @@ internal sealed class BlockBreakRemoteApply(
 	/// arrived — this side would otherwise learn the cell was air without ever
 	/// hearing the break, so the write runs the game's own damage roll (the native
 	/// break presentation) and the relay carries the break claim for every peer
-	/// downstream. A cell already air is only written.
+	/// downstream. A cell already air needs no further write.
 	/// </para>
 	/// </summary>
 	private void OnRemoteDamageBrokeBlock(ulong sender, Vector2Int cell, Verdict? verdict)
@@ -260,7 +260,7 @@ internal sealed class BlockBreakRemoteApply(
 		// lost-air-write shape) it goes through the game's own damage roll, which
 		// is the native break presentation the air write normally carried. A cell
 		// already air (the air write landed first, or the apply above just broke
-		// it) has nothing left to present and is only written.
+		// it) needs no second write. The host must still settle the report.
 		var world = WorldGeneration.world;
 		if (world != null) // Unity object — ==
 		{

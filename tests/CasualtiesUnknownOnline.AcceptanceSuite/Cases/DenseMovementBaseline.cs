@@ -63,9 +63,13 @@ internal sealed record DenseMovementBaseline(string Host, string Guest, Dictiona
 		Require(Number(chunk, "callbacks") == Number(chunk, "attempts") + 1, "expected one notification per refresh including warm-up");
 	}
 
+	// A strict radius of six at an integer cell center cuts 109 of the 169 cells.
+	internal static bool MatchesCavity(JsonElement reading, bool cleared) =>
+		Number(reading, "solid") == (cleared ? 0 : 109) && Number(reading, "ring") == 60;
+
 	internal static int CheckSample(JsonElement reading, bool guest)
 	{
-		string[] phases = ["idle", "approach", "pass", "return", "away"];
+		string[] phases = ["idle", "approach", "pass", "return", "away", "repeat"];
 		var results = reading.GetProperty("result");
 		Require(reading.GetProperty("finished").GetBoolean() && results.GetArrayLength() == phases.Length,
 			"incomplete movement sample");
@@ -75,6 +79,8 @@ internal sealed record DenseMovementBaseline(string Host, string Guest, Dictiona
 			var phase = results[i];
 			var name = phases[i];
 			Require(Text(phase, "phase") == name && Number(phase, "frames") > 0, $"no frames for {name}");
+			Require(Number(phase, "carves") == (guest && name == "away" ? 1 : 0),
+				$"unexpected number of probe cavities on {name}");
 			if (guest && name is "pass" or "return")
 			{
 				Require(Number(phase, "shown") > 0, $"guest did not see the pile on {name}");

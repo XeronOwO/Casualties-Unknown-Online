@@ -111,7 +111,7 @@ public sealed class DenseMovementTests
 	[Fact]
 	public void ConsecutiveStallsSurviveTheTimingSummaryAndTheBoundaryIsInclusive()
 	{
-		Assert.Equal(10, DenseMovementBaseline.CheckSample(Sample(), guest: true));
+		Assert.Equal(12, DenseMovementBaseline.CheckSample(Sample(), guest: true));
 	}
 
 	[Theory]
@@ -121,7 +121,30 @@ public sealed class DenseMovementTests
 	{
 		var sample = Sample(hidden);
 		Assert.Throws<AssertionException>(() => DenseMovementBaseline.CheckSample(sample, guest: true));
-		DenseMovementBaseline.CheckSample(sample, guest: false);
+		DenseMovementBaseline.CheckSample(Sample(hidden, guest: false), guest: false);
+	}
+
+	[Theory]
+	[InlineData(true, 0, 0)]
+	[InlineData(true, 2, 0)]
+	[InlineData(true, 1, 1)]
+	[InlineData(false, 1, 0)]
+	public void OnlyTheFirstGuestDescentShouldCarveTheCavity(bool guest, int first, int second)
+	{
+		Assert.Throws<AssertionException>(() => DenseMovementBaseline.CheckSample(
+			Sample(guest: guest, first: first, second: second), guest));
+	}
+
+	[Fact]
+	public void BothTheRemovedCellsAndTheSurroundingRingMustMatch()
+	{
+		var terrain = JsonSerializer.SerializeToElement(new { solid = 109, ring = 60 });
+		Assert.True(DenseMovementBaseline.MatchesCavity(terrain, cleared: false));
+		Assert.False(DenseMovementBaseline.MatchesCavity(terrain, cleared: true));
+		Assert.False(DenseMovementBaseline.MatchesCavity(JsonSerializer.SerializeToElement(new { solid = 108, ring = 60 }), cleared: false));
+		Assert.False(DenseMovementBaseline.MatchesCavity(JsonSerializer.SerializeToElement(new { solid = 0, ring = 59 }), cleared: true));
+		Assert.False(DenseMovementBaseline.MatchesCavity(JsonSerializer.SerializeToElement(new { solid = 1, ring = 60 }), cleared: true));
+		Assert.True(DenseMovementBaseline.MatchesCavity(JsonSerializer.SerializeToElement(new { solid = 0, ring = 60 }), cleared: true));
 	}
 
 	[Fact]
@@ -131,14 +154,16 @@ public sealed class DenseMovementTests
 		Assert.Throws<AssertionException>(() => DenseMovementBaseline.CheckSample(Sample(count: 4), guest: true));
 	}
 
-	private static JsonElement Sample(string hidden = "", int max = 120_000, int count = 5) =>
+	private static JsonElement Sample(string hidden = "", int max = 120_000, int count = 6,
+		bool guest = true, int? first = null, int second = 0) =>
 		JsonSerializer.SerializeToElement(new
 		{
 			finished = true,
-			result = new[] { "idle", "approach", "pass", "return", "away" }.Take(count).Select(phase => new
+			result = new[] { "idle", "approach", "pass", "return", "away", "repeat" }.Take(count).Select(phase => new
 			{
 				phase,
 				frames = 3,
+				carves = phase == "away" ? first ?? (guest ? 1 : 0) : phase == "repeat" ? second : 0,
 				shown = phase == hidden ? 0 : 57,
 				max,
 				events = new int[][] { [0, 99_999], [1, 100_000], [2, 120_000] }

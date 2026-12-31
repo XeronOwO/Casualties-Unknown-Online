@@ -52,6 +52,8 @@ rules, including the inactive-object exceptions.
 - [x] Compare a cold approach from outside the camera, a second pass and travel far away. Separate visibility and asset activation, physics wakeups, garbage collection and network work. Preserve a dense test case even after the gravity change.
 - [x] Measure frame spikes and relevant work during movement. Check item visibility, interaction and persistence after the fix.
 - [x] Measure repeated chunk refreshes separately from item visibility. Check the order of notifications and complete tile state, including corrections outside the last changed cell.
+- [x] Hold the guest route and the number of solid cells constant. Compare the first probe crossing with a second descent on the same map. Measure local carving separately from receiving the replies and require the same cavity on both peers.
+- [x] Place a block on the guest and hit it before the host replies. Check that a second hit after confirmation adds to the first on both peers. Recheck clearing, support, drops, sounds and repair.
 - [ ] Identify and resolve the reported guest freeze during movement.
 
 ## Evidence for 2026-12-27
@@ -154,8 +156,11 @@ The threshold flags a sample for investigation, without attributing the
 delay to a particular subsystem. The event columns give elapsed milliseconds,
 gap, active and visible counts, collections, CUO update, adapter tick,
 loose-item snapshot, checkpoint restore, chunk visibility, packet dispatch,
-trap scan, remote spawn, longest packet and its type. Work durations are
-nested and cannot be added together.
+trap scan, remote spawn, longest packet and its type. The remaining columns
+give chunk time and count, circle time and count, block callbacks, support
+checks, guest reports and the native world update. The phase's `terrain`
+array gives the same six operations as time/count pairs. Work durations
+are nested and cannot be added together.
 
 ## Cold Continue on 2026-12-31
 
@@ -292,3 +297,58 @@ rows and all 44 World contracts ready. The fresh `block-sync` and
 `block-reconcile` recheck passed in 49.6 s including 29.2 s shared
 setup. Neither case logged a warning or error. Three warnings and no
 errors occurred outside the cases.
+
+### Matching terrain replies on 2026-12-31
+
+The guest used to rewrite each block on receipt of its own confirmation.
+The channel now acknowledges the report as before, and the shared applier
+compares materials. When they match, it leaves the chunk, seating listeners
+and any damage to the new block alone. A different material still applies.
+A claimed break of a standing block still plays through the native damage
+roll. Three native-table tests reached a second chunk refresh before this
+change and pass without a tilemap afterwards.
+
+Repeat the cold run above. A 13 by 13 wood patch covers the probe site
+before the save. The guest crosses the native depth threshold at a fixed
+cell, then repeats the descent after the one-time event. Only the test
+guest has its eligibility temporarily enabled. Both runs require 109
+solid inner cells beforehand, all 109 empty afterwards and 60 solid
+surrounding cells throughout the two readings. A second circle fails the
+comparison. The host stays at spawn.
+
+Both variants used direct IP on game 27388784 and Debug Acceptance
+`0.1.0+4b3e46494-dirty` with 65 verified files and 382 targets per client.
+The control adapter and acceptance SHA-256 prefixes were `AA065464973B`
+and `47D4502D5D2A`. The revised pair used `3C1FD8866ABD` and `3D738EF053AF`.
+
+| Run | Wall / setup / case (s) | Host / guest frames | Guest refreshes / time (ms) | Guest peak on first / repeat descent (ms) | Host peak on first / repeat (ms) |
+|---|---|---|---|---|---|
+| Control fresh | 67.4 / 3.5 / 63.0 | 2,804 / 2,406 | 218 / 18.13 | 52.4 / 34.5 | 33.9 / 31.7 |
+| Control continued | 78.0 / 3.6 / 73.6 | 2,549 / 2,373 | 218 / 18.01 | 51.4 / 17.2 | 35.0 / 20.8 |
+| Revised fresh | 66.1 / 3.2 / 62.1 | 3,142 / 2,506 | 109 / 7.67 | 36.9 / 32.4 | 30.4 / 29.3 |
+| Revised continued | 73.9 / 3.2 / 69.9 | 2,645 / 2,390 | 109 / 9.01 | 38.4 / 17.3 | 55.9 / 20.5 |
+
+All four passed. Each guest sent 109 reports. Each host refreshed 109
+times. Neither peer refreshed the area on the repeat. All 57 items were
+visible on both passes, the same players and items returned and both
+clients agreed on the guest pickup and release. Warnings on host/guest
+were 1/2 fresh and 2/1 continued in each variant, with no in-case errors.
+No measured interval reached 100 ms. The revised continued host peak
+included 40.7 ms in packet handling and 9.4 ms in remote spawn. Only the
+route and cavity were held constant across builds. These runs isolate
+the duplicate work and leave the field incident open.
+
+The revised build passed a separate nine-case run in 177.8 s with 29.1 s
+of shared setup. Repeat on a fresh owned pair. In `block-sync` the guest
+placed rock and struck it in the same update. The first reading had
+5 damage while the placement was pending. Both sides read 5 after the
+reply and 10 after the second hit. Removing the rock cleared the damage
+on both sides. `world-fingerprint`, `world-fingerprint-after-mutation`
+and `block-reconcile` agreed on terrain and recovered two missed writes.
+`mine-blast` reported one settlement per trigger. In `mounted-building`
+the plant kept 39 health across Continue and the container dropped one
+item. `block-place-sound` and `block-break-sound` passed, including one
+remote playback per break in both directions. `late-join` admitted the
+guest to a running world. The building and join cases had 5/4 and 2/1
+host/guest warnings respectively, with 1/2 outside the cases and no
+errors in the suite. Both configurations were restored and verified.

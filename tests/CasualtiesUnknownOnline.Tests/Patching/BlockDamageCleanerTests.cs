@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -17,6 +18,29 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 [Trait("Category", "Integration")]
 public class BlockDamageCleanerTests
 {
+	[Theory]
+	[InlineData((ushort)0, false)]
+	[InlineData((ushort)0, true)]
+	[InlineData((ushort)7, false)]
+	public void MatchingReplyLeavesTheNativeChunkAndAnyNewDamageAlone(ushort material, bool playerBreak)
+	{
+		// The native block table is real. There is deliberately no tilemap or
+		// chunk listener in this world. Even a same-value SetBlock would use it.
+		var (world, damage, cell) = CreateWorldWithDamage(0, 0);
+		var type = world.GetType();
+		type.GetField("width")!.SetValue(world, 1u);
+		type.GetField("height")!.SetValue(world, 1u);
+		type.GetField("worldBlocks", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.SetValue(world, new ushort[,] { { material } });
+		var apply = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.World.RemoteBlockWrite", true)!
+			.GetMethod("Apply", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+		var changed = apply.Invoke(null, [world, cell, material, playerBreak, NullLogger.Instance]);
+
+		Assert.False(Assert.IsType<bool>(changed));
+		Assert.Single(damage);
+	}
+
 	[Fact]
 	public void ClearForAirWrite_RemovesStaleBlockDamageFromTheGameList()
 	{

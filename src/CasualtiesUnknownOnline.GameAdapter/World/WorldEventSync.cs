@@ -150,7 +150,7 @@ internal sealed partial class WorldEventSync(
 	/// BlockPlaced relay has no retry), so the guest's world keeps the generated
 	/// blocks where the host broke them ("the guest's breaks are a subset of the
 	/// host's", points appearing right after world entry). The resend is
-	/// idempotent (same-value SetBlock) and small (only deviated blocks).
+	/// idempotent (matching cells are skipped) and small (only deviated blocks).
 	/// </summary>
 	private float _lastSnapshotResend;
 
@@ -354,7 +354,7 @@ internal sealed partial class WorldEventSync(
 				RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log);
 				_blockBreaks.ForgetBlockDamageAccounting(pos);
 				_world.ReportBlockState(x, y, block); // the mutation is a world difference too
-				_world.BroadcastBlockPlaced(0, x, y, block, playerBreak); // everyone, the reporter included — the echo is its acknowledgement (same-value SetBlock is idempotent); the break claim rides the relay so peers downstream present it too
+				_world.BroadcastBlockPlaced(0, x, y, block, playerBreak); // The reporter needs the acknowledgement even when its cell already matches.
 				if (block == 0)
 				{
 					_blockBreaks.OnBlockAirWrite(pos);
@@ -365,28 +365,27 @@ internal sealed partial class WorldEventSync(
 			{
 				if (playerBreak)
 				{
-					// The one instrument the "the member still hears no break" reading was missing: what the relay carried
-					// against what this side's cell held before the write. Measured 2026-11-29 (`.acceptance/bbs-2`, the
-					// member at Debug): the break report's own apply found the cell already air four times out of five, so
-					// the question is which write made it air first — this line answers it for the relay itself.
+					// Record which side reached air first, before resolving the echo.
 					_log.LogDebug("[BlockBreak] the host's relay for a player break at ({X},{Y}) arrived carrying block {Block}; this side's cell held {Standing} before the write.", x, y, block, WorldGeneration.world.GetBlock(pos));
 				}
 
-				var changed = WorldGeneration.world.GetBlock(pos) != block;
-				RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log);
-				_blockBreaks.ForgetBlockDamageAccounting(pos);
-				if (changed && block == 0)
+				if (!RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log))
 				{
-					// A guest receiving the host's air-write relay may have its
-					// own stale BlockDamage at this cell (from local partial
-					// mining) — SetBlock(0) does not remove it, so clear the
-					// game-side crack sprite here too. An UNCHANGED cell is the
-					// echo of this side's own accepted report (the host relays to
-					// the reporter): the local air transition already ran its
-					// cleanup, and re-marking it would suppress this side's own
-					// building-drop roll (RemoteEntityDeath).
+					// Any damage since the predicted placement belongs to the
+					// current block and still needs to reach the host.
+					return;
+				}
+
+				if (block == 0)
+				{
+					// SetBlock(0) leaves the crack behind. Only a new remote
+					// transition should suppress the local building-drop roll.
 					_blockBreaks.OnBlockAirWrite(pos);
 					_buildingEntities.MarkSupportLossRemote(pos);
+				}
+				else
+				{
+					_blockBreaks.ForgetBlockDamageAccounting(pos);
 				}
 			}
 		}

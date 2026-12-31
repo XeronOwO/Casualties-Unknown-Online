@@ -51,6 +51,8 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		{
 			var x = (int)Number(site, "x");
 			var y = (int)Number(site, "y");
+			var probe = (int)Number(site, "probeY");
+			await Command($"/fill {x - 6} {probe - 6} {x + 6} {probe + 6} casualties_unknown:wood");
 			foreach (var center in new[] { x, x - 72, x + 72 })
 			{
 				await Command($"/fill {center - 7} {y - 5} {center + 7} {y + 5} casualties_unknown:air");
@@ -90,6 +92,7 @@ internal sealed class DenseMovementCase : AcceptanceCase
 			context.Note($"same pair continued with all {baseline.Items.Count} saved central items");
 		}
 
+		await CheckTerrainAsync(cleared: false);
 		// Evaluating a second recipe stalls the game thread. Read only after the pass ends.
 		var hostMark = AcceptanceLog.Mark(context.HostLogPath);
 		var guestMark = AcceptanceLog.Mark(guestLog);
@@ -111,6 +114,7 @@ internal sealed class DenseMovementCase : AcceptanceCase
 			var stalls = DenseMovementBaseline.CheckSample(row, role == "guest");
 			context.Note($"{role} intervals of at least 100 ms during sampling: {stalls}");
 		}
+		await CheckTerrainAsync(cleared: true);
 		foreach (var url in new[] { host, guest })
 		{
 			var comparison = await Read(url, "compare");
@@ -133,6 +137,17 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		context.Note("guest picked up and released " + Text(target, "kind") + " with its original id on both clients");
 
 		Task<JsonElement> Read(string url, string mode) => fixture.ReadAsync(url, "dense-movement", token, ("mode", mode));
+
+		async Task CheckTerrainAsync(bool cleared)
+		{
+			foreach (var (role, url) in new[] { ("host", host), ("guest", guest) })
+			{
+				var label = role + (cleared ? " after carve" : " before carve");
+				var terrain = await UntilAsync(() => Read(url, "terrain"),
+					s => DenseMovementBaseline.MatchesCavity(s, cleared), label, token);
+				context.Read(label, terrain);
+			}
+		}
 
 		async Task Command(string line)
 		{

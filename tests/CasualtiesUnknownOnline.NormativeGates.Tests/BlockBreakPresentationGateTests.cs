@@ -127,7 +127,8 @@ public class BlockBreakPresentationGateTests
 	{
 		var applier = RepositoryPaths.ReadText(ApplierFile);
 
-		Assert.Contains("RemoteBreakPresentation.Route(playerBreak, block, world.GetBlock(cell) != 0)", applier, StringComparison.Ordinal);
+		Assert.Contains("var standing = world.GetBlock(cell);", applier, StringComparison.Ordinal);
+		Assert.Contains("RemoteBreakPresentation.Route(playerBreak, block, standing)", applier, StringComparison.Ordinal);
 
 		// The two branches are the applier's WHOLE write surface, and the break
 		// branch must be the game's own roll carrying the derived remainder: a

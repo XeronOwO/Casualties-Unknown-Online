@@ -10,8 +10,8 @@ namespace CasualtiesUnknownOnline.Acceptance;
 internal static class FrameWorkRecorder
 {
 	private static readonly ManualLogSource Log = Logger.CreateLogSource("CUO Acceptance Frames");
-	// Packet totals end at 9. The final pair measures the native tile refresh and its call count.
-	private static readonly long[] Ticks = new long[12];
+	// Packet totals end at 9. The recipe reads each following pair as elapsed ticks and call count.
+	private static readonly long[] Ticks = new long[22];
 	private static readonly MethodBase[] Methods = new MethodBase[Ticks.Length];
 	private static Harmony? _hooks;
 	private static int _thread;
@@ -30,6 +30,11 @@ internal static class FrameWorkRecorder
 			Attach(6, "CasualtiesUnknownOnline.GameAdapter.World.TrapEntityScan", "Scan");
 			Attach(7, "CasualtiesUnknownOnline.GameAdapter.World.EntitySpawnSync", "ApplyRemoteSpawn");
 			Attach(10, "WorldGeneration", "UpdateChunk");
+			Attach(12, "WorldGeneration", "GenerateBlockCircle");
+			Attach(14, "CasualtiesUnknownOnline.GameAdapter.World.WorldEventSync", "OnBlockSet");
+			Attach(16, "CasualtiesUnknownOnline.GameAdapter.World.WorldBuildingEntitySync", "MarkSupportLossRemote");
+			Attach(18, "CasualtiesUnknownOnline.Runtime.Session.World.BlockReportChannel", "SendBlockPlacedReport");
+			Attach(20, "WorldGeneration", "Update");
 		}
 
 		_thread = Environment.CurrentManagedThreadId;
@@ -84,9 +89,9 @@ internal static class FrameWorkRecorder
 		{
 			var index = Array.IndexOf(Methods, __originalMethod);
 			Ticks[index] += Stopwatch.GetTimestamp() - __state;
-			if (index == 10)
+			if (index >= 10)
 			{
-				Ticks[11]++;
+				Ticks[index + 1]++;
 			}
 		}
 	}

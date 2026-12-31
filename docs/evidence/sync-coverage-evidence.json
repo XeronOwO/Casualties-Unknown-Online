@@ -9918,7 +9918,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldEventSync.cs",
 
-      "quote": "_world.BroadcastBlockPlaced(0, x, y, block, playerBreak); // everyone, the reporter included — the echo is its acknowledgement (same-value SetBlock is idempotent); the break claim rides the relay so peers downstream present it too"
+      "quote": "_world.BroadcastBlockPlaced(0, x, y, block, playerBreak);"
 
     },
 
@@ -10110,7 +10110,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldEventSync.cs",
 
-      "quote": "var changed = WorldGeneration.world.GetBlock(pos) != block;"
+      "quote": "if (!RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log))"
 
     },
 
@@ -10134,7 +10134,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/RemoteBreakPresentation.cs",
 
-      "quote": "playerBreak && writtenBlock == 0 && cellHeldBlock ? Action.NativeBreak : Action.WriteOnly;"
+      "quote": "if (writtenBlock == standingBlock) { return Action.Unchanged; } return playerBreak && writtenBlock == 0 ? Action.NativeBreak : Action.WriteOnly;"
 
     },
 

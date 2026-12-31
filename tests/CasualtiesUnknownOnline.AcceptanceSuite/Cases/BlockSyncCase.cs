@@ -149,6 +149,48 @@ internal sealed class BlockSyncCase : AcceptanceCase
 		Require(Boolean(hostRead, "ok") == true, "the host could not read the member's cell: " + Raw(hostRead));
 		Require(hostBlock is not null && hostBlock.Value == memberBlockAfter!.Value,
 			"the host still reads block " + hostBlock + " where the member now has " + memberBlockAfter + ": " + Raw(hostRead));
+		await CheckPlacementReplyAsync(context, memberTargetX, memberTargetY, cancellationToken);
+	}
+
+	private static async Task CheckPlacementReplyAsync(CaseContext context, int x, int y, CancellationToken token)
+	{
+		var host = context.Session.HostUrl;
+		var guest = context.Session.MemberUrl;
+		var fixture = new RemoteInventoryFixture(context);
+		var col = x.ToString(CultureInfo.InvariantCulture);
+		var row = y.ToString(CultureInfo.InvariantCulture);
+		Task<JsonElement> Cell(string url, string mode = "read") =>
+			fixture.ReadAsync(url, "block-place-hit", token, ("x", col), ("y", row), ("mode", mode));
+		static bool Settled(JsonElement cell) => !cell.GetProperty("pending").GetBoolean();
+
+		await RemoteInventoryFixture.UntilAsync(() => Cell(guest),
+			s => Settled(s) && Number(s, "block") == 0, "guest break acknowledged", token);
+		var first = await Cell(guest, "place");
+		context.Read("guest placement with immediate hit", first);
+		Require(!Settled(first) && Number(first, "block") == 1 && Number(first, "damage") > 0,
+			"the first hit did not precede the placement reply");
+		await CheckBothAsync(first, "first hit");
+		var next = await Cell(guest, "hit");
+		Require(Number(next, "damage") > Number(first, "damage"), "the second hit did not add damage");
+		await CheckBothAsync(next, "hit after placement reply");
+
+		await fixture.ReadAsync(guest, "block-set-at", token, ("x", col), ("y", row), ("block", "0"));
+		foreach (var url in new[] { host, guest })
+		{
+			await RemoteInventoryFixture.UntilAsync(() => Cell(url),
+				s => Settled(s) && Number(s, "block") == 0 && Number(s, "damage") == 0, "cleared test placement", token);
+		}
+
+		async Task CheckBothAsync(JsonElement expected, string label)
+		{
+			foreach (var (role, url) in new[] { ("host", host), ("guest", guest) })
+			{
+				var actual = await RemoteInventoryFixture.UntilAsync(() => Cell(url),
+					s => Settled(s) && Number(s, "block") == 1 && Number(s, "damage") == Number(expected, "damage"),
+					role + " " + label, token);
+				context.Read(role + " " + label, actual);
+			}
+		}
 	}
 
 	private static async Task<(int X, int Y, int Block)?> FindBreakableCellAsync(

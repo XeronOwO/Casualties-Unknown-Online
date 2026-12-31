@@ -32,7 +32,10 @@ Only a host snapshot can supply material. A guest reports its own damage contrib
 The solo player owns terrain changes between Continue and opening a lobby. Direct air writes
 clear the native crack even in this interval. Block and crack snapshots carry the run and layer.
 While a local break or placement awaits its answer, both snapshots skip that cell. The live
-confirmation or correction resolves it. A layer change or restore clears member comparison data.
+confirmation or correction resolves it. If the material already matches, the reply leaves the
+chunk and any subsequent mining damage alone. A different material still replaces the local
+one. See [the probe crossing check](../../backlog/review/restored-world-hitches.md#terrain-cost).
+A layer change or restore clears member comparison data.
 
 ## Rules and states
 

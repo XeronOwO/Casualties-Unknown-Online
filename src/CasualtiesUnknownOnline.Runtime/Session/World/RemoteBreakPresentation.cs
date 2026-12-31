@@ -28,12 +28,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// roll's damage (<see cref="LethalDamage"/>). The presentation is never
 /// rebuilt from clip names here: it is the same native path the source side
 /// ran, so the sounds, the pitch randomization, the mixer group and the break
-/// particles stay the game's. Every other write — a placement, an
-/// earthquake/environment break (<c>SetBlock</c> inside
-/// <c>WorldGeneration.Update</c>, silent on the side that ran it), a state
-/// snapshot, a correction, the echo of this side's own write — stays a raw
-/// write: its source played no break presentation, and inventing one here would
-/// put a sound where the source had none.
+/// particles stay the game's. Other changes are silent. A matching reply
+/// acknowledges the report without writing the cell again.
 ///
 /// Pure: no Unity, no world, no clock. The Game Adapter reads the cell's state
 /// and executes the route verbatim.
@@ -43,11 +39,14 @@ public static class RemoteBreakPresentation
 	/// <summary>How a received block write is applied to this side's world.</summary>
 	public enum Action
 	{
-		/// <summary>Write the cell as received — a placement, an environment break, a snapshot row, a correction, or a break this side already presented.</summary>
+		/// <summary>Apply a placement, environment break or correction silently.</summary>
 		WriteOnly,
 
 		/// <summary>Break the standing block through the game's own damage roll: its hit/step sounds, its break particles, and the air write the roll itself performs.</summary>
 		NativeBreak,
+
+		/// <summary>The current material already matches. Leave the chunk and its listeners alone.</summary>
+		Unchanged,
 	}
 
 	/// <summary>
@@ -55,13 +54,18 @@ public static class RemoteBreakPresentation
 	/// the write's own claim, carried on the wire: the source computed this air
 	/// write inside a damage roll. <paramref name="writtenBlock"/> is the value
 	/// the write carries (0 = an air write; any block value is a placement).
-	/// <paramref name="cellHeldBlock"/> is whether THIS side's cell still holds a
-	/// block, and it is the once-only guard: the echo of this side's own break,
-	/// the relay of a break this side computed, a repeated report and a duplicate
-	/// air write all find the cell already air and write only.
+	/// Compare the exact <paramref name="standingBlock"/> so a correction from
+	/// one solid material to another still takes effect.
 	/// </summary>
-	public static Action Route(bool playerBreak, ushort writtenBlock, bool cellHeldBlock) =>
-		playerBreak && writtenBlock == 0 && cellHeldBlock ? Action.NativeBreak : Action.WriteOnly;
+	public static Action Route(bool playerBreak, ushort writtenBlock, ushort standingBlock)
+	{
+		if (writtenBlock == standingBlock)
+		{
+			return Action.Unchanged;
+		}
+
+		return playerBreak && writtenBlock == 0 ? Action.NativeBreak : Action.WriteOnly;
+	}
 
 	/// <summary>
 	/// The damage that breaks THIS side's block through the game's own roll: the

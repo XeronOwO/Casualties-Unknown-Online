@@ -1,22 +1,16 @@
 // The in-process driver the suite's `drive` verb and every case use; it replaces the deleted
 // tools/acceptance/drive-in-process.ps1.
 //
-// The suite substitutes COMMAND, ARGUMENT and TEXT and sends this file as one HotRepl eval
-// snippet; the snippet returns one JSON object as a string. It never uses OS-level input: it enters the
+// The suite installs this delegate on first use in each game process. Each call reads the live
+// state and returns one JSON object as a string. It never uses OS-level input: it enters the
 // live Online UI at the frame's registered action table, handing the real control ids the same intent
 // payloads the native surface view emits, so the plugin's own policies (LobbySwitchActions and the
 // native run-start gate) decide.
 //
-// Written for the Mono.CSharp evaluator the BepInEx host selects: C# 7.x, no usings, fully qualified
-// names, and one top-level expression whose value is the result. The evaluator's REPL cannot emit a
-// closure for a lambda nested in another lambda, so every helper below is CAPTURE-FREE: its state
-// travels as a parameter, or as a const (which the compiler inlines). That is a limit of the evaluator,
-// not a style choice — a capturing inner lambda fails at run time.
+// Keep this a single C# 7 expression with fully qualified names. Resolve game objects inside the
+// call so scene transitions and reconnects cannot leave the delegate holding a stale object.
 
-(new System.Func<string>(() => {
-	var command = "{{COMMAND}}";
-	var argument = "{{ARGUMENT}}";
-	var text = "{{TEXT}}";
+(new System.Func<string,string,string,string>((command, argument, text) => {
 
 	const System.Reflection.BindingFlags instanceFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
@@ -975,5 +969,5 @@
 	}
 
 	return fail(escape, "unknown-command", command);
-})())
+}))
 

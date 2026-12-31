@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Diagnostics;
 using System.Text.Json;
@@ -12,7 +11,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite;
 /// member, starts a run when no world is up, and joins the member to the host's IP session,
 /// instead of judging whatever happened to be running.
 /// </summary>
-internal sealed class SessionDriver(Options options)
+internal sealed class SessionDriver(Options options, DriverConnections connections)
 {
 	private static readonly TimeSpan StartBudget = TimeSpan.FromSeconds(30);
 	private const string AcceptanceHostDisplayName = "CUO Acceptance Host";
@@ -999,10 +998,7 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		await supervisor.RestartAsync(cancellationToken).ConfigureAwait(false);
-		if (_drivers.TryRemove(_options.HostUrl, out var stale))
-		{
-			await stale.DisposeAsync().ConfigureAwait(false);
-		}
+		await connections.ForgetAsync(_options.HostUrl).ConfigureAwait(false);
 		ClientExits?.Refresh();
 		await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 	}
@@ -1042,7 +1038,7 @@ internal sealed class SessionDriver(Options options)
 		}
 		// The cached socket belongs to the process that just died. Dropping it before the new host
 		// starts keeps the first state read from hitting the dead connection.
-		_drivers.TryRemove(url, out _);
+		await connections.ForgetAsync(url).ConfigureAwait(false);
 		var start = new ProcessStartInfo("dotnet")
 		{
 			RedirectStandardOutput = true,
@@ -2966,14 +2962,14 @@ internal sealed class SessionDriver(Options options)
 
 		var check = (await File.ReadAllTextAsync(Path.Combine(directory, "check-declared.cs"), cancellationToken).ConfigureAwait(false))
 			.Replace("{{s:type}}", "\"" + match.Groups[1].Value + "\"", StringComparison.Ordinal);
-		var probe = await driver.EvalAsync(check, "declare:" + name + " (probe)", cancellationToken).ConfigureAwait(false);
+		var probe = await driver.EvalAsync(check, "declare:" + name + " (probe)", cancellationToken, replaySafe: true).ConfigureAwait(false);
 		if (Declared(probe))
 		{
 			return JsonSerializer.SerializeToElement(new { ok = true, declared = true, sent = false });
 		}
 
 		await driver.EvalAsync(source, "declare:" + name + " (load)", cancellationToken, allowNoValue: true).ConfigureAwait(false);
-		var verify = await driver.EvalAsync(check, "declare:" + name + " (verify)", cancellationToken).ConfigureAwait(false);
+		var verify = await driver.EvalAsync(check, "declare:" + name + " (verify)", cancellationToken, replaySafe: true).ConfigureAwait(false);
 		if (!Declared(verify))
 		{
 			throw new InvalidOperationException($"the eval declaration '{name}' was sent but the type is still not in the client's evaluator");
@@ -3088,16 +3084,8 @@ internal sealed class SessionDriver(Options options)
 		}
 	}
 
-	// The suite reads the host and the member log concurrently: they are two processes, and the
-	// per-case marks/counts start both calls together. A plain Dictionary corrupts under the two
-	// lazy creations that race on the first case, so the cache is concurrent by construction.
-	private readonly ConcurrentDictionary<string, DriverClient> _drivers = new(StringComparer.OrdinalIgnoreCase);
+	internal DriverClient ClientFor(string url) => connections.For(url);
 
-	/// <summary>
-	/// One Online UI action, answered in-process over the client's own socket: the driver template that
-	/// <c>drive-in-process.ps1</c> used to send is expanded here and evaluated by the game's own evaluator.
-	/// No process is started per action.
-	/// </summary>
 	public async Task<JsonElement?> LogTailAsync(string url, string match, int count, CancellationToken cancellationToken) =>
 		// The last lines of a client's own BepInEx log that contain the match: a case judges the
 		// target's side of a relayed effect from the target's own file, not from the host's answer.
@@ -3272,30 +3260,7 @@ internal sealed class SessionDriver(Options options)
 			}
 		}
 
-		if (!_drivers.TryGetValue(url, out var driver))
-		{
-			driver = new DriverClient(url, _options.DriverEvalTimeoutMs);
-			await driver.ConnectAsync(cancellationToken).ConfigureAwait(false);
-			_drivers[url] = driver;
-		}
-
-		try
-		{
-			return await SendActionAsync(driver, url, action, argument, text, cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception exception) when (exception is not DriverTimeoutException && !cancellationToken.IsCancellationRequested)
-		{
-			// The client was restarted under the suite: its socket died with the old process, and the
-			// cached connection answers nothing. One fresh connection is the difference between "the
-			// driver never answered" and the action being judged. A timed-out action can still be queued
-			// on the game thread, so its caller must observe the failure without sending it again.
-			if (!await ReconnectAsync(url, driver, cancellationToken).ConfigureAwait(false))
-			{
-				throw;
-			}
-
-			return await SendActionAsync(_drivers[url], url, action, argument, text, cancellationToken).ConfigureAwait(false);
-		}
+		return await SendActionAsync(ClientFor(url), action, argument, text, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -3304,17 +3269,10 @@ internal sealed class SessionDriver(Options options)
 	/// </summary>
 	public async Task<JsonElement?> RecipeAtAsync(string url, string name, IReadOnlyDictionary<string, string>? args, CancellationToken cancellationToken)
 	{
-		if (!_drivers.TryGetValue(url, out var driver))
-		{
-			driver = new DriverClient(url, _options.DriverEvalTimeoutMs);
-			await driver.ConnectAsync(cancellationToken).ConfigureAwait(false);
-			_drivers[url] = driver;
-		}
-
-		return await driver.RecipeAsync(name, args, cancellationToken).ConfigureAwait(false);
+		return await ClientFor(url).RecipeAsync(name, args, cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<JsonElement> SendActionAsync(DriverClient driver, string url, string action, string argument, string text, CancellationToken cancellationToken)
+	private async Task<JsonElement> SendActionAsync(DriverClient driver, string action, string argument, string text, CancellationToken cancellationToken)
 	{
 		// A declaration is not a driver command: it is the source the evaluator must be given, then
 		// probed. The PowerShell driver composed these two frames; the suite composes them here.
@@ -3323,65 +3281,34 @@ internal sealed class SessionDriver(Options options)
 			return await DeclareAsync(driver, argument, text, cancellationToken).ConfigureAwait(false);
 		}
 
-		var answer = await driver.EvalAsync(DriverSnippet(action, argument, text), action, cancellationToken).ConfigureAwait(false);
+		var observation = action is "state" or "ping" or "pid" or "console-state" or "log-path" or "log-tail" or "log-offset" or "log-since";
+		var answer = await DriverProgram.Current.InvokeAsync(action, argument, text,
+			code => driver.EvalAsync(code, action, cancellationToken, replaySafe: observation)).ConfigureAwait(false);
 		if (answer is null)
 		{
-			throw new InvalidOperationException($"the acceptance driver answered '{action}' without a value");
+			throw new DriverException($"the acceptance driver answered '{action}' without a value");
 		}
 
 		var answerValue = answer.Value;
 		if (answerValue.ValueKind == JsonValueKind.String)
 		{
-			using var parsed = JsonDocument.Parse(answerValue.GetString() ?? throw new InvalidOperationException($"the acceptance driver answered '{action}' with no text"));
-			return parsed.RootElement.Clone();
+			try
+			{
+				answerValue = JsonSerializer.Deserialize<JsonElement>(answerValue.GetString()!);
+			}
+			catch (JsonException exception)
+			{
+				throw new DriverException($"the driver returned invalid JSON for '{action}'", exception);
+			}
 		}
 
 		if (answerValue.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
 		{
-			return answerValue.Clone();
+			return answerValue;
 		}
 
-		throw new InvalidOperationException($"the acceptance driver answered '{action}' with {answerValue.ValueKind}, not a JSON object or string");
+		throw new DriverException($"the driver returned an invalid JSON result for '{action}' ({answerValue.ValueKind})");
 	}
-
-	private async Task<bool> ReconnectAsync(string url, DriverClient driver, CancellationToken cancellationToken)
-	{
-		_drivers.TryRemove(url, out _);
-		try
-		{
-			await driver.DisposeAsync().ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-		}
-
-		var fresh = new DriverClient(url, _options.DriverEvalTimeoutMs);
-		try
-		{
-			await fresh.ConnectAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-			await fresh.DisposeAsync().ConfigureAwait(false);
-			cancellationToken.ThrowIfCancellationRequested();
-			return false;
-		}
-
-		_drivers[url] = fresh;
-		return true;
-	}
-
-	private static string DriverSnippet(string action, string argument, string text)
-	{
-		var template = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "tools", "acceptance", "driver", "InProcessDriver.cs"));
-		return template
-			.Replace("\"{{COMMAND}}\"", Literal(action), StringComparison.Ordinal)
-			.Replace("\"{{ARGUMENT}}\"", Literal(argument), StringComparison.Ordinal)
-			.Replace("\"{{TEXT}}\"", Literal(text), StringComparison.Ordinal);
-	}
-
-	private static string Literal(string value) =>
-		"\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) + "\"";
 
 	private static bool IsTrue(JsonElement answer, string property)
 	{

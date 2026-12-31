@@ -33,21 +33,37 @@ public class DriverToolTests
 		Assert.Equal(supported, listed.Order(StringComparer.Ordinal));
 	}
 
-	[Fact]
-	public void Ping_SendsOneEvalOfTheCommittedTemplateAndReturnsTheClientsAnswer()
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void PingInstallsTheCommittedDriverOnlyOnAnExplicitMiss(bool installed)
 	{
 		using var server = new FakeHotReplServer();
-		server.Handler = frame => FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"command\":\"ping\",\"plugin\":true,\"overlay\":true,\"steamInit\":true,\"controlCount\":3}");
+		var first = true;
+		server.Handler = frame =>
+		{
+			if (!installed && first)
+			{
+				first = false;
+				return FakeHotReplServer.ReplyFor(frame, "{\"cuoDriverNotInstalled\":true}");
+			}
+			return FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"command\":\"ping\",\"plugin\":true,\"overlay\":true,\"steamInit\":true,\"controlCount\":3}");
+		};
 
 		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "ping");
 
 		Assert.Equal(0, run.ExitCode);
 		Assert.Equal("true", DriverToolHarness.Field(run.Output, "overlay"));
 		var frames = server.Frames;
-		Assert.Single(frames);
-		Assert.True(FakeHotReplServer.AsksFor(frames[0], "ping"), "ping is its own verb");
-		Assert.True(frames[0].Contains("CasualtiesUnknownOnline.Runtime.CuoBootstrap", StringComparison.Ordinal), "the template must be the committed in-process half, not a hand-rolled snippet");
-		Assert.False(frames[0].Contains("{{", StringComparison.Ordinal), "every placeholder must be substituted before the frame is sent");
+		Assert.Equal(installed ? 1 : 2, frames.Count);
+		Assert.All(frames, frame => Assert.Contains("return run(\"ping\",\"\",\"\")", FakeHotReplServer.Code(frame), StringComparison.Ordinal));
+		Assert.Contains("GetData(", FakeHotReplServer.Code(frames[0]), StringComparison.Ordinal);
+		Assert.True(FakeHotReplServer.Code(frames[0]).Length < 512);
+		if (!installed)
+		{
+			var template = File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "acceptance", "driver", "InProcessDriver.cs"));
+			Assert.Contains(template, FakeHotReplServer.Code(frames[1]), StringComparison.Ordinal);
+		}
 	}
 
 	[Fact]
@@ -80,6 +96,48 @@ public class DriverToolTests
 		Assert.True(run.Output.Contains("no-cuo-online-ui", StringComparison.Ordinal), "the refusal's own code must reach the caller");
 	}
 
+	[Theory]
+	[InlineData("missing json")]
+	[InlineData("\"invalid nested json\"")]
+	[InlineData("37")]
+	public void AMalformedReplyCannotRepeatAnActionOrCrashTheDriver(string reply)
+	{
+		using var server = new FakeHotReplServer();
+		server.Handler = frame => FakeHotReplServer.ReplyFor(frame, reply);
+		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "click", "-Control", "tab.home");
+		Assert.Equal(1, run.ExitCode);
+		Assert.Contains("invalid JSON", run.Output, StringComparison.Ordinal);
+		Assert.Single(server.Frames);
+	}
+
+	[Fact]
+	public void AnEvaluatorErrorAfterAClickDoesNotSendTheClickAgain()
+	{
+		using var server = new FakeHotReplServer();
+		server.Handler = frame => FakeHotReplServer.EvalErrorFor(frame, "handler failed");
+		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "click", "-Control", "tab.home");
+		Assert.Equal(1, run.ExitCode);
+		Assert.Contains("handler failed", run.Output, StringComparison.Ordinal);
+		Assert.Single(server.Frames);
+	}
+
+	[Theory]
+	[InlineData("state", 0, 2)]
+	[InlineData("click", 2, 1)]
+	[InlineData("start-run", 2, 1)]
+	public void OnlyAnObservationCanRepeatAfterLosingItsReply(string action, int exitCode, int sent)
+	{
+		using var server = new FakeHotReplServer();
+		server.Handler = frame => server.Frames.Count == 1 ? "" : FakeHotReplServer.ReplyFor(frame, "{\"ok\":true}");
+		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", action, "-Control", "tab.home");
+		Assert.Equal(sent, server.Frames.Count);
+		Assert.Equal(exitCode, run.ExitCode);
+		if (exitCode == 2)
+		{
+			Assert.Contains("unknown", run.Output, StringComparison.Ordinal);
+		}
+	}
+
 	[Fact]
 	public void EvalError_IsReportedAsADriverFailure()
 	{
@@ -90,6 +148,19 @@ public class DriverToolTests
 
 		Assert.Equal(1, run.ExitCode);
 		Assert.True(run.Output.Contains("boom", StringComparison.Ordinal), run.Output);
+	}
+
+	[Fact]
+	public void AnEvaluatorFailureLargerThanTheErrorPipeReachesTheCallerIntact()
+	{
+		using var server = new FakeHotReplServer();
+		var detail = new string('x', 128 * 1024) + "end-of-evaluator-diagnostic";
+		server.Handler = frame => FakeHotReplServer.EvalErrorFor(frame, detail);
+		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "state");
+
+		Assert.Equal(1, run.ExitCode);
+		Assert.Contains(detail, run.Output, StringComparison.Ordinal);
+		Assert.Single(server.Frames);
 	}
 
 	[Fact]
@@ -250,7 +321,7 @@ public class DriverToolTests
 			Assert.False(template.Contains(token, StringComparison.Ordinal), $"the in-process template uses an OS-level input API: {token}");
 		}
 
-		Assert.True(template.Contains("{{COMMAND}}", StringComparison.Ordinal), "the template must keep its substitution contract");
+		Assert.Contains("(command, argument, text) =>", template, StringComparison.Ordinal);
 	}
 
 	private static string RepositoryRoot()

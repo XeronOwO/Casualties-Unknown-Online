@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,7 +53,7 @@ internal sealed class FakeHotReplServer : IDisposable
 	/// <summary>The endpoint a driver run points at.</summary>
 	internal string Url { get; }
 
-	/// <summary>One received frame in, the reply JSON out; null means "never answer" (the timeout case).</summary>
+	/// <summary>Null leaves the request pending. An empty reply closes the socket before answering.</summary>
 	internal Func<string, string?> Handler { get; set; } = _ => null;
 
 	/// <summary>The raw frames received so far, in order.</summary>
@@ -67,24 +68,11 @@ internal sealed class FakeHotReplServer : IDisposable
 		}
 	}
 
-	/// <summary>True when a frame asks for the given driver command (matching the substituted literal, not a template comment).</summary>
-	internal static bool AsksFor(string frame, string command) =>
-		Unescape(frame).Contains("var command = \"" + command + "\"", StringComparison.Ordinal);
-
-	/// <summary>True when a frame carries the given driver argument (a control id, page or lobby id).</summary>
-	internal static bool Argues(string frame, string argument) =>
-		Unescape(frame).Contains("var argument = \"" + argument + "\"", StringComparison.Ordinal);
-
-	/// <summary>True when a frame carries the given driver text value.</summary>
-	internal static bool Texted(string frame, string text) =>
-		Unescape(frame).Contains("var text = \"" + text + "\"", StringComparison.Ordinal);
-
-	/// <summary>
-	/// The frame arrives JSON-encoded: the suite's serializer writes a quote inside the snippet as
-	/// <c>\u0022</c>, where the old PowerShell caller wrote <c>\"</c>. Both texts mean the same snippet,
-	/// so the matchers compare the unescaped form.
-	/// </summary>
-	private static string Unescape(string frame) => frame.Replace("\\u0022", "\"");
+	internal static string Code(string frame)
+	{
+		using var message = JsonDocument.Parse(frame);
+		return message.RootElement.GetProperty("code").GetString()!;
+	}
 
 	/// <summary>Wraps a client JSON answer into the <c>eval_result</c> frame the evaluator would send.</summary>
 	internal static string ReplyFor(string requestFrame, string clientJson) =>
@@ -199,6 +187,11 @@ internal sealed class FakeHotReplServer : IDisposable
 				if (reply is null)
 				{
 					continue;
+				}
+				if (reply.Length == 0)
+				{
+					await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "scene changed", CancellationToken.None).ConfigureAwait(false);
+					break;
 				}
 
 				var bytes = Encoding.UTF8.GetBytes(reply);

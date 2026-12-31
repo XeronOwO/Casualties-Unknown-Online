@@ -31,9 +31,7 @@ internal static class PreflightToolHarness
 
 		using var process = Process.Start(startInfo)
 			?? throw new InvalidOperationException("dotnet did not start");
-		var stdout = process.StandardOutput.ReadToEnd();
-		var stderr = process.StandardError.ReadToEnd();
-		process.WaitForExit();
+		var (stdout, stderr) = ToolProcessOutput.Read(process);
 		return new RunResult(process.ExitCode, stderr.Length == 0 ? stdout : stdout + Environment.NewLine + "[stderr] " + stderr);
 	}
 

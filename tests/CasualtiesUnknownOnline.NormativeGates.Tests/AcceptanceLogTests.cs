@@ -11,6 +11,25 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 public sealed class AcceptanceLogTests
 {
 	[Fact]
+	public async Task CasesShareConnectionsUntilTheCorrespondingGameRestarts()
+	{
+		var options = new Options();
+		await using var connections = new DriverConnections(options.DriverEvalTimeoutMs);
+		var setup = new SessionDriver(options, connections);
+		var next = new SessionDriver(options, connections);
+		var host = setup.ClientFor(options.HostUrl);
+		var member = setup.ClientFor(options.MemberUrl);
+		Assert.NotSame(host, member);
+		Assert.Same(host, next.ClientFor(options.HostUrl));
+		Assert.Same(member, next.ClientFor(options.MemberUrl));
+
+		await connections.ForgetAsync(options.HostUrl);
+		Assert.NotSame(host, next.ClientFor(options.HostUrl));
+		Assert.Same(setup.ClientFor(options.HostUrl), next.ClientFor(options.HostUrl));
+		Assert.Same(member, next.ClientFor(options.MemberUrl));
+	}
+
+	[Fact]
 	public async Task ConcurrentClientReadingsKeepTheirValuesAndTimelineOrder()
 	{
 		var path = Path.GetTempFileName();
@@ -18,8 +37,8 @@ public sealed class AcceptanceLogTests
 		{
 			var options = new Options();
 			using var timeline = new Timeline(path);
-			await using var host = new DriverClient(options.HostUrl);
-			await using var context = new CaseContext(options, Path.GetTempPath(), host, new SessionDriver(options), timeline);
+			await using var connections = new DriverConnections(options.DriverEvalTimeoutMs);
+			var context = new CaseContext(options, Path.GetTempPath(), new SessionDriver(options, connections), timeline);
 			const int count = 128;
 			Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, index =>
 			{

@@ -34,9 +34,8 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		var start = context.MemberId;
 		var categoryItems = new HashSet<string>();
 		var releasedId = "";
-		var floor = y + 2;
+		var floor = 0;
 		var center = x + 1 + (x + 1.5f < Number(area, "px") ? -5 : 5);
-		var dropY = floor + 4.5f;
 		try
 		{
 			await Sample(host, "install", token);
@@ -191,6 +190,15 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 
 		async Task Category()
 		{
+			// The pointer target only guarantees six empty tiles. A block edit cannot
+			// clear an existing prop or loose body from the drop and throw paths.
+			Task<JsonElement> Chamber(string url, string mode, int bottom) =>
+				fixture.ReadAsync(url, "world-commands", token, ("mode", mode),
+					("x", center.ToString(CultureInfo.InvariantCulture)), ("y", bottom.ToString(CultureInfo.InvariantCulture)));
+			var site = await Chamber(host, "landing", y + 2);
+			context.Read("host landing area", site);
+			floor = Int(site, "floor");
+			var dropY = floor + 4.5f;
 			var before = await Pool(host);
 			var category = Text(before, "category");
 			var count = Int(before, "expected");
@@ -204,6 +212,11 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			foreach (var wall in new[] { center - 7, center + 7 })
 			{
 				await Command(host, $"/fill {wall} {floor} {wall} {floor + 7} casualties_unknown:wood", token);
+			}
+			foreach (var url in new[] { host, guest })
+			{
+				var label = (url == host ? "host" : "guest") + " drop clearance";
+				context.Read(label, await UntilAsync(() => Chamber(url, "clearance", floor), s => Flag(s, "clear"), label, token));
 			}
 			var destination = FormattableString.Invariant($"{center + 0.5f},{dropY}");
 			await Command(guest, $"/spawncategory {category} {destination}", token);

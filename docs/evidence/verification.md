@@ -9,12 +9,17 @@ The [December 20 playtest record](acceptance/private-playtest-20261220.md) links
 
 | Item | Value |
 |---|---|
-| Test suite | The December 25 solution run passed **8,259 main tests and 948 normative gates**. The [evidence review](../backlog/done/portable-verification-evidence.md) covers the historical records and their limits. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
+| Test suite | The December 31 solution run passed **8,850 main tests and 1,014 normative gates**. The [evidence review](../backlog/done/portable-verification-evidence.md) covers the historical records and their limits. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
-| Build | The December 25 Debug solution build passed with zero warnings and errors. The last recorded Release build was `afc21f86d`. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed on December 25 with zero changes. The tool still reports a workspace load warning. |
+| Build | The December 31 Debug solution build passed with zero warnings and errors. An earlier Release build used `afc21f86d`. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed on December 31 with zero changes. The tool still reports a workspace load warning. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
+
+The December 31 [driver measurements](../backlog/done/1.0-acceptance-under-five-minutes.md#in-process-driver-cost-on-2026-12-31)
+cover core play, world commands, three-client chat and host replacement.
+The [restored-world investigation](../backlog/review/restored-world-hitches.md)
+documents a host physics stall. The original guest movement stall remains open.
 
 The [release adaptation audit](../development/release-baseline-audit.md) records the installation hash and coverage limits. See the [two- and three-client IP results](../backlog/done/1.0-regression-sweep.md#steam-build-27388784) for Steam build `27388784` and [native opening settings and command overlay scale](acceptance/native-start-and-console-scale-20261212.md) for the December 12 repair ZIP.
 

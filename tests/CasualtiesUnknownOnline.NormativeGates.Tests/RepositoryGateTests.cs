@@ -544,9 +544,7 @@ public class RepositoryGateTests
 		};
 
 		using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("could not start git ls-files");
-		var output = process.StandardOutput.ReadToEnd();
-		var error = process.StandardError.ReadToEnd();
-		process.WaitForExit();
+		var (output, error) = ToolProcessOutput.Read(process);
 		Assert.True(process.ExitCode == 0, $"git ls-files failed{Environment.NewLine}{error}");
 		return output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 	}

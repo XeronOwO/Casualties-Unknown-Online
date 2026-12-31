@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using CasualtiesUnknownOnline.AcceptanceSuite;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -10,17 +14,10 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
-/// The rules about the acceptance tools, gated rather than trusted: the in-process template and every
-/// scenario recipe must stay inside the language the evaluator compiles (Mono.CSharp, C# 7.x — a newer
-/// construct fails at run time, in the one place the run cannot recompile around); every recipe must
-/// declare exactly the arguments it uses, so the run's -RecipeArg is never guessed; nothing under
-/// tools/acceptance/ may reach for OS-level input (the user's boundary: the agent drives from inside the
-/// process, never the mouse and keyboard), with the single exception of the eval declarations under
-/// driver/eval-declarations/ — a key held for the game's own gesture is queued on the client's OWN window,
-/// and those four read/post names are excused nowhere else; and those declarations must carry the name
-/// the driver probes for and stay compilable at the evaluator's language version. Each check pins its own
-/// matcher with positive and negative samples, so a rule that stopped matching fails here instead of
-/// passing by checking nothing.
+/// Compile the driver, recipes and named declarations against the evaluator's C# version.
+/// Check each recipe's argument list and prohibit OS input and focus changes in all scripts,
+/// including declarations. Only the separate desktop input command has a narrow API allowance.
+/// Positive and negative samples keep each matcher effective.
 /// </summary>
 public class AcceptanceDriverGateTests
 {
@@ -84,16 +81,12 @@ public class AcceptanceDriverGateTests
 	private const string DeclarationDirectory = "tools/acceptance/driver/eval-declarations";
 
 	/// <summary>
-	/// The ONE file allowed to name the send/focus APIs, by the user's authorization of 2026-10-24: asked for after
-	/// the drag cues, the end-of-layer panel, the key-bind capture and the CPR button all stayed unreadable because the
-	/// tooling could not perform a gesture. The exception is pinned to this path and to these names — a second file
-	/// naming any of them still fails the scan, and the evidence read is always the clients' own logs and probes.
+	/// Restrict the desktop input APIs to a single explicit tool. This source check does not
+	/// grant permission to run it. Automated cases use in-process VirtualInput.
 	/// </summary>
 	private const string AuthorizedInputPath = "tools/acceptance/host/InputCommand.cs";
 
-	/// <summary>The names that one file may carry: sending input, moving the cursor, and forcing a window forward (a
-	/// background process may not simply call <c>SetForegroundWindow</c>, so the borrow-the-foreground-thread shape is
-	/// part of the same authorization).</summary>
+	/// <summary>Desktop APIs used by the separate input command.</summary>
 	private static readonly string[] AuthorizedInputApis =
 	[
 		"SendInput",
@@ -129,15 +122,11 @@ public class AcceptanceDriverGateTests
 	{
 		var template = RepositoryPaths.ReadText(TemplatePath);
 		Assert.True(template.Length > 2000, $"the template is only {template.Length} characters; the check would pass by checking nothing");
-		Assert.Contains("{{COMMAND}}", template, StringComparison.Ordinal);
-		Assert.Contains("{{ARGUMENT}}", template, StringComparison.Ordinal);
-		Assert.Contains("{{TEXT}}", template, StringComparison.Ordinal);
-
-		var substituted = template
-			.Replace("\"{{COMMAND}}\"", "\"state\"", StringComparison.Ordinal)
-			.Replace("\"{{ARGUMENT}}\"", "\"\"", StringComparison.Ordinal)
-			.Replace("\"{{TEXT}}\"", "\"\"", StringComparison.Ordinal);
-		Assert.False(substituted.Contains("{{", StringComparison.Ordinal), "a placeholder is missing its quoted substitution site");
+		var program = new DriverProgram(template);
+		var substituted = program.Invocation("state", "", "", install: true);
+		var hot = program.Invocation("state", "", "", install: false);
+		Assert.DoesNotContain(template, hot, StringComparison.Ordinal);
+		Assert.Empty(SharedErrors("public static class __Probe { public static string Run() { return " + hot + "; } }"));
 
 		// The evaluator wraps the snippet in a method body, so parsing it the same way is the honest
 		// check: a bare expression is not a legal compilation unit at all.
@@ -164,6 +153,73 @@ public class AcceptanceDriverGateTests
 		// The census check's own teeth: an ordinary error in the template's own code changes it.
 		var broken = source.Replace("finish(fields)", "finish(fields, escape)", StringComparison.Ordinal);
 		Assert.NotEqual(UnresolvedReferenceCensus, SharedErrors(broken).Length);
+	}
+
+	[Fact]
+	public async Task DriverReusesOnlyTheDelegateAndRunsEachActionOnceAcrossAProcessReset()
+	{
+		var domain = AppDomain.CurrentDomain;
+		var source = "probe." + Guid.NewGuid().ToString("N");
+		var template = $"(System.Func<string,string,string,string>)System.AppDomain.CurrentDomain.GetData(\"{source}\")";
+		var program = new DriverProgram(template);
+		Assert.NotEqual(program.Slot, new DriverProgram(template + " ").Slot);
+		var actions = new List<string>();
+		var requests = 0;
+		domain.SetData(source, new Func<string, string, string, string>((action, argument, text) =>
+		{
+			actions.Add(action);
+			return JsonSerializer.Serialize(argument + text);
+		}));
+		try
+		{
+			const string input = "\"\\\n\t{{TEXT}}\u2028";
+			var first = await program.InvokeAsync("click", "{{ARGUMENT}}", input, Evaluate);
+			Assert.Equal("{{ARGUMENT}}" + input, first?.GetString());
+			Assert.Equal(2, requests);
+			var next = await program.InvokeAsync("state", "new", " scene", Evaluate);
+			Assert.Equal("new scene", next?.GetString());
+			Assert.Equal(3, requests);
+			domain.SetData(program.Slot, null);
+			var restarted = await program.InvokeAsync("click", "", "again", Evaluate);
+			Assert.Equal("again", restarted?.GetString());
+			Assert.Equal(5, requests);
+			Assert.Equal(["click", "state", "click"], actions);
+		}
+		finally
+		{
+			domain.SetData(source, null);
+			domain.SetData(program.Slot, null);
+		}
+
+		Task<JsonElement?> Evaluate(string expression)
+		{
+			requests++;
+			var code = "public static class Probe { public static string Run() { return " + expression + "; } }";
+			using var stream = new MemoryStream();
+			var result = CSharpCompilation.Create("DriverProbe" + requests,
+				[CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.CSharp7_3))],
+				PlatformReferences, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(stream);
+			Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+			var run = Assembly.Load(stream.ToArray()).GetType("Probe")!.GetMethod("Run")!.CreateDelegate<Func<string>>();
+			using var reply = JsonDocument.Parse(run());
+			return Task.FromResult<JsonElement?>(reply.RootElement.Clone());
+		}
+	}
+
+	[Fact]
+	public async Task MissingOrRejectedActionRepliesAreNotCacheMisses()
+	{
+		var calls = 0;
+		foreach (var reply in new JsonElement?[] { null, JsonSerializer.SerializeToElement(new { ok = false, cuoDriverNotInstalled = true }) })
+		{
+			var answer = await DriverProgram.Current.InvokeAsync("click", "control", "", _ =>
+			{
+				calls++;
+				return Task.FromResult(reply);
+			});
+			Assert.Equal(reply, answer);
+		}
+		Assert.Equal(2, calls);
 	}
 
 	[Fact]

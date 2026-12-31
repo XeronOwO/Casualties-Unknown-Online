@@ -23,7 +23,7 @@ the exit code.
 | `hotrepl` | the in-process evaluator in a running client | probes, forced setups, live state reads and assertions | the plugin directory exists under the game's `BepInEx/plugins/`, and the endpoint (`hotrepl-host-url`, `hotrepl-guest-url`) accepts a connection once the client runs | log-based evidence only; rows that need an assertion inside the process are `blocked` |
 | `dotnet` | .NET 10 SDK or later and the .NET 10 Windows Desktop runtime | building the commit, running the gates and the `net10.0-windows` host | `dotnet --version` succeeds; this checks SDK availability, not runtime compatibility | no deployable artifact or runnable host: every row is `blocked` |
 | `capture` | window-level capture of a running client (the desktop is never required to be clear) | `visual` rows — frames the agent reads | the .NET drawing stack is available and the session is interactive (not a locked or disconnected desktop); the capture targets the client's own window, never the desktop | every `visual` row is `blocked`; `machine` rows still run |
-| `input` | in-process probe driving — the evaluator invoked from inside the client; the user's boundary is "the agent may drive the game from inside its process, but must never take over the physical mouse and keyboard", and a message queued on the client's OWN window is inside it: the OS input queue is never touched and no window is activated (decision 237) | reproducing a scenario without a person at the keyboard: entering the world, creating or joining a lobby, starting a run, opening a panel — all through the game's own entry points — plus the gameplay states the UI vocabulary cannot reach through the committed scenario recipes (a carry relation, a forced body state, a movement window, a key the game's own gesture reads; one declared-arg eval per invocation, plus the eval declaration a recipe names, loaded once per client) | `tools/acceptance/driver/InProcessDriver.cs`, the `tools/acceptance/recipes/` directory and the `tools/acceptance/driver/eval-declarations/` directory they name declarations in all resolve (the check is existence); the suite's `drive` verb names the closed vocabulary (`--list-actions`), loads a named declaration (`--action declare --declare <name>`) and runs a recipe (`--action recipe --recipe <name>`), and it drives the evaluator channel the `hotrepl` row reports | a driven setup is not reproducible: rows whose scenario needs one are `blocked`, and replacing them with OS input is neither available nor permitted — never do it |
+| `input` | The evaluator drives each client in process. Keyboard and pointer gestures use the acceptance plugin's virtual input without changing desktop focus. | Use the game's own UI for session and run actions. Use recipes for staged gameplay and load any required declaration once per client. | Preflight checks for `tools/acceptance/driver/InProcessDriver.cs`, the recipes directory and the declaration directory. Check `drive --list-actions` for the vocabulary. A live response also requires the evaluator reported under `hotrepl`. | Mark a dependent case blocked if it cannot be driven in process. Keep the physical keyboard, pointer and window focus untouched. |
 | `logs` | the three log channels (BepInEx loader log, BepInEx runtime log, CUO's own log) | `machine` rows' evidence | the BepInEx log root resolves under the game install, and under the sandbox guest root when that fact is set; the per-run files appear once a client starts | `machine` rows that depend on a log line are `blocked` |
 | `artifacts` | a writable local directory for frames, recordings and probe dumps | keeping heavy evidence out of git | `acceptance-artifacts-dir` resolves; the run creates it when it is missing, and writability is proven by the first artifact written — the preflight stays read-only | run without capture artifacts: `visual` and `feel` rows are `blocked` |
 
@@ -42,15 +42,12 @@ when the assembly carries a `BaseUnityPlugin` type, so the example mod ships an 
 `[CuoMod]` class — a batch that places its own fixture mod needs the same shell, or CUO's discovery never
 sees the assembly (batch `20261018-u`'s `/idread` answered `Unknown command` until the shell was added).
 
-**A gesture that needs the physical pointer and the key is not a dependency row.** The boundary above is
-the rule, and a batch that needs such a gesture has exactly two ways to get one: the user's own hand at the
-machine, or a user authorisation for THAT BATCH to drive the pointer and the key itself. Batch `20261011-f`
-took the second once — the authorisation is stated in its scope and its record, its actuator lives in the
-batch artifact directory, and nothing under `tools/` gained a cursor or keyboard call; the rule is
-unchanged, so the next batch asks again rather than inheriting it. A run on either path reads the client's
-the acceptance channel stages keyboard state inside the client's own input patch, so a key row does not
-need the client in front. Pointer rows still read the client's own `focused` and `inside` state before a
-press; a pointer outside the client window makes the frame's raycast cast nothing at all.
+**Drive gestures through the acceptance plugin.** Stage key and pointer
+state with `VirtualInput` on the acting client. Project the intended target
+through its camera, check the client coordinates, then confirm the effect
+in game state. Release staged input on exit. Leave gestures that require a
+physical device for manual verification. The separate desktop input command
+can move the pointer and activate a window. Automated cases must not use it.
 
 Two further report rows are inputs rather than capabilities: `facts` (the local facts file itself) and
 `fact` (one row per required key that `FACT-MISSING` names). Both are `missing` only when the facts file

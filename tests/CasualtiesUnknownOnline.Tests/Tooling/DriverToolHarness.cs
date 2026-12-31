@@ -32,9 +32,7 @@ internal static class DriverToolHarness
 
 		using var process = Process.Start(startInfo)
 			?? throw new InvalidOperationException("dotnet did not start");
-		var stdout = process.StandardOutput.ReadToEnd();
-		var stderr = process.StandardError.ReadToEnd();
-		process.WaitForExit();
+		var (stdout, stderr) = ToolProcessOutput.Read(process);
 		var output = stderr.Length == 0 ? stdout : stdout + Environment.NewLine + "[stderr] " + stderr;
 		return new RunResult(process.ExitCode, output);
 	}

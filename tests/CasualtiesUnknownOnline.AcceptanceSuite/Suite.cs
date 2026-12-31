@@ -120,7 +120,8 @@ internal static partial class Program
 		var clientExits = new ClientExitLedger(options.PidsPath);
 		clientExits.Refresh();
 		options = options with { ClientExits = clientExits };
-		var session = new SessionDriver(options) { Timeline = timeline.Step };
+		await using var connections = new DriverConnections(options.DriverEvalTimeoutMs);
+		var session = new SessionDriver(options, connections) { Timeline = timeline.Step };
 		// The per-case marks cover only the case's own window. Everything the pair writes during setup,
 		// a restart, the gap between cases or the teardown would otherwise be invisible: the 2026-11-15
 		// member log carried 184,942 TurretScript errors after the suite had already reported 0/0. Mark
@@ -183,7 +184,7 @@ internal static partial class Program
 		foreach (var acceptanceCase in selected)
 		{
 			WriteProgress(outputDirectory, $"case\tstart\t{acceptanceCase.Name}");
-			results.Add(await RunAsync(acceptanceCase, options, outputDirectory, timeline, runChangedByTheLastRow, leftByTheLastRow, previousCase, rulesBaseline).ConfigureAwait(false));
+			results.Add(await RunAsync(acceptanceCase, options, connections, outputDirectory, timeline, runChangedByTheLastRow, leftByTheLastRow, previousCase, rulesBaseline).ConfigureAwait(false));
 			// The next row uses the recovered world and its own member id.
 			runChangedByTheLastRow = acceptanceCase.LeavesTheRunChanged;
 			// What the row changed without putting back travels with it into the next row's setup, which
@@ -204,7 +205,7 @@ internal static partial class Program
 			}
 			if (string.Equals(Environment.GetEnvironmentVariable("CUO_SUITE_PROBE"), "1", StringComparison.Ordinal))
 			{
-				await ProbeFingerprintAsync(options, acceptanceCase.Name).ConfigureAwait(false);
+				await ProbeFingerprintAsync(session, acceptanceCase.Name).ConfigureAwait(false);
 			}
 		}
 
@@ -347,16 +348,14 @@ internal static partial class Program
 	/// block-table fingerprint and the two totals are printed, so the case that moves the host's
 	/// table without the member's names itself.
 	/// </summary>
-	private static async Task ProbeFingerprintAsync(Options options, string label)
+	private static async Task ProbeFingerprintAsync(SessionDriver session, string label)
 	{
-		var totals = await Task.WhenAll(ReadTotalAsync(options.HostUrl), ReadTotalAsync(options.MemberUrl)).ConfigureAwait(false);
+		var totals = await Task.WhenAll(ReadTotalAsync(session.HostUrl), ReadTotalAsync(session.MemberUrl)).ConfigureAwait(false);
 		Console.WriteLine($"probe\t{label}\thost={totals[0]}\tmember={totals[1]}");
 
-		static async Task<string> ReadTotalAsync(string url)
+		async Task<string> ReadTotalAsync(string url)
 		{
-			await using var client = new DriverClient(url);
-			await client.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
-			var answer = await client.RecipeAsync("world-fingerprint", null, CancellationToken.None).ConfigureAwait(false);
+			var answer = await session.RecipeAtAsync(url, "world-fingerprint", null, CancellationToken.None).ConfigureAwait(false);
 			return FingerprintTotal(answer);
 		}
 	}
@@ -387,6 +386,7 @@ internal static partial class Program
 	private static async Task<CaseResult> RunAsync(
 		AcceptanceCase acceptanceCase,
 		Options options,
+		DriverConnections connections,
 		string outputDirectory,
 		Timeline timeline,
 		bool runChangedByTheLastRow,
@@ -396,7 +396,7 @@ internal static partial class Program
 	{
 		var startedUtc = DateTimeOffset.UtcNow;
 		timeline.Begin(acceptanceCase.Name);
-		await using var host = new DriverClient(options.HostUrl);
+		var caseSession = new SessionDriver(options, connections) { Timeline = timeline.Step };
 		CaseContext? context = null;
 		var connect = Stopwatch.StartNew();
 		var run = new Stopwatch();
@@ -406,15 +406,14 @@ internal static partial class Program
 		var caseToken = caseDeadline.Token;
 		try
 		{
-			await host.ConnectAsync(caseToken).ConfigureAwait(false);
+			await connections.For(options.HostUrl).EnsureConnectedAsync(caseToken).ConfigureAwait(false);
 			connect.Stop();
 			// The row's own clock starts here, not at the case body: the setup is the largest part of a row
 			// (measured 2026-11-25: a row that spans 10.1 s reported setup 3.7 s and case 0.0 s, because the
 			// clock started after the guarantee, the pin and the marks, while the setup figure covered them).
 			// Setup plus case must add up to the row's span, or the batch's cost reads short.
 			run.Start();
-			var caseSession = new SessionDriver(options) { Timeline = timeline.Step };
-			context = new CaseContext(options, outputDirectory, host, caseSession, timeline);
+			context = new CaseContext(options, outputDirectory, caseSession, timeline);
 			// The runner owns the world's lifetime: a case that verifies inside a world must find one,
 			// whoever left the world last. Measured 2026-11-21: `character-solo-lock` left it as its
 			// own verdict and the nine rows after it waited out their join budgets against a host that
@@ -506,7 +505,7 @@ internal static partial class Program
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
 			timeline.Step(exception.Message);
 			var unresponsive = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is OperationCanceledException or DriverTimeoutException or TimeoutException or ClientEndedException)
-				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), window).ConfigureAwait(false)
+				? await CheckManagedClientsAsync(caseSession, window).ConfigureAwait(false)
 				: [];
 			var logs = unresponsive.Length > 0
 				? new CaseLogs(null, null, null, "case log counts unavailable after a client stopped responding")
@@ -538,13 +537,6 @@ internal static partial class Program
 				DateTimeOffset.UtcNow)
 			{ UnresponsiveEndpoints = unresponsive };
 		}
-		finally
-		{
-			if (context is not null)
-			{
-				await context.DisposeAsync().ConfigureAwait(false);
-			}
-		}
 	}
 
 	private static async Task<string[]> CheckManagedClientsAsync(SessionDriver session, ClientLogWindow window)
@@ -568,16 +560,15 @@ internal static partial class Program
 	}
 }
 
-internal sealed class CaseContext(Options options, string outputDirectory, DriverClient host, SessionDriver session, Timeline timeline) : IAsyncDisposable
+internal sealed class CaseContext(Options options, string outputDirectory, SessionDriver session, Timeline timeline)
 {
 	private readonly Options _options = options;
 	private readonly Timeline _timeline = timeline;
 	private readonly Dictionary<string, string> _readings = [with(StringComparer.Ordinal)];
 	private readonly List<string> _notes = [];
-	private DriverClient? _member;
 	private string? _memberId = options.MemberId;
 
-	public DriverClient Host { get; } = host;
+	public DriverClient Host => Session.ClientFor(_options.HostUrl);
 	public SessionDriver Session { get; } = session;
 
 	public string OutputDirectory { get; } = outputDirectory;
@@ -660,13 +651,9 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 	public async Task<DriverClient> MemberAsync(CancellationToken cancellationToken)
 	{
-		if (_member is null)
-		{
-			_member = new DriverClient(_options.MemberUrl);
-			await _member.ConnectAsync(cancellationToken).ConfigureAwait(false);
-		}
-
-		return _member;
+		var member = Session.ClientFor(_options.MemberUrl);
+		await member.EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
+		return member;
 	}
 
 	public async Task<JsonElement?> MemberLogTailAsync(string match, int count, CancellationToken cancellationToken) => await Session.LogTailAsync(Session.MemberUrl, match, count, cancellationToken).ConfigureAwait(false);
@@ -963,14 +950,6 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 			await MemberRecipeAsync("item-drop-hand", cancellationToken, ("slot", slot)).ConfigureAwait(false);
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-	}
-
-	public async ValueTask DisposeAsync()
-	{
-		if (_member is not null)
-		{
-			await _member.DisposeAsync().ConfigureAwait(false);
 		}
 	}
 }

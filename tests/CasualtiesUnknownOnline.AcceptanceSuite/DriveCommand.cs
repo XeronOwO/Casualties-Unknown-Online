@@ -84,7 +84,8 @@ internal static class DriveCommand
 		// take. A fixed eval timeout reports a loaded machine's slow answer as a missing value.
 		var evalTimeoutMs = Math.Max(10_000, Math.Min(90_000, timeoutMs / 2));
 		var options = new Options { HostUrl = url, DriverEvalTimeoutMs = evalTimeoutMs };
-		var session = new SessionDriver(options);
+		await using var connections = new DriverConnections(evalTimeoutMs);
+		var session = new SessionDriver(options, connections);
 		using var cancellation = new CancellationTokenSource(timeoutMs);
 
 		try

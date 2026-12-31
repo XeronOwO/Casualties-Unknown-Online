@@ -164,15 +164,14 @@ Run the setups in order in one session and collect each scenario's evidence whil
 - For Steam, open `tab.home` and select `home.transport.steam`. Click `home.create_lobby` on the host.
   On the guest, set `home.lobby_id` and click `home.join`. Wait for an active session on both clients
   and the guest in the host's `handshakenMembers`. The guest role can appear before the handshake.
-- Probes and actuation use the in-process evaluator at `hotrepl-host-url` / `hotrepl-guest-url`:
-  reading live state, forcing a setup, or asserting that a message was handled. The vocabulary lives in
-  the suite's own action client — `CasualtiesUnknownOnline.AcceptanceSuite.exe drive --url <ws> --action …`
-  — with `state`, `open-window`, `click`, `set-text`, `close-window`,
-  `start-run`, `continue-run`, `leave-world`, `console`, `quit`; it reproduces a setup through the Online
-  UI's own registered controls, the game's own run entries and the CUO console, never through OS-level
-  keyboard or mouse. Gameplay states that vocabulary cannot reach — a carry relation, a forced body state,
-  a movement window, a key a gesture reads — are the committed scenario recipes under
-  `tools/acceptance/recipes/`, run one eval per invocation with
+- Use `CasualtiesUnknownOnline.AcceptanceSuite.exe drive --url <ws> --action …` at
+  `hotrepl-host-url` or `hotrepl-guest-url`. The first action installs the current driver in that
+  game process. All cases share one connection per client and read the live scene on each call.
+  Restart the suite after editing the driver. A source digest selects the new delegate.
+  A read such as `state` can reconnect once. If a reply to an action such as `click` or `start-run`
+  is lost, inspect the client before acting again. The action may already have taken effect.
+  Never use OS-level keyboard or mouse input. Use the Online UI, native run entries or CUO
+  console. Run recipes from `tools/acceptance/recipes/` as one eval per invocation with
   `--action recipe --recipe <name> --arg <key=value>`; each recipe declares the arguments it uses and the
   tickets it serves, and a multi-step scenario is the run's own loop of invocations. A recipe that needs an
   eval declaration says so in its own header (`// requires: <name>`), and the run loads that declaration
@@ -361,58 +360,30 @@ Which steps of this page are executable today, and which are still being built:
   rule is `unproven` with the gap recorded, never approximated by editing the config under a live session
   (batch `20261023-f`'s row 7).
 
-## The drag batch (the input sequence, written down before it runs)
+## Dragging items in the game
 
-The remaining rows of the drag family (`cross-player-drag-use-feedback`,
-`cross-player-drag-use-model-bounds`, `topical-limb-action-shape`, `remote-medical-treatment-operations`)
-all need the same gesture, so they are ONE batch with one launch and four verdicts:
+Use the owned clients and their in-process input. Keep the desktop pointer, keyboard and
+window focus untouched. If a gesture is missing, record the gap and extend the recipe.
+The separate host `input` tool can take focus and move the physical pointer.
 
-1. **Launch both clients once** (`dotnet run --project tools/acceptance/host -- launch`), form the session, enter the world. **Then close
-   the Online UI window on the client that performs the gesture** (`-Action click -ControlId window.close`): CUO's own
-   `PlayerCameraHandleInputPatch` skips the native `HandleInput` while that modal is open, by design, so a key sent before
-   the window is closed never reaches the game — the socket keeps answering, so the batch reads its evidence with the modal
-   down and the gesture is the only thing the game sees.
-2. **Point at the target**: `drive --action recipe --recipe screen-project --arg x=… --arg y=…`
-   on the dragging client answers the target body's CLIENT pixel and the panel's own screen rect. The
-   recipe exists because the projection has to come from the game's own camera; a guessed pixel is not a
-   gesture.
-3. **Find the item's slot** with the inventory probe (the item's held position on the client), because a
-   drag starts on the item, not on a control id.
-4. **Perform the gesture** with `CasualtiesUnknownOnline.AcceptanceHost input --action drag --pid <dragging client>
-   --from-x … --from-y … --to-x … --to-y …`: press on the item, move to the target body's pixel, release. Every
-   point is CLIENT coordinates. This is the one OS-level door, authorised per batch; it may bring the window forward
-   because the row needs the game's own focus path — a capture never does.
-5. **Read the verdict from the clients' own logs**, never from the picture: the cue line and the refusal
-   line are on the operator's side, the applied/inventory result on the target's side.
+1. Run `direct-gestures` for approach, cancellation, target selection and transfer. Close
+   the Online window on the acting client so native input can reach the game. The
+   `drag-hover` recipe projects the actual item and body through that client's camera.
+2. Start over the item. Verify the dragged ID. Crossing a player briefly must leave no
+   persistent cue. Pause over the intended player and check the name before choosing
+   a sector. An unavailable action retains its position.
+3. Release over the intended destination. An open backpack can receive the item.
+   For wound treatment, use `real-drag` to stage the bandage with `drag-start` and
+   release it over the projected limb with `drag-release`. This checks entry into the
+   minigame. Use `medical-bandage` to check the treatment and resulting wound state.
+4. Check the actor's cue or refusal, the recipient's state and the item's final owner.
+   Release staged input on exit. A screenshot alone cannot establish a transfer.
 
-**Two staging facts this project's own mechanisms impose.** A guest's cheat verbs are gated by the host's roster — a
-guest's `/heal` is refused with "the host's cheat roster … does not name you, so /heal cannot land. The host grants it
-with /op" until the HOST has run `/op <that member's steam id>` (the roster is announced to every member, and the
-member's own state then responds even though the first local answer may still carry the old refusal). And a release
-that should be a **use on another player** must happen with the remote backpack CLOSED: the open backpack is itself the
-display target, so a release over it lands in the backpack instead of running the use the row is about.
-
-**Keep the staged character healthy, and do not park it for long.** The user's ruling (2026-10-25): a body left
-injured or idle across a long batch accumulates the game's own negative effects — wounds, pain, a collapsing mood —
-and ends up in states that corrupt the next scenario (a zeroed happiness starts the unexitable self-harm episode
-described below). So a run's phases are short, no phase leaves the character wounded on purpose beyond the row that
-needs it, and staging that hurts the body is undone as soon as its reading is taken rather than at the end of the
-batch. The recovery, in order, is `/heal @s` → the `body-mood` recipe (`value=70`) → the `selfharm-finish` recipe,
-confirmed by `health-read source=local,target=none` (non-zero `happiness`) and `minigame-end` (`none`).
-
-**Between phases of a long batch, restore the played character.** Staging vitals, inflicting damage and
-running operations leaves the body in whatever state the scenarios produced — and `/heal` restores health,
-vitals and consciousness but does **not** move mood, so a character can end a batch with every value healthy and
-`happiness: 0`, which the game presents as depression. Two consequences follow, and both were produced by this
-project's own batches: a zeroed happiness **starts a native `SelfHarmMinigame`**, whose `CanExit()` returns
-false by design, so the pause key cannot leave it and the only exit is to make the remaining cuts the way the
-player does; and while any minigame runs, the game's own drag bracket refuses to start
-(`HandleDragging` requires `!MinigameBase.main.currentMinigame`). The recovery order is therefore
-`/heal @s` → the `body-mood` recipe (`value=70`) → the `selfharm-finish` recipe, and the confirmation is
-`health-read source=local,target=none` showing a non-zero `happiness` with `minigame-end` reporting `none`.
-
-The sequence is recorded here because a gesture is a call site and a claim about it must be falsifiable
-before the run: a step this list cannot perform is a design defect, not a batch failure.
+Keep staging short. A guest using cheat commands needs both the host rule and a grant.
+Restore health with `/heal @s` and mood with `body-mood` (`value=70`). Low mood can start
+a native minigame that blocks dragging. Finish it with `selfharm-finish` if active. Verify
+positive happiness with `health-read` (`source=local,target=none`) and no active minigame
+with `minigame-end` before reusing the world.
 
 ## A failed eval poisons its client
 

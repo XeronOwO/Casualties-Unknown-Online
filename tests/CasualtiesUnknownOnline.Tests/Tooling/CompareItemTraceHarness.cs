@@ -57,9 +57,7 @@ internal static class CompareItemTraceHarness
 
 		using var process = Process.Start(startInfo)
 			?? throw new InvalidOperationException("powershell.exe did not start");
-		var stdout = process.StandardOutput.ReadToEnd();
-		var stderr = process.StandardError.ReadToEnd();
-		process.WaitForExit();
+		var (stdout, stderr) = ToolProcessOutput.Read(process);
 		return new RunResult(process.ExitCode, stdout, stderr);
 	}
 

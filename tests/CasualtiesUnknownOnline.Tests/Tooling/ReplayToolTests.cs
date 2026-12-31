@@ -153,9 +153,7 @@ public class ReplayToolTests
 		};
 
 		using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("dotnet did not start");
-		var output = process.StandardOutput.ReadToEnd();
-		var error = process.StandardError.ReadToEnd();
-		process.WaitForExit();
+		var (output, error) = ToolProcessOutput.Read(process);
 		return (process.ExitCode, error.Length == 0 ? output : output + Environment.NewLine + "[stderr] " + error);
 	}
 

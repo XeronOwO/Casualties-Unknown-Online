@@ -84,3 +84,21 @@ first failed because a dedicated placement
 path bypassed ordinary item creation. It now checks the requesting member's
 position, two separate item records on each peer and no state override.
 Scoped formatting passed with a workspace load warning.
+
+## Landing area on 2026-12-31
+
+The [driver comparison](1.0-acceptance-under-five-minutes.md#connection-lifetime-and-failure-handling)
+exposed a fixture assumption. The newly summoned plushie stopped 2.28
+units above the floor. The other three tracked items landed normally.
+That run did not record the supporting collider. Requiring a naturally
+empty chamber also failed on a map with terrain at all 23 candidate heights.
+
+Repeat `world-commands` on an owned fresh pair. The host now finds room
+away from non-tile colliders before editing the terrain. Both peers check
+the actual space inside the walls before spawning. The height, speed,
+gravity and identity checks are unchanged. The passing run encountered
+a circular ground collider and moved the floor from 473 to 481. After
+pickup, release, rejoin and Continue, the guest threw the same board.
+The host observed 99 continuous physics steps, contact at x = -0.003
+against the wall at zero and no crossing. Final positions differed by
+0.019 horizontally and 0.113 vertically, within the 0.25 tolerance.

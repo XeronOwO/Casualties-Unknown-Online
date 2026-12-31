@@ -28,6 +28,24 @@
 	var hud = Field(ui, "_worldDebug");
 	var keys = Field(hud, "_keys");
 	var position = camera.body.transform.position;
+	if (mode == "landing" || mode == "clearance") {
+		// A fill can remove terrain but cannot remove props. After the edit both
+		// clients must have a clear chamber, including the actual tile colliders.
+		var planning = mode == "landing";
+		var blocker = "";
+		for (var floor = y; floor + 8 < game.halfHeight && (planning || floor == y); floor++) {
+			var clear = true;
+			foreach (var hit in Physics2D.OverlapAreaAll(new Vector2(x-5.9f,floor+0.1f),new Vector2(x+6.9f,floor+7.9f))) {
+				if (!hit || hit.isTrigger) continue;
+				if (planning && hit.GetComponent<UnityEngine.Tilemaps.Tilemap>()) continue;
+				blocker = hit.GetType().Name + "/" + LayerMask.LayerToName(hit.gameObject.layer);
+				clear = false;
+				break;
+			}
+			if (clear) return System.Text.Json.JsonSerializer.Serialize(new {ok=true,x,y,floor,clear,blocker});
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=!planning,error="no-clear-landing-area",x,y,clear=false,blocker});
+	}
 	if (mode == "stage") {
 		var found = false;
 		// At the top of the layer the camera is clamped a long way below the landing pod.

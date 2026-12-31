@@ -26,8 +26,30 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 
 	public string Url { get; } = url;
 
-	public async Task ConnectAsync(CancellationToken cancellationToken)
+	internal async Task EnsureConnectedAsync(CancellationToken cancellationToken)
 	{
+		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await ConnectIfNeededAsync(cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_oneAtATime.Release();
+		}
+	}
+
+	private async Task ConnectIfNeededAsync(CancellationToken cancellationToken)
+	{
+		if (_socket.State == WebSocketState.Open)
+		{
+			return;
+		}
+		if (_socket.State != WebSocketState.None)
+		{
+			_socket.Dispose();
+			_socket = new ClientWebSocket();
+		}
 		// The driver is a loopback socket, and this machine's system proxy (a local Clash) answers a
 		// CONNECT for 127.0.0.1 with a refusal: the socket then fails before the game is ever asked.
 		// A loopback endpoint must never go through a proxy (measured: the suite refused 18591 while
@@ -35,10 +57,16 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		_socket.Options.Proxy = null;
 		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		deadline.CancelAfter(TimeSpan.FromSeconds(15));
+		var ready = false;
 		try
 		{
 			await _socket.ConnectAsync(new Uri(Url), deadline.Token).ConfigureAwait(false);
 			await SelectEvaluatorAsync(deadline.Token).ConfigureAwait(false);
+			ready = true;
+		}
+		catch (JsonException exception)
+		{
+			throw new DriverException("invalid JSON in the evaluator handshake", exception);
 		}
 		catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -51,6 +79,14 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 			// DriverException as the row's problem (2026-11-20: the host-crash row killed the host driver and
 			// the raw WebSocketException escaped the suite's log read at Suite.cs:346).
 			throw new DriverException($"the driver at {Url} did not answer: {exception.Message}", exception);
+		}
+		finally
+		{
+			// The socket may still be open after the evaluator rejected the handshake.
+			if (!ready)
+			{
+				_socket.Dispose();
+			}
 		}
 	}
 
@@ -69,6 +105,10 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 			var text = await ReceiveAsync(cancellationToken).ConfigureAwait(false);
 			using var document = JsonDocument.Parse(text);
 			var root = document.RootElement;
+			if (root.ValueKind != JsonValueKind.Object)
+			{
+				throw new DriverException("invalid JSON frame in the evaluator handshake");
+			}
 			if (!root.TryGetProperty("id", out var idElement)
 				|| idElement.ValueKind != JsonValueKind.String
 				|| !string.Equals(idElement.GetString(), id, StringComparison.Ordinal))
@@ -76,7 +116,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 				continue;
 			}
 
-			var type = root.TryGetProperty("type", out var typeElement) ? typeElement.GetString() : null;
+			var type = root.TryGetProperty("type", out var typeElement) && typeElement.ValueKind == JsonValueKind.String ? typeElement.GetString() : null;
 			if (string.Equals(type, "select_evaluator_result", StringComparison.Ordinal)
 				&& root.TryGetProperty("success", out var success)
 				&& success.ValueKind == JsonValueKind.True)
@@ -89,17 +129,19 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		}
 	}
 
-	/// <summary>Reconnects after the game closed the socket (a scene change does this): one retry, then the case fails.</summary>
-	public async Task<JsonElement?> EvalAsync(string code, string label, CancellationToken cancellationToken)
-		=> await EvalAsync(code, label, cancellationToken, allowNoValue: false).ConfigureAwait(false);
-
-	/// <summary>One eval; <paramref name="allowNoValue"/> is for a snippet that DEFINES a type and answers nothing.</summary>
-	public async Task<JsonElement?> EvalAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue)
+	/// <summary>Replay only known observations. A lost reply cannot tell us whether an action ran.</summary>
+	public async Task<JsonElement?> EvalAsync(string code, string label, CancellationToken cancellationToken,
+		bool allowNoValue = false, bool replaySafe = false)
 	{
 		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			return await EvalQueuedAsync(code, label, cancellationToken, allowNoValue).ConfigureAwait(false);
+			await ConnectIfNeededAsync(cancellationToken).ConfigureAwait(false);
+			return await EvalQueuedAsync(code, label, cancellationToken, allowNoValue, replaySafe).ConfigureAwait(false);
+		}
+		catch (JsonException exception)
+		{
+			throw new DriverException($"the driver returned invalid JSON for '{label}'", exception);
 		}
 		finally
 		{
@@ -107,7 +149,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		}
 	}
 
-	private async Task<JsonElement?> EvalQueuedAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue)
+	private async Task<JsonElement?> EvalQueuedAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue, bool replaySafe)
 	{
 		try
 		{
@@ -121,12 +163,15 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		}
 		catch (Exception exception) when (exception is WebSocketException or IOException)
 		{
-			cancellationToken.ThrowIfCancellationRequested();
 			_socket.Dispose();
-			_socket = new ClientWebSocket();
+			cancellationToken.ThrowIfCancellationRequested();
+			if (!replaySafe)
+			{
+				throw new DriverException($"the outcome of '{label}' is unknown after a disconnect. The action was not repeated.", exception);
+			}
 			try
 			{
-				await ConnectAsync(cancellationToken).ConfigureAwait(false);
+				await ConnectIfNeededAsync(cancellationToken).ConfigureAwait(false);
 				return await EvalOnceAsync(code, label, cancellationToken, allowNoValue).ConfigureAwait(false);
 			}
 			catch (OperationCanceledException cancelled) when (!cancellationToken.IsCancellationRequested)
@@ -164,6 +209,10 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 			var text = await ReceiveAsync(deadline.Token).ConfigureAwait(false);
 			using var document = JsonDocument.Parse(text);
 			var root = document.RootElement;
+			if (root.ValueKind != JsonValueKind.Object)
+			{
+				throw new DriverException($"invalid JSON frame for '{label}'");
+			}
 			if (!root.TryGetProperty("id", out var idElement)
 				|| idElement.ValueKind != JsonValueKind.String
 				|| !string.Equals(idElement.GetString(), id, StringComparison.Ordinal))
@@ -171,7 +220,11 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 				continue;
 			}
 
-			var type = root.TryGetProperty("type", out var typeElement) ? typeElement.GetString() : null;
+			if (!root.TryGetProperty("type", out var typeElement) || typeElement.ValueKind != JsonValueKind.String)
+			{
+				throw new DriverException($"invalid JSON frame for '{label}'");
+			}
+			var type = typeElement.GetString();
 			if (string.Equals(type, "eval_result", StringComparison.Ordinal))
 			{
 				if (root.TryGetProperty("truncated", out var truncated) && truncated.ValueKind == JsonValueKind.True)
@@ -258,7 +311,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 			var result = await _socket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
 			if (result.MessageType == WebSocketMessageType.Close)
 			{
-				throw new DriverException("the client closed the connection before answering");
+				throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely, "the client closed the connection before answering");
 			}
 
 			stream.Write(buffer, 0, result.Count);

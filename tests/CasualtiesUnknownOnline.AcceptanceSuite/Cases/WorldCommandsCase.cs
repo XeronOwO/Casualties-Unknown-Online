@@ -258,11 +258,13 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 				&& Number(row, "px") > center - 6 && Number(row, "px") < center + 7
 				&& Number(row, "py") >= floor - 0.25f && Number(row, "py") < floor + 4;
 			var landed = await UntilAsync(() => Pool(host), s => Rows(s).Any(Landed), "restored item inside the walls", token);
-			var flight = await Pool(host, "flight", id);
+			var flight = (await Pool(host, "flight", id)).GetProperty("flight");
 			context.Read("host flight to right wall at " + (center + 7), flight);
-			Require(Number(flight, "frames") > 0 && Number(flight, "forward") > 0 && Number(flight, "discrete") == 0
-				&& Number(flight, "furthest") > center + 5.5 && Number(flight, "furthest") < center + 7,
-				"host missed the continuous flight or the item did not stop at the wall");
+			Require(Number(flight, "steps") > 0 && Number(flight, "forward") >= 30 && Number(flight, "discrete") == 0,
+				"host missed the continuous flight");
+			Require(Number(flight, "furthest") < center + 7 && Math.Abs(Number(flight, "wallX") - (center + 7)) < 0.1
+				&& Number(flight, "wallY") >= floor && Number(flight, "wallY") < floor + 8,
+				"host did not observe contact on the inside face of the one-cell wall");
 			var stop = Rows(landed).Single(Tracked);
 			context.Read("host landing", stop);
 			var copy = await UntilAsync(() => Pool(guest), s => Rows(s).Any(row => Landed(row)

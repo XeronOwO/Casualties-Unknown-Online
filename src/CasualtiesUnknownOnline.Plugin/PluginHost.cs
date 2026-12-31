@@ -263,12 +263,16 @@ internal sealed class PluginHost : MonoBehaviour
 		var start = Stopwatch.GetTimestamp();
 		if (_frameTiming.Begin(role, start, GC.CollectionCount(0)) is { } stall)
 		{
-			var age = (start - stall.ObservedAt) * 1000d / Stopwatch.Frequency;
-			_log.LogInformation("[FrameGap] {Role} frame gap {Gap:F1} ms ended {Age:F0} ms ago. "
+			_log.LogInformation("[FrameGap] {Role} frame gap {Gap:F1} ms. "
 				+ "CUO update {Update:F1} ms, dispatch {Messages} in {Packets:F1} ms, peak {Message} {Longest:F1} ms, "
-				+ "largest total {Group} {Total:F1} ms, collections {Collections}.",
-				role, stall.GapMs, age, stall.UpdateMs, stall.Messages, stall.PacketMs,
-				stall.Longest, stall.LongestMs, stall.Heaviest, stall.GroupMs, stall.Collections);
+				+ "largest total {Group} {Total:F1} ms, collections {Collections}. "
+				+ "Update end to LateUpdate end {ToLateEnd:F1} ms, then to first fixed step or Update {AfterLate:F1} ms, "
+				+ "{Steps} fixed steps spanning {Span:F1} ms, last step to Update {AfterFixed:F1} ms. "
+				+ "Focused {Focused}, time scale {Scale}.",
+				role, stall.GapMs, stall.UpdateMs, stall.Messages, stall.PacketMs,
+				stall.Longest, stall.LongestMs, stall.Heaviest, stall.GroupMs, stall.Collections,
+				stall.ToLateEndMs, stall.AfterLateMs, stall.FixedSteps, stall.FixedSpanMs, stall.AfterFixedMs,
+				UnityApplication.isFocused, Time.timeScale);
 		}
 
 		_onlineUi.TickSurface();
@@ -301,6 +305,18 @@ internal sealed class PluginHost : MonoBehaviour
 		// every frame: the host rule's decision has to be the final word before the frame renders (read on the machine,
 		// 2026-10-24: the panel stayed hidden with both living bodies at the floor when this ran from Update).
 		_layerPanelPump?.PumpLayerPanelVisibility();
+		if (_startupComplete)
+		{
+			_frameTiming.EndLateUpdate(Stopwatch.GetTimestamp());
+		}
+	}
+
+	private void FixedUpdate()
+	{
+		if (_startupComplete)
+		{
+			_frameTiming.BeginFixedUpdate(Stopwatch.GetTimestamp());
+		}
 	}
 
 	// Forwards one lifecycle stage to a service; a failing service is logged

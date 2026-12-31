@@ -11,6 +11,66 @@ public sealed class SessionFrameTimingTests
 	private static long At(int ms) => Stopwatch.Frequency * ms / 1000;
 
 	[Fact]
+	public void RepeatedFixedStepsPartitionTheGapWithoutCountingDispatchTwice()
+	{
+		var timing = new SessionFrameTiming();
+		timing.Begin(SessionRole.Host, At(100), 0);
+		timing.Record(NetMsg.SpeechMsg, At(3));
+		timing.End(At(110));
+		timing.EndLateUpdate(At(116));
+		timing.BeginFixedUpdate(At(131));
+		timing.BeginFixedUpdate(At(170));
+		timing.BeginFixedUpdate(At(306));
+		var gap = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Host, At(320), 0));
+		Assert.Equal(3, gap.FixedSteps);
+		Assert.Equal(6, gap.ToLateEndMs);
+		Assert.Equal(15, gap.AfterLateMs);
+		Assert.Equal(175, gap.FixedSpanMs);
+		Assert.Equal(14, gap.AfterFixedMs);
+		Assert.Equal(gap.GapMs, gap.UpdateMs + gap.ToLateEndMs + gap.AfterLateMs + gap.FixedSpanMs + gap.AfterFixedMs);
+	}
+
+	[Fact]
+	public void NoFixedStepLeavesTheWholeTailAfterLateUpdateAndClearsThePreviousStep()
+	{
+		var timing = new SessionFrameTiming();
+		timing.Begin(SessionRole.Guest, At(1), 0);
+		timing.End(At(3));
+		timing.EndLateUpdate(At(8));
+		timing.BeginFixedUpdate(At(10));
+		var single = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Guest, At(101), 0));
+		Assert.Equal(1, single.FixedSteps);
+		Assert.Equal(0, single.FixedSpanMs);
+		Assert.Equal(91, single.AfterFixedMs);
+		timing.End(At(104));
+		timing.EndLateUpdate(At(105));
+		var paused = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Guest, At(401), 0));
+		Assert.Equal(1, paused.ToLateEndMs);
+		Assert.Equal(296, paused.AfterLateMs);
+		Assert.Equal(0, paused.FixedSteps);
+		Assert.Null(paused.FixedSpanMs);
+		Assert.Null(paused.AfterFixedMs);
+	}
+
+	[Fact]
+	public void MissingLateUpdateAndRoleChangesCannotRecyclePreviousBoundaries()
+	{
+		var timing = new SessionFrameTiming();
+		timing.Begin(SessionRole.Host, At(0), 0);
+		timing.End(At(3));
+		timing.EndLateUpdate(At(4));
+		timing.BeginFixedUpdate(At(10));
+		Assert.Null(timing.Begin(SessionRole.Guest, At(500), 0));
+		timing.End(At(501));
+		timing.BeginFixedUpdate(At(540));
+		var gap = Assert.IsType<SessionFrameTiming.Stall>(timing.Begin(SessionRole.Guest, At(630), 0));
+		Assert.Null(gap.ToLateEndMs);
+		Assert.Null(gap.AfterLateMs);
+		Assert.Equal(1, gap.FixedSteps);
+		Assert.Equal(90, gap.AfterFixedMs);
+	}
+
+	[Fact]
 	public void AGapReportsThePreviousUpdateAndItsSlowestMessageOnce()
 	{
 		var timing = new SessionFrameTiming();

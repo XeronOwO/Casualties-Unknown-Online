@@ -106,31 +106,22 @@ included the sample item, a cut missing a report, a snapshot correction,
 stale traffic, disconnection during session changes and temporary custody
 differences. There were no in-case errors in these two regressions.
 
-## Frame-gap logging check on 2026-12-29
+## Reading a field pause
 
-`PluginHost` writes `[FrameGap]` at Information level for each measured gap of
-at least 100 ms. `Logging.MinimumLevel=Trace` includes this line, as does the
-default Information setting. Each line includes the previous CUO update and
-packet-dispatch costs, the slowest packet, the largest aggregate packet type,
-and collections. The timing service previously combined gaps within a
-five-second window. That grouping has been removed so nearby pauses keep
-separate measurements. This does not measure GPU time, identify arbitrary
-native asset-loading spans, or reveal network transit delay by itself. Compare
-both peers' logs by timestamp and use the measured CUO work to rule in or out
-that part of the frame.
+The original guest freeze remains open. The field logs have no frame
+measurements. Correlate the next occurrence on both clients by time and
+separate movement from saves, entry, transitions and test commands.
+Since December 29, `[FrameGap]` logs each interval of at least 100 ms at
+Information or Trace. Dispatch, the slowest packet and the heaviest packet
+group overlap the CUO update. Do not add these to the interval again.
 
-## Open dependency
-
-The original guest's fraction-of-a-second movement freeze remains open.
-The field logs contain no frame measurements. A repeatable flight over
-synthetic items cannot show the cause of that pause or rule out an asset
-load, another route or different network conditions. Capture the next
-in-world occurrence on an instrumented build, or reproduce with a matching
-disposable scene. Correlate both roles by time. `FrameGap` reports gaps
-of at least 100 ms, their age, CUO update and handler times, total and
-longest packet costs by type, and collections. Separate entry, saves and
-world transitions from movement before attributing the stall. Recheck
-the affected route after correcting any further cause.
+The December 31 build replaces the always-zero age with elapsed times from
+CUO update end to late update end, then to the first fixed step or next
+update, between the first and last fixed callbacks and from the last to
+the next update. Missing callbacks leave those fields empty. Check focus,
+time scale and collections. These boundaries include other scripts and
+engine work. They cannot isolate physics, GPU time, asset loads or transit.
+Recheck the affected route after isolating a cause.
 
 ## Repeat the two-client measurement
 
@@ -397,3 +388,13 @@ mode for all 163 samples, a maximum x of 1.27 before the wall at 2 and a
 landing within 0.16 units of the guest copy. The case passed in 83.6 s
 (114.6 s wall, 29.9 s shared setup) with 5/3 warnings, three outside the
 case and no errors. Both clients restored their configurations.
+
+A later render trace could not establish wall contact. On Debug Acceptance
+`0.1.0+ff4d3bc4f-dirty` (plugin/runtime SHA-256 prefixes `60762E26699D` /
+`90D0444F1FA3`), `world-commands` now samples contacts after each physics
+step. Both clients measured 65.15 units/s. All 65 host steps used continuous
+detection. Contact was at x = −0.003 on the wall at 0, and both landings
+matched. Pass in 113.1 s including 29.4 s setup and 82.6 s case, 6/3 warnings
+and three outside, zero errors. Both clients verified 382 targets. Across
+88 host and 28 guest gaps, the timing segments summed to within 0.2 ms of
+each total. Test commands and transitions contribute to these intervals.

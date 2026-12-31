@@ -11,23 +11,37 @@
 	var key = "CUO.acceptance.category-flight." + tracked;
 	if (mode == "watch")
 	{
-		var flight = new float[] {0, float.MinValue, 0, 0};
+		var flight = new System.Collections.Generic.Dictionary<string,float> {
+			{"steps",0}, {"furthest",-10000}, {"forward",0}, {"discrete",0}, {"wallX",-10000}, {"wallY",0}
+		};
 		domain.SetData(key,flight);
 		System.Collections.IEnumerator Observe()
 		{
 			var until = Time.realtimeSinceStartup + 20f;
+			var tick = new WaitForFixedUpdate();
+			var contacts = new ContactPoint2D[12];
+			var ground = LayerMask.NameToLayer("Ground");
 			while (domain.GetData(key) == flight && Time.realtimeSinceStartup < until)
 			{
+				yield return tick;
 				Item copy;
 				if (CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(tracked, out copy)
 					&& copy && copy.rb && !copy.transform.parent && copy.rb.simulated)
 				{
-					flight[0]++;
-					flight[1] = Mathf.Max(flight[1],copy.transform.position.x);
-					flight[2] = Mathf.Max(flight[2],copy.rb.velocity.x);
-					if (copy.rb.collisionDetectionMode != CollisionDetectionMode2D.Continuous) flight[3]++;
+					flight["steps"]++;
+					flight["furthest"] = Mathf.Max(flight["furthest"],copy.rb.position.x);
+					flight["forward"] = Mathf.Max(flight["forward"],copy.rb.velocity.x);
+					if (copy.rb.collisionDetectionMode != CollisionDetectionMode2D.Continuous) flight["discrete"]++;
+					var count = copy.rb.GetContacts(contacts);
+					for (var index=0; index<count; index++)
+					{
+						var hit = contacts[index];
+						if (Mathf.Abs(hit.normal.x) < 0.9f || hit.point.x <= flight["wallX"]) continue;
+						if (hit.collider.gameObject.layer != ground && hit.otherCollider.gameObject.layer != ground) continue;
+						flight["wallX"] = hit.point.x;
+						flight["wallY"] = hit.point.y;
+					}
 				}
-				yield return null;
 			}
 		}
 		body.StartCoroutine(Observe());
@@ -35,9 +49,9 @@
 	}
 	if (mode == "flight")
 	{
-		var flight = (float[])domain.GetData(key);
+		var flight = (System.Collections.Generic.Dictionary<string,float>)domain.GetData(key);
 		domain.SetData(key,null);
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,frames=flight[0],furthest=flight[1],forward=flight[2],discrete=flight[3]});
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,flight});
 	}
 	var category = "";
 	var expected = int.MaxValue;
@@ -74,7 +88,7 @@
 				for (var slot = 0; slot < body.slots.Length; slot++)
 					if (body.GetItem(slot) == target) body.handSlot = slot;
 				if (body.GetItem(body.handSlot) != target) return "{\"ok\":false,\"error\":\"wrong-hand\"}";
-				body.targetLookPos = target.transform.position + new Vector3(7f,1.5f,0f);
+				body.targetLookPos = target.transform.position + new Vector3(7f,3f,0f);
 				body.ThrowItem(1f);
 				return System.Text.Json.JsonSerializer.Serialize(new {ok=true,held=body.HoldingItem(target),x=target.transform.position.x,
 					forward=target.rb.velocity.x,continuous=target.rb.collisionDetectionMode==CollisionDetectionMode2D.Continuous});

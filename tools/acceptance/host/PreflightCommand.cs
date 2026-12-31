@@ -606,9 +606,7 @@ internal static class PreflightCommand
 				return false;
 			}
 
-			output = process.StandardOutput.ReadToEnd();
-			process.StandardError.ReadToEnd();
-			process.WaitForExit(30000);
+			(output, _) = ToolProcessOutput.Read(process, seconds: 30);
 			return process.ExitCode == 0;
 		}
 		catch (Exception)

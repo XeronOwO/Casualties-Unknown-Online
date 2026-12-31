@@ -4,6 +4,9 @@
     <!-- Ship symbols without changing Release optimizations. -->
     <DebugType>portable</DebugType>
     <DebugSymbols>true</DebugSymbols>
+    <!-- Give design-time builds a metadata path for each project reference.
+         The SDK keeps these reference assemblies in obj, outside the plugin files. -->
+    <ProduceReferenceAssembly Condition="'$(ProduceReferenceAssembly)' == '' and '$(ProduceOnlyReferenceAssembly)' != 'true'">true</ProduceReferenceAssembly>
   </PropertyGroup>
 
   <!--
@@ -54,10 +57,19 @@
         info.CreateNoWindow = true;
         using (var process = Process.Start(info))
         {
-          var text = process.StandardOutput.ReadToEnd();
-          process.WaitForExit();
+          var output = process.StandardOutput.ReadToEndAsync();
+          var errors = process.StandardError.ReadToEndAsync();
+          if (!process.WaitForExit(30000))
+          {
+            process.Kill();
+            throw new TimeoutException("git status did not finish within 30 seconds.");
+          }
+          if (!System.Threading.Tasks.Task.WaitAll(new System.Threading.Tasks.Task[] { output, errors }, 5000))
+          {
+            throw new TimeoutException("git status did not close both output streams.");
+          }
           ExitCode = process.ExitCode;
-          Lines = text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+          Lines = output.Result.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
         }
       ]]></Code>
     </Task>

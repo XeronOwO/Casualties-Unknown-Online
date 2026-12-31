@@ -74,14 +74,17 @@ internal static class PairRunCommand
 			}
 
 			CheckAvailable(clients, firstPort, secondPort);
-			var project = Path.Combine(repo, "tests", "CasualtiesUnknownOnline.AcceptanceSuite");
 			if (options.Optional("no-build") is null
-				&& RunCommand.RunProcess("dotnet", ["build", project, "--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false"], repo) != 0)
+				&& RunCommand.RunProcess("dotnet", AcceptanceSuite.AcceptanceBuild.SuiteBuildArguments(repo), repo) != 0)
 			{
 				return 1;
 			}
 
-			var suiteDll = Path.Combine(project, "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
+			var suiteDll = AcceptanceSuite.AcceptanceBuild.Suite(repo);
+			if (!File.Exists(suiteDll))
+			{
+				throw new CommandFailure(1, $"Build the matching acceptance suite first. Missing file: {suiteDll}");
+			}
 			var (eligible, deferred) = ReadCases(repo, suiteDll);
 			var plan = timingReport is null
 				? new PairCasePlan(explicitA, explicitB, [], null, null)
@@ -201,11 +204,10 @@ internal static class PairRunCommand
 	private static (string[] Eligible, string[] Deferred) ReadCases(string repo, string suite)
 	{
 		using var list = StartDotnet(repo, [suite, "--list"], capture: true);
-		var output = list.StandardOutput.ReadToEnd();
-		list.WaitForExit();
+		var (output, error) = ToolProcessOutput.Read(list, seconds: 30);
 		if (list.ExitCode != 0)
 		{
-			throw new CommandFailure(64, "The suite could not list its cases.");
+			throw new CommandFailure(64, "The suite could not list its cases. " + error.Trim());
 		}
 
 		var cases = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -259,7 +261,13 @@ internal static class PairRunCommand
 
 	private static Process StartDotnet(string repo, string[] args, bool capture = false)
 	{
-		var info = new ProcessStartInfo("dotnet") { WorkingDirectory = repo, UseShellExecute = false, RedirectStandardOutput = capture };
+		var info = new ProcessStartInfo("dotnet")
+		{
+			WorkingDirectory = repo,
+			UseShellExecute = false,
+			RedirectStandardOutput = capture,
+			RedirectStandardError = capture
+		};
 		foreach (var argument in args)
 		{
 			info.ArgumentList.Add(argument);

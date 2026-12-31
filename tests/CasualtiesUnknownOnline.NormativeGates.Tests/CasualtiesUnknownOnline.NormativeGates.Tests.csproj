@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CasualtiesUnknownOnline.AcceptanceSuite\CasualtiesUnknownOnline.AcceptanceSuite.csproj" />
-    <Compile Include="..\CasualtiesUnknownOnline.Tests\Tooling\ToolProcessOutput.cs" Link="Tooling\ToolProcessOutput.cs" />
+    <Compile Include="..\..\tools\acceptance\host\ToolProcessOutput.cs" Link="Tooling\ToolProcessOutput.cs" />
   </ItemGroup>
 
   <ItemGroup>

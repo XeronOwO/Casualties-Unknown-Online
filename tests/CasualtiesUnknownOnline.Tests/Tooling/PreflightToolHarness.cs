@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using CasualtiesUnknownOnline.AcceptanceHost;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
 
@@ -52,22 +53,7 @@ internal static class PreflightToolHarness
 		return match.Success ? match.Groups["ids"].Value : string.Empty;
 	}
 
-	private static string FindHost()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null)
-		{
-			var candidate = Path.Combine(directory.FullName, "tools", "acceptance", "host", "bin", "Debug", "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
-			if (File.Exists(candidate))
-			{
-				return candidate;
-			}
-
-			directory = directory.Parent;
-		}
-
-		throw new InvalidOperationException($"the acceptance host's build was not found above {AppContext.BaseDirectory}");
-	}
+	internal static string FindHost() => AcceptanceSuite.AcceptanceBuild.Host(AcceptanceSuite.RepositoryPaths.Root);
 
 	private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 

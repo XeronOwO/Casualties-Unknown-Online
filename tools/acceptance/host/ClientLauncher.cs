@@ -756,6 +756,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			.FirstOrDefault();
 		var payload = new
 		{
+			toolConfiguration = AcceptanceSuite.AcceptanceBuild.Configuration,
 			host = new { pid = hostPid, url = _options.HostUrl, gameDir = hostRoot, root = hostRoot, box = _options.HostBox },
 			guest = new
 			{
@@ -1027,15 +1028,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				return ids;
 			}
 
-			var output = process.StandardOutput.ReadToEndAsync();
-			var error = process.StandardError.ReadToEndAsync();
-			if (!process.WaitForExit(10000))
-			{
-				process.Kill();
-				throw new TimeoutException("Timed out listing sandbox processes.");
-			}
-			_ = error.GetAwaiter().GetResult();
-			foreach (var line in output.GetAwaiter().GetResult().Split('\n'))
+			var (output, _) = ToolProcessOutput.Read(process, seconds: 10);
+			foreach (var line in output.Split('\n'))
 			{
 				var trimmed = line.Trim();
 				if (int.TryParse(trimmed, out var id) && id != 0)

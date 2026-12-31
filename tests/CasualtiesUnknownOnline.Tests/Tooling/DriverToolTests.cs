@@ -1,7 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
+using CasualtiesUnknownOnline.AcceptanceHost;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
@@ -17,6 +20,37 @@ namespace CasualtiesUnknownOnline.Tests.Tooling;
 [Collection(ToolProcessCollection.Name)]
 public class DriverToolTests
 {
+	[Fact]
+	public void ToolBinariesMatchTheTestBuild()
+	{
+		var configuration = typeof(DriverToolTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
+		var arguments = AcceptanceSuite.AcceptanceBuild.SuiteBuildArguments(RepositoryRoot());
+		var option = Array.IndexOf(arguments, "--configuration");
+		Assert.True(option >= 0);
+		Assert.Equal(configuration, arguments[option + 1]);
+		foreach (var tool in new[] { DriverToolHarness.FindSuite(), PreflightToolHarness.FindHost() })
+		{
+			Assert.Equal(configuration, new FileInfo(tool).Directory!.Parent!.Name);
+			Assert.True(File.Exists(tool), tool);
+		}
+	}
+
+	[Fact]
+	public void AStalledToolCannotHoldTheOutputPipesOpenIndefinitely()
+	{
+		using var server = new FakeHotReplServer();
+		using var tool = Process.Start(new ProcessStartInfo("dotnet")
+		{
+			ArgumentList = { DriverToolHarness.FindSuite(), "drive", "--url", server.Url, "--action", "state" },
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			UseShellExecute = false,
+			CreateNoWindow = true,
+		})!;
+		Assert.Throws<TimeoutException>(() => ToolProcessOutput.Read(tool, seconds: 1));
+		Assert.True(tool.HasExited);
+	}
+
 	[Fact]
 	public void ListActions_NamesTheWholeVocabularyWithoutAClient()
 	{
@@ -324,14 +358,5 @@ public class DriverToolTests
 		Assert.Contains("(command, argument, text) =>", template, StringComparison.Ordinal);
 	}
 
-	private static string RepositoryRoot()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null && !File.Exists(Path.Combine(directory.FullName, "CasualtiesUnknownOnline.slnx")))
-		{
-			directory = directory.Parent;
-		}
-
-		return directory?.FullName ?? throw new InvalidOperationException($"no repository root above {AppContext.BaseDirectory}");
-	}
+	private static string RepositoryRoot() => AcceptanceSuite.RepositoryPaths.Root;
 }

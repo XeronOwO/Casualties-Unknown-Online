@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using CasualtiesUnknownOnline.AcceptanceHost;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
 
@@ -46,19 +47,9 @@ internal static class SessionEnvironmentHarness
 	/// </summary>
 	private static string FindHostExecutable()
 	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null)
-		{
-			var project = Path.Combine(directory.FullName, "tools", "acceptance", "host", "CasualtiesUnknownOnline.AcceptanceHost.csproj");
-			if (File.Exists(project))
-			{
-				return BuildHost(project);
-			}
-
-			directory = directory.Parent;
-		}
-
-		throw new InvalidOperationException($"tools/acceptance/host not found above {AppContext.BaseDirectory}");
+		var project = Path.Combine(AcceptanceSuite.RepositoryPaths.Root,
+			"tools", "acceptance", "host", "CasualtiesUnknownOnline.AcceptanceHost.csproj");
+		return BuildHost(project);
 	}
 
 	// The live acceptance process can hold the checkout's executable and DLLs open for an entire
@@ -74,7 +65,7 @@ internal static class SessionEnvironmentHarness
 		{
 			ArgumentList =
 			{
-				"build", project, "--artifacts-path", artifacts, "--output", output,
+				"build", project, "--configuration", AcceptanceSuite.AcceptanceBuild.Configuration, "--artifacts-path", artifacts, "--output", output,
 				"--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false", "-p:MSBuildProjectExtensionsPath=obj/",
 			},
 			UseShellExecute = false,

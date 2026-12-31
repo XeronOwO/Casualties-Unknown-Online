@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.IO.Compression;
 using System.Text;
+using CasualtiesUnknownOnline.AcceptanceHost;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
 

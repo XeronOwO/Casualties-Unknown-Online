@@ -21,7 +21,6 @@ internal static class RunCommand
 	{
 		var arguments = new Arguments(args, Usage);
 		var repoRoot = RepoPaths.RepositoryRoot();
-		var project = Path.Combine(repoRoot, "tests", "CasualtiesUnknownOnline.AcceptanceSuite");
 		var outDir = arguments.Optional("out") ?? Path.Combine(repoRoot, ".acceptance", "suite");
 		var saveRoot = Path.Combine(outDir, "saves");
 		var pidsPath = arguments.Optional("pids") ?? Path.Combine(outDir, "pids.json");
@@ -58,7 +57,7 @@ internal static class RunCommand
 		var buildWatch = Stopwatch.StartNew();
 		if (arguments.Optional("no-build") is null)
 		{
-			var buildExit = RunProcess("dotnet", ["build", project, "--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false"], repoRoot);
+			var buildExit = RunProcess("dotnet", AcceptanceSuite.AcceptanceBuild.SuiteBuildArguments(repoRoot), repoRoot);
 			if (buildExit != 0)
 			{
 				Console.Error.WriteLine("the acceptance suite did not build");
@@ -67,6 +66,12 @@ internal static class RunCommand
 		}
 
 		buildWatch.Stop();
+		var suiteDll = AcceptanceSuite.AcceptanceBuild.Suite(repoRoot);
+		if (!File.Exists(suiteDll))
+		{
+			Console.Error.WriteLine($"Build the matching acceptance suite before launching clients. Missing file: {suiteDll}");
+			return 1;
+		}
 
 		var launchWatch = Stopwatch.StartNew();
 		var routing = new List<string>();
@@ -140,13 +145,6 @@ internal static class RunCommand
 		}
 
 		launchWatch.Stop();
-
-		var suiteDll = Path.Combine(project, "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
-		if (!File.Exists(suiteDll))
-		{
-			Console.Error.WriteLine($"the suite was built but {suiteDll} is missing");
-			return 1;
-		}
 
 		var suiteArgs = new List<string>
 		{

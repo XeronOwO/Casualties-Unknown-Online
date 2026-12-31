@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using CasualtiesUnknownOnline.AcceptanceHost;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
 
@@ -89,39 +90,10 @@ internal static class DriverToolHarness
 		return translated;
 	}
 
-	internal static string FindSuite()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null)
-		{
-			var candidate = Path.Combine(directory.FullName, "tests", "CasualtiesUnknownOnline.AcceptanceSuite", "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
-			if (File.Exists(candidate))
-			{
-				return candidate;
-			}
+	internal static string FindSuite() => AcceptanceSuite.AcceptanceBuild.Suite(AcceptanceSuite.RepositoryPaths.Root);
 
-			directory = directory.Parent;
-		}
-
-		throw new InvalidOperationException($"the acceptance suite's build was not found above {AppContext.BaseDirectory}");
-	}
-
-	internal static string FindTemplate()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null)
-		{
-			var candidate = Path.Combine(directory.FullName, "tools", "acceptance", "driver", "InProcessDriver.cs");
-			if (File.Exists(candidate))
-			{
-				return candidate;
-			}
-
-			directory = directory.Parent;
-		}
-
-		throw new InvalidOperationException($"tools/acceptance/driver/InProcessDriver.cs not found above {AppContext.BaseDirectory}");
-	}
+	internal static string FindTemplate() =>
+		Path.Combine(AcceptanceSuite.RepositoryPaths.Root, "tools", "acceptance", "driver", "InProcessDriver.cs");
 
 	/// <summary>Reads the first JSON field with the given name; the driver's own output is pretty-printed, so the pattern tolerates spacing and value kinds.</summary>
 	internal static string Field(string json, string name)

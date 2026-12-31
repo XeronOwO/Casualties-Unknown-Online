@@ -27,8 +27,12 @@ changed areas and record the unrun cases. A failed or blocked core case
 keeps release verification open. Select focused cases to diagnose a particular change. Build the startup hook with `tools/build-native.ps1` when the DLL is missing or its source changes. Deploy the test channel with `deploy.ps1 -Acceptance`.
 
 ```powershell
-dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite core
+dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --owned --fresh --suite core
 ```
+
+The launcher builds and runs the suite in its own configuration. For Release tooling, add
+`-c Release` before `--project`. The launch receipt records `toolConfiguration` for
+`drive-client.ps1`. A current receipt is required. Verify the deployed plugin separately.
 
 Use `--suite all` to run every registered case at milestones while a full sweep takes more than eight minutes.
 

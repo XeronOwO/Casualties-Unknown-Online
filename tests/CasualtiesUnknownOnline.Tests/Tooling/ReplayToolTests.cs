@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using CasualtiesUnknownOnline.AcceptanceHost;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
@@ -157,22 +158,7 @@ public class ReplayToolTests
 		return (process.ExitCode, error.Length == 0 ? output : output + Environment.NewLine + "[stderr] " + error);
 	}
 
-	private static string FindHost()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory != null)
-		{
-			var candidate = Path.Combine(directory.FullName, "tools", "acceptance", "host", "bin", "Debug", "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
-			if (File.Exists(candidate))
-			{
-				return candidate;
-			}
-
-			directory = directory.Parent;
-		}
-
-		throw new InvalidOperationException($"the acceptance host's build was not found above {AppContext.BaseDirectory}");
-	}
+	private static string FindHost() => AcceptanceSuite.AcceptanceBuild.Host(AcceptanceSuite.RepositoryPaths.Root);
 
 	private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 

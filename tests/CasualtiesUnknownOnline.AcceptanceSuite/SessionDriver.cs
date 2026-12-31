@@ -1031,7 +1031,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 
 		// Relaunch the same built host used by RunCommand, without a nested
 		// `dotnet run` process whose console handles can be invalid here.
-		var hostAssembly = Path.Combine(RepositoryPaths.Root, "tools", "acceptance", "host", "bin", "Debug", "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
+		var hostAssembly = AcceptanceBuild.Host(RepositoryPaths.Root);
 		if (!File.Exists(hostAssembly))
 		{
 			throw new InvalidOperationException("Build the acceptance host before relaunching a client: " + hostAssembly);

@@ -9,10 +9,10 @@ The [December 20 playtest record](acceptance/private-playtest-20261220.md) links
 
 | Item | Value |
 |---|---|
-| Test suite | The December 31 solution run passed **8,850 main tests and 1,014 normative gates**. The [evidence review](../backlog/done/portable-verification-evidence.md) covers the historical records and their limits. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
+| Test suite | The December 31 Debug and Release solution runs each passed **8,852 main tests and 1,014 normative gates**. The [evidence review](../backlog/done/portable-verification-evidence.md) covers the historical records and their limits. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
-| Build | The December 31 Debug solution build passed with zero warnings and errors. An earlier Release build used `afc21f86d`. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed on December 31 with zero changes. The tool still reports a workspace load warning. |
+| Build | The December 31 Debug and Release builds passed with zero warnings and errors. In each configuration, `tools/test-plugin-files.ps1` verified the player, add-on, development and acceptance manifests and symbol identities. |
+| Format | On December 31, `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore --verbosity diagnostic` loaded all 23 projects and required no changes. Reference assemblies under `obj` resolved five missing metadata matches without adding files to the plugin manifests. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 

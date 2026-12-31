@@ -1,8 +1,10 @@
-using System;
 using System.Diagnostics;
+#if !WINDOWS
+using System;
 using System.Threading.Tasks;
+#endif
 
-namespace CasualtiesUnknownOnline.Tests.Tooling;
+namespace CasualtiesUnknownOnline.AcceptanceHost;
 
 internal static class ToolProcessOutput
 {
@@ -21,7 +23,7 @@ internal static class ToolProcessOutput
 		{
 			if (!process.HasExited)
 			{
-				process.Kill(entireProcessTree: true);
+				process.Kill();
 				process.WaitForExit(5000);
 			}
 

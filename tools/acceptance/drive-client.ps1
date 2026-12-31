@@ -89,7 +89,8 @@ foreach ($value in $Values) {
 
 $receipt = Get-Item -LiteralPath (Join-Path $RunDir 'pids.json')
 $log = Get-Item -LiteralPath (Join-Path $RunDir 'launch.log')
-$client = (Get-Content -LiteralPath $receipt.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).$Role
+$launch = Get-Content -LiteralPath $receipt.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+$client = $launch.$Role
 $ids = if ($Role -eq 'host') { @($client.pid) } else { @($client.pids) }
 if (@($ids).Count -ne 1 -or -not $ids) { throw "Expected exactly one $Role PID in the receipt." }
 $target = [int]$ids[0]
@@ -106,7 +107,12 @@ if ($game.ProcessName -ne 'CasualtiesUnknown' -or $started -lt $log.CreationTime
 }
 $url = [uri]$client.url
 if (-not $url.IsLoopback -or $url.Scheme -ne 'ws') { throw 'Expected a local driver endpoint.' }
-$driver = Join-Path $PSScriptRoot '../../tests/CasualtiesUnknownOnline.AcceptanceSuite/bin/Debug/net10.0/CasualtiesUnknownOnline.AcceptanceSuite.exe'
+$configuration = $launch.toolConfiguration
+if ($configuration -isnot [string] -or $configuration -cnotin @('Debug', 'Release')) {
+    throw 'The launch receipt does not identify a supported acceptance tool configuration.'
+}
+$driver = Join-Path $PSScriptRoot "../../tests/CasualtiesUnknownOnline.AcceptanceSuite/bin/$configuration/net10.0/CasualtiesUnknownOnline.AcceptanceSuite.exe"
+if (-not (Test-Path -LiteralPath $driver -PathType Leaf)) { throw "Build the $configuration acceptance suite first." }
 function Invoke-Drive([string]$Verb, [string[]]$Options) {
     if ($game.HasExited) { throw 'The launched client has exited.' }
     $result = & $driver drive --url $client.url --action $Verb --timeout-ms 10000 @Options

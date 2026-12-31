@@ -376,6 +376,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			return false;
 		}
 
+		SaveArchiveJson.PrepareForFirstSave(_log);
 		_worldId = created.WorldId;
 		_modWorldState?.SelectEmptyWorld(_worldId);
 		_displayName = displayName;
@@ -565,6 +566,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		{
 			// An armed cut and its deferral belong to the generation that requested them.
 			_trigger.StandDown();
+			SaveArchiveJson.PrepareForFirstSave(_log);
 			_worldId = restore.WorldId;
 			_displayName = restore.DisplayName;
 			_claims.Keep(restore.PendingCharacters);

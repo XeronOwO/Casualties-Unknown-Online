@@ -64,3 +64,23 @@ The interruption case changed a member item's color twice, set aside the exit ba
 In-case warnings totaled 14 on the host and 12 on the guest, with five more outside the cases. They included disconnects during reentry and temporary differences between item objects and their records. Both reentries went from four unmatched guest objects to zero. The two expected host errors were the damaged file and backup recovery. There were no other case errors. The launcher closed its instances and verified both configuration restores.
 
 The solution built without warnings or errors and 8,810 functional tests passed. The documentation size and source census checks caught an oversized section and a missing file count. Both were corrected and the focused checks and solution formatting passed.
+
+## First save on a fresh host
+
+New worlds and successful Continue runs now ask the process to prepare the archive's JSON type information once. The worker sees only read-only serializer options and type definitions. The host never waits for a preparation task or hands it a character or world. Saves still capture one revision, encode it synchronously, flush and verify both archives, and publish the backup first. If preparation fails, normal serialization still runs on demand.
+
+The contract tests use a fresh resolver to check the nested row types. A second test holds up manifest resolution while another caller encodes items with the same settings and checks the bytes against a normally initialized encoder.
+
+On 2026-12-31 the same direct IP `dense-movement --cold-continue` setup gave these first command saves. Each row is a new world in fresh processes. The controls came from the two [terrain comparisons](../review/restored-world-hitches.md) with the previous save code.
+
+| Host | Facts (ms) | Encode (ms) | Write (ms) | Save (ms) | Frame containing the save (ms) |
+|---|---:|---:|---:|---:|---:|
+| Control A | 20 | 128 | 108 | 269 | 294.1 |
+| Control B | 26 | 153 | 97 | 290 | 325.7 |
+| Prepared contracts | 19 | 71 | 111 | 215 | 250.1 |
+
+The change reduced observed first-use encoding time. World contents varied between runs. The save still occupied a visible frame, and the write time did not improve. This is separate from movement while exploring a restored world.
+
+The revised host and guest ran game 27388784 with the 65 files of Debug Acceptance All `0.1.0+c294c1197-dirty`. SHA-256 prefixes were `5C7BDFB17ABC814D` for Runtime, `D08858F5149F48D3` for GameAdapter, `D494F6F9FB8ADCAC` for the plugin and `B8E56B9ECF58D28C` for Acceptance. Both clients verified 382 patch targets on both launches. The fresh and continued cases took 62.3 and 71.9 s. The two 45,185-byte archives had identical hashes. Both clients found all 57 original items after restart. Both saw the same bandage picked up and released on each run. Neither movement sample contained an interval of 100 ms or more. In-case host/guest warnings were 1/2 and 2/1, with no errors. Both processes exited after each leg and the launcher verified both configuration restores.
+
+A separate fresh launch of the same build ran `save-write-interrupted` and `save-continue-reentry` in 149.6 s including setup. The first command save took 207 ms (65 ms encode, 94 ms write). The next five saves took 78–90 ms. With the live file truncated and the menu backup set aside, Continue recovered the second command save's item color. Both later entries retained the marked items and matched all 107 source geysers. The two host errors were the deliberate damage and backup recovery. In-case warnings were 3/1 and 7/4, with no other errors. Both clients exited and their configurations were restored. These runs used isolated saves and IP transport.

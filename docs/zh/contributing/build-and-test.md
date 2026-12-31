@@ -70,6 +70,9 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 - NuGet 从 nuget.org、nuget.bepinex.dev 和 nuget.samboy.dev 下载依赖包。
   仓库中的 `NuGet.config` 单独指定从 nuget.org 获取漏洞数据。
   这样，还原不依赖 BepInEx 的工具时，漏洞检查也无需访问另外两个包源。
+- 联机环境测试会在临时目录重新编译验收工具和它引用的工程，避免覆盖正在运行的验收程序。
+  NuGet 仍会检查各工程原有的 `obj` 目录，按需还原缺失或有变动的依赖。
+  仅仅更换临时输出目录不会触发新一轮漏洞数据下载。
 - CUO 和模组共用 `Microsoft.Extensions`，因此仍固定为 `3.1.32`，模组不要另带一份。
   `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies` 会检查各工程的目标框架和共享依赖版本。
 - 编译用的 HarmonyX `2.9.0` 由 NuGet 提供，游戏运行时使用 BepInEx 自带的 `0Harmony.dll`。

@@ -86,6 +86,10 @@ rules. They are binding, not preferences:
 - NuGet downloads packages from nuget.org, nuget.bepinex.dev and nuget.samboy.dev.
   The repository's `NuGet.config` uses nuget.org for vulnerability data. Restoring a tool
   that has no BepInEx dependencies can therefore run the audit without contacting either BepInEx feed.
+- The session environment tests rebuild the acceptance host and its references in a temporary
+  directory so a running acceptance session can keep its binaries open. NuGet checks the normal
+  `obj` directory of each project and restores missing or changed dependencies. A new temporary
+  output path alone does not force another download of the advisory data.
 - `Microsoft.Extensions` stays at `3.1.32` because mods share those assemblies with CUO. Do not ship
   another copy with a mod. `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies`
   guards the target split and the shared dependency versions.

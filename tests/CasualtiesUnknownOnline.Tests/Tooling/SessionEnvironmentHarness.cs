@@ -64,7 +64,10 @@ internal static class SessionEnvironmentHarness
 	}
 
 	// The live acceptance process can hold the checkout's executable and DLLs open for an entire
-	// playthrough. Build both the host and its references under this test host's scratch root.
+	// playthrough. Compile the host and its references under this test host's scratch root.
+	// Keep NuGet's project extensions in each project's normal obj directory. Restore
+	// still checks its inputs and audits changes without fetching the advisory database
+	// again just because the compilation output uses a new temporary path.
 	private static string BuildHost(string project)
 	{
 		var artifacts = Path.Combine(TestScratch.Root, "env-build");
@@ -74,7 +77,7 @@ internal static class SessionEnvironmentHarness
 			ArgumentList =
 			{
 				"build", project, "--artifacts-path", artifacts, "--output", output,
-				"--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false",
+				"--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false", "-p:MSBuildProjectExtensionsPath=obj/",
 			},
 			UseShellExecute = false,
 			RedirectStandardOutput = true,
@@ -87,7 +90,10 @@ internal static class SessionEnvironmentHarness
 		if (!process.WaitForExit(90000))
 		{
 			process.Kill(entireProcessTree: true);
-			throw new TimeoutException($"dotnet build exceeded 90 seconds for {project}");
+			process.WaitForExit(5000);
+			throw new TimeoutException($"dotnet build exceeded 90 seconds for {project}"
+				+ (stdout.IsCompletedSuccessfully ? Environment.NewLine + stdout.Result : "")
+				+ (stderr.IsCompletedSuccessfully ? Environment.NewLine + stderr.Result : ""));
 		}
 
 		var executable = Path.Combine(output, "CasualtiesUnknownOnline.AcceptanceHost.exe");

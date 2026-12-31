@@ -125,7 +125,8 @@ internal static partial class Program
 		// a restart, the gap between cases or the teardown would otherwise be invisible: the 2026-11-15
 		// member log carried 184,942 TurretScript errors after the suite had already reported 0/0. Mark
 		// the whole run before the pair starts, then subtract the case windows at the end.
-		var suiteLogStart = await MarkSuiteLogsAsync(session, options).ConfigureAwait(false);
+		var suiteWindow = await ClientLogWindow.MarkAsync(options, selected.Any(c => c is TwoMemberCase),
+			session.LogOffsetAsync, CancellationToken.None).ConfigureAwait(false);
 		timeline.Begin("setup");
 		var pairStartedUtc = DateTimeOffset.UtcNow;
 		// A client that draws placeholders makes every later reading meaningless, so the run refuses to
@@ -193,7 +194,7 @@ internal static partial class Program
 			interruption = results[^1].Interruption;
 			if (!results[^1].Passed && interruption is null)
 			{
-				await TrySaveFailureLogsAsync(session, options, outputDirectory, acceptanceCase.Name).ConfigureAwait(false);
+				await TrySaveFailureLogsAsync(session, outputDirectory, results[^1]).ConfigureAwait(false);
 			}
 			Console.WriteLine($"{acceptanceCase.Name}\t{(results[^1].Passed ? "PASS" : "FAIL")}\t{results[^1].Cost}\tsetup {results[^1].SetupMs / 1000:F1}s\tcase {results[^1].CaseMs / 1000:F1}s\ttotal {results[^1].TotalMs / 1000:F1}s\t{results[^1].Note}");
 			if (interruption is not null)
@@ -207,9 +208,10 @@ internal static partial class Program
 			}
 		}
 
-		var suiteLogs = interruption is null
-			? await ReadSuiteLogsAsync(session, options, suiteLogStart, results).ConfigureAwait(false)
-			: new SuiteLogs(null, null, null, null, interruption);
+		var totals = interruption is null
+			? await suiteWindow.ReadAsync(session.LogSinceAsync).ConfigureAwait(false)
+			: new CaseLogs(null, null, null, interruption);
+		var suiteLogs = SuiteLogs.From(totals, [.. results.Select(result => result.Logs)]);
 		suiteClock.Stop();
 		var suiteFinishedUtc = DateTimeOffset.UtcNow;
 		var passed = results.All(result => result.Passed) && suiteLogs.OutsideErrors == 0 && suiteLogs.Problem is null;
@@ -223,7 +225,7 @@ internal static partial class Program
 		Console.WriteLine($"timeline: {timelinePath}");
 		if (suiteLogs.OutsideErrors > 0)
 		{
-			Console.WriteLine($"outside-case log errors: host {suiteLogs.HostOutside?.Errors ?? 0}, member {suiteLogs.MemberOutside?.Errors ?? 0}; see the report");
+			Console.WriteLine($"outside-case log errors: host {suiteLogs.HostOutside?.Errors ?? 0}, member {suiteLogs.MemberOutside?.Errors ?? 0}, alt {suiteLogs.AltOutside?.Errors ?? 0}. See the report");
 		}
 
 		if (suiteLogs.Problem is { } logProblem)
@@ -261,7 +263,7 @@ internal static partial class Program
 	/// </summary>
 	private static async Task SaveRowWindowAsync(
 		SessionDriver session,
-		Options options,
+		string url,
 		string outputDirectory,
 		string caseName,
 		long mark,
@@ -276,7 +278,6 @@ internal static partial class Program
 
 		try
 		{
-			var url = string.Equals(side, "host", StringComparison.Ordinal) ? options.HostUrl : options.MemberUrl;
 			var window = await session.LogSinceAsync(url, mark, cancellationToken).ConfigureAwait(false);
 			var text = new StringBuilder();
 			text.Append("errors: ").Append(window.Errors).Append('\n');
@@ -291,37 +292,17 @@ internal static partial class Program
 		}
 	}
 
-	/// <summary>
-	/// The row's own log mark, kept for the failure artefact. The row writes it right after it marks
-	/// both logs; a row that never marked has no entry, which the saver reports as unknown.
-	/// </summary>
-	private static readonly Dictionary<string, (long Host, long Member)> RowLogMarks = [with(StringComparer.Ordinal)];
-
-	private static Task TrySaveFailureLogsAsync(
-		SessionDriver session,
-		Options options,
-		string outputDirectory,
-		string caseName) =>
-		Task.WhenAll(
-			TrySaveClientFailureLogAsync(session, options, outputDirectory, caseName, "host"),
-			TrySaveClientFailureLogAsync(session, options, outputDirectory, caseName, "member"));
+	private static Task TrySaveFailureLogsAsync(SessionDriver session, string outputDirectory, CaseResult result) =>
+		Task.WhenAll(result.Window.Clients.Select(client => TrySaveClientFailureLogAsync(session, outputDirectory, result.Name, client)));
 
 	private static async Task TrySaveClientFailureLogAsync(
-		SessionDriver session,
-		Options options,
-		string outputDirectory,
-		string caseName,
-		string side)
+		SessionDriver session, string outputDirectory, string caseName, ClientLogWindow.Client client)
 	{
-		var host = side == "host";
-		var url = host ? options.HostUrl : options.MemberUrl;
+		var side = client.Side;
+		var url = client.Url;
 		var path = Path.Combine(outputDirectory, $"{side}-log-{caseName}.json");
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-		if (RowLogMarks.TryGetValue(caseName, out var marks))
-		{
-			await SaveRowWindowAsync(session, options, outputDirectory, caseName,
-				host ? marks.Host : marks.Member, side, timeout.Token).ConfigureAwait(false);
-		}
+		await SaveRowWindowAsync(session, url, outputDirectory, caseName, client.Offset, side, timeout.Token).ConfigureAwait(false);
 
 		try
 		{
@@ -418,9 +399,7 @@ internal static partial class Program
 		CaseContext? context = null;
 		var connect = Stopwatch.StartNew();
 		var run = new Stopwatch();
-		var hostMark = -1L;
-		var memberMark = -1L;
-		string? markProblem = null;
+		var window = ClientLogWindow.Unmarked(options, acceptanceCase is TwoMemberCase);
 		var caseBudget = TimeSpan.FromSeconds(240);
 		using var caseDeadline = new CancellationTokenSource(caseBudget);
 		var caseToken = caseDeadline.Token;
@@ -480,34 +459,9 @@ internal static partial class Program
 				}
 			}
 
-			// The log mark is the case's own boundary: every warning/error after it is caused by this
-			// case. A mark that cannot be read is a failed acceptance, not a zero count. The host and
-			// the member are separate processes, so both marks are requested before either is awaited:
-			// the two file reads must not be paid one after the other.
-			var hostMarkTask = context.Session.LogOffsetAsync(options.HostUrl, caseToken);
-			var memberMarkTask = context.Session.LogOffsetAsync(options.MemberUrl, caseToken);
-			try
-			{
-				hostMark = await hostMarkTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				markProblem = $"host log could not be marked: {exception.Message}";
-			}
-
-			try
-			{
-				memberMark = await memberMarkTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				// A host-only case may legitimately have no member attached; the missing member count
-				// is reported, never hidden, and the host count is still gated.
-				memberMark = -1L;
-				markProblem ??= $"member log could not be marked: {exception.Message}";
-			}
-
-			RowLogMarks[acceptanceCase.Name] = (hostMark, memberMark);
+			// Separate windows keep setup traffic out of the case and retain the marks for a failed run.
+			window = await ClientLogWindow.MarkAsync(options, acceptanceCase is TwoMemberCase,
+				context.Session.LogOffsetAsync, caseToken).ConfigureAwait(false);
 
 			await acceptanceCase.RunAsync(context, caseToken).ConfigureAwait(false);
 			caseToken.ThrowIfCancellationRequested();
@@ -524,8 +478,8 @@ internal static partial class Program
 			run.Stop();
 			var setup = context.Session.SetupMilliseconds;
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
-			var (hostLogs, memberLogs, logProblem) = await ReadLogsAsync(context.Session, options, hostMark, memberMark, markProblem).ConfigureAwait(false);
-			var logFailure = JudgeLogs(acceptanceCase, hostLogs, memberLogs, logProblem);
+			var logs = await window.ReadAsync(context.Session.LogSinceAsync).ConfigureAwait(false);
+			var logFailure = logs.Judge(acceptanceCase);
 			timeline.End(acceptanceCase.Name, logFailure is null ? "ok" : "fail");
 			return new CaseResult(
 				acceptanceCase.Name,
@@ -537,8 +491,8 @@ internal static partial class Program
 				caseMs,
 				context.Readings,
 				context.Notes,
-				hostLogs,
-				memberLogs,
+				logs,
+				window,
 				startedUtc,
 				DateTimeOffset.UtcNow);
 		}
@@ -551,13 +505,13 @@ internal static partial class Program
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
 			timeline.Step(exception.Message);
 			var unresponsive = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is OperationCanceledException or DriverTimeoutException or TimeoutException or ClientEndedException)
-				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), options).ConfigureAwait(false)
+				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), window).ConfigureAwait(false)
 				: [];
-			var (hostLogs, memberLogs, logProblem) = unresponsive.Length > 0
-				? (null, null, "case log counts unavailable after a client stopped responding")
+			var logs = unresponsive.Length > 0
+				? new CaseLogs(null, null, null, "case log counts unavailable after a client stopped responding")
 				: context is null
-				? (null, null, (string?)null)
-				: await ReadLogsAsync(context.Session, options, hostMark, memberMark, markProblem).ConfigureAwait(false);
+				? new CaseLogs(null, null, null)
+				: await window.ReadAsync(context.Session.LogSinceAsync).ConfigureAwait(false);
 			var detail = caseDeadline.IsCancellationRequested
 				? $"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped"
 				: exception is OperationCanceledException
@@ -565,7 +519,7 @@ internal static partial class Program
 				: exception is DriverException or AssertionException or TimeoutException
 				? exception.Message
 				: exception.GetType().Name + ": " + exception.Message;
-			var note = detail + (logProblem is null ? string.Empty : $" ({logProblem})");
+			var note = detail + (logs.Problem is null ? string.Empty : $" ({logs.Problem})");
 			timeline.End(acceptanceCase.Name, "fail");
 			return new CaseResult(
 				acceptanceCase.Name,
@@ -577,8 +531,8 @@ internal static partial class Program
 				caseMs,
 				context?.Readings ?? new Dictionary<string, string>(StringComparer.Ordinal),
 				context?.Notes ?? [],
-				hostLogs,
-				memberLogs,
+				logs,
+				window,
 				startedUtc,
 				DateTimeOffset.UtcNow)
 			{ UnresponsiveEndpoints = unresponsive };
@@ -592,10 +546,10 @@ internal static partial class Program
 		}
 	}
 
-	private static async Task<string[]> CheckManagedClientsAsync(SessionDriver session, Options options)
+	private static async Task<string[]> CheckManagedClientsAsync(SessionDriver session, ClientLogWindow window)
 	{
 		using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-		var unavailable = await Task.WhenAll(CheckAsync(options.HostUrl), CheckAsync(options.MemberUrl)).ConfigureAwait(false);
+		var unavailable = await Task.WhenAll(window.Clients.Select(client => CheckAsync(client.Url))).ConfigureAwait(false);
 		return [.. unavailable.OfType<string>()];
 
 		async Task<string?> CheckAsync(string url)
@@ -610,162 +564,6 @@ internal static partial class Program
 				return url;
 			}
 		}
-	}
-
-	private static async Task<(LogCounts? Host, LogCounts? Member, string? Problem)> ReadLogsAsync(
-		SessionDriver session,
-		Options options,
-		long hostMark,
-		long memberMark,
-		string? existingProblem)
-	{
-		LogCounts? hostLogs = null;
-		LogCounts? memberLogs = null;
-		var problem = existingProblem;
-		// The two counts are independent reads in two processes: ask both before awaiting either.
-		var hostLogsTask = hostMark >= 0 ? session.LogSinceAsync(options.HostUrl, hostMark, CancellationToken.None) : null;
-		var memberLogsTask = memberMark >= 0 ? session.LogSinceAsync(options.MemberUrl, memberMark, CancellationToken.None) : null;
-		if (hostLogsTask is not null)
-		{
-			try
-			{
-				hostLogs = await hostLogsTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				problem ??= $"host log count failed: {exception.Message}";
-			}
-		}
-
-		if (memberLogsTask is not null)
-		{
-			try
-			{
-				memberLogs = await memberLogsTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				problem ??= $"member log count failed: {exception.Message}";
-			}
-		}
-
-		return (hostLogs, memberLogs, problem);
-	}
-
-	private static async Task<(long Host, long Member, string? Problem)> MarkSuiteLogsAsync(SessionDriver session, Options options)
-	{
-		long hostMark = -1;
-		long memberMark = -1;
-		string? problem = null;
-		var hostMarkTask = session.LogOffsetAsync(options.HostUrl, CancellationToken.None);
-		var memberMarkTask = session.LogOffsetAsync(options.MemberUrl, CancellationToken.None);
-		try
-		{
-			hostMark = await hostMarkTask.ConfigureAwait(false);
-		}
-		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-		{
-			problem = $"the suite could not mark the host log: {exception.Message}";
-		}
-
-		try
-		{
-			memberMark = await memberMarkTask.ConfigureAwait(false);
-		}
-		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-		{
-			problem ??= $"the suite could not mark the member log: {exception.Message}";
-		}
-
-		return (hostMark, memberMark, problem);
-	}
-
-	private static async Task<SuiteLogs> ReadSuiteLogsAsync(
-		SessionDriver session,
-		Options options,
-		(long Host, long Member, string? Problem) start,
-		IReadOnlyList<CaseResult> results)
-	{
-		var problem = start.Problem;
-		LogCounts? hostTotal = null;
-		LogCounts? memberTotal = null;
-		var hostTotalTask = start.Host >= 0 ? session.LogSinceAsync(options.HostUrl, start.Host, CancellationToken.None) : null;
-		var memberTotalTask = start.Member >= 0 ? session.LogSinceAsync(options.MemberUrl, start.Member, CancellationToken.None) : null;
-		if (hostTotalTask is not null)
-		{
-			try
-			{
-				hostTotal = await hostTotalTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				problem ??= $"the suite's host log count failed: {exception.Message}";
-			}
-		}
-
-		if (memberTotalTask is not null)
-		{
-			try
-			{
-				memberTotal = await memberTotalTask.ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
-			{
-				problem ??= $"the suite's member log count failed: {exception.Message}";
-			}
-		}
-
-		if (start.Host < 0 || start.Member < 0)
-		{
-			problem ??= "the suite could not mark both logs; setup and between-case errors cannot be proven absent";
-		}
-
-		var caseHostWarnings = results.Sum(result => result.HostLogs?.Warnings ?? 0);
-		var caseHostErrors = results.Sum(result => result.HostLogs?.Errors ?? 0);
-		var caseMemberWarnings = results.Sum(result => result.MemberLogs?.Warnings ?? 0);
-		var caseMemberErrors = results.Sum(result => result.MemberLogs?.Errors ?? 0);
-		var hostOutside = hostTotal is null
-			? null
-			: new LogCounts(
-				Math.Max(0, hostTotal.Warnings - caseHostWarnings),
-				Math.Max(0, hostTotal.Errors - caseHostErrors),
-				hostTotal.FirstWarning,
-				hostTotal.FirstError);
-		var memberOutside = memberTotal is null
-			? null
-			: new LogCounts(
-				Math.Max(0, memberTotal.Warnings - caseMemberWarnings),
-				Math.Max(0, memberTotal.Errors - caseMemberErrors),
-				memberTotal.FirstWarning,
-				memberTotal.FirstError);
-		return new SuiteLogs(hostTotal, memberTotal, hostOutside, memberOutside, problem);
-	}
-
-	private static string? JudgeLogs(AcceptanceCase acceptanceCase, LogCounts? hostLogs, LogCounts? memberLogs, string? problem)
-	{
-		if (problem is not null)
-		{
-			return problem;
-		}
-
-		if (hostLogs is null)
-		{
-			return "the host log count is unavailable; the case cannot prove it wrote no errors";
-		}
-
-		var errors = hostLogs.Errors + (memberLogs?.Errors ?? 0);
-		var warnings = hostLogs.Warnings + (memberLogs?.Warnings ?? 0);
-		if (errors > acceptanceCase.AllowedErrors)
-		{
-			return $"log errors: {errors} (allowed {acceptanceCase.AllowedErrors}); host: {hostLogs.FirstError}; member: {memberLogs?.FirstError}";
-		}
-
-		if (acceptanceCase.AllowedWarnings >= 0 && warnings > acceptanceCase.AllowedWarnings)
-		{
-			return $"log warnings: {warnings} (allowed {acceptanceCase.AllowedWarnings}); host: {hostLogs.FirstWarning}; member: {memberLogs?.FirstWarning}";
-		}
-
-		return null;
 	}
 }
 
@@ -1326,8 +1124,8 @@ internal sealed record CaseResult(
 	double CaseMs,
 	IReadOnlyDictionary<string, string> Readings,
 	IReadOnlyList<string> Notes,
-	LogCounts? HostLogs,
-	LogCounts? MemberLogs,
+	CaseLogs Logs,
+	ClientLogWindow Window,
 	DateTimeOffset StartedUtc,
 	DateTimeOffset FinishedUtc)
 {
@@ -1335,24 +1133,6 @@ internal sealed record CaseResult(
 	public string[] UnresponsiveEndpoints { get; init; } = [];
 	public string? Interruption => UnresponsiveEndpoints.Length == 0 ? null
 		: $"Managed group stopped after its case failed. No response to a state probe from {string.Join(", ", UnresponsiveEndpoints)}.";
-}
-
-/// <summary>
-/// The whole-run log count. The case rows cover only the case's own window; this row covers the
-/// pair's setup, restarts, gaps, and teardown, where a stale object can throw without any case
-/// owning it. <see cref="HostOutside"/> and <see cref="MemberOutside"/> are the totals minus the
-/// windows the case rows counted; a non-zero outside error fails the suite.
-/// </summary>
-internal sealed record SuiteLogs(
-	LogCounts? HostTotal,
-	LogCounts? MemberTotal,
-	LogCounts? HostOutside,
-	LogCounts? MemberOutside,
-	string? Problem)
-{
-	public int OutsideErrors => (HostOutside?.Errors ?? 0) + (MemberOutside?.Errors ?? 0);
-
-	public int OutsideWarnings => (HostOutside?.Warnings ?? 0) + (MemberOutside?.Warnings ?? 0);
 }
 
 internal static class SuiteReport
@@ -1379,13 +1159,13 @@ internal static class SuiteReport
 			: $"- Cases NOT run by this selection: {string.Join(", ", notRun)}.");
 		builder.AppendLine();
 		builder.Append(timeline.Render());
-		builder.AppendLine($"- Logs outside cases: host {Counts(suiteLogs.HostOutside)}, member {Counts(suiteLogs.MemberOutside)} — {(suiteLogs.OutsideErrors == 0 && suiteLogs.Problem is null ? "PASS" : "FAIL")}");
+		builder.AppendLine($"- Logs outside cases: host {Counts(suiteLogs.HostOutside)}, member {Counts(suiteLogs.MemberOutside)}, alt {Counts(suiteLogs.AltOutside)} — {(suiteLogs.OutsideErrors == 0 && suiteLogs.Problem is null ? "PASS" : "FAIL")}");
 		builder.AppendLine();
-		builder.AppendLine("| Case | Cost | Start (UTC) | End (UTC) | Connect | Setup | Case | Total | Host W/E | Member W/E | Verdict | Note |");
-		builder.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
+		builder.AppendLine("| Case | Cost | Start (UTC) | End (UTC) | Connect | Setup | Case | Total | Host W/E | Member W/E | Alt W/E | Verdict | Note |");
+		builder.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 		foreach (var result in results)
 		{
-			builder.AppendLine($"| {result.Name} | {result.Cost} | {Timestamp(result.StartedUtc)} | {Timestamp(result.FinishedUtc)} | {Seconds(result.ConnectMs)} | {Seconds(result.SetupMs)} | {Seconds(result.CaseMs)} | {Seconds(result.TotalMs)} | {Counts(result.HostLogs)} | {Counts(result.MemberLogs)} | {(result.Passed ? "PASS" : "FAIL")} | {Escape(result.Note)} |");
+			builder.AppendLine($"| {result.Name} | {result.Cost} | {Timestamp(result.StartedUtc)} | {Timestamp(result.FinishedUtc)} | {Seconds(result.ConnectMs)} | {Seconds(result.SetupMs)} | {Seconds(result.CaseMs)} | {Seconds(result.TotalMs)} | {Counts(result.Logs.Host)} | {Counts(result.Logs.Member)} | {Counts(result.Logs.Alt)} | {(result.Passed ? "PASS" : "FAIL")} | {Escape(result.Note)} |");
 		}
 
 		builder.AppendLine();
@@ -1393,24 +1173,29 @@ internal static class SuiteReport
 		builder.AppendLine();
 		builder.AppendLine("## Logs outside cases");
 		builder.AppendLine();
-		builder.AppendLine($"- Whole run: host {Counts(suiteLogs.HostTotal)}, member {Counts(suiteLogs.MemberTotal)}");
-		builder.AppendLine($"- Outside the case windows: host {Counts(suiteLogs.HostOutside)}, member {Counts(suiteLogs.MemberOutside)}; warnings {suiteLogs.OutsideWarnings}, errors {suiteLogs.OutsideErrors}");
+		builder.AppendLine($"- Whole run: host {Counts(suiteLogs.HostTotal)}, member {Counts(suiteLogs.MemberTotal)}, alt {Counts(suiteLogs.AltTotal)}");
+		builder.AppendLine($"- Outside the case windows: host {Counts(suiteLogs.HostOutside)}, member {Counts(suiteLogs.MemberOutside)}, alt {Counts(suiteLogs.AltOutside)}; warnings {suiteLogs.OutsideWarnings}, errors {suiteLogs.OutsideErrors}");
 		if (suiteLogs.Problem is { } suiteProblem)
 		{
 			builder.AppendLine($"- Log capture problem: {Escape(suiteProblem)}");
 		}
 
-		if (!string.IsNullOrEmpty(suiteLogs.HostOutside?.FirstError))
+		if (!string.IsNullOrEmpty(suiteLogs.HostTotal?.FirstError))
 		{
-			builder.AppendLine($"- Host first error (whole run): `{Escape(suiteLogs.HostOutside!.FirstError)}`");
+			builder.AppendLine($"- Host first error (whole run): `{Escape(suiteLogs.HostTotal!.FirstError)}`");
 		}
 
-		if (!string.IsNullOrEmpty(suiteLogs.MemberOutside?.FirstError))
+		if (!string.IsNullOrEmpty(suiteLogs.MemberTotal?.FirstError))
 		{
-			builder.AppendLine($"- Member first error (whole run): `{Escape(suiteLogs.MemberOutside!.FirstError)}`");
+			builder.AppendLine($"- Member first error (whole run): `{Escape(suiteLogs.MemberTotal!.FirstError)}`");
 		}
 
 		builder.AppendLine();
+		if (!string.IsNullOrEmpty(suiteLogs.AltTotal?.FirstError))
+		{
+			builder.AppendLine($"- Alt first error (whole run): `{Escape(suiteLogs.AltTotal.FirstError)}`");
+			builder.AppendLine();
+		}
 		builder.AppendLine("## Cost groups");
 		builder.AppendLine();
 		builder.AppendLine("| Cost | Cases | Passed | Connect | Setup | Case | Total |");
@@ -1438,15 +1223,20 @@ internal static class SuiteReport
 			builder.AppendLine($"## {result.Name} — {(result.Passed ? "PASS" : "FAIL")}");
 			builder.AppendLine($"- start `{Timestamp(result.StartedUtc)}`, end `{Timestamp(result.FinishedUtc)}`");
 			builder.AppendLine($"- cost: `{result.Cost}`; connect `{Seconds(result.ConnectMs)}` s; setup `{Seconds(result.SetupMs)}` s; case `{Seconds(result.CaseMs)}` s; total `{Seconds(result.TotalMs)}` s");
-			builder.AppendLine($"- logs: host {Counts(result.HostLogs)}; member {Counts(result.MemberLogs)}");
-			if (!string.IsNullOrEmpty(result.HostLogs?.FirstError))
+			builder.AppendLine($"- logs: host {Counts(result.Logs.Host)}; member {Counts(result.Logs.Member)}, alt {Counts(result.Logs.Alt)}");
+			if (!string.IsNullOrEmpty(result.Logs.Host?.FirstError))
 			{
-				builder.AppendLine($"- host first error: `{Escape(result.HostLogs!.FirstError)}`");
+				builder.AppendLine($"- host first error: `{Escape(result.Logs.Host!.FirstError)}`");
 			}
 
-			if (!string.IsNullOrEmpty(result.MemberLogs?.FirstError))
+			if (!string.IsNullOrEmpty(result.Logs.Alt?.FirstError))
 			{
-				builder.AppendLine($"- member first error: `{Escape(result.MemberLogs!.FirstError)}`");
+				builder.AppendLine($"- alt first error: `{Escape(result.Logs.Alt.FirstError)}`");
+			}
+
+			if (!string.IsNullOrEmpty(result.Logs.Member?.FirstError))
+			{
+				builder.AppendLine($"- member first error: `{Escape(result.Logs.Member!.FirstError)}`");
 			}
 
 			foreach (var (key, value) in result.Readings)
@@ -1490,8 +1280,10 @@ internal static class SuiteReport
 			{
 				hostTotal = suiteLogs.HostTotal,
 				memberTotal = suiteLogs.MemberTotal,
+				altTotal = suiteLogs.AltTotal,
 				hostOutside = suiteLogs.HostOutside,
 				memberOutside = suiteLogs.MemberOutside,
+				altOutside = suiteLogs.AltOutside,
 				outsideErrors = suiteLogs.OutsideErrors,
 				outsideWarnings = suiteLogs.OutsideWarnings,
 				problem = suiteLogs.Problem,
@@ -1508,12 +1300,15 @@ internal static class SuiteReport
 				setupMs = result.SetupMs,
 				caseMs = result.CaseMs,
 				totalMs = result.TotalMs,
-				hostWarnings = result.HostLogs?.Warnings,
-				hostErrors = result.HostLogs?.Errors,
-				memberWarnings = result.MemberLogs?.Warnings,
-				memberErrors = result.MemberLogs?.Errors,
-				hostFirstError = result.HostLogs?.FirstError,
-				memberFirstError = result.MemberLogs?.FirstError,
+				hostWarnings = result.Logs.Host?.Warnings,
+				hostErrors = result.Logs.Host?.Errors,
+				memberWarnings = result.Logs.Member?.Warnings,
+				memberErrors = result.Logs.Member?.Errors,
+				hostFirstError = result.Logs.Host?.FirstError,
+				memberFirstError = result.Logs.Member?.FirstError,
+				altWarnings = result.Logs.Alt?.Warnings,
+				altErrors = result.Logs.Alt?.Errors,
+				altFirstError = result.Logs.Alt?.FirstError,
 			}),
 		};
 		await File.WriteAllTextAsync(path, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true })).ConfigureAwait(false);

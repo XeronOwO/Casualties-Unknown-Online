@@ -71,6 +71,34 @@ public class ReplayToolTests
 		Assert.Contains("the case wall grew", result.Output);
 	}
 
+	[Theory]
+	[InlineData(false, "alt errors rose 0 -> 1")]
+	[InlineData(true, "outside-case errors rose 0 -> 1")]
+	public void ReplayIncludesBothThirdClientAndOutsideErrors(bool outside, string reason)
+	{
+		using var fixture = Fixture.Create();
+		var row = Row("two-member-departure", "PASS", 1200);
+		var before = Report("all", 4200, row);
+		var after = outside
+			? before.Replace("\"cases\":", "\"logsOutsideCases\": {\"outsideErrors\":1}, \"cases\":", StringComparison.Ordinal)
+			: before.Replace("\"memberErrors\": 0", "\"memberErrors\": 0, \"altErrors\": 1", StringComparison.Ordinal);
+		var result = Run(fixture.Write("baseline.json", before), fixture.Write("candidate.json", after));
+
+		Assert.Equal(1, result.ExitCode);
+		Assert.Contains(reason, result.Output);
+	}
+
+	[Fact]
+	public void ThirdClientEvidenceCannotDisappear()
+	{
+		using var fixture = Fixture.Create();
+		var after = Report("all", 4200, Row("two-member-departure", "PASS", 1200));
+		var before = after.Replace("\"memberErrors\": 0", "\"memberErrors\": 0, \"altErrors\": 0", StringComparison.Ordinal);
+		var result = Run(fixture.Write("baseline.json", before), fixture.Write("candidate.json", after));
+		Assert.Equal(1, result.ExitCode);
+		Assert.Contains("third client's log counts are missing", result.Output);
+	}
+
 	[Fact]
 	public void ErrorCountRose_IsARegression()
 	{

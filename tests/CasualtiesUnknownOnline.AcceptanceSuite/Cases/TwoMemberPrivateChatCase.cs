@@ -12,7 +12,6 @@ internal sealed class TwoMemberPrivateChatCase : TwoMemberCase
 	{
 		var session = context.Session;
 		await session.EnsureMemberAsync(cancellationToken);
-		var mark = await session.LogOffsetAsync(session.AltUrl, cancellationToken);
 		context.Note(await session.EnsureSecondMemberAsync(cancellationToken));
 		var a = await GuestId(session, session.MemberUrl, cancellationToken);
 		var b = await GuestId(session, session.AltUrl, cancellationToken);
@@ -47,12 +46,6 @@ internal sealed class TwoMemberPrivateChatCase : TwoMemberCase
 		await Check(context, session.HostUrl, "return hidden", second, b, a, "", cancellationToken);
 		await ReadHistoryAsync(context, second, control, cancellationToken);
 		await CheckDisconnectAsync(context, a, b, "离线 " + tag, cancellationToken);
-		var logs = await session.LogSinceAsync(session.AltUrl, mark, cancellationToken);
-		context.Note($"Second guest recorded {logs.Warnings} warning(s) and {logs.Errors} error(s).");
-		if (logs.Errors != 0)
-		{
-			throw new AssertionException("Second guest logged an error during chat. " + logs.FirstError);
-		}
 	}
 
 	private static async Task CheckDisconnectAsync(CaseContext context, string author, string target, string body, CancellationToken token)

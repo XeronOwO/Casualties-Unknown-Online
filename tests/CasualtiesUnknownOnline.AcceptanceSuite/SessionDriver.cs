@@ -3111,8 +3111,8 @@ internal sealed class SessionDriver(Options options)
 	{
 		var answer = await ActionAsync(url, "log-offset", cancellationToken).ConfigureAwait(false);
 		if (answer is { ValueKind: JsonValueKind.Object } value
-			&& value.TryGetProperty("offset", out var offset)
-			&& offset.TryGetInt64(out var result))
+			&& StateTrue(value, "ok") && value.TryGetProperty("offset", out var offset)
+			&& offset.ValueKind == JsonValueKind.Number && offset.TryGetInt64(out var result) && result >= 0)
 		{
 			return result;
 		}
@@ -3127,14 +3127,23 @@ internal sealed class SessionDriver(Options options)
 	public async Task<LogCounts> LogSinceAsync(string url, long offset, CancellationToken cancellationToken)
 	{
 		var answer = await ActionAsync(url, "log-since", cancellationToken, ("-Text", offset.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		if (answer is not { ValueKind: JsonValueKind.Object } value)
+		return ParseLogCounts(answer);
+	}
+
+	internal static LogCounts ParseLogCounts(JsonElement? answer)
+	{
+		if (answer is not { ValueKind: JsonValueKind.Object } value || !StateTrue(value, "ok")
+			|| !value.TryGetProperty("warnings", out var warnings) || warnings.ValueKind != JsonValueKind.Number
+			|| !warnings.TryGetInt32(out var warningCount) || warningCount < 0
+			|| !value.TryGetProperty("errors", out var errors) || errors.ValueKind != JsonValueKind.Number
+			|| !errors.TryGetInt32(out var errorCount) || errorCount < 0)
 		{
-			throw new InvalidOperationException("the client did not answer the log count");
+			throw new InvalidOperationException("the client did not report valid log counts");
 		}
 
 		return new LogCounts(
-			ReadInt(value, "warnings"),
-			ReadInt(value, "errors"),
+			warningCount,
+			errorCount,
 			ReadString(value, "firstWarning"),
 			ReadString(value, "firstError"));
 	}

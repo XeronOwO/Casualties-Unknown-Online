@@ -42,6 +42,11 @@ internal static class ReplayCommand
 		}
 
 		var regressions = 0;
+		if (candidate.OutsideErrors > baseline.OutsideErrors)
+		{
+			Console.WriteLine($"  REGRESSION outside-case errors rose {baseline.OutsideErrors} -> {candidate.OutsideErrors}");
+			regressions++;
+		}
 		Console.WriteLine($"replay: suite '{baseline.Suite}'");
 		Console.WriteLine($"baseline : {baseline.Path}");
 		Console.WriteLine($"candidate: {candidate.Path}");
@@ -98,6 +103,7 @@ internal static class ReplayCommand
 			{
 				("host errors", before.HostErrors, now.HostErrors),
 				("member errors", before.MemberErrors, now.MemberErrors),
+				("alt errors", before.AltErrors ?? 0, now.AltErrors ?? 0),
 			})
 			{
 				if (isNow > was)
@@ -106,10 +112,15 @@ internal static class ReplayCommand
 				}
 			}
 
+			if (before.AltErrors.HasValue && !now.AltErrors.HasValue)
+			{
+				reasons.Add("the third client's log counts are missing");
+			}
+			var alt = before.AltErrors.HasValue || now.AltErrors.HasValue ? $", alt {before.AltCounts} -> {now.AltCounts}" : "";
 			var verdict = reasons.Count == 0 ? "ok" : "REGRESSION";
 			Console.WriteLine(
 				$"case {entry.Key}: {before.Verdict} -> {now.Verdict}; wall {Milliseconds(before.CaseMs)} -> {Milliseconds(now.CaseMs)} ({Signed(caseDeltaMs)} ms, tolerance {Milliseconds(caseToleranceMs)}) " +
-				$"logs host {before.HostWarnings}/{before.HostErrors} -> {now.HostWarnings}/{now.HostErrors}, member {before.MemberWarnings}/{before.MemberErrors} -> {now.MemberWarnings}/{now.MemberErrors} {verdict}");
+				$"logs host {before.HostWarnings}/{before.HostErrors} -> {now.HostWarnings}/{now.HostErrors}, member {before.MemberWarnings}/{before.MemberErrors} -> {now.MemberWarnings}/{now.MemberErrors}{alt} {verdict}");
 			foreach (var reason in reasons)
 			{
 				Console.WriteLine($"  REGRESSION ({entry.Key}) {reason}");
@@ -131,7 +142,7 @@ internal static class ReplayCommand
 		internal const string Unstamped = "unstamped";
 
 		private Report(
-			string path, string suite, string game, string mod, string artifact, double totalMs, Dictionary<string, CaseRow> cases)
+			string path, string suite, string game, string mod, string artifact, double totalMs, int outsideErrors, Dictionary<string, CaseRow> cases)
 		{
 			Path = path;
 			Suite = suite;
@@ -139,6 +150,7 @@ internal static class ReplayCommand
 			Mod = mod;
 			Artifact = artifact;
 			TotalMs = totalMs;
+			OutsideErrors = outsideErrors;
 			Cases = cases;
 		}
 
@@ -153,6 +165,8 @@ internal static class ReplayCommand
 		internal string Artifact { get; }
 
 		internal double TotalMs { get; }
+
+		internal int OutsideErrors { get; }
 
 		internal Dictionary<string, CaseRow> Cases { get; }
 
@@ -177,7 +191,9 @@ internal static class ReplayCommand
 						Counter(item, "hostWarnings"),
 						Counter(item, "hostErrors"),
 						Counter(item, "memberWarnings"),
-						Counter(item, "memberErrors"));
+						Counter(item, "memberErrors"),
+						OptionalCount(item, "altWarnings"),
+						OptionalCount(item, "altErrors"));
 				}
 
 				var stamped = root.TryGetProperty("build", out var build) && build.ValueKind == JsonValueKind.Object;
@@ -188,6 +204,7 @@ internal static class ReplayCommand
 					stamped ? Text(build, "mod") : Unstamped,
 					stamped ? Text(build, "artifact") : Unstamped,
 					Number(root, "totalMs"),
+					root.TryGetProperty("logsOutsideCases", out var outside) ? Counter(outside, "outsideErrors") : 0,
 					cases);
 			}
 			catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException)
@@ -206,11 +223,17 @@ internal static class ReplayCommand
 				? value.GetDouble()
 				: throw new FormatException($"'{property}' is not a number");
 
-		private static int Counter(JsonElement element, string property) =>
+		private static int Counter(JsonElement element, string property) => OptionalCount(element, property) ?? 0;
+
+		private static int? OptionalCount(JsonElement element, string property) =>
 			element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number
 				? value.GetInt32()
-				: 0;
+				: null;
 	}
 
-	private sealed record CaseRow(string Verdict, double CaseMs, int HostWarnings, int HostErrors, int MemberWarnings, int MemberErrors);
+	private sealed record CaseRow(string Verdict, double CaseMs, int HostWarnings, int HostErrors, int MemberWarnings, int MemberErrors,
+		int? AltWarnings, int? AltErrors)
+	{
+		internal string AltCounts => AltErrors.HasValue ? $"{AltWarnings?.ToString(CultureInfo.InvariantCulture) ?? "-"}/{AltErrors}" : "-";
+	}
 }

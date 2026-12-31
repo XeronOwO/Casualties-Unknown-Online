@@ -917,7 +917,7 @@
 		}
 
 		long since = 0L;
-		long.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out since);
+		var validMark = long.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out since);
 		var warnings = 0;
 		var errors = 0;
 		var firstWarning = "";
@@ -930,14 +930,19 @@
 		var detailLines = 0;
 		using (var sinceStream = new System.IO.FileStream(sincePath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
 		using (var sinceReader = new System.IO.StreamReader(sinceStream)) {
-			if (since < 0L || since > sinceStream.Length) { since = 0L; }
+			if (!validMark || since < 0L || since > sinceStream.Length) {
+				putText(fields, escape, "ok", "false");
+				putText(fields, escape, "error", "invalid-log-mark");
+				return finish(fields);
+			}
 			sinceStream.Seek(since, System.IO.SeekOrigin.Begin);
 			string sinceLine;
 			while ((sinceLine = sinceReader.ReadLine()) != null) {
 				if (sinceLine.StartsWith("[Warning", System.StringComparison.Ordinal)) {
 					warnings++;
 					if (firstWarning.Length == 0) { firstWarning = sinceLine; }
-				} else if (sinceLine.StartsWith("[Error", System.StringComparison.Ordinal)) {
+				} else if (sinceLine.StartsWith("[Error", System.StringComparison.Ordinal)
+					|| sinceLine.StartsWith("[Fatal", System.StringComparison.Ordinal)) {
 					errors++;
 					if (firstError.Length == 0) {
 						firstError = sinceLine;

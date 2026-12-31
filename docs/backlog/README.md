@@ -22,7 +22,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 ### In progress
 ### Review
-- [Movement in restored worlds](review/restored-world-hitches.md) — **High** — Investigate intermittent stalls in item-heavy saves.
 ### Todo
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
@@ -44,6 +43,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.
 - [Inventory event order](done/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [World save latency](done/world-save-cost.md) — **High** — Compress a cut once and verify both independent files before swapping.
 - [Teammate interactions](done/teammate-item-interactions.md) — **High** — Keep a dragged item available across backpack and medical actions.

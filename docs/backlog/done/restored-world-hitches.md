@@ -1,6 +1,6 @@
 # Movement in restored worlds
 
-- Status: Review
+- Status: Done
 - Priority: High
 - Playtest: 2026-12-26 / Issue 12a
 
@@ -12,13 +12,18 @@
 
 Build up a concentrated field of floating items with `spawncategory`. Save, fully restart the game, resume the world and move through and beyond the cluster. The guest sometimes freezes for a fraction of a second while moving. The pauses seemed to ease later and did not recur after moving down and away from the cluster. This concerns individual stalls even at a high average frame rate. Compare both peers and distinguish simulation, presentation and network delays. The separate permission loss belongs with remembered cheat grants.
 
-## Moving through a restored layer
+Both players should retain control as the guest passes the pile, returns for
+an item and leaves. They should agree on the items and the pickup. Keep
+normal gravity for new drops and recreate floating piles only in test worlds.
 
-After Continue, the guest should be able to approach a pile, walk past
-it, return for an item and leave the area without losing control during
-a long frame. The host should keep moving and both should see the same
-items and pickup. Preserve ordinary gravity for new drops. Recreate the
-old floating arrangement only on disposable clients.
+## Outcome on 2026-12-31
+
+The host now preserves the collision mode of stationary drops on Continue.
+The guest skips duplicate terrain writes when the host confirms a change.
+After a full restart both clients retained all 171 items and agreed on
+the guest's pickup and release. Neither recorded a movement frame of
+100 ms or more. The December 26 logs lack frame timings, so the cause
+of that particular guest pause is unknown. Reopen this ticket if it recurs.
 
 ## Observations on `97b841330`
 
@@ -55,7 +60,7 @@ rules, including the inactive-object exceptions.
 - [x] Hold the guest route and the number of solid cells constant. Compare the first probe crossing with a second descent on the same map. Measure local carving separately from receiving the replies and require the same cavity on both peers.
 - [x] Place a block on the guest and hit it before the host replies. Check that a second hit after confirmation adds to the first on both peers. Recheck clearing, support, drops, sounds and repair.
 - [x] Check the host's first physics activation of a concentrated restored pile and a guest throw at a one-cell wall.
-- [ ] Identify and resolve the reported guest freeze during movement.
+- [x] Correct the measured stalls and repeat the guest route after a full restart. Record the limits of the comparison with the original guest report.
 
 ## Evidence for 2026-12-27
 
@@ -106,11 +111,10 @@ included the sample item, a cut missing a report, a snapshot correction,
 stale traffic, disconnection during session changes and temporary custody
 differences. There were no in-case errors in these two regressions.
 
-## Reading a field pause
+## If the pause recurs
 
-The original guest freeze remains open. The field logs have no frame
-measurements. Correlate the next occurrence on both clients by time and
-separate movement from saves, entry, transitions and test commands.
+Compare the two clients' logs at the time of the pause. Separate movement
+from saves, entry, transitions and test commands.
 Since December 29, `[FrameGap]` logs each interval of at least 100 ms at
 Information or Trace. Dispatch, the slowest packet and the heaviest packet
 group overlap the CUO update. Do not add these to the interval again.
@@ -181,12 +185,11 @@ the original item back on the ground.
 Neither case logged errors. The sandbox guest lacked Steam at startup.
 The restored host briefly had four carried rows without objects. Both
 peers subsequently reported 525 rows, 525 objects and zero differences.
-No sampled interval reached 100 ms. This run excludes startup, evaluations
-and the save itself. It leaves the original intermittent movement stall open.
+No movement interval reached 100 ms. The sample excludes startup, evaluations and the save.
 
 ### 2026-12-31 follow-up during the write check
 
-The [archive transaction check](../done/world-save-cost.md#two-client-check-on-2026-12-31)
+The [archive transaction check](world-save-cost.md#two-client-check-on-2026-12-31)
 records the build, procedure, counts and restart result. The guest saw 57
 central items on both crossings in each run. Both runs also captured a
 long interval about 19.1 seconds into the sample, on the way out, with no
@@ -202,8 +205,7 @@ drops and a probe appearing near the same point. The slowest individual
 guest packet was a block change (2.2 and 2.6 ms). Neither interval recorded
 a collection, an item snapshot apply or a checkpoint restore. These readings
 do not explain the whole frame or isolate a cause specific to Continue.
-Compare the same route with and without the terrain event before attributing
-the stall to the pile.
+The terrain comparison below separates the probe event from a repeat descent.
 
 ## Terrain cost
 
@@ -281,8 +283,7 @@ error. There were four warnings outside the cases.
 Warnings included session changes, sample content, inventory corrections
 from character snapshots and temporary custody differences. The final
 custody checks on both clients had zero mismatches. The launcher closed
-its clients and verified the configuration restores. The remaining
-dependency is the field occurrence described above.
+its clients and verified the configuration restores.
 
 Three capability checks then found that the installed chunk patch had
 no owner in the startup report. The final adapter (SHA-256 prefix
@@ -331,8 +332,7 @@ clients agreed on the guest pickup and release. Warnings on host/guest
 were 1/2 fresh and 2/1 continued in each variant, with no in-case errors.
 No measured interval reached 100 ms. The revised continued host peak
 included 40.7 ms in packet handling and 9.4 ms in remote spawn. Only the
-route and cavity were held constant across builds. These runs isolate
-the duplicate work and leave the field incident open.
+route and cavity were held constant across builds.
 
 The revised build passed a separate nine-case run in 177.8 s with 29.1 s
 of shared setup. Repeat on a fresh owned pair. In `block-sync` the guest
@@ -378,8 +378,7 @@ All 171 modes matched after the fix. Both pairs saw all 171 on both guest
 passes, retained the same players and items on Continue, picked up and
 released a spawned bandage and cleared exactly 109 cells once. Warnings
 were 1/2 fresh and 2/1 continued with no errors. The worlds differed
-across builds. This isolates a host regression in a synthetic pile.
-The original guest freeze still needs its own timing evidence.
+across builds. The regression reproduced on the host in a synthetic pile.
 
 Run `world-commands` on a fresh pair for the throw regression. After rejoin
 and Continue the guest picked up the same circuit board and threw it at

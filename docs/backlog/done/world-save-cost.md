@@ -14,7 +14,7 @@ When the host saves a busy world, both players should be able to resume play pro
 
 ## Evidence and scope
 
-On two fresh hosts running the dense movement case, the first command save occupied 333 and 392 ms. Encoding took 146 and 195 ms. Writing took 155 and 163 ms. Both builds used the same production code at `62f81b410`. These samples identify work on the host during a save. The separate [guest movement investigation](../review/restored-world-hitches.md) remains open.
+On two fresh hosts running the dense movement case, the first command save occupied 333 and 392 ms. Encoding took 146 and 195 ms. Writing took 155 and 163 ms. Both builds used the same production code at `62f81b410`. These samples identify work on the host during a save. The [movement tests](restored-world-hitches.md) cover travel after a full restart.
 
 The writer traverses a temporary JSON document for each file and builds the same ZIP twice. Keep the synchronous cut, backup-first order, independent files, disk flushes, checksums and recovery path. Measure the same payload before and after, and check the first save on the game runtime separately.
 
@@ -53,7 +53,7 @@ The complete run passed. The first command save took 294 ms (checkpoint 2, facts
 | Fresh | 57.2 / 2.8 / 53.7 | 1 / 2 | 0 / 0 |
 | Continued | 73.1 / 3.3 / 69.1 | 2 / 1 | 0 / 0 |
 
-The [movement investigation](../review/restored-world-hitches.md) records the long frames that occurred after the save.
+The [movement investigation](restored-world-hitches.md) records the long frames that occurred after the save.
 
 ## Recovery and multiplayer regression
 
@@ -71,7 +71,7 @@ The initial implementation prepared JSON type information once on the first new 
 
 The contract tests use a fresh resolver to check the nested row types. A second test holds up manifest resolution while another caller encodes items with the same settings and checks the bytes against a normally initialized encoder.
 
-On 2026-12-31 the same direct IP `dense-movement --cold-continue` setup gave these first command saves. Each row is a new world in fresh processes. The controls came from the two [terrain comparisons](../review/restored-world-hitches.md) with the previous save code.
+On 2026-12-31 the same direct IP `dense-movement --cold-continue` setup gave these first command saves. Each row is a new world in fresh processes. The controls came from the two [terrain comparisons](restored-world-hitches.md#terrain-cost) with the previous save code.
 
 | Host | Facts (ms) | Encode (ms) | Write (ms) | Save (ms) | Frame containing the save (ms) |
 |---|---:|---:|---:|---:|---:|

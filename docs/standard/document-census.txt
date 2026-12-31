@@ -1093,7 +1093,7 @@ docs/backlog/done/spawned-character-lifecycle.md | keep | index | docs/backlog/R
 docs/backlog/done/remove-dune-mode.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-save-cost.md | keep | index | docs/backlog/README.md
 docs/backlog/done/character-inventory-order.md | keep | index | docs/backlog/README.md
-docs/backlog/review/restored-world-hitches.md | keep | index | docs/backlog/README.md
+docs/backlog/done/restored-world-hitches.md | keep | index | docs/backlog/README.md
 docs/backlog/done/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/bandage-bleeding.md | keep | index | docs/backlog/README.md
 docs/backlog/done/host-rule-templates.md | keep | index | docs/backlog/README.md

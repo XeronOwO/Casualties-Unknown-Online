@@ -1,16 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Threading;
-using System.Threading.Tasks;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
 
@@ -25,32 +21,6 @@ internal static class SaveArchiveJson
 {
 	/// <summary>The serializer settings every archive DTO is read and written with.</summary>
 	internal static readonly JsonSerializerOptions Options = CreateOptions();
-
-	private static int _preparationStarted;
-
-	// Let world generation overlap the first reflection pass. The worker sees only
-	// immutable serializer settings and types. No world, live DTO or write belongs
-	// here and an immediate save still uses the regular synchronous transaction.
-	internal static void PrepareForFirstSave(ILogger log)
-	{
-		if (Interlocked.Exchange(ref _preparationStarted, 1) != 0)
-		{
-			return;
-		}
-		_ = Task.Run(() =>
-		{
-			var elapsed = Stopwatch.StartNew();
-			try
-			{
-				PrepareContracts(Options);
-				log.LogDebug("Prepared archive JSON contracts in {Elapsed} ms.", elapsed.ElapsedMilliseconds);
-			}
-			catch (Exception error)
-			{
-				log.LogWarning(error, "Archive contract preparation failed. The save will resolve contracts on demand.");
-			}
-		});
-	}
 
 	internal static void PrepareContracts(JsonSerializerOptions options)
 	{
@@ -90,6 +60,18 @@ internal static class SaveArchiveJson
 		options.Converters.Add(new FiniteSingleJsonConverter());
 		options.MakeReadOnly(populateMissingResolver: true);
 		return options;
+	}
+
+	internal static byte[] SerializeCharacter(SavedCharacter character)
+	{
+		var row = JsonSerializer.SerializeToNode(character.Character, Options)!.AsObject();
+		row[SaveArchiveFormat.CharacterOwnerProperty] = character.OwnerPeerId;
+		if (!string.IsNullOrWhiteSpace(character.DisplayName))
+		{
+			row[SaveArchiveFormat.CharacterDisplayNameProperty] = character.DisplayName;
+		}
+
+		return Serialize(new[] { row });
 	}
 
 	/// <summary>Write each row once and finish the archive file with a single LF.</summary>

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading;
@@ -13,6 +15,46 @@ namespace CasualtiesUnknownOnline.Tests.Persistence;
 
 public sealed class SaveContractPreparationTests
 {
+	[Fact]
+	public void PreparingTheArchiveUsesAnIndependentInMemoryManifest()
+	{
+		using var buffer = new MemoryStream();
+		SaveArchiveZip.PrepareCodec(buffer);
+
+		buffer.Position = 0;
+		using var archive = new ZipArchive(buffer, ZipArchiveMode.Read);
+		var entry = Assert.Single(archive.Entries);
+		Assert.Equal(SaveArchiveFormat.ManifestFileName, entry.FullName);
+		using var stream = entry.Open();
+		using var manifest = new MemoryStream();
+		stream.CopyTo(manifest);
+		Assert.Equal(SaveArchiveJson.Serialize(new SaveManifest()), manifest.ToArray());
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(" ")]
+	[InlineData("A\n\"B\"")]
+	public async Task PreparingTheCodecsKeepsCharacterBytesAndOwnershipIntact(string? name)
+	{
+		var character = new SavedCharacter("test", new CharacterDataMsg { HandSlot = 1, Deaths = 3 }, name)
+		{
+			OwnerPeerId = 42,
+		};
+		var expected = JsonSerializer.SerializeToNode(character.Character, SaveArchiveJson.Options)!.AsObject();
+		expected[SaveArchiveFormat.CharacterOwnerProperty] = character.OwnerPeerId;
+		if (!string.IsNullOrWhiteSpace(name))
+		{
+			expected[SaveArchiveFormat.CharacterDisplayNameProperty] = name;
+		}
+		var bytes = SaveArchiveJson.Serialize(new[] { expected });
+
+		var preparing = Task.Run(SaveArchivePreparation.Prepare);
+		Assert.Equal(bytes, SaveArchiveJson.SerializeCharacter(character));
+		await preparing;
+		Assert.Equal(bytes, SaveArchiveJson.SerializeCharacter(character));
+	}
+
 	[Fact]
 	public void PreparationResolvesTheNestedContractsUsedByTheFirstSave()
 	{

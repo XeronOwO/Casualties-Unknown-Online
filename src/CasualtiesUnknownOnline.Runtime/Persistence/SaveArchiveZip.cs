@@ -40,6 +40,24 @@ internal sealed class SaveArchiveZip
 		}
 
 		using var input = File.OpenRead(archivePath);
+		return Verify(input);
+	}
+
+	/// <summary>Run the same compression, decompression and integrity checks on a manifest alone.</summary>
+	internal static void PrepareCodec(MemoryStream buffer)
+	{
+		var zip = new SaveArchiveZip(new SaveManifest());
+		using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+		{
+			zip.WriteManifest(archive, DateTime.Now);
+		}
+
+		buffer.Position = 0;
+		zip.Verify(buffer);
+	}
+
+	private string Verify(Stream input)
+	{
 		using (var archive = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true))
 		{
 			foreach (var file in Files)
@@ -108,8 +126,13 @@ internal sealed class SaveArchiveZip
 		// A pre-restore copy carries revised provenance. Always use the caller's
 		// manifest, even when the snapshot folder still holds the original.
 		var manifestPath = ArchivePathPolicy.CombineWithin(snapshotRoot, SaveArchiveFormat.ManifestFileName);
+		WriteManifest(archive, File.Exists(manifestPath) ? File.GetLastWriteTime(manifestPath) : DateTime.Now);
+	}
+
+	private void WriteManifest(ZipArchive archive, DateTime modified)
+	{
 		var manifestEntry = archive.CreateEntry(SaveArchiveFormat.ManifestFileName, CompressionLevel.Optimal);
-		manifestEntry.LastWriteTime = File.Exists(manifestPath) ? File.GetLastWriteTime(manifestPath) : DateTime.Now;
+		manifestEntry.LastWriteTime = modified;
 		using var manifestStream = manifestEntry.Open();
 		manifestStream.Write(ManifestBytes, 0, ManifestBytes.Length);
 	}

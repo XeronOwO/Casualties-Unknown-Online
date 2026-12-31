@@ -67,7 +67,7 @@ The solution built without warnings or errors and 8,810 functional tests passed.
 
 ## First save on a fresh host
 
-New worlds and successful Continue runs now ask the process to prepare the archive's JSON type information once. The worker sees only read-only serializer options and type definitions. The host never waits for a preparation task or hands it a character or world. Saves still capture one revision, encode it synchronously, flush and verify both archives, and publish the backup first. If preparation fails, normal serialization still runs on demand.
+The initial implementation prepared JSON type information once on the first new world or successful Continue. At this stage the worker used only read-only serializer options and type definitions. The host never waits for a preparation task or hands it a live character or world. Saves still capture one revision, encode it synchronously, flush and verify both archives, and publish the backup first. If preparation fails, normal serialization still runs on demand.
 
 The contract tests use a fresh resolver to check the nested row types. A second test holds up manifest resolution while another caller encodes items with the same settings and checks the bytes against a normally initialized encoder.
 
@@ -84,3 +84,82 @@ The change reduced observed first-use encoding time. World contents varied betwe
 The revised host and guest ran game 27388784 with the 65 files of Debug Acceptance All `0.1.0+c294c1197-dirty`. SHA-256 prefixes were `5C7BDFB17ABC814D` for Runtime, `D08858F5149F48D3` for GameAdapter, `D494F6F9FB8ADCAC` for the plugin and `B8E56B9ECF58D28C` for Acceptance. Both clients verified 382 patch targets on both launches. The fresh and continued cases took 62.3 and 71.9 s. The two 45,185-byte archives had identical hashes. Both clients found all 57 original items after restart. Both saw the same bandage picked up and released on each run. Neither movement sample contained an interval of 100 ms or more. In-case host/guest warnings were 1/2 and 2/1, with no errors. Both processes exited after each leg and the launcher verified both configuration restores.
 
 A separate fresh launch of the same build ran `save-write-interrupted` and `save-continue-reentry` in 149.6 s including setup. The first command save took 207 ms (65 ms encode, 94 ms write). The next five saves took 78–90 ms. With the live file truncated and the menu backup set aside, Continue recovered the second command save's item color. Both later entries retained the marked items and matched all 107 source geysers. The two host errors were the deliberate damage and backup recovery. In-case warnings were 3/1 and 7/4, with no other errors. Both clients exited and their configurations were restored. These runs used isolated saves and IP transport.
+
+## First use of the archive codecs
+
+After contract preparation, the first command still took 207–215 ms on
+two fresh hosts. Later commands in the same process took 78–90 ms.
+Measure how much of the remaining difference comes from initializing
+the character JSON and ZIP code paths on the first save. Use an empty
+character and an in-memory manifest during world startup. The worker
+must never take a real snapshot, access a world directory, write a save,
+or delay an immediate command. Compare on a fresh process and recheck
+restart and recovery. A timing improvement cannot replace those checks.
+
+### Isolating first-use costs
+
+The first experiment ran only character serialization and a manifest-only
+ZIP round trip after preparing type information. A fresh owned IP pair
+on game 27388784 ran `dense-movement --cold-continue`. The build was Debug
+Acceptance All `0.1.0+22f53a0e2-dirty`. The 65 deployed files matched.
+SHA-256 prefixes were `AF2C3078367B0771` for Runtime, `182953BD05AA7E47`
+for GameAdapter, `0E3C0721B988C7C9` for the plugin and `EBE5C79DFDC6C4E7`
+for Acceptance.
+
+This left most first-use encoding work on the host. Encoding took 69 ms,
+writing 88 ms, and the command 197 ms in a 237.4 ms frame. Both independent
+archives were 43,267 bytes with identical hashes. Both clients recovered
+all 57 marked items after process restart. Pickup and release retained the
+same ID on both clients in each leg. In-case warnings were 1/2 then 2/1,
+with zero errors. No measured movement interval reached 100 ms.
+
+The revised worker also passes an empty checkpoint through the actual
+snapshot encoder. It supplies only an empty character and run baseline
+and empty collections. This exercises the generic writers used by a
+mid-run cut, including the optional state and permission lists. The
+compressed manifest is read back and verified in memory. No repository,
+live world, player identity or disk destination enters preparation.
+A failure logs a warning and leaves the synchronous save path available.
+`SaveContractPreparationTests` checks the manifest and compares character
+bytes before and after preparation with absent, blank and escaped names.
+
+### Full encoder preparation on December 31
+
+The final build used the same game version, channel, edition and revision.
+All 65 files matched. The SHA-256 prefixes changed to `053C60F687749695`
+for Runtime, `34B710DA60F12F20` for GameAdapter, `D717DA1B8D127C39` for the
+plugin and `C1DFC37185B31B9B` for Acceptance.
+
+Compare the first command after launching a fresh host and guest in each
+case. Read the host's cut timing and the frame gap immediately following
+that cut. The controls used only JSON type preparation.
+
+| Scenario and preparation | Facts (ms) | Encode (ms) | Write (ms) | Save (ms) | Frame (ms) |
+|---|---:|---:|---:|---:|---:|
+| Recovery, contracts | 34 | 65 | 94 | 207 | 252.6 |
+| Recovery, full encoder | 23 | 46 | 93 | 178 | 210.5 |
+| Dense movement, contracts | 19 | 71 | 111 | 215 | 250.1 |
+| Dense movement, full encoder | 23 | 52 | 98 | 188 | 226.5 |
+
+The two pairs each showed 19 ms less encoding time. Worlds varied.
+The size of the writing improvement differed between runs. A save still
+occupied a noticeable frame. This does not resolve stalls during ordinary
+movement or establish a portable timing budget.
+
+Run `save-write-interrupted,save-continue-reentry` with a fresh owned IP
+pair. Both passed in 147.6 s. The five subsequent saves took 79–101 ms.
+With the live file truncated and the latest menu backup set aside, the host
+recovered the second command save. Both reentries preserved the marked
+items and all 90 source geysers. The host's two errors reported the
+unreadable file and recovery from the intended backup. There were no other
+errors. In-case warnings were 3/2 then 8/4.
+
+On the same build, `dense-movement --cold-continue` passed in 62.7 s and
+73.9 s of case time. Both processes verified 382 patch targets on each
+launch. The 47,223-byte live and backup files had identical hashes. The
+same pair recovered all 57 items and independently observed the same ID
+through pickup and release on both legs. In-case warnings were 1/2 then
+2/1. Neither leg recorded an error or a movement interval of at least
+100 ms. Both tests used isolated saves and verified configuration
+restoration after shutdown. Check the host cut timing and frame gap
+separately from the movement samples.

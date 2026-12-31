@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
@@ -101,14 +100,8 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 
 		foreach (var character in payload.Characters)
 		{
-			var row = JsonSerializer.SerializeToNode(character.Character, SaveArchiveJson.Options)!.AsObject();
-			row[SaveArchiveFormat.CharacterOwnerProperty] = character.OwnerPeerId;
-			if (!string.IsNullOrWhiteSpace(character.DisplayName))
-			{
-				row[SaveArchiveFormat.CharacterDisplayNameProperty] = character.DisplayName;
-			}
-
-			files.Add(Json(SaveArchiveFormat.CharacterFilePath(character.PlayerKey), new[] { row }));
+			files.Add(new SavePayloadFile(SaveArchiveFormat.CharacterFilePath(character.PlayerKey),
+				SaveArchiveJson.SerializeCharacter(character)));
 		}
 
 		var counts = new WorldSnapshotCounts(

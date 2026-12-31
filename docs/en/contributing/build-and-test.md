@@ -83,7 +83,9 @@ rules. They are binding, not preferences:
   The SDK supplies the reference assemblies. BepInEx 5 loads the plugin on the game's Mono runtime.
 - The five standalone projects under `tests/` and `tools/` target `net10.0`, except the Windows
   acceptance host (`net10.0-windows`). None of those outputs belongs in the plugin directory.
-- NuGet sources: nuget.org, nuget.bepinex.dev, nuget.samboy.dev.
+- NuGet downloads packages from nuget.org, nuget.bepinex.dev and nuget.samboy.dev.
+  The repository's `NuGet.config` uses nuget.org for vulnerability data. Restoring a tool
+  that has no BepInEx dependencies can therefore run the audit without contacting either BepInEx feed.
 - `Microsoft.Extensions` stays at `3.1.32` because mods share those assemblies with CUO. Do not ship
   another copy with a mod. `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies`
   guards the target split and the shared dependency versions.

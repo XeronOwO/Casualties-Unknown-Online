@@ -67,7 +67,9 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
   运行时由 BepInEx 5 在游戏自带的 Mono 上加载插件。
 - `tests/` 和 `tools/` 下共有 5 个独立工程。Windows 验收宿主面向 `net10.0-windows`，其余面向 `net10.0`。
   这些工程的产物不放进插件目录。
-- NuGet 源：nuget.org、nuget.bepinex.dev、nuget.samboy.dev。
+- NuGet 从 nuget.org、nuget.bepinex.dev 和 nuget.samboy.dev 下载依赖包。
+  仓库中的 `NuGet.config` 单独指定从 nuget.org 获取漏洞数据。
+  这样，还原不依赖 BepInEx 的工具时，漏洞检查也无需访问另外两个包源。
 - CUO 和模组共用 `Microsoft.Extensions`，因此仍固定为 `3.1.32`，模组不要另带一份。
   `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies` 会检查各工程的目标框架和共享依赖版本。
 - 编译用的 HarmonyX `2.9.0` 由 NuGet 提供，游戏运行时使用 BepInEx 自带的 `0Harmony.dll`。

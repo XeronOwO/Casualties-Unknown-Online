@@ -6,7 +6,7 @@
 # is edited and the other is updated; a gate reports the drift.
 # AGENTS.md files are instruction routing, not pages, and are not registered here.
 #
-docs/en/contributing/build-and-test.md | 1ff26eddf07b89cb7e808614f7ce616a1d7e9cb4 | docs/zh/contributing/build-and-test.md | 0eae95940a84af9fefd78c3855166dae381bf731
+docs/en/contributing/build-and-test.md | 45382f3829477744e61cbe2c0b753af0b74713d6 | docs/zh/contributing/build-and-test.md | 5662bb30581da647448a79984acf3695f322a2f3
 docs/en/contributing/documentation-standard.md | 7e7bcd06fbd4f4131f9afb1e0f2d69aeb702082d | docs/zh/contributing/documentation-standard.md | 512402fde2d71ed93e06c93669cdfb5b2aa18f14
 docs/en/contributing/gates-and-rules.md | 10fc83e706b0b1acd3deb41cd3cf860913f403e1 | docs/zh/contributing/gates-and-rules.md | 0f2690fa6ae5d98c69c9c03e476405725caea6ee
 docs/en/contributing/README.md | dc06bf8309c11371cc814110d9bca3646ede074a | docs/zh/contributing/README.md | f1cc7a67ec419158931de431a9afdd78f58910a7

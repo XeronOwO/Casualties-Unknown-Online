@@ -205,8 +205,10 @@ It ends when you stop it or leave the game. See [reading a profile](logs.md#reco
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `AutoProfile` | `true` | | Start a separate recording for each stall. Stop when game updates resume. |
+| `AutoProfile` | `true` | | Record freezes and sustained frame rate drops. Save each incident separately. |
 | `ProfileThresholdMs` | 2000 | 100–10000 | Time without a game update before automatic recording starts, in milliseconds. The first frame and world generation use 10 seconds. |
+| `ProfileMinimumFps` | 24 | 0–240 | Record sustained rates below this FPS. An active game cap limits the threshold to 80% of the cap. Zero disables this test. |
+| `ProfileDropPercent` | 50 | 0–99 | Record a sustained percentage drop from the recent median FPS. Zero disables this test. |
 | `LatencyInstrumentation` | `false` | | True = collect and log per-domain CUO update-pump timing. |
 | `LatencyLogIntervalSeconds` | 1.0 | 0.1–60.0 | Seconds between aggregated hot-path latency log lines. |
 | `SlowFrameThresholdMs` | 25.0 | 0.0–1000.0 | A whole frame whose total GameAdapter update time reaches this many milliseconds counts as a slow/frame-drop sample. |

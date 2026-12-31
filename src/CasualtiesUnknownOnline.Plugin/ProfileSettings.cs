@@ -9,6 +9,8 @@ using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using Microsoft.Extensions.Logging;
+using QualitySettings = UnityEngine.QualitySettings;
+using UnityApp = UnityEngine.Application;
 
 namespace CasualtiesUnknownOnline;
 
@@ -17,12 +19,18 @@ internal sealed class ProfileSettings : IDisposable
 {
 	internal const int Minimum = 100;
 	internal const int Maximum = 10000;
+	internal const int MaximumFps = 240;
+	internal const int MaximumDrop = 99;
 	private readonly ConfigFile _file;
 	private readonly ConfigEntry<bool> _automatic;
 	private readonly ConfigEntry<int> _threshold;
+	private readonly ConfigEntry<int> _minimumFps;
+	private readonly ConfigEntry<int> _dropPercent;
 	private readonly ILocalizationService _text;
 	private bool _firstUpdate = true;
-	private bool _loading;
+	private ProfileFrameContext _context;
+	private int _lastMinimum;
+	private int _lastDrop;
 	private int _changed = 1;
 	private int _shellFailed;
 
@@ -31,12 +39,20 @@ internal sealed class ProfileSettings : IDisposable
 		_file = file;
 		_text = text;
 		_automatic = file.Bind("Diagnostics", "AutoProfile", ProfileTrigger.EnabledByDefault,
-			"Record stalls locally until the game responds. Captures may reduce frame rate.");
+			"Record freezes and sustained frame rate drops locally. Captures may reduce frame rate.");
 		_threshold = file.Bind("Diagnostics", "ProfileThresholdMs", ProfileTrigger.DefaultThresholdMs, new ConfigDescription(
 			"Milliseconds without an Update before automatic recording starts.", new AcceptableValueRange<int>(Minimum, Maximum)));
+		_minimumFps = file.Bind("Diagnostics", "ProfileMinimumFps", ProfileFrameRate.DefaultMinimum, new ConfigDescription(
+			"Record when updates stay below this FPS for about three seconds. Zero disables this test.",
+			new AcceptableValueRange<int>(0, MaximumFps)));
+		_dropPercent = file.Bind("Diagnostics", "ProfileDropPercent", ProfileFrameRate.DefaultDrop, new ConfigDescription(
+			"Record a sustained drop of at least this percentage from the recent median FPS. Zero disables this test.",
+			new AcceptableValueRange<int>(0, MaximumDrop)));
 		Recorder = new PlayProfiler(Path.Combine(Paths.BepInExRootPath, "logs", "profiles"), BuildIdentity.Of(typeof(Plugin).Assembly));
 		_automatic.SettingChanged += Changed;
 		_threshold.SettingChanged += Changed;
+		_minimumFps.SettingChanged += Changed;
+		_dropPercent.SettingChanged += Changed;
 		_text.LanguageChanged += LanguageChanged;
 	}
 
@@ -45,38 +61,58 @@ internal sealed class ProfileSettings : IDisposable
 	internal bool Automatic
 	{
 		get => _automatic.Value;
-		set
-		{
-			_automatic.Value = value;
-			_file.Save();
-		}
+		set => Save(_automatic, value);
 	}
 
 	internal int Threshold
 	{
 		get => _threshold.Value;
-		set
-		{
-			_threshold.Value = value;
-			_file.Save();
-		}
+		set => Save(_threshold, value);
+	}
+
+	internal int MinimumFps
+	{
+		get => _minimumFps.Value;
+		set => Save(_minimumFps, value);
+	}
+
+	internal int DropPercent
+	{
+		get => _dropPercent.Value;
+		set => Save(_dropPercent, value);
+	}
+
+	private void Save<T>(ConfigEntry<T> entry, T value)
+	{
+		entry.Value = value;
+		_file.Save();
 	}
 
 	private void Changed(object sender, EventArgs args) => Volatile.Write(ref _changed, 1);
 	private void LanguageChanged(string language) => Volatile.Write(ref _changed, 1);
 
-	internal void Heartbeat(SessionRole role, bool generating)
+	internal void Heartbeat(SessionRole role, bool generating, bool inWorld)
 	{
 		Recorder.Heartbeat(role);
 		var loading = _firstUpdate || generating;
 		_firstUpdate = false;
-		if (loading == _loading && Volatile.Read(ref _changed) == 0)
+		var context = new ProfileFrameContext(UnityApp.isFocused, loading, inWorld,
+			QualitySettings.vSyncCount, UnityApp.targetFrameRate);
+		if (context == _context && Volatile.Read(ref _changed) == 0)
 		{
 			return;
 		}
 
-		_loading = loading;
 		Interlocked.Exchange(ref _changed, 0);
+		var minimum = Automatic ? MinimumFps : 0;
+		var drop = Automatic ? DropPercent : 0;
+		if (context != _context || minimum != _lastMinimum || drop != _lastDrop)
+		{
+			_context = context;
+			_lastMinimum = minimum;
+			_lastDrop = drop;
+			Recorder.WatchFrames(context, minimum, drop);
+		}
 		var effective = ProfileTrigger.Threshold(Automatic, Threshold, loading);
 		var title = _text.Format("profile.shell_auto", effective);
 		var body = _text.T("profile.shell_auto_body");
@@ -115,13 +151,30 @@ internal sealed class ProfileSettings : IDisposable
 				continue;
 			}
 
-			log.LogInformation("[Profile] {Event}, file {File}, threshold {Threshold} ms, samples {Count}, peak stack capture {Peak:F2} ms.",
+			log.LogInformation("[Profile] {Event}, file {File}, freeze threshold {Threshold} ms, samples {Count}, peak stack capture {Peak:F2} ms.",
 				notice.Reason, segment.Name, segment.Threshold, segment.Samples, segment.PeakCostMs);
 			if (notice.Reason == "start")
 			{
 				if (segment.Manual)
 				{
 					console.AddKeyedHistoryLine("profile.manual", "Manual recording started. Use Stop & save below the Online button or in Preferences.");
+				}
+				else if (segment.Slowdown is { } drop)
+				{
+					log.LogInformation("[Profile] {Trigger}.", drop.Description);
+					if (drop.BelowFloor)
+					{
+						console.AddKeyedHistoryLine("profile.low_fps", "Sustained low frame rate ({0} FPS, below {1} FPS).",
+							drop.Fps.ToString(CultureInfo.InvariantCulture), drop.Floor.ToString(CultureInfo.InvariantCulture));
+					}
+					else
+					{
+						console.AddKeyedHistoryLine("profile.fps_drop", "Frame rate fell from {0} to {1} FPS (drop threshold {2}%).",
+							drop.Typical.ToString(CultureInfo.InvariantCulture), drop.Fps.ToString(CultureInfo.InvariantCulture),
+							drop.DropPercent.ToString(CultureInfo.InvariantCulture));
+					}
+					console.AddKeyedHistoryLine("profile.fps_stop", "Recording ends after two stable seconds or {0} seconds of slow play. Use Stop & save to finish sooner.",
+						ProfileFrameRate.MaximumSeconds.ToString(CultureInfo.InvariantCulture));
 				}
 				else
 				{
@@ -136,7 +189,11 @@ internal sealed class ProfileSettings : IDisposable
 				}
 				continue;
 			}
-			if (notice.Reason == "recovered")
+			if (notice.Reason == "limit")
+			{
+				console.AddKeyedLine("profile.limit", "Slow frame sample saved · Monitoring continues", ConsoleLineKind.Success);
+			}
+			else if (notice.Reason == "recovered")
 			{
 				console.AddKeyedLine("profile.recovered", "Game resumed · Profile saved", ConsoleLineKind.Success);
 			}
@@ -155,6 +212,8 @@ internal sealed class ProfileSettings : IDisposable
 	{
 		_automatic.SettingChanged -= Changed;
 		_threshold.SettingChanged -= Changed;
+		_minimumFps.SettingChanged -= Changed;
+		_dropPercent.SettingChanged -= Changed;
 		_text.LanguageChanged -= LanguageChanged;
 		Recorder.Dispose();
 	}

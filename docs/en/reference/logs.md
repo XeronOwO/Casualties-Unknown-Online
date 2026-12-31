@@ -74,19 +74,33 @@ often the aggregate line is written and `SlowFrameThresholdMs` decides what coun
 
 ## Record a stall
 
-Automatic recording is on by default. The threshold is ten seconds during the first frame and
-world generation. During play, two uninterrupted seconds without an update trigger a recording.
-Open **Online → Preferences → Performance recording** to adjust
-the threshold, disable automatic recording or start manually just before an action
-you suspect. This works locally in the
-menu and during play at any log level. A manual recording continues across short stalls.
+Automatic recording is on by default. Open **Online → Preferences → Performance recording**
+to change the thresholds, disable automatic recording or record an action manually.
+Settings apply locally at any log level, in the menu and during play.
+
+- **Freeze.** By default, two seconds without an update start a recording. The first
+  frame and world generation get ten seconds. The next update ends a freeze recording.
+- **Sustained slowdown.** Three consecutive intervals of about one second each must
+  show a rate below 24 FPS or a drop of at least 50% from normal. For example, a drop
+  from 120 to 42 FPS qualifies even though 42 is above 24. A brief dip does not.
+  The first test works even before CUO has learned a baseline.
+- **Recovery.** Two healthy intervals end a slowdown recording. If updates stay slow,
+  CUO saves after 30 seconds and waits for recovery before recording another slowdown.
+  A freeze during recording keeps the sampler running until updates return or you stop it.
+
+CUO estimates FPS from game updates in the foreground. It learns the median of the last
+15 healthy intervals once it has five. It starts fresh after a focus, menu, world or frame
+limit change and skips loading. An active game cap lowers the absolute threshold to at
+most 80% of the cap. Set either FPS test to zero to disable that test alone.
+
+A manual recording continues until you stop it or exit.
 Use **Stop & save** below Online or return to Preferences. The CUO console keeps the trigger,
 sample count, average and peak stack capture time, and the file name. Sampling and writing
 can reduce frame rate. Capture time alone cannot predict a frame rate change.
 
-Automatic recording keeps about five seconds of preceding resource readings and samples
-managed stacks once the threshold is reached. Each new game update ends a stall. The
-watchdog stays armed until you switch off **Record stalls automatically**. During a recording, after at least
+The watchdog retains about five seconds of resource readings and starts sampling managed
+stacks when recording begins. Stopping saves just this segment. To stop monitoring, switch
+off **Record stalls automatically**. During a recording, after at least
 1.5 seconds without updates an icon in the Windows notification area lets you end just
 this recording, even if the game UI cannot respond. Windows can hide the banner or icon.
 
@@ -96,7 +110,8 @@ An incomplete final packet may be lost. Nothing is uploaded automatically. Revie
 file before sharing it as method and assembly names can identify installed mods.
 
 Open the file in Perfetto and select a range on the Main thread's stack samples to see
-the callstack flamegraph. Stacks include waits. Compare main-thread CPU with process CPU
+the callstack flamegraph. Stacks include waits. Compare **Update rate** with **Typical update rate**
+when a baseline is available. These counters measure game updates. Compare main-thread CPU with process CPU
 (100% per core), working set, private bytes, managed heap size and GC counts. A broad
 stack with low CPU can indicate blocking. Native stacks, GPU work and individual objects
 are outside the recording. Suspending the entire process or Mono can also stop the sampler.

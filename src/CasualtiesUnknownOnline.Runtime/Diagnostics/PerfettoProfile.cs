@@ -37,6 +37,8 @@ internal sealed class PerfettoProfile : IDisposable
 		Collections,
 		HeartbeatAge,
 		SampleCost,
+		UpdateRate,
+		TypicalRate,
 	}
 
 	internal PerfettoProfile(Stream output, long origin, int main, string build, SessionRole role, int threshold)
@@ -67,6 +69,8 @@ internal sealed class PerfettoProfile : IDisposable
 		Describe(Meter.Collections, "GC collections", "count");
 		Describe(Meter.HeartbeatAge, "Time since Update", "ms");
 		Describe(Meter.SampleCost, "Stack capture", "ms");
+		Describe(Meter.UpdateRate, "Update rate", "FPS");
+		Describe(Meter.TypicalRate, "Typical update rate", "FPS");
 		Mark(origin, threshold == 0 ? "Manual recording" : $"Watchdog armed at {threshold} ms");
 	}
 
@@ -86,6 +90,14 @@ internal sealed class PerfettoProfile : IDisposable
 		Count(time, Meter.Managed, reading.Managed);
 		Count(time, Meter.Collections, reading.Collections);
 		Count(time, Meter.HeartbeatAge, reading.Gap);
+		if (reading.Fps >= 0)
+		{
+			Count(time, Meter.UpdateRate, reading.Fps);
+		}
+		if (reading.TypicalFps > 0)
+		{
+			Count(time, Meter.TypicalRate, reading.TypicalFps);
+		}
 		if (stacks is null)
 		{
 			return;

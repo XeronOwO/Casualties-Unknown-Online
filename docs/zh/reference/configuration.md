@@ -138,8 +138,10 @@ Steam 世界存档可以在继续游戏时恢复本次授权。直连授权仅�
 
 | 键 | 默认值 | 合法范围 | 作用 |
 |---|---|---|---|
-| `AutoProfile` | `true` | | 每次卡顿单独采集，游戏恢复更新后自动停止。 |
+| `AutoProfile` | `true` | | 检测游戏卡死和持续掉帧，每次单独采集。 |
 | `ProfileThresholdMs` | 2000 | 100–10000 | 游戏停止更新多久后开始自动采集，单位为毫秒。首帧和生成世界时按 10 秒判断。 |
+| `ProfileMinimumFps` | 24 | 0–240 | 帧率持续低于此值时采集。主动限帧生效时，门槛最高为上限的 80%。填 0 关闭此项。 |
+| `ProfileDropPercent` | 50 | 0–99 | 相比近期正常帧率中位数，降幅持续达到此百分比时采集。填 0 关闭此项。 |
 | `LatencyInstrumentation` | `false` | | true = 采集并记录逐领域的 CUO 更新泵耗时。 |
 | `LatencyLogIntervalSeconds` | 1.0 | 0.1–60.0 | 相邻两行聚合延迟日志之间的秒数。 |
 | `SlowFrameThresholdMs` | 25.0 | 0.0–1000.0 | 整帧的 GameAdapter 更新总耗时达到这个毫秒数，就算一次慢帧／掉帧样本。 |

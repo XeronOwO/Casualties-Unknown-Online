@@ -105,6 +105,37 @@ public sealed class PlayProfileTests
 	}
 
 	[Fact]
+	public void ContinuousSlowUpdatesProduceOneProfileThatClosesAfterRecovery()
+	{
+		var directory = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));
+		using var recorder = new PlayProfiler(directory, "test", ReadStacks);
+		recorder.Arm(ProfileTrigger.DefaultThresholdMs);
+		// Simulate a slow mod on a live game loop. No individual frame exceeds the freeze threshold.
+		PumpUntil(70, () => recorder.Active?.Samples >= 2);
+		var segment = recorder.Active!;
+		Assert.Contains("-fps-", segment.Name);
+		PumpUntil(10, () => recorder.Active is null);
+		recorder.Arm(0);
+		var data = File.ReadAllBytes(Assert.Single(Directory.GetFiles(directory, "*.pftrace")));
+		var text = Encoding.UTF8.GetString(data);
+		Assert.Contains("Update rate", text);
+		Assert.Contains("Slow updates", text);
+		Assert.Contains("recovered", text);
+
+		void PumpUntil(int interval, Func<bool> done)
+		{
+			var timer = Stopwatch.StartNew();
+			using var tick = new AutoResetEvent(false);
+			while (!done() && timer.ElapsedMilliseconds < 6000)
+			{
+				recorder.Heartbeat(SessionRole.Guest);
+				tick.WaitOne(interval);
+			}
+			Assert.True(done(), $"The recorder did not react to updates every {interval} ms.");
+		}
+	}
+
+	[Fact]
 	public void ANewHeartbeatEndsOneStallAndRearmsForAnother()
 	{
 		var directory = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));

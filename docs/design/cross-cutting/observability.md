@@ -30,17 +30,26 @@ measure the whole dose and its terminal report. Keep the first increment and ter
   Compare the time spent inside the CUO update, packet handlers,
   the costliest message type and collection count. The interval includes native and external work.
   Neither a collection nor a nearby log entry proves what stalled a frame.
-- For a freeze that has yet to resolve, [record a local profile](../../en/reference/logs.md#record-a-stall).
+- For a freeze or sustained frame loss, [record a local profile](../../en/reference/logs.md#record-a-stall).
   A worker watches monotonic Update heartbeats. New installations monitor by default.
   Use a ten-second threshold during the first render and while the world is generating.
   At other times use the configured threshold (two continuous seconds by default).
   Short hitches remain log-only.
-  While armed it retains 50 readings at roughly 10 Hz.
-  On a stall or manual start it samples Mono's managed thread stacks and Windows resource counters,
+- The same worker measures foreground Update progress per second. Start after three consecutive
+  slow intervals. Defaults are below 24 FPS or at least 50% down from the median of the last
+  5–15 healthy readings. Zero disables that test. Exclude loading and reset on a change of
+  focus, world presence, frame cap or vertical sync. The game applies its own cap and vertical
+  sync in `reversing/build-27388784/Assembly-CSharp/Settings.cs:67–84`. Read those settings
+  without changing them. With vertical sync off, cap the absolute threshold at 80% of an
+  explicit target. Retain resource history across these changes and discard unrelated FPS history.
+  Save after two healthy readings or 30 seconds of slow updates. A stopped or timed-out episode
+  remains suppressed until recovery. A subsequent freeze can still start a recording.
+- While armed the worker retains 50 readings at roughly 10 Hz.
+  On an automatic or manual start it samples Mono's managed thread stacks and Windows resource counters,
   waiting 50 ms between rounds. Use the player's own Mono unwinder and Perfetto's packet stream.
   Intern each method and stack before its first use and flush every round. Keep earlier samples
   readable without shutdown, an index or a second file. A manual segment owns the writer until
-  stopped. Stopping an automatic segment suppresses just that heartbeat. Recheck free space at
+  stopped. Stopping a freeze recording suppresses just that heartbeat. Recheck free space at
   start and every 64 rounds. Below 128 MiB or on failure, disarm and report without deleting files.
 - Bound normal volume at its source: aggregate expected repetition and avoid per-frame file writes. Do not impose a
   hard write cap or suppress or demote a meaningful warning/error solely to control volume. Fix the repeated invalid
@@ -87,6 +96,7 @@ that would let a log leak a player's environment.
 
 ## Records
 
+[Live profiling](../../backlog/done/play-session-profiler.md) records the triggers and recovery checks.
 `../../en/reference/logs.md` (the human reference for the log channels), the log-volume and documentation gates in
 `../../evidence/normative-gates.md`.
 

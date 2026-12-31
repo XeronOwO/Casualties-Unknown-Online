@@ -101,14 +101,30 @@ internal static class OnlineUiPreferencesDrawer
 		}
 
 		page.Section(ctx.T("prefs.profiling"));
-		var manual = settings.Recorder.IsManual;
-		page.Button("prefs.profile_manual", manual ? ctx.T("prefs.profile_stop") : ctx.T("prefs.profile_start"),
-			() => settings.Recorder.Manual(!manual), hoverText: ctx.T("prefs.profile_manual_hint"));
+		const float buttonWidth = 350f;
+		var recorder = settings.Recorder;
+		if (recorder.Active is { } segment)
+		{
+			page.Button("prefs.profile_stop", ctx.T("prefs.profile_stop"), () => recorder.Stop(segment), buttonWidth,
+				hoverText: ctx.T("prefs.profile_stop_hint"));
+		}
+		else
+		{
+			var manual = recorder.IsManual;
+			page.Button("prefs.profile_manual", manual ? ctx.T("prefs.profile_stop") : ctx.T("prefs.profile_start"),
+				() => recorder.Manual(!manual), buttonWidth, hoverText: ctx.T(manual ? "prefs.profile_stop_hint" : "prefs.profile_manual_hint"));
+		}
 		page.Toggle("prefs.profile_auto", ctx.T("prefs.profile_auto"), settings.Automatic,
 			value => settings.Automatic = value, hoverText: ctx.T("prefs.profile_auto_hint"));
 		page.NumberRule("prefs.profile_threshold", ctx.T("prefs.profile_threshold"), settings.Threshold,
 			ProfileSettings.Minimum, ProfileSettings.Maximum, value => settings.Threshold = (int)Math.Round(value),
 			hoverText: ctx.T("prefs.profile_threshold_hint"));
+		page.NumberRule("prefs.profile_minimum", ctx.T("prefs.profile_minimum"), settings.MinimumFps,
+			0, ProfileSettings.MaximumFps, value => settings.MinimumFps = (int)Math.Round(value),
+			hoverText: ctx.T("prefs.profile_minimum_hint"));
+		page.NumberRule("prefs.profile_drop", ctx.T("prefs.profile_drop"), settings.DropPercent,
+			0, ProfileSettings.MaximumDrop, value => settings.DropPercent = (int)Math.Round(value),
+			hoverText: ctx.T("prefs.profile_drop_hint"));
 		page.Muted(ctx.T("prefs.profile_path"));
 	}
 

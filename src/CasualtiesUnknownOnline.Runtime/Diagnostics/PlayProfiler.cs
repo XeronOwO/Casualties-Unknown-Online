@@ -10,7 +10,7 @@ using CasualtiesUnknownOnline.Runtime.Session;
 namespace CasualtiesUnknownOnline.Runtime.Diagnostics;
 
 /// <summary>
-/// A single background writer. The only Unity-side signal is a monotonic timestamp.
+/// A single background writer. The game thread publishes frame progress and pacing changes.
 /// Never call Unity, a mod, the console or a game logger from the sampler.
 /// </summary>
 internal sealed class PlayProfiler : IDisposable
@@ -24,13 +24,15 @@ internal sealed class PlayProfiler : IDisposable
 	private readonly AutoResetEvent _wake = new(false);
 	private readonly ConcurrentQueue<ProfileNotice> _notices = new();
 	private readonly ProfileTrigger _trigger = new();
-	private readonly Queue<ProfileMetrics> _history = new(HistorySize);
+	private readonly Queue<(ProfileMetrics Sample, ProfileFrameRate? Context)> _history = new(HistorySize);
 	private volatile Thread? _worker;
 	private volatile bool _shutdown;
 	private volatile int _threshold;
 	private volatile SessionRole _role;
 	private volatile ProfileSegment? _active;
 	private long _heartbeat;
+	private int _frames;
+	private volatile ProfileFrameRate? _rate = new();
 	private int _manual;
 	private int _request;
 	private uint _nativeId;
@@ -47,6 +49,12 @@ internal sealed class PlayProfiler : IDisposable
 	internal bool IsManual => Volatile.Read(ref _manual) != 0;
 	internal bool TryRead(out ProfileNotice notice) => _notices.TryDequeue(out notice);
 
+	// Replace the reference on a context change. Only the worker ever mutates its history.
+	internal void WatchFrames(ProfileFrameContext context, int minimum, int dropPercent)
+	{
+		_rate = context.Monitor(minimum, dropPercent);
+	}
+
 	internal void Heartbeat(SessionRole role)
 	{
 		_role = role;
@@ -54,11 +62,12 @@ internal sealed class PlayProfiler : IDisposable
 		{
 			return;
 		}
+		Volatile.Write(ref _frames, unchecked(_frames + 1));
 		Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp());
 		if (_active is { } segment)
 		{
 			segment.Stalled = false;
-			if (!segment.Manual)
+			if (!segment.Manual && segment.Slowdown == null)
 			{
 				_wake.Set();
 			}
@@ -181,9 +190,12 @@ internal sealed class PlayProfiler : IDisposable
 			var beat = Volatile.Read(ref _heartbeat);
 			var now = Stopwatch.GetTimestamp();
 			var deadline = threshold * Stopwatch.Frequency / 1000;
-			if (request != 0 || _trigger.Automatic(beat, now, deadline))
+			var rate = _rate;
+			var frozen = _trigger.Automatic(beat, now, deadline);
+			var slowdown = frozen || threshold == 0 ? null : rate?.Observe(beat, Volatile.Read(ref _frames));
+			if (request != 0 || frozen || slowdown != null)
 			{
-				Record(meter, capture, request, request != 0 ? 0 : threshold, beat);
+				Record(meter, capture, request, request != 0 ? 0 : threshold, beat, rate, request == 0 ? slowdown : null);
 				nextCounter = 0;
 				continue;
 			}
@@ -194,7 +206,7 @@ internal sealed class PlayProfiler : IDisposable
 				{
 					_history.Dequeue();
 				}
-				_history.Enqueue(meter.Read(now, beat));
+				_history.Enqueue((Read(meter, now, beat, rate), rate));
 				nextCounter = now + Stopwatch.Frequency / 10;
 			}
 			var until = beat + deadline - now;
@@ -210,11 +222,19 @@ internal sealed class PlayProfiler : IDisposable
 		}
 	}
 
-	private void Record(ProfileMeter meter, Func<Dictionary<Thread, StackTrace>> capture, int request, int threshold, long beat)
+	private static ProfileMetrics Read(ProfileMeter meter, long now, long heartbeat, ProfileFrameRate? rate)
+	{
+		var sample = meter.Read(now, heartbeat);
+		return rate != null
+			? sample with { Fps = sample.Gap >= 1000 ? 0 : rate.Fps, TypicalFps = rate.Typical } : sample;
+	}
+
+	private void Record(ProfileMeter meter, Func<Dictionary<Thread, StackTrace>> capture, int request, int threshold,
+		long beat, ProfileFrameRate? rate, ProfileSlowdown? slowdown)
 	{
 		var manual = request != 0;
 		var start = Stopwatch.GetTimestamp();
-		var initial = meter.Read(start, beat);
+		var initial = Read(meter, start, beat, rate);
 		// Take the first sample before paying for directory creation and serializer warmup.
 		var beforeFirst = Stopwatch.GetTimestamp();
 		var first = capture();
@@ -222,33 +242,51 @@ internal sealed class PlayProfiler : IDisposable
 		Directory.CreateDirectory(_directory);
 		var volume = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(_directory))!);
 		CheckSpace(volume);
-		var name = $"cuo-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{(manual ? "manual" : "stall")}-{Guid.NewGuid().ToString("N").Substring(0, 8)}.pftrace";
-		var segment = new ProfileSegment(name, request, threshold) { InitialGapMs = initial.Gap };
+		var kind = manual ? "manual" : slowdown != null ? "fps" : "stall";
+		var name = $"cuo-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{kind}-{Guid.NewGuid().ToString("N").Substring(0, 8)}.pftrace";
+		var segment = new ProfileSegment(name, request, threshold) { InitialGapMs = initial.Gap, Slowdown = slowdown };
 		_active = segment;
 		using var file = new FileStream(Path.Combine(_directory, name), FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-		var trace = new PerfettoProfile(file, !manual && _history.Count != 0 ? _history.Peek().Time : start,
+		var trace = new PerfettoProfile(file, !manual && _history.Count != 0 ? _history.Peek().Sample.Time : start,
 			_mainId, _build, _role, threshold);
 		if (!manual)
 		{
-			foreach (var sample in _history)
+			foreach (var (sample, context) in _history)
 			{
-				trace.Observe(sample);
+				trace.Observe(sample.ForContext(context, rate));
 			}
 		}
 		_history.Clear();
-		trace.Mark(start, manual ? "Manual start" : $"Stall detected at {initial.Gap:F0} ms");
+		trace.Mark(start, slowdown?.Description ?? (manual ? "Manual start" : $"Stall detected at {initial.Gap:F0} ms"));
 		Append(initial, first, cost);
 		_notices.Enqueue(new ProfileNotice(segment, "start"));
 
-		while (!_shutdown && !segment.StopRequested && request == Volatile.Read(ref _manual)
-			&& (manual || (_threshold != 0 && beat == Volatile.Read(ref _heartbeat))))
+		string? outcome = null;
+		while (!_shutdown && !segment.StopRequested && request == Volatile.Read(ref _manual) && (manual || _threshold != 0))
 		{
+			var current = Volatile.Read(ref _heartbeat);
+			if (slowdown != null)
+			{
+				outcome = rate == null || rate != _rate ? "changed" : rate.RecordingEnd(start, current, Volatile.Read(ref _frames));
+				if (outcome != null)
+				{
+					break;
+				}
+			}
+			else if (!manual && current != beat)
+			{
+				break;
+			}
+			else if (manual)
+			{
+				_rate?.Observe(current, Volatile.Read(ref _frames));
+			}
 			if (_wake.WaitOne(SampleIntervalMs))
 			{
 				continue;
 			}
-			var current = Volatile.Read(ref _heartbeat);
-			if (!manual && current != beat)
+			current = Volatile.Read(ref _heartbeat);
+			if (!manual && slowdown == null && current != beat)
 			{
 				break;
 			}
@@ -256,21 +294,27 @@ internal sealed class PlayProfiler : IDisposable
 			{
 				CheckSpace(volume);
 			}
-			var sample = meter.Read(Stopwatch.GetTimestamp(), current);
+			var sample = Read(meter, Stopwatch.GetTimestamp(), current, _rate);
 			var before = Stopwatch.GetTimestamp();
 			var stacks = capture();
 			Append(sample, stacks, Elapsed(before));
 		}
 
-		// Stopping a capture cannot start another one for the very same stall.
-		if (!manual || segment.Stalled)
+		// A slow episode stays latched until recovery, even after Stop or the recording limit.
+		if (!manual && slowdown == null)
 		{
-			_trigger.Suppress(manual ? Volatile.Read(ref _heartbeat) : beat);
+			_trigger.Suppress(beat);
+			rate?.AfterFreeze();
+		}
+		else if (segment.Stalled)
+		{
+			_trigger.Suppress(Volatile.Read(ref _heartbeat));
 		}
 		segment.Stalled = false;
-		var reason = _shutdown ? "shutdown" : segment.StopRequested || manual ? "stopped" : _threshold == 0 ? "disabled" : "recovered";
+		var reason = _shutdown ? "shutdown" : segment.StopRequested || manual || IsManual ? "stopped"
+			: _threshold == 0 ? "disabled" : outcome ?? "recovered";
 		var end = Stopwatch.GetTimestamp();
-		trace.Observe(meter.Read(end, Volatile.Read(ref _heartbeat)));
+		trace.Observe(Read(meter, end, Volatile.Read(ref _heartbeat), _rate));
 		trace.Mark(end, reason);
 		trace.Dispose();
 		_active = null;
@@ -283,7 +327,7 @@ internal sealed class PlayProfiler : IDisposable
 			segment.PeakCostMs = Math.Max(elapsed, segment.PeakCostMs);
 			segment.Samples++;
 			// Brief hitches resolve before a player could act on a shell notice.
-			var stalled = metrics.Gap >= 1500 && metrics.Gap >= threshold;
+			var stalled = metrics.Gap >= 1500 && metrics.Gap >= (manual ? 0 : _threshold);
 			if (stalled && !segment.Stalled && Volatile.Read(ref _heartbeat) <= metrics.Time - Stopwatch.Frequency)
 			{
 				segment.Stalled = true;

@@ -43,7 +43,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
-- [Live profiling](done/play-session-profiler.md) — **High** — Record managed stacks, CPU and memory during play and hangs.
+- [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.
 - [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.
 - [Inventory event order](done/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [World save latency](done/world-save-cost.md) — **High** — Compress a cut once and verify both independent files before swapping.

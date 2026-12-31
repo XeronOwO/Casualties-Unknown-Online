@@ -282,7 +282,7 @@ internal sealed class OnlineUiHost
 	}
 
 	internal void ProfileHeartbeat() => Profiling.Heartbeat(_session.Role,
-		!_session.LocalInWorld && _worldPresence?.IsInWorldOrGenerating == true);
+		!_session.LocalInWorld && _worldPresence?.IsInWorldOrGenerating == true, _session.LocalInWorld);
 
 	private bool CanOpenConsole => !_nativeSettings.IsActive && !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
 		&& !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;

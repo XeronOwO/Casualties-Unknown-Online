@@ -70,6 +70,7 @@ internal sealed class OnlineUiHost
 	private readonly ISessionNotices _notices;
 	private readonly HostRulesConfigEditor _rulesEditor;
 	private readonly LoggingConfigEditor _loggingEditor;
+	internal ProfileSettings Profiling { get; }
 	private readonly LocalizationConfigEditor _languageEditor;
 	private readonly WorldPalettePreference _worldPalette;
 	private readonly ConfigurationProfileStore _profiles;
@@ -159,6 +160,7 @@ internal sealed class OnlineUiHost
 		_notices = services.GetRequiredService<ISessionNotices>();
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
 		_loggingEditor = services.GetRequiredService<LoggingConfigEditor>();
+		Profiling = services.GetRequiredService<ProfileSettings>();
 		_languageEditor = services.GetRequiredService<LocalizationConfigEditor>();
 		_worldPalette = services.GetRequiredService<WorldPalettePreference>();
 		_profiles = services.GetRequiredService<ConfigurationProfileStore>();
@@ -279,6 +281,9 @@ internal sealed class OnlineUiHost
 			_time);
 	}
 
+	internal void ProfileHeartbeat() => Profiling.Heartbeat(_session.Role,
+		!_session.LocalInWorld && _worldPresence?.IsInWorldOrGenerating == true);
+
 	private bool CanOpenConsole => !_nativeSettings.IsActive && !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
 		&& !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;
 
@@ -350,7 +355,8 @@ internal sealed class OnlineUiHost
 		_onlineUi.IsFreeFly = _spectator?.IsFreeFly ?? false;
 		// Joining can switch transport and role together. Sample both after applying the click so the
 		// first status line and the window describe the same session.
-		_surfaceCoordinator.DrainSurfaceIntents();
+		Profiling.Publish((IConsoleLineSink)_commands, _log);
+		_surfaceCoordinator.DrainSurfaceIntents(Profiling);
 		var ctx = _context = BuildContext();
 		_surfaceCoordinator.PushSurfaceFrame(ctx);
 		_settingsPage.Context = ctx;
@@ -414,6 +420,7 @@ internal sealed class OnlineUiHost
 		Localization = _localization,
 		RulesEditor = _rulesEditor,
 		Logging = _loggingEditor,
+		Profiling = Profiling,
 		Language = _languageEditor,
 		Profiles = _profiles,
 		AnchorQuery = _anchorQuery,

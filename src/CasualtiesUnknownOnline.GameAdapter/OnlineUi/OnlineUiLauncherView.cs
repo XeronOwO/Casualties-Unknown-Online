@@ -47,6 +47,8 @@ internal sealed class OnlineUiLauncherView
 	private readonly TextMeshProUGUI? _label;
 	private readonly Canvas? _canvas;
 
+	private OnlineUiLauncherView? _stop;
+	private string? _segment;
 	private bool _hovered;
 	private string _text = "";
 	private float _alpha = float.NaN;
@@ -144,6 +146,51 @@ internal sealed class OnlineUiLauncherView
 		}
 	}
 
+	internal void ShowProfileStop((string Caption, string Segment)? control, Queue<OnlineUiIntent> intents)
+	{
+		if (control?.Segment != _segment)
+		{
+			if (_stop != null)
+			{
+				_stop._rect.gameObject.SetActive(false);
+				Object.Destroy(_stop._rect.gameObject);
+				_stop = null;
+			}
+			_segment = control?.Segment;
+			if (control is { } next)
+			{
+				// Capture the segment shown at press time. A late click must never stop a newer recording.
+				_stop = TryCreate(_rect.parent, () =>
+					intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.ControlInvoked, OnlineUiFrame.ProfileStopId, next.Segment)));
+				if (_stop != null)
+				{
+					_stop._rect.gameObject.name = "CUO Stop Profile";
+					_stop._rect.SetSiblingIndex(_rect.GetSiblingIndex() + 1);
+					_stop._rect.sizeDelta = new Vector2(Width, 28f);
+					if (_stop._label is { } label)
+					{
+						label.enableAutoSizing = false;
+						label.fontSize = 13.5f;
+						label.enableWordWrapping = false;
+						label.rectTransform.anchorMin = Vector2.zero;
+						label.rectTransform.anchorMax = Vector2.one;
+						label.alignment = TextAlignmentOptions.Center;
+						label.margin = Vector4.zero;
+						label.rectTransform.offsetMin = Vector2.zero;
+						label.rectTransform.offsetMax = Vector2.zero;
+					}
+				}
+			}
+		}
+
+		if (_stop != null && control is { } current)
+		{
+			// Both rows to the left are reserved for the network readout and session status.
+			_stop._rect.anchoredPosition = _rect.anchoredPosition + new Vector2(0f, -Height - 6f);
+			_stop.Apply(current.Caption, _hovered ? 1f : 0.8f);
+		}
+	}
+
 	/// <summary>
 	/// Polls the pointer against the launcher's rect and queues the hover fact when it flips. Alpha does
 	/// not stop uGUI from hit-testing, so a translucent launcher stays hoverable and clickable — which is
@@ -153,7 +200,8 @@ internal sealed class OnlineUiLauncherView
 	internal void PollHover(Queue<OnlineUiIntent> intents)
 	{
 		var camera = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
-		var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera);
+		var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)
+			|| (_stop != null && RectTransformUtility.RectangleContainsScreenPoint(_stop._rect, Input.mousePosition, camera));
 		if (hovered == _hovered)
 		{
 			return;

@@ -199,11 +199,14 @@ The non-Steam connection path. Ports are validated by BepInEx's range.
 
 ## `[Diagnostics]`
 
-Opt-in hot-path instrumentation. Default off: it must not affect normal play, and when enabled it adds
-only a stopwatch per measured domain call plus a one-line-per-name summary at the log interval.
+Domain timing and stall recording are independent local options. Only automatic stall recording is enabled by default.
+In Online → Preferences → Performance recording you can also start a manual recording.
+It ends when you stop it or leave the game. See [reading a profile](logs.md#record-a-stall).
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
+| `AutoProfile` | `true` | | Start a separate recording for each stall. Stop when game updates resume. |
+| `ProfileThresholdMs` | 2000 | 100–10000 | Time without a game update before automatic recording starts, in milliseconds. The first frame and world generation use 10 seconds. |
 | `LatencyInstrumentation` | `false` | | True = collect and log per-domain CUO update-pump timing. |
 | `LatencyLogIntervalSeconds` | 1.0 | 0.1–60.0 | Seconds between aggregated hot-path latency log lines. |
 | `SlowFrameThresholdMs` | 25.0 | 0.0–1000.0 | A whole frame whose total GameAdapter update time reaches this many milliseconds counts as a slow/frame-drop sample. |

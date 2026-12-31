@@ -48,6 +48,12 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   Preserve any opacity set in the hex field. Release saves and shares the
   selection once. Escape cancels a pending drag and closes the picker.
   A click outside dismisses it without operating the control underneath.
+- **Preferences → Performance recording.** Keep manual start/stop, the automatic switch and
+  threshold in fixed rows. While playing, put a small stop-and-save control below the launcher
+  without moving it. The console holds the trigger, impact, opt-out and file details. Only the
+  completion or error headline reaches the activity feed. During long stalls a temporary Windows
+  notification-area icon can stop that specific segment independently of Unity. Resume monitoring
+  on the next heartbeat. See [observability](../cross-cutting/observability.md).
 - **Home and Network follow the live transport.** Before connection they follow the selected form. Home shows
   the role once, then the owner when connected. Before connecting, the mode buttons stay above
   both forms. Steam account and lobby availability appear after the Steam actions. Switching

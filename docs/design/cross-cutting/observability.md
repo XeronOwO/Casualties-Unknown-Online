@@ -26,11 +26,22 @@ measure the whole dose and its terminal report. Keep the first increment and ter
 - `Information` is the default level for ordinary play. At that level, concise context and outcomes must help narrow a
   problem to the affected subsystem, peer or operation. Summarise expected high-volume streams with a sample and an
   accumulated count; keep per-event detail available at Debug or Trace for players who opt into deeper test logging.
-- During online play, `FrameGap` records update intervals of at least 100 ms. The first long interval
-  is reported immediately. Within five seconds, repeated stalls of the same role share a count and
-  a report of the worst interval. Compare the time spent inside the CUO update, packet handlers,
+- During online play, `FrameGap` reports each update interval of at least 100 ms when updates resume.
+  Compare the time spent inside the CUO update, packet handlers,
   the costliest message type and collection count. The interval includes native and external work.
   Neither a collection nor a nearby log entry proves what stalled a frame.
+- For a freeze that has yet to resolve, [record a local profile](../../en/reference/logs.md#record-a-stall).
+  A worker watches monotonic Update heartbeats. New installations monitor by default.
+  Use a ten-second threshold during the first render and while the world is generating.
+  At other times use the configured threshold (two continuous seconds by default).
+  Short hitches remain log-only.
+  While armed it retains 50 readings at roughly 10 Hz.
+  On a stall or manual start it samples Mono's managed thread stacks and Windows resource counters,
+  waiting 50 ms between rounds. Use the player's own Mono unwinder and Perfetto's packet stream.
+  Intern each method and stack before its first use and flush every round. Keep earlier samples
+  readable without shutdown, an index or a second file. A manual segment owns the writer until
+  stopped. Stopping an automatic segment suppresses just that heartbeat. Recheck free space at
+  start and every 64 rounds. Below 128 MiB or on failure, disarm and report without deleting files.
 - Bound normal volume at its source: aggregate expected repetition and avoid per-frame file writes. Do not impose a
   hard write cap or suppress or demote a meaningful warning/error solely to control volume. Fix the repeated invalid
   state or faulty producer while retaining its diagnostic signal.

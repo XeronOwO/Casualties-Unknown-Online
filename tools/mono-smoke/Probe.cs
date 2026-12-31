@@ -64,6 +64,7 @@ internal static class Probe
 		Run("Dependency injection", ResolveServices);
 		Run("Reflection.Emit", Emit);
 		Run("Vector<int>", Vectors);
+		Run("Profile blocked and busy callers", ProfileProbe.Run);
 		Run("Plugin types", () => Assembly.Load("CasualtiesUnknownOnline").GetTypes());
 		Run("Runtime types", () => Assembly.Load("CasualtiesUnknownOnline.Runtime").GetTypes());
 		Run("Game adapter types", () => Assembly.Load("CasualtiesUnknownOnline.GameAdapter").GetTypes());

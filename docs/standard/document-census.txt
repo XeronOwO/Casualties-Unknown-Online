@@ -1129,3 +1129,4 @@ docs/backlog/done/mod-configuration-api-and-bepinex-storage.md | keep | index | 
 docs/backlog/done/mod-settings-catalog-and-rules-surfaces.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-api-capabilities-from-local-assembly-analysis.md | keep | index | docs/backlog/README.md
 docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md
+docs/backlog/done/play-session-profiler.md | keep | index | docs/backlog/README.md

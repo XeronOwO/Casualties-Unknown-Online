@@ -89,6 +89,27 @@ internal static class OnlineUiPreferencesDrawer
 		BuildLogLevel(ctx, page);
 
 		BuildColor(ctx, page);
+
+		BuildProfiling(ctx, page);
+	}
+
+	private static void BuildProfiling(OnlineUiContext ctx, OnlineUiPageBuilder page)
+	{
+		if (ctx.Profiling is not { } settings)
+		{
+			return;
+		}
+
+		page.Section(ctx.T("prefs.profiling"));
+		var manual = settings.Recorder.IsManual;
+		page.Button("prefs.profile_manual", manual ? ctx.T("prefs.profile_stop") : ctx.T("prefs.profile_start"),
+			() => settings.Recorder.Manual(!manual), hoverText: ctx.T("prefs.profile_manual_hint"));
+		page.Toggle("prefs.profile_auto", ctx.T("prefs.profile_auto"), settings.Automatic,
+			value => settings.Automatic = value, hoverText: ctx.T("prefs.profile_auto_hint"));
+		page.NumberRule("prefs.profile_threshold", ctx.T("prefs.profile_threshold"), settings.Threshold,
+			ProfileSettings.Minimum, ProfileSettings.Maximum, value => settings.Threshold = (int)Math.Round(value),
+			hoverText: ctx.T("prefs.profile_threshold_hint"));
+		page.Muted(ctx.T("prefs.profile_path"));
 	}
 
 	private static void BuildWorldPalette(OnlineUiContext ctx, OnlineUiPageBuilder page)

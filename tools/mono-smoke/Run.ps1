@@ -89,8 +89,14 @@ $refs = @('CasualtiesUnknownOnline.Protocol', 'CasualtiesUnknownOnline.Runtime',
     'Microsoft.Extensions.Logging.Abstractions', 'Microsoft.Bcl.AsyncInterfaces',
     'System.Text.Json', 'protobuf-net', 'protobuf-net.Core') | ForEach-Object { '/r:' + $files["$_.dll"] }
 Invoke-SmokeStep 'Compile host' ($common + @('/out:Host.dll', (Join-Path $PSScriptRoot 'Host.cs')))
-Invoke-SmokeStep 'Compile probe' ($common + $refs + @('/out:Probe.exe', (Join-Path $PSScriptRoot 'Probe.cs')))
+Invoke-SmokeStep 'Compile probe' ($common + $refs + @('/out:Probe.exe', (Join-Path $PSScriptRoot 'Probe.cs'), (Join-Path $PSScriptRoot 'ProfileProbe.cs')))
 Invoke-SmokeStep 'Probe' @('exec', '--runtimeconfig', $config, 'Host.dll', $game)
+
+foreach ($profile in Get-ChildItem -LiteralPath $dir -File -Filter 'cuo-*.pftrace') {
+    if ($profile.Name -match '^cuo-\d{8}-\d{6}-\d{3}-(manual|stall)-[a-f0-9]{8}\.pftrace$') {
+        $staged += $profile.Name
+    }
+}
 
 # Retain failed sandboxes for diagnosis. On success remove only the files staged by this run.
 foreach ($name in ($staged + 'Host.dll' + 'Probe.exe' + 'latest.log')) {

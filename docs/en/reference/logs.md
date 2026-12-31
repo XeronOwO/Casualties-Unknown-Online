@@ -68,9 +68,38 @@ error visible at its real severity even when it repeats; a stream of failed inva
 not silence. `None` silences the CUO sinks entirely. The keys and their ranges are in
 [Configuration keys](configuration.md).
 
-Pacing questions are answered by the opt-in `[Diagnostics]` instrumentation, which is off by default:
+Domain timing in `[Diagnostics]` is optional and disabled by default.
 `LatencyInstrumentation` collects per-domain update-pump timing, `LatencyLogIntervalSeconds` sets how
 often the aggregate line is written and `SlowFrameThresholdMs` decides what counts as a slow frame.
+
+## Record a stall
+
+Automatic recording is on by default. The threshold is ten seconds during the first frame and
+world generation. During play, two uninterrupted seconds without an update trigger a recording.
+Open **Online → Preferences → Performance recording** to adjust
+the threshold, disable automatic recording or start manually just before an action
+you suspect. This works locally in the
+menu and during play at any log level. A manual recording continues across short stalls.
+Use **Stop & save** below Online or return to Preferences. The CUO console keeps the trigger,
+sample count, average and peak stack capture time, and the file name. Sampling and writing
+can reduce frame rate. Capture time alone cannot predict a frame rate change.
+
+Automatic recording keeps about five seconds of preceding resource readings and samples
+managed stacks once the threshold is reached. Each new game update ends a stall. The
+watchdog stays armed until you switch off **Record stalls automatically**. During a recording, after at least
+1.5 seconds without updates an icon in the Windows notification area lets you end just
+this recording, even if the game UI cannot respond. Windows can hide the banner or icon.
+
+Attach the relevant `.pftrace` from `BepInEx/logs/profiles` if you want to share it. Each
+sample is flushed as it is written. After a forced exit open the file as it stands.
+An incomplete final packet may be lost. Nothing is uploaded automatically. Review the
+file before sharing it as method and assembly names can identify installed mods.
+
+Open the file in Perfetto and select a range on the Main thread's stack samples to see
+the callstack flamegraph. Stacks include waits. Compare main-thread CPU with process CPU
+(100% per core), working set, private bytes, managed heap size and GC counts. A broad
+stack with low CPU can indicate blocking. Native stacks, GPU work and individual objects
+are outside the recording. Suspending the entire process or Mono can also stop the sampler.
 
 ## Share network measurements
 

@@ -32,4 +32,8 @@ public readonly record struct OnlineUiFrame(
 	OnlineUiWorldOverlay World,
 	OnlineUiPanelModel? SleepHud = null,
 	OnlineUiPanelModel? RidingHud = null,
-	OnlineUiPanelModel? SpectatorHud = null);
+	OnlineUiPanelModel? SpectatorHud = null)
+{
+	internal (string Caption, string Segment)? ProfileStop { get; init; }
+	internal const string ProfileStopId = "profile.stop";
+}

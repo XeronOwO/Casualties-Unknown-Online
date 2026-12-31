@@ -93,6 +93,7 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		}
 
 		_launcher.Apply(frame.LauncherLabel, frame.LauncherAlpha);
+		_launcher.ShowProfileStop(frame.ProfileStop, _intents);
 		_launcher.PollHover(_intents);
 
 		// The world-space overlays (S6) — the nameplates, the off-screen arrows, the network readout and the

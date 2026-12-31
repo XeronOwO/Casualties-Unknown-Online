@@ -55,7 +55,7 @@ internal sealed class OnlineUiSurfaceCoordinator
 	/// Drains what the player did on the native surface and turns it into the same
 	/// calls the IMGUI controls made before they moved onto the game's own controls.
 	/// </summary>
-	internal void DrainSurfaceIntents()
+	internal void DrainSurfaceIntents(ProfileSettings profiles)
 	{
 		if (_surface is null)
 		{
@@ -107,6 +107,12 @@ internal sealed class OnlineUiSurfaceCoordinator
 				case OnlineUiIntentKind.SpectatorHudHoverLeft:
 					_onlineUi.SetPointerOverSpectatorHud(false);
 					break;
+				case OnlineUiIntentKind.ControlInvoked when intent.ControlId == OnlineUiFrame.ProfileStopId:
+					if (profiles.Recorder.Active is { } segment && segment.Name == intent.Text)
+					{
+						profiles.Recorder.Stop(segment);
+					}
+					break;
 				case OnlineUiIntentKind.ControlInvoked:
 				case OnlineUiIntentKind.ControlToggled:
 				case OnlineUiIntentKind.ControlSelected:
@@ -151,7 +157,11 @@ internal sealed class OnlineUiSurfaceCoordinator
 			world,
 			surfaces.SleepHud,
 			surfaces.RidingHud,
-			surfaces.SpectatorHud));
+			surfaces.SpectatorHud)
+		{
+			ProfileStop = !open && !ctx.NativeTaskVisible && ctx.Profiling?.Recorder.Active is { } segment
+				? (_localization.T("profile.stop_short"), segment.Name) : null,
+		});
 	}
 
 	private void ApplyControlIntent(OnlineUiIntent intent)

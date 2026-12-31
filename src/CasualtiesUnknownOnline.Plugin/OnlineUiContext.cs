@@ -93,6 +93,7 @@ internal sealed class OnlineUiContext
 	internal HostRulesConfigEditor? RulesEditor;
 
 	internal LoggingConfigEditor? Logging;
+	internal ProfileSettings? Profiling;
 
 	internal LocalizationConfigEditor? Language;
 

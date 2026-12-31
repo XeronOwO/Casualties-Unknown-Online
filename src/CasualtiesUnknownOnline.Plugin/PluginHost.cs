@@ -259,6 +259,7 @@ internal sealed class PluginHost : MonoBehaviour
 			return;
 		}
 
+		_onlineUi.ProfileHeartbeat();
 		var role = _session is { SessionActive: true, LocalInWorld: true } ? _session.Role : SessionRole.None;
 		var start = Stopwatch.GetTimestamp();
 		if (_frameTiming.Begin(role, start, GC.CollectionCount(0)) is { } stall)
@@ -457,7 +458,11 @@ internal sealed class PluginHost : MonoBehaviour
 	// items' OnDestroy would otherwise report as player-operation destroys
 	// while the session still looks alive (the echo wiped the host's world
 	// items when a guest quit, #191).
-	private void OnApplicationQuit() => _lifecycle?.OnApplicationQuit();
+	private void OnApplicationQuit()
+	{
+		_onlineUi?.Profiling.Recorder.Dispose();
+		_lifecycle?.OnApplicationQuit();
+	}
 
 	// SteamManager guidance: never do Steamworks work in OnDestroy (execution
 	// order is not guaranteed); OnDisable is the safe teardown point.

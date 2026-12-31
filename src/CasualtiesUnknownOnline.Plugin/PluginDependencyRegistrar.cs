@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using BepInEx.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.GameAdapter;
 using AdapterType = CasualtiesUnknownOnline.GameAdapter.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -327,6 +328,7 @@ internal static class PluginDependencyRegistrar
 				},
 				latencyEnabled.Definition, latencyInterval.Definition, latencySlowFrameThreshold.Definition)));
 		services.AddSingleton<LatencyInstrumentation>();
+		services.AddSingleton(p => new ProfileSettings(config, p.GetRequiredService<ILocalizationService>()));
 
 		// The Game Adapter — its singleton, its capability ports and every service it
 		// owns — registers through its own composition (review/plugin-host-shell.md),

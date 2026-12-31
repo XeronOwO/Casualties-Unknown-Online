@@ -232,6 +232,16 @@ public sealed class OnlineUiSurfacePinTests
 	}
 
 	[Fact]
+	public void TheStopControlStaysBelowTheLauncherAndClearOfTheNetworkReadout()
+	{
+		var view = Flatten(AdapterSource("OnlineUiLauncherView.cs"));
+		Assert.Contains("_stop._rect.sizeDelta = new Vector2(Width, 28f);", view);
+		Assert.Contains("_stop._rect.anchoredPosition = _rect.anchoredPosition + new Vector2(0f, -Height - 6f);", view);
+		Assert.Contains("OnlineUiFrame.ProfileStopId, next.Segment", view);
+		Assert.Contains("segment.Name == intent.Text", PluginSource("OnlineUiSurfaceCoordinator.cs"));
+	}
+
+	[Fact]
 	public void TheHoverFactIsPolledFromTheLaunchersRect()
 	{
 		var view = AdapterSource("OnlineUiLauncherView.cs");
@@ -246,7 +256,7 @@ public sealed class OnlineUiSurfacePinTests
 	{
 		var view = AdapterSource("OnlineUiLauncherView.cs");
 		var broken = view.Replace(
-			"var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera);",
+			"var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)",
 			"var hovered = _hovered;");
 
 		Assert.True(view != broken, "the hover mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -353,12 +363,12 @@ public sealed class OnlineUiSurfacePinTests
 	{
 		var flat = Flatten(hostSource);
 
-		return flat.Contains("_surfaceCoordinator.DrainSurfaceIntents(); var ctx = _context = BuildContext(); _surfaceCoordinator.PushSurfaceFrame(ctx);", StringComparison.Ordinal)
+		return flat.Contains("_surfaceCoordinator.DrainSurfaceIntents(Profiling); var ctx = _context = BuildContext(); _surfaceCoordinator.PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
 				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; "
 				+ "ctx.NativeTaskVisible = nativeKeyboardOwned || _surface.NativeTaskVisible; "
 				+ "var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); "
-				+ "var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud, surfaces.SpectatorHud));",
+				+ "var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud, surfaces.SpectatorHud) { ProfileStop = !open && !ctx.NativeTaskVisible && ctx.Profiling?.Recorder.Active is { } segment ? (_localization.T(\"profile.stop_short\"), segment.Name) : null, });",
 				StringComparison.Ordinal)
 			&& flat.Contains("label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);", StringComparison.Ordinal)
 			&& flat.Contains(
@@ -454,8 +464,9 @@ public sealed class OnlineUiSurfacePinTests
 		var flat = Flatten(viewSource);
 
 		return flat.Contains(
-				"var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera);",
+				"var hovered = RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)",
 				StringComparison.Ordinal)
+			&& flat.Contains("|| (_stop != null && RectTransformUtility.RectangleContainsScreenPoint(_stop._rect, Input.mousePosition, camera));", StringComparison.Ordinal)
 			&& flat.Contains("if (hovered == _hovered) { return; }", StringComparison.Ordinal)
 			&& flat.Contains("intents.Enqueue(new OnlineUiIntent(", StringComparison.Ordinal)
 			&& flat.Contains(

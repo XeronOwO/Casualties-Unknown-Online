@@ -21,6 +21,18 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// </summary>
 internal static class OnlineUiSurfaceParts
 {
+	/// <summary>Remove the old hit target and its layout contribution before Unity destroys it at frame end.</summary>
+	internal static void DestroyView(GameObject view)
+	{
+		if (view == null)
+		{
+			return;
+		}
+
+		view.SetActive(false);
+		Object.Destroy(view);
+	}
+
 	/// <summary>
 	/// The layer the game's own UI lives on. It is not cosmetic: <c>UIUtil.IsPointerOverUIElement</c>
 	/// (<c>reversing/Assembly-CSharp/Assembly-CSharp/UIUtil.cs</c>) walks the EventSystem's raycast results and returns true only for a

@@ -14,6 +14,37 @@ public class DragTargetSelectionTests
 	private const float Radius = 1.5f;
 
 	[Fact]
+	public void LocalAndRemoteOverlapFollowsTheClosestCentreWithoutChangingTheSelectedRecipient()
+	{
+		var selection = new DragTargetSelection();
+		Frame(selection, 0f, 0f, (1, 0.5f, 0f));
+		Assert.False(selection.PrefersTeammate(0f, 0f));
+		Assert.True(selection.PrefersTeammate(0f, 1f));
+
+		// The first body stays under the pointer. The second entry wins the wheel
+		// selection, while the first body is still nearer than the local one.
+		Frame(selection, 0f, 0f, (1, 0.2f, 0f), (2, 1.2f, 0f));
+		Assert.Equal(2ul, selection.Target);
+		Assert.True(selection.PrefersTeammate(0f, 0.35f));
+		Assert.Equal(2ul, selection.Target);
+
+		Frame(selection, 0f, 0f, (1, 1.1f, 0f), (2, 1.2f, 0f));
+		Assert.False(selection.PrefersTeammate(0f, 0.35f));
+		Frame(selection, 0f, 0f);
+		Assert.False(selection.PrefersTeammate(0f, 2f));
+	}
+
+	[Fact]
+	public void IdenticalCentresStillOfferTheTeammateWhileTheLocalPanelIsClosed()
+	{
+		var selection = new DragTargetSelection();
+		Frame(selection, 5f, 6f, (1, 5f, 6f));
+		Assert.True(selection.PrefersTeammate(5f, 6f));
+		selection.Begin();
+		Assert.False(selection.PrefersTeammate(5f, 6f));
+	}
+
+	[Fact]
 	public void TheFirstRangeEntered_BecomesTheTarget()
 	{
 		var selection = new DragTargetSelection();

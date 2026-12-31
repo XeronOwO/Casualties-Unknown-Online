@@ -1,6 +1,6 @@
 // recipe: teammate-menu
 // args: mode=s peer=s
-// returns: ok, mode, edge, onScreen, x, y, targetMatched, open, error
+// returns: ok, mode, edge, onScreen, x, y, targetMatched, open, buttons, lightRows, outlinedRows, error
 //
 // Send a Unity mouse event through the normal menu handler at the rendered head. Check passive labels and arrows separately.
 // No operating system cursor or window focus changes. An item at the same point still takes precedence.
@@ -54,7 +54,20 @@
 			var bottom = UnityEngine.Mathf.Min(primary.Bottom, secondary.Bottom);
 			if (left >= right || top >= bottom) { continue; }
 			point = new UnityEngine.Vector2((left + right) / 2f, UnityEngine.Screen.height - (top + bottom) / 2f);
-			if (mode == "shared-point") return System.Text.Json.JsonSerializer.Serialize(new { ok=true, point.x, point.y });
+			if (mode == "shared-point")
+			{
+				// Wait for the rendered bodies to reach the host. The centre of one
+				// teammate must also lie inside the other and hit a native body.
+				var mask = UnityEngine.LayerMask.GetMask("Body", "Limb");
+				foreach (var area in new[] { primary, secondary })
+				{
+					if (area.X < left || area.X > right || area.Y < top || area.Y > bottom) { continue; }
+					point = new UnityEngine.Vector2(area.X, UnityEngine.Screen.height - area.Y);
+					if (!UnityEngine.Physics2D.OverlapPoint(UnityEngine.Camera.main.ScreenToWorldPoint(point), mask)) { continue; }
+					return System.Text.Json.JsonSerializer.Serialize(new { ok=true, point.x, point.y });
+				}
+				continue;
+			}
 			if (pickup(point))
 			{
 				press(point);
@@ -119,6 +132,7 @@
 	var width = 0f;
 	var height = 0f;
 	var lightRows = true;
+	var outlinedRows = 0;
 	var marks = 0;
 	var prefixes = 0;
 	if (mode == "read")
@@ -136,7 +150,40 @@
 				if (text && text.text.StartsWith("#", System.StringComparison.Ordinal)) { prefixes++; }
 				var marker = button.transform.Find("Target");
 				if (marker && marker.GetComponent<UnityEngine.UI.Image>().enabled) { marks++; }
-				if (button.image == null || button.image.sprite != null || !button.image.raycastTarget || button.colors.normalColor.a > 0.01f || button.image.color.a > 0.31f) { lightRows = false; }
+				var normal = button.colors.normalColor.a;
+				var hover = button.colors.highlightedColor.a;
+				var pressed = button.colors.pressedColor.a;
+				if (button.image == null || !button.image.isActiveAndEnabled || button.image.sprite != null || !button.image.raycastTarget
+					|| button.image.color.a <= 0f || button.image.color.a > 0.31f || normal <= 0f || normal > 0.1f
+					|| hover <= normal || pressed <= hover || pressed > 0.31f) { lightRows = false; }
+
+				// Measure the edges on the actual button. Four objects stacked on one edge do not make a usable outline.
+				var row = (UnityEngine.RectTransform)button.transform;
+				var sides = 0;
+				var lines = 0;
+				foreach (UnityEngine.Transform child in row)
+				{
+					if (!child.name.StartsWith("CUO Menu Row Edge ", System.StringComparison.Ordinal)) { continue; }
+					lines++;
+					var line = child as UnityEngine.RectTransform;
+					var image = child.GetComponent<UnityEngine.UI.Image>();
+					if (line == null || image == null || !image.isActiveAndEnabled || image.raycastTarget
+						|| image.color.a < 0.4f || image.color.a > 0.65f || image.color.r < 0.9f || image.color.g < 0.9f || image.color.b < 0.9f) { continue; }
+					var center = row.InverseTransformPoint(line.TransformPoint(line.rect.center));
+					if (line.rect.height >= 1f && line.rect.height <= 2f && UnityEngine.Mathf.Abs(line.rect.width - row.rect.width) <= 1f
+						&& UnityEngine.Mathf.Abs(center.x - row.rect.center.x) <= 1f)
+					{
+						if (UnityEngine.Mathf.Abs(center.y - row.rect.yMin) <= 1f) { sides |= 1; }
+						if (UnityEngine.Mathf.Abs(center.y - row.rect.yMax) <= 1f) { sides |= 2; }
+					}
+					if (line.rect.width >= 1f && line.rect.width <= 2f && UnityEngine.Mathf.Abs(line.rect.height - row.rect.height) <= 1f
+						&& UnityEngine.Mathf.Abs(center.y - row.rect.center.y) <= 1f)
+					{
+						if (UnityEngine.Mathf.Abs(center.x - row.rect.xMin) <= 1f) { sides |= 4; }
+						if (UnityEngine.Mathf.Abs(center.x - row.rect.xMax) <= 1f) { sides |= 8; }
+					}
+				}
+				if (lines == 4 && sides == 15) { outlinedRows++; }
 				var corners = new UnityEngine.Vector3[4];
 				((UnityEngine.RectTransform)button.transform).GetWorldCorners(corners);
 				foreach (var corner in corners)
@@ -154,6 +201,6 @@
 	var sessionView = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)field(ctx, "Session");
 	var visibility = (CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction.IPlayerInteractionVisibility)field(ctx, "Visibility");
 	var ok = mode == "read" || mode == "overlap" && open || (mode == "dismiss" || mode == "label" || mode == "blocked" || edge ? !open : targetMatched);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, insideMenu, buttons, panelAlpha, lightRows, width, height, marks, prefixes, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, mode, edge, onScreen, pickupWon, insideMenu, buttons, panelAlpha, lightRows, outlinedRows, width, height, marks, prefixes, x = point.x, y = point.y, targetMatched, open, overItem = pickup(point), overUi = blocked(), nativeTask = field(ctx, "NativeTaskVisible"),
 		watching = field(ctx, "IsSpectator"), sight = visibility.HasLineOfSight(sessionView.LocalSteamId, peer), left = primary.Left, top = primary.Top, right = primary.Right, bottom = primary.Bottom, error = ok ? "" : "gesture-did-not-reach-target" });
 }))()

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
@@ -89,7 +88,7 @@ internal sealed class OnlineUiWindowRowView
 
 		while (Lines.Count > count)
 		{
-			Object.Destroy(Lines[Lines.Count - 1]);
+			OnlineUiSurfaceParts.DestroyView(Lines[Lines.Count - 1]);
 			Lines.RemoveAt(Lines.Count - 1);
 			changed = true;
 		}
@@ -182,7 +181,7 @@ internal sealed class OnlineUiWindowRowView
 		{
 			if (_indent is { } leftover)
 			{
-				Object.Destroy(leftover.gameObject);
+				OnlineUiSurfaceParts.DestroyView(leftover.gameObject);
 				_indent = null;
 			}
 
@@ -253,7 +252,7 @@ internal sealed class OnlineUiWindowRowView
 	{
 		if (_container != null)
 		{
-			Object.Destroy(_container);
+			OnlineUiSurfaceParts.DestroyView(_container);
 		}
 
 		Lines.Clear();

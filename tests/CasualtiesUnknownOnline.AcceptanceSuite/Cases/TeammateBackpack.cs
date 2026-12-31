@@ -59,10 +59,12 @@ internal static class TeammateBackpack
 			x => x.GetProperty("targetMatched").GetBoolean() && x.GetProperty("insideMenu").GetBoolean()
 				&& x.GetProperty("buttons").GetInt32() >= 3, "other player and contained menu buttons", token);
 		context.Read("other name selected", layout);
-		RemoteInventoryFixture.Require(layout.GetProperty("panelAlpha").GetSingle() is > 0 and <= 0.45f &&
-			layout.GetProperty("lightRows").GetBoolean() && layout.GetProperty("marks").GetInt32() == 1
-			&& layout.GetProperty("prefixes").GetInt32() == 2,
-			"expected a single transparent menu backing and one selected name " + layout);
+		RemoteInventoryFixture.Require(layout.GetProperty("panelAlpha").GetSingle() is > 0 and <= 0.45f
+			&& layout.GetProperty("lightRows").GetBoolean(), "expected translucent, clickable menu rows " + layout);
+		RemoteInventoryFixture.Require(layout.GetProperty("outlinedRows").GetInt32() == layout.GetProperty("buttons").GetInt32(),
+			"every button needs four visible edges that leave clicks to the button " + layout);
+		RemoteInventoryFixture.Require(layout.GetProperty("marks").GetInt32() == 1 && layout.GetProperty("prefixes").GetInt32() == 2,
+			"expected two numbered names with one selection " + layout);
 		var view = $"menu.member.open_backpack.{ulong.Parse(other, CultureInfo.InvariantCulture):X}";
 		var actions = await session.WaitUntilAsync(host, row => HasControl(row, view), TimeSpan.FromSeconds(6), token);
 		RemoteInventoryFixture.Require(HasControl(actions, view), "backpack action did not follow the selected name");
@@ -91,19 +93,27 @@ internal static class TeammateBackpack
 		await Drag("start");
 		try
 		{
-			await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => RemoteInventoryFixture.Text(s, "drag") == id,
-				"held item before selecting a player", token);
-			var body = (await fixture.ReadAsync(context.Session.MemberUrl, "body-read", token)).GetProperty("localBody");
-			await fixture.ReadAsync(context.Session.AltUrl, "body-place", token,
-				("x", body.GetProperty("positionX").GetRawText()), ("y", body.GetProperty("positionY").GetRawText()));
+			context.Read("held item before selecting a player", await RemoteInventoryFixture.UntilAsync(() => Drag("read"),
+				s => RemoteInventoryFixture.Text(s, "drag") == id, "held item before selecting a player", token));
+			// A previous case may have left the guests beside the host. Require the
+			// native inventory hit as well as both rendered teammates for this drag.
+			var body = (await fixture.ReadAsync(host, "body-read", token)).GetProperty("localBody");
+			context.Note("Placed both guests at the host for the three-body drag.");
+			await Task.WhenAll(new[] { context.Session.MemberUrl, context.Session.AltUrl }.Select(url =>
+				fixture.ReadAsync(url, "body-place", token, ("x", body.GetProperty("positionX").GetRawText()),
+					("y", body.GetProperty("positionY").GetRawText()))));
 			var point = await RemoteInventoryFixture.UntilAsync(
 				() => fixture.ReadAsync(host, "teammate-menu", token, ("mode", "shared-point"), ("peer", peer)),
-				s => s.TryGetProperty("x", out _), "shared visible body area", token);
+				s => s.TryGetProperty("x", out _), "both teammates over a native body hit", token);
+			context.Read("shared visible body area", point);
 			await fixture.ReadAsync(host, "virtual-input", token, ("mode", "move"), ("x", point.GetProperty("x").GetRawText()),
 				("y", point.GetProperty("y").GetRawText()), ("button", "0"));
 			var first = await RemoteInventoryFixture.UntilAsync(() => Drag("read"), s => s.GetProperty("distinct").GetBoolean()
 				&& s.GetProperty("selected").GetInt32() >= 0, "two readable names under the pointer", token);
 			context.Read("two possible recipients", first);
+			RemoteInventoryFixture.Require(first.GetProperty("nativeHit").GetBoolean() && first.GetProperty("bodies").GetInt32() == 2
+				&& !first.GetProperty("open").GetBoolean() && !first.GetProperty("chart").GetBoolean(),
+				"expected the wheel alone over all three players " + first);
 			RemoteInventoryFixture.Require(first.GetProperty("scrollHint").GetBoolean()
 				&& first.GetProperty("nameAlpha").GetSingle() is > 0 and <= 0.45f
 				&& first.GetProperty("ringAlpha").GetSingle() is > 0 and <= 0.45f, "missing hint or opaque wheel " + first);
@@ -126,7 +136,8 @@ internal static class TeammateBackpack
 
 		context.Read("neutral release left item in place", await RemoteInventoryFixture.UntilAsync(() => Drag("read"),
 			s => RemoteInventoryFixture.Text(s, "drag") == "0" && s.GetProperty("ground").GetBoolean()
-			&& !s.GetProperty("wheel").GetBoolean(), "neutral cancellation", token));
+			&& !s.GetProperty("wheel").GetBoolean() && !s.GetProperty("open").GetBoolean() && !s.GetProperty("chart").GetBoolean(),
+			"neutral cancellation", token));
 	}
 
 	internal static async Task UseAsync(CaseContext context, string viewer, string ownerId, bool denied, CancellationToken token)

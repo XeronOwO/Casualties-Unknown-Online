@@ -15,7 +15,7 @@ internal interface IRemoteBackpackPatchBridge
 	/// <summary>The local player's SteamId — the destination identity a slot release produces when the ring is back on the local body.</summary>
 	ulong LocalSteamId { get; }
 
-	bool UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default);
+	DragWheelPhase UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default);
 
 	bool ReleaseTeammateWheel(Item item);
 

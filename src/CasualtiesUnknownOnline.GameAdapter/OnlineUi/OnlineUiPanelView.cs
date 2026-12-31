@@ -5,7 +5,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
@@ -324,7 +323,7 @@ internal sealed class OnlineUiPanelView
 		intents.Enqueue(new OnlineUiIntent(hovered ? _hoverEntered : _hoverLeft));
 	}
 
-	internal void Destroy() => Object.Destroy(_root);
+	internal void Destroy() => OnlineUiSurfaceParts.DestroyView(_root);
 
 	/// <summary>
 	/// The close control is chrome, so the surface builds it; its id comes from the model and its meaning

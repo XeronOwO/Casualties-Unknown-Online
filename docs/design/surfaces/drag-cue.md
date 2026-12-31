@@ -23,6 +23,12 @@ in the 1.0.2 assembly resets the centre each frame, tests the radius and paints 
   a slow pass. The wheel starts neutral. After leaving the centre, hold over one
   enabled segment for 0.18 seconds. A partial rim shows the hold. The shape and
   hit test share radii 40 and 118 and leave a seam between the two halves.
+- **Overlapping your own body.** If the pointer would open your inventory
+  while resting on a teammate, the closer centre wins. Aim at your character's
+  centre for your inventory, or at the teammate's visible centre for the wheel.
+  A tie leaves the teammate available. Opening your inventory explicitly keeps
+  the drag local. This [overlap rule](../../backlog/done/teammate-item-interactions.md#overlapping-teammates)
+  applies only before the wheel appears.
 - **Choosing a player.** The wheel lists the players under the original pointer.
   A white mark identifies the current target when several bodies overlap. Only
   then show the scroll hint. Scroll to cycle, or rest over a name to select it.

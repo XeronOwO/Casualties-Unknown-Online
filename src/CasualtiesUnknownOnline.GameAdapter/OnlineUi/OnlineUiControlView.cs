@@ -3,7 +3,6 @@ using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
@@ -298,7 +297,7 @@ internal sealed class OnlineUiControlView
 		return false;
 	}
 
-	internal void Destroy() => Object.Destroy(_root);
+	internal void Destroy() => OnlineUiSurfaceParts.DestroyView(_root);
 
 	private void Wire()
 	{

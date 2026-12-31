@@ -10,6 +10,8 @@ internal sealed class DragOpenHover(float duration = 0.25f)
 	private ulong? _target;
 	private float _enteredAt;
 
+	// The first frame belongs to the hover even though progress is still zero.
+	internal bool Pending => _target.HasValue && Progress < 1f;
 	internal float Progress { get; private set; }
 
 	internal bool Advance(ulong target, float now, float x = 0f, float y = 0f)

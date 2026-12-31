@@ -6,6 +6,22 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class DragOpenHoverTests
 {
 	[Fact]
+	public void TheFirstFrameAlreadyBelongsToTheHoverUntilItEndsOrTheWheelTakesOver()
+	{
+		var hover = new DragOpenHover();
+		Assert.False(hover.Pending);
+		Assert.False(hover.Advance(1, 0f));
+		Assert.True(hover.Pending);
+		Assert.False(hover.Advance(2, 0.2f));
+		Assert.True(hover.Pending);
+		hover.Reset();
+		Assert.False(hover.Pending);
+		Assert.False(hover.Advance(1, 2f));
+		Assert.True(hover.Advance(1, 2.25f));
+		Assert.False(hover.Pending);
+	}
+
+	[Fact]
 	public void AContinuousVisitOpensOnceEvenWhenAccessIsDenied()
 	{
 		var hover = new DragOpenHover();

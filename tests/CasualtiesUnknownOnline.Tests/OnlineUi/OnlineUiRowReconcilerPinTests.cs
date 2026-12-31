@@ -24,6 +24,21 @@ public sealed class OnlineUiRowReconcilerPinTests
 			"an ordinary setting control must keep the trailing edge when its reset button appears, in both window and panel surfaces");
 
 	[Fact]
+	public void ReplacedControlsLeaveTheCurrentLayoutBeforeDeferredDestruction()
+	{
+		var parts = Flatten(Adapter("OnlineUiSurfaceParts.cs"));
+		Assert.Contains("view.SetActive(false); Object.Destroy(view);", parts, StringComparison.Ordinal);
+		foreach (var type in new[] { "OnlineUiControlView.cs", "OnlineUiPanelView.cs" })
+		{
+			Assert.Contains("OnlineUiSurfaceParts.DestroyView(_root);", Adapter(type), StringComparison.Ordinal);
+		}
+		var row = Adapter("OnlineUiWindowRowView.cs");
+		Assert.Contains("OnlineUiSurfaceParts.DestroyView(_container);", row, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiSurfaceParts.DestroyView(Lines[Lines.Count - 1]);", row, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiSurfaceParts.DestroyView(leftover.gameObject);", row, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void RemovedControlsAndNewLinesAreReconciledInModelOrder()
 	{
 		var source = Flatten(Adapter("OnlineUiRowReconciler.cs"));

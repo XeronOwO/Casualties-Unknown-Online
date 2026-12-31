@@ -26,6 +26,15 @@ public sealed class DragTargetSelection
 
 	private float _cursorX;
 	private float _cursorY;
+	private float _nearestSquared = float.PositiveInfinity;
+
+	/// <summary>Resolve a competing native body hit without changing which teammates the wheel offers.</summary>
+	internal bool PrefersTeammate(float localX, float localY)
+	{
+		var dx = localX - _cursorX;
+		var dy = localY - _cursorY;
+		return _nearestSquared <= dx * dx + dy * dy;
+	}
 
 	/// <summary>The current target, or null before any range has been entered during this drag.</summary>
 	public ulong? Target { get; private set; }
@@ -38,6 +47,7 @@ public sealed class DragTargetSelection
 	/// <summary>Starts a new drag: no target and no history from the previous one.</summary>
 	public void Begin()
 	{
+		_nearestSquared = float.PositiveInfinity;
 		_entries.Clear();
 		_inRange.Clear();
 		_entered.Clear();
@@ -51,6 +61,7 @@ public sealed class DragTargetSelection
 	/// </summary>
 	public void BeginFrame(float cursorX, float cursorY)
 	{
+		_nearestSquared = float.PositiveInfinity;
 		_cursorX = cursorX;
 		_cursorY = cursorY;
 		_entered.Clear();
@@ -79,6 +90,12 @@ public sealed class DragTargetSelection
 		var dx = x - _cursorX;
 		var dy = y - _cursorY;
 		var inRange = Math.Abs(dx) <= halfWidth && Math.Abs(dy) <= halfHeight;
+		var squared = dx * dx + dy * dy;
+		if (inRange)
+		{
+			_nearestSquared = Math.Min(_nearestSquared, squared);
+		}
+
 		for (var i = 0; i < _entries.Count; i++)
 		{
 			var entry = _entries[i];
@@ -90,7 +107,7 @@ public sealed class DragTargetSelection
 			entry.Seen = true;
 			if (inRange && !entry.InRange)
 			{
-				entered(steamId, (dx * dx) + (dy * dy));
+				entered(steamId, squared);
 			}
 			else if (!inRange && entry.InRange)
 			{
@@ -105,7 +122,7 @@ public sealed class DragTargetSelection
 		_entries.Add(new Entry { SteamId = steamId, InRange = inRange, Seen = true });
 		if (inRange)
 		{
-			entered(steamId, (dx * dx) + (dy * dy));
+			entered(steamId, squared);
 		}
 
 		void entered(ulong id, float distanceSquared)

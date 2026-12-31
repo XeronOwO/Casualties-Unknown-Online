@@ -297,10 +297,10 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public bool IsInventoryItemReserved(Item? item) => domains.Session.SessionActive && item != null
 		&& domains.PlayerInteraction.IsInventoryItemReserved(OperationTrace.IdOf(item));
 
-	public bool UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default)
+	public DragWheelPhase UpdateTeammateWheel(Item? dragItem, bool allowHover = true, Vector2 pointer = default)
 	{
 		domains.DragUse.UpdateWheel(dragItem, allowHover, pointer);
-		return domains.DragUse.Choosing;
+		return domains.DragUse.PhaseForNativeDrag();
 	}
 
 	public bool ReleaseTeammateWheel(Item item) => domains.DragUse.Release(item);

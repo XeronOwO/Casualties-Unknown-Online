@@ -142,3 +142,94 @@ button now keeps a low-alpha fill and receives four thin white edge lines. Hover
 and press use slightly stronger fills, while the hit area, row height and menu
 placement remain unchanged. The focused `remote-backpack-nested` live case passed
 after deployment, and the UI surface pin suite covers the outline contract.
+
+### Overlapping teammates
+
+When two teammates overlap, the player right-clicks them, selects the other numbered name and sees which player will receive the next action. Each visible choice should have one light boundary, with the background world still visible. The border must leave selection to the button. Dismissing the menu should allow dragging to either player without changing recipients on release. Check the whole menu after switching targets, including the name selector and the actions. Distinguish active choices from graphics or internal controls on the same object.
+
+When the person dragging an item also stands under the pointer, passing over
+a teammate should keep the item moving. Pausing should offer the same choice
+of recipients and panels as it does when the player stands to one side. An
+already open personal backpack, trade or other local panel keeps the gesture.
+With no eligible teammate, dragging over one's own body still opens the
+native inventory. Releasing in the neutral area must leave the item in place.
+
+In the three-client reproduction the player first held a reachable dressing
+with no panel open. At the shared point both teammate bounds contained the
+pointer and the native body test also hit. The local ring opened before the
+quarter-second hover could finish. Keep native drag feedback during this
+interval and prevent only the automatic opening of the local ring.
+
+The first fix stopped every native body hit during a teammate hover. The
+two-client check exposed a second ambiguity. A teammate's outer bounds can
+also cover the exact centre of the person holding the item. Pointing there
+must still open the player's own inventory. When the native body test hits,
+compare the local inventory anchor with the nearest visible teammate centre
+under the pointer. Keep the local ring if its anchor is closer. Tied centres
+still allow the teammate choice, and opening the inventory explicitly keeps
+it local. This comparison applies only before a wheel opens. It cannot
+change the selected recipient, switch an open panel or redirect a release.
+
+### December 31 findings and checks
+
+The old menu check expected transparent idle rows. It missed the newer
+low-opacity buttons with white outlines. After selecting the other name,
+one frame still had twelve active buttons. Five belonged to the previous
+recipient and had zero size. This did not establish that a click had gone to
+the wrong player. Disable retired controls, panels and row containers
+immediately, then let Unity destroy them at frame end. Check the position
+and size of all four visible edges on every active button. The edges must
+ignore raycasts. Both names and all five actions passed after the change.
+
+Use fresh owned IP sessions on game build 27388784. The intermediate Debug
+Acceptance All build `0.1.0+6d73c147d-dirty` matched all 65 deployed files.
+SHA-256 prefixes were `3BB394FF2056AE7D` for GameAdapter, `4E033D978E005418`
+for Runtime, `8341F76F682FEC0B` for the plugin and `8A424A5D0E2E6713` for
+Acceptance.
+
+- In `two-member-spectator` the pointer hit a native body and both remote
+  bounds. The hint and two numbered names appeared with opacity near 0.42.
+  A scroll changed the selection, sliding back restored it, and neither
+  action opened a panel. A neutral release left the dressing on the ground.
+  Switching spectators and losing the current target also passed.
+- In a separate pair, `settings-page`, `online-window-review`,
+  `player-color-picker` and `rule-templates` passed with no in-case errors or
+  warnings. They exercised native tab and keyboard focus, both languages
+  across seven pages, reopening the colour picker, and template save,
+  preview, cancellation and application. The self-drag failure on that
+  build prompted the centre comparison above.
+
+### Retest after resolving the overlap
+
+The final Debug Acceptance All build on game 27388784 also identified
+itself as `0.1.0+6d73c147d-dirty`. Its 65 installed files matched the build.
+SHA-256 prefixes were `3D3B596E355967CC` for GameAdapter, `96E76D3CA92EBF98`
+for Runtime, `0F15B60278ABE116` for the plugin and `E18A08E83C2A25A8` for
+Acceptance.
+
+Run `direct-gestures,two-member-spectator,rule-templates` with a fresh
+owned IP session. All three passed in 168.7 s including setup. There were
+no errors during the measured windows or between them.
+
+- Dragging to the local centre hit the native body and one teammate's bounds.
+  Only the local inventory opened. A brief pass over the teammate opened
+  nothing. The backpack sector kept its place while disabled, then worked
+  when re-enabled. The chosen slot received the item once, and a full
+  inventory left the last item on the ground.
+- Seven active menu buttons had seven complete outlines. Both names had
+  prefixes and only one was selected. A scroll and a slide selected each
+  teammate in turn. The native body was outside that shared point on this run.
+  The spectator controls still switched targets and handled a departure.
+- The guest could only read the rules. The host saved, reopened, previewed,
+  applied, replaced and deleted a template across languages.
+
+The final `two-member-spectator` fixture places both guests at the host
+after picking up the dressing. It waits for a teammate's visible centre
+inside both bounds and a native body hit. Only placement is simulated.
+The held binding, cursor, wheel and release use in-process input. The case
+passed in a standalone 100.2 s run on the same build. At selection and
+after scrolling the pointer still hit both remote bounds and the native
+body. Two named choices remained visible, no backpack or chart opened,
+and cancellation left the item on the ground. All three clients reported
+zero errors from the suite marks through teardown. The launcher verified
+configuration restoration for each process. These are local IP checks.

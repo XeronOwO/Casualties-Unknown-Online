@@ -182,7 +182,17 @@
 			count++;
 		}
 	}
+	var pointer = Input.mousePosition;
+	var world = cam.ScreenToWorldPoint(pointer);
+	var bodyAtPointer = Physics2D.OverlapPoint(world, LayerMask.GetMask("Body", "Limb"));
+	var under = 0;
+	var boundsQuery = (CasualtiesUnknownOnline.Runtime.GameAdapter.IPlayerAnchorQuery)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IPlayerAnchorQuery));
+	foreach (var player in sync.RemotePlayers) {
+		if (!player.IsLocal && boundsQuery.TryGetRemoteBodyBounds(player.SteamId, out var box) &&
+			pointer.x >= box.Left && pointer.x <= box.Right && Screen.height - pointer.y >= box.Top && Screen.height - pointer.y <= box.Bottom) under++;
+	}
 	return System.Text.Json.JsonSerializer.Serialize(new {
+		pointerX=pointer.x, pointerY=pointer.y, bodies=under, nativeHit=bodyAtPointer != null, selfX=world.x-self.x, selfY=world.y-self.y,
 		ok=true, mode, id=id.ToString("X"), point.x, point.y, cast, owned, count, binding=binding.ToString(),
 		ground=item && item.transform.parent == null, inReach=item && pc.body.DoPickupCheck(item, true),
 		drag=Id(pc.dragItem).ToString("X"), focus=Focus().ToString(), peer=peer.SteamId.ToString(), cue=Cue(),

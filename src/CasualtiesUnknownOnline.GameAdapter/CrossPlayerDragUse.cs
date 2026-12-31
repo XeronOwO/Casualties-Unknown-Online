@@ -28,6 +28,27 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 	internal bool Choosing => _wheel.Target != 0;
 	internal bool IsNamedOnWheel(ulong id) => _wheel.Lists(id);
 
+	internal DragWheelPhase PhaseForNativeDrag()
+	{
+		if (Choosing)
+		{
+			return DragWheelPhase.Choosing;
+		}
+
+		// A teammate's bounding box can extend over the local inventory anchor.
+		// Only arbitrate a native auto-open. A miss still allows the whole hover.
+		if (_hover.Pending && domains.Run.LocalBody is { } local && Camera.main is { } camera)
+		{
+			var centre = camera.WorldToScreenPoint(local.transform.position);
+			if (_selection.PrefersTeammate(centre.x, Screen.height - centre.y))
+			{
+				return DragWheelPhase.Hovering;
+			}
+		}
+
+		return DragWheelPhase.Idle;
+	}
+
 	private ulong? Observe(Vector2 pointer)
 	{
 		// The right-click menu and the drag must agree about the visible player, including a crouched or fallen body.

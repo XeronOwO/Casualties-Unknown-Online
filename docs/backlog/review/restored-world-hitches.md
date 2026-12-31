@@ -54,6 +54,7 @@ rules, including the inactive-object exceptions.
 - [x] Measure repeated chunk refreshes separately from item visibility. Check the order of notifications and complete tile state, including corrections outside the last changed cell.
 - [x] Hold the guest route and the number of solid cells constant. Compare the first probe crossing with a second descent on the same map. Measure local carving separately from receiving the replies and require the same cavity on both peers.
 - [x] Place a block on the guest and hit it before the host replies. Check that a second hit after confirmation adds to the first on both peers. Recheck clearing, support, drops, sounds and repair.
+- [x] Check the host's first physics activation of a concentrated restored pile and a guest throw at a one-cell wall.
 - [ ] Identify and resolve the reported guest freeze during movement.
 
 ## Evidence for 2026-12-27
@@ -147,9 +148,13 @@ copy a save or a profile. The first report covers a new world. The report
 under `continued` covers Continue in new processes. Each must pass separately.
 Omitting `--cold-continue` on a fresh run measures only the first half.
 
-The case checks the pair, saved identities and definitions, both guest
-passes, host confirmation of guest custody and the released item on both
-clients. It waits for the two recorder completion messages outside the game
+Three category commands now put three copies of each definition within a
+single camera view. The sample records the new instances before native
+registration. Existing loot cannot substitute for a missing copy or the
+guest's pickup. Both starts check the pair, saved identities, definitions,
+both guest passes, host custody and release on both clients. Each includes
+three descents on the same route with the probe suppressed, enabled and
+already spent. The case waits for the recorder messages outside the game
 threads. Each phase reports frame intervals in microseconds. Read the counts
 of intervals at or above 100 ms separately from the functional verdict.
 The threshold flags a sample for investigation, without attributing the
@@ -352,3 +357,43 @@ remote playback per break in both directions. `late-join` admitted the
 guest to a running world. The building and join cases had 5/4 and 2/1
 host/guest warnings respectively, with 1/2 outside the cases and no
 errors in the suite. Both configurations were restored and verified.
+
+### First simulation of restored drops on 2026-12-31
+
+In an initial concentrated sample the host stalled for four consecutive
+frames (143, 462, 422 and 198 ms) as a guest approached 177 loose items.
+Continue had forced continuous collision detection on the entire pile.
+The host now retains the existing mode at zero velocity and spin. A moving
+or spinning drop still enables continuous detection on creation, adoption
+and re-placement. Guest prediction, gravity and saved rows are unchanged.
+
+Repeat the cold run above on game 27388784. Both direct-IP pairs used
+Debug Acceptance with 65 verified files and 382 targets per client. The
+control used `0.1.0+9885b45d8-dirty` (adapter and acceptance SHA-256
+prefixes `4B1712DD7D45` and `F73B193782BB`). The fix used
+`0.1.0+8479b0b9a-dirty` (`62213A15E9A1` and `223F23330653`).
+
+| Run | Wall / setup / case (s) | Host / guest frames | First pass peak (ms) | Route peak (ms) | Gaps ≥100 ms |
+|---|---|---|---|---|---|
+| Control fresh | 70.3 / 3.0 / 66.6 | 3,769 / 3,054 | 21.0 / 19.8 | 51.7 / 37.3 | 0 / 0 |
+| Control continued | 82.0 / 3.1 / 76.4 | 2,779 / 2,789 | 1,030.8 / 22.8 | 1,030.8 / 41.9 | 17 / 0 |
+| Fixed fresh | 70.2 / 3.7 / 65.9 | 3,543 / 2,991 | 89.2 / 41.7 | 89.2 / 44.3 | 0 / 0 |
+| Fixed continued | 80.6 / 3.7 / 76.2 | 3,364 / 2,909 | 46.7 / 37.2 | 46.7 / 39.5 | 0 / 0 |
+
+Only the continued control failed. All 171 stationary drops differed
+from their prefab mode. The host peak had 171 simulated items, none
+visible, 7.8 ms of CUO update and no collection or terrain refresh.
+All 171 modes matched after the fix. Both pairs saw all 171 on both guest
+passes, retained the same players and items on Continue, picked up and
+released a spawned bandage and cleared exactly 109 cells once. Warnings
+were 1/2 fresh and 2/1 continued with no errors. The worlds differed
+across builds. This isolates a host regression in a synthetic pile.
+The original guest freeze still needs its own timing evidence.
+
+Run `world-commands` on a fresh pair for the throw regression. After rejoin
+and Continue the guest picked up the same circuit board and threw it at
+full force. Both measured 70.36 horizontal units/s. The host saw continuous
+mode for all 163 samples, a maximum x of 1.27 before the wall at 2 and a
+landing within 0.16 units of the guest copy. The case passed in 83.6 s
+(114.6 s wall, 29.9 s shared setup) with 5/3 warnings, three outside the
+case and no errors. Both clients restored their configurations.

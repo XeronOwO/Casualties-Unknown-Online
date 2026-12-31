@@ -136,11 +136,7 @@ internal sealed class ItemApplication
 				item.transform.SetParent(null);
 				item.transform.position = new Vector3(pos.X, pos.Y, 0f);
 				item.transform.eulerAngles = new Vector3(0f, 0f, rotation);
-				if (item.rb.bodyType != RigidbodyType2D.Static)
-				{
-					item.rb.velocity = new Vector2(vel.X, vel.Y);
-					item.rb.angularVelocity = angularVelocity;
-				}
+				_scene.ApplyWorldMotion(item.rb, vel, angularVelocity);
 				if (parentItemId != 0)
 				{
 					_scene.BindToContainer(item, parentItemId, parentPos);

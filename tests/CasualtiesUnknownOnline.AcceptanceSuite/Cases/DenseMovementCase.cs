@@ -46,30 +46,29 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		await Task.WhenAll(run.CloseWindowAsync(host, token), run.CloseWindowAsync(guest, token));
 		var site = await Read(host, "site");
 		context.Read("site", site);
-		JsonElement hostObjects;
+		Dictionary<string, string> expected;
 		if (saved == null)
 		{
 			var x = (int)Number(site, "x");
 			var y = (int)Number(site, "y");
 			var probe = (int)Number(site, "probeY");
 			await Command($"/fill {x - 6} {probe - 6} {x + 6} {probe + 6} casualties_unknown:wood");
-			foreach (var center in new[] { x, x - 72, x + 72 })
-			{
-				await Command($"/fill {center - 7} {y - 5} {center + 7} {y + 5} casualties_unknown:air");
-				await Command($"/fill {center - 7} {y - 6} {center + 7} {y - 6} casualties_unknown:wood");
-			}
+			await Command($"/fill {x - 12} {y - 5} {x + 12} {y + 5} casualties_unknown:air");
+			await Command($"/fill {x - 12} {y - 6} {x + 12} {y - 6} casualties_unknown:wood");
 			var seed = await Read(host, "seed");
 			context.Read("category", seed);
+			Require(DenseMovementBaseline.SeedGroupsReady(seed), "not all three category batches were spawned");
 			var kinds = seed.GetProperty("kinds").Deserialize<string[]>()!;
-			hostObjects = await UntilAsync(() => Read(host, "freeze"),
-				s => DenseMovementBaseline.SeedReady(s, kinds), "all spawned kinds on host", token);
+			expected = DenseMovementBaseline.LooseItems(seed);
+			Require(DenseMovementBaseline.SeedReady(expected, kinds), "missing or unexpected spawned definitions");
 		}
 		else
 		{
-			hostObjects = await UntilAsync(() => Read(host, "freeze"),
-				s => DenseMovementBaseline.MatchesPile(s, saved.Items, allowExtra: true), "restored pile on host", token);
+			expected = saved.Items;
 		}
 
+		var hostObjects = await UntilAsync(() => Read(host, "freeze"),
+			s => DenseMovementBaseline.MatchesPile(s, expected, allowExtra: true), "complete pile on host", token);
 		context.Read("host objects", hostObjects);
 		var items = DenseMovementBaseline.LooseItems(hostObjects);
 		var guestObjects = await UntilAsync(() => Read(guest, "freeze"),
@@ -78,7 +77,7 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		var member = await run.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest");
 		var owner = Text(await run.ActionAsync(host, "state", token), "steamId");
 		Require(owner.Length > 0 && owner != member, "expected two distinct players");
-		var baseline = new DenseMovementBaseline(owner, member, items);
+		var baseline = new DenseMovementBaseline(owner, member, items, saved?.Spawned ?? expected.Keys.ToArray());
 		if (saved == null)
 		{
 			await SaveContinueCycle.SaveAsync(context, token);
@@ -126,15 +125,17 @@ internal sealed class DenseMovementCase : AcceptanceCase
 		}
 
 		await Command($"/tp {member} {Number(site, "x")} {Number(site, "y")}");
-		var target = await UntilAsync(() => Read(guest, "near"), s => baseline.Items.ContainsKey(Text(s, "target")), "moving back to the pile", token);
-		var id = Text(target, "target");
+		var target = await UntilAsync(() => Read(guest, "near"), s => baseline.ReachableDrop(s) != null, "reaching a spawned item", token);
+		var id = baseline.ReachableDrop(target)!;
 		Task<JsonElement> Interact(string mode) => fixture.ReadAsync(guest, "category-items", token, ("mode", mode), ("id", id));
 		Require((await Interact("pickup")).GetProperty("held").GetBoolean(), "pickup failed");
 		await UntilAsync(() => Read(host, "inspect"), s => baseline.InGuestHands(s, id), "host confirmed guest custody", token);
 		Require(!(await Interact("drop")).GetProperty("held").GetBoolean(), "release failed");
 		await Task.WhenAll(new[] { host, guest }.Select(url =>
 			UntilAsync(() => Read(url, "inspect"), s => baseline.Released(s, id), "released item", token)));
-		context.Note("guest picked up and released " + Text(target, "kind") + " with its original id on both clients");
+		context.Note("guest picked up and released " + baseline.Items[id] + " with its original id on both clients");
+		var stationary = baseline.CheckInitialCollisions(hostObjects, restored: saved != null);
+		context.Note($"all {baseline.Spawned.Length} host drops matched their prefab collision mode ({stationary} at rest)");
 
 		Task<JsonElement> Read(string url, string mode) => fixture.ReadAsync(url, "dense-movement", token, ("mode", mode));
 

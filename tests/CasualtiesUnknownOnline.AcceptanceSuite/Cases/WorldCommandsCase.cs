@@ -33,6 +33,7 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		var second = $"{x + 2} {y + 1}";
 		var start = context.MemberId;
 		var categoryItems = new HashSet<string>();
+		var releasedId = "";
 		var floor = y + 2;
 		var center = x + 1 + (x + 1.5f < Number(area, "px") ? -5 : 5);
 		var dropY = floor + 4.5f;
@@ -151,6 +152,7 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		context.Note(await run.WaitForMemberToFollowContinueAsync(start, token));
 		await Compare("restored", 11, 7);
 		await SettledItems("restored");
+		await ThrowRestoredItem(releasedId);
 		await DrillGravity("native", 0f);
 		await DrillGravity("online", 1f);
 
@@ -234,6 +236,39 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			Require(!Flag(released, "held"), "guest failed to drop the category item");
 			context.Read("guest released a category item", released);
 			await SettledItems("released");
+			releasedId = id;
+		}
+
+		async Task ThrowRestoredItem(string id)
+		{
+			bool Tracked(JsonElement row) => Text(row, "id") == id;
+			var origin = Rows(await Pool(host)).Single(Tracked);
+			await Command(host, FormattableString.Invariant($"/tp {start} {Number(origin, "px")} {floor + 2}"), token);
+			await UntilAsync(() => Pool(guest), s => Rows(s).Any(row => Tracked(row) && Flag(row, "reachable")), "throw pickup range", token);
+			Require(Flag(await Pool(guest, "pickup", id), "held"), "guest could not pick up a second time");
+			await UntilAsync(() => Pool(host), s => Rows(s).All(row => Text(row, "id") != id), "host pickup before throw", token);
+			await Pool(host, "watch", id);
+			var launch = await Pool(guest, "throw", id);
+			context.Read("guest full-force throw", launch);
+			Require(!Flag(launch, "held") && Flag(launch, "continuous") && Number(launch, "forward") >= 30,
+				"guest did not launch the item towards the wall");
+			// A thrown item can come to rest on the plushie beside the wall.
+			// The earlier single-layer floor check still applies before the throw.
+			bool Landed(JsonElement row) => Tracked(row) && Number(row, "gravity") > 0 && Number(row, "speed") < 0.15f
+				&& Number(row, "px") > center - 6 && Number(row, "px") < center + 7
+				&& Number(row, "py") >= floor - 0.25f && Number(row, "py") < floor + 4;
+			var landed = await UntilAsync(() => Pool(host), s => Rows(s).Any(Landed), "restored item inside the walls", token);
+			var flight = await Pool(host, "flight", id);
+			context.Read("host flight to right wall at " + (center + 7), flight);
+			Require(Number(flight, "frames") > 0 && Number(flight, "forward") > 0 && Number(flight, "discrete") == 0
+				&& Number(flight, "furthest") > center + 5.5 && Number(flight, "furthest") < center + 7,
+				"host missed the continuous flight or the item did not stop at the wall");
+			var stop = Rows(landed).Single(Tracked);
+			context.Read("host landing", stop);
+			var copy = await UntilAsync(() => Pool(guest), s => Rows(s).Any(row => Landed(row)
+				&& Math.Abs(Number(row, "px") - Number(stop, "px")) < 0.25
+				&& Math.Abs(Number(row, "py") - Number(stop, "py")) < 0.25), "guest landing matched host", token);
+			context.Read("guest landing", Rows(copy).Single(Tracked));
 		}
 
 		async Task SettledItems(string stage)

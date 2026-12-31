@@ -416,13 +416,8 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			BindToContainer(item, w.ParentItemId, w.ParentPosition);
 		}
 
-		if (item.rb.bodyType == RigidbodyType2D.Static)
-		{
-			return;
-		}
-		item.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
-		item.rb.angularVelocity = w.AngularVelocity;
-		if (_session.Role == SessionRole.Guest)
+		ApplyWorldMotion(item.rb, w.Vel, w.AngularVelocity);
+		if (_session.Role == SessionRole.Guest && item.rb.bodyType != RigidbodyType2D.Static)
 		{
 			// The guest's world items are frozen (kinematic) from birth — a
 			// dynamic materialization would simulate locally until the position
@@ -433,14 +428,23 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			// local physics on the first stream tick.
 			item.rb.bodyType = RigidbodyType2D.Kinematic;
 		}
-		else
+	}
+
+	internal void ApplyWorldMotion(Rigidbody2D body, NetVector2 velocity, float spin)
+	{
+		if (body.bodyType == RigidbodyType2D.Static)
 		{
-			// The game's throw sets continuous collision detection (Body.cs:1664) —
-			// a Discrete materialization misses fast wall hits and the item
-			// tunnels INTO the wall, which the host's position stream then pins
-			// on every guest ("thrown item through the wall, stuck inside").
-			// Same for a fast roll-out; the extra cost is one item.
-			item.rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+			return;
+		}
+
+		body.velocity = new Vector2(velocity.X, velocity.Y);
+		body.angularVelocity = spin;
+		// Body.ThrowItem protects a moving item against tunnelling. Continue
+		// restores whole piles with zero momentum. Keep their authored modes
+		// so waking the pile does not run continuous checks on every pair.
+		if (_session.Role == SessionRole.Host && (velocity.X != 0f || velocity.Y != 0f || spin != 0f))
+		{
+			body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 		}
 	}
 
@@ -546,11 +550,7 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			// ("item in the wrong place / overlapping" class of bugs).
 			existing.transform.position = new Vector3(w.Pos.X, w.Pos.Y, 0f);
 			existing.transform.eulerAngles = new Vector3(0f, 0f, w.Rotation);
-			if (existing.rb.bodyType != RigidbodyType2D.Static)
-			{
-				existing.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
-				existing.rb.angularVelocity = w.AngularVelocity;
-			}
+			ApplyWorldMotion(existing.rb, w.Vel, w.AngularVelocity);
 			MaterializeRowContents(existing, w);
 
 			_log.LogInformation("[ItemBind] bound existing {Type} at ({X:F1}, {Y:F1}) to id {ItemId} (no materialization).",

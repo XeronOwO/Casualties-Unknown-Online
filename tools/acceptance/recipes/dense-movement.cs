@@ -45,7 +45,7 @@
 	}
 	if (mode == "read")
 	{
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true, finished=phases != null && phases.Count == 6, result=phases});
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true, finished=phases != null && phases.Count == 7, result=phases});
 	}
 	var x = 12;
 	var y = (int)level.halfHeight - 244;
@@ -136,17 +136,39 @@
 			return System.Text.Json.JsonSerializer.Serialize(new {ok=false,error="pool",count=types.Count,keys=string.Join(",",pool.Keys)});
 		var console = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandControl))
 			as CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandControl;
+		// Start registers Item.allItems on a later frame. Capture just the new scene
+		// instances synchronously so nearby loot cannot stand in for a missing drop.
+		var prior = new System.Collections.Generic.HashSet<Item>(UnityEngine.Object.FindObjectsOfType<Item>());
+		var random = UnityEngine.Random.state;
+		var groups = new System.Collections.Generic.List<object>();
 		pool.Add(sample,types);
 		try
 		{
-			foreach (var offset in new [] {0,-72,72})
+			UnityEngine.Random.InitState(1231);
+			foreach (var center in new [] {x-5,x,x+5})
 			{
-				if (!console.TryExecute("/spawncategory "+sample+" "+(x+offset)+","+y))
+				if (!console.TryExecute("/spawncategory "+sample+" "+center+","+y))
 					return "{\"ok\":false,\"error\":\"command-rejected\"}";
+				var response = console.Lines[console.Lines.Count-1];
+				var created = 0;
+				if (response.Key == "native.created" && response.Args != null && response.Args.Count > 0)
+					int.TryParse(response.Args[0],out created);
+				groups.Add(new {center,created});
 			}
 		}
-		finally { pool.Remove(sample); }
-		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,count=types.Count,kinds=types,reply=console.Lines[console.Lines.Count-1].Key});
+		finally
+		{
+			UnityEngine.Random.state = random;
+			pool.Remove(sample);
+		}
+		var spawned = new System.Collections.Generic.List<object>();
+		foreach (var created in UnityEngine.Object.FindObjectsOfType<Item>())
+		{
+			if (prior.Contains(created) || created.transform.parent) continue;
+			var marker = created.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+			spawned.Add(new {id=marker ? marker.Id.ToString() : "",kind=created.id});
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,count=types.Count,kinds=types,groups,rows=spawned});
 	}
 	var items = new System.Collections.Generic.List<Item>();
 	var sprites = new System.Collections.Generic.List<UnityEngine.SpriteRenderer>();
@@ -158,15 +180,23 @@
 	{
 		if (!item || item.transform.parent || !item.rb) continue;
 		var pos = item.transform.position;
-		if (Mathf.Abs(pos.y-y) > 6f || Mathf.Abs(pos.x-x) > 7f) continue;
+		if (Mathf.Abs(pos.y-y) > 12f || Mathf.Abs(pos.x-x) > 12f) continue;
 		var identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		if (!identity || identity.Id == 0) { unbound++; continue; }
 		items.Add(item);
 		names.Add(item.id);
 		identities.Add(identity.Id.ToString());
-		rows.Add(new {id=identity.Id.ToString(),kind=item.id});
 		sprites.Add(item.GetComponent<UnityEngine.SpriteRenderer>());
 		if (mode == "freeze" || mode == "sample") item.rb.gravityScale = 0f;
+		if (mode == "freeze" && !guest)
+		{
+			var rb = item.rb;
+			var prefab = Resources.Load<GameObject>(item.id);
+			var source = prefab ? prefab.GetComponent<Rigidbody2D>() : null;
+			rows.Add(new {id=identity.Id.ToString(),kind=item.id,actual=(int)rb.collisionDetectionMode,
+				authored=source ? (int)source.collisionDetectionMode : -1,stationary=rb.velocity.sqrMagnitude==0f && rb.angularVelocity==0f});
+		}
+		else rows.Add(new {id=identity.Id.ToString(),kind=item.id});
 	}
 	if (mode == "inspect")
 	{
@@ -182,12 +212,12 @@
 	}
 	if (mode == "near")
 	{
+		var targets = new System.Collections.Generic.List<string>();
 		for (var i=0; i<items.Count; i++)
 		{
-			if (camera.body.DoPickupCheck(items[i],true))
-				return System.Text.Json.JsonSerializer.Serialize(new {ok=true,target=identities[i],kind=items[i].id});
+			if (camera.body.DoPickupCheck(items[i],true)) targets.Add(identities[i]);
 		}
-		return "{\"ok\":true,\"target\":\"\"}";
+		return System.Text.Json.JsonSerializer.Serialize(new {ok=true,targets});
 	}
 	if (mode == "sample")
 	{
@@ -210,15 +240,16 @@
 			var maxima = new int[9];
 			try
 			{
-				if (guest) { native.noClip = true; camera.body.rb.simulated = false; native.noClipPos = original; level.canStartMercRun = true; }
+				if (guest) { native.noClip = true; camera.body.rb.simulated = false; native.noClipPos = original; level.canStartMercRun = false; }
 				yield return null;
-				foreach (var phase in new [] {"idle","approach","pass","return","away","repeat"})
+				foreach (var phase in new [] {"idle","approach","pass","return","control","away","repeat"})
 				{
-					if (phase=="repeat" && guest)
+					if (guest && (phase=="away" || phase=="repeat"))
 					{
 						native.noClipPos = new Vector2(x,y+29);
 						camera.body.transform.position = native.noClipPos;
 						yield return null;
+						if (phase=="away") level.canStartMercRun = true;
 					}
 					bool crossed = false;
 					var duration = phase=="idle" ? 2800 : (phase=="pass" || phase=="return") ? 3200 : 5400;
@@ -245,7 +276,7 @@
 							if (phase=="approach") height = Mathf.Lerp(original.y,y+29,t);
 							if (phase=="pass") height = Mathf.Lerp(y+29,y-26,t);
 							if (phase=="return") height = Mathf.Lerp(y-26,y+29,t);
-							if (phase=="away" || phase=="repeat")
+							if (phase=="control" || phase=="away" || phase=="repeat")
 							{
 								height = Mathf.Lerp(y+29,y-210,t);
 								if (!crossed && height < level.halfHeight * 0.2f)

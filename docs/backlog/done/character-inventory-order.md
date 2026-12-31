@@ -71,3 +71,13 @@ There were three more warnings outside the cases and no in-case errors. Warnings
 - [x] Check all ordinary inventory sends at their common source. Keep the exit snapshot and the divergence diagnostics.
 - [x] Exercise both players, item use, entry and recovery. Record which races were forced and which observations depended on timing.
 - [x] Start a second world in the lobby. Check both directions of combining items and moving a whole or partial container, including the next character report.
+
+## Three-player follow-up
+
+On 2026-12-31, `two-member-container-transfer` passed in 97.8 s and the original `remote-container-transfer` passed in 17.3 s. Use the owned fresh IP run with those two case names. Shared setup took 30.9 s. All three clients ran game build 27388784 with the 65 verified files of the All acceptance edition at `0.1.0+769b39dce-dirty` (SHA-256 prefixes for the adapter `756F44782D1198B2`, runtime `DB198CF7379C2728`, plugin `FD9117ED5F04269C` and acceptance assembly `2C6EF5E9E5B07F3E`). All three verified 382 patches.
+
+- With the host watching, one guest moved two bandages to the other guest's empty duffel. The open panel went from zero to two buttons without reopening.
+- With the second guest watching, the first guest moved one of two bandages into the host's four-item bag. The same five buttons stayed in order on a retry against the full bag. One bandage stayed in the source.
+- The second guest saw an empty bag, left and disappeared from the host roster. Only then did the host transfer both bandages. On return with the same identity the observer saw both on the first opening. Each checkpoint compared three ownership tables, the owners' slots and ordered contents, both displayed bags, unique copies and the native panel's item references.
+
+The setup positioned the second guest, opened the displayed bag through the native container entry and staged the release against a visible button. These checks cover the resulting state and display. They do not measure pointer accuracy, public Steam transport or perceived sound. Both isolated guests reported Steam initialization errors before the direct session. There were no in-case errors. Custody warnings during entry and absence included the absent guest's duffel and two bandages. Final samples agreed on all 376 objects on every client. All three processes exited and all configuration restores passed.

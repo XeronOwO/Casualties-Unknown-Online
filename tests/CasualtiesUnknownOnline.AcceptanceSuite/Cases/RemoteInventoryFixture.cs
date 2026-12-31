@@ -100,8 +100,8 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		bool IsTarget(JsonElement button) => Text(button, "itemId") == target && Text(button, "itemOwner") == owner && button.GetProperty("active").GetBoolean();
 	}
 
-	internal Task<JsonElement> GestureAsync(string url, string mode, CancellationToken token, string item = "0", string cast = "-1") =>
-		ReadAsync(url, "remote-gesture", token, ("mode", mode), ("owner", "auto"), ("item", item), ("cast", cast), ("moved", "1"), ("limb", "0"), ("frame", ""));
+	internal Task<JsonElement> GestureAsync(string url, string mode, CancellationToken token, string item = "0", string cast = "-1", string owner = "auto") =>
+		ReadAsync(url, "remote-gesture", token, ("mode", mode), ("owner", owner), ("item", item), ("cast", cast), ("moved", "1"), ("limb", "0"), ("frame", ""));
 
 	internal async Task<JsonElement> ReadAsync(string url, string recipe, CancellationToken token, params (string Key, string Value)[] args)
 	{

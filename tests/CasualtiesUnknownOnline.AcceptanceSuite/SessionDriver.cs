@@ -3145,7 +3145,8 @@ internal sealed class SessionDriver(Options options)
 			warningCount,
 			errorCount,
 			ReadString(value, "firstWarning"),
-			ReadString(value, "firstError"));
+			ReadString(value, "firstError"),
+			ReadString(value, "secondError"));
 	}
 
 	private static int ReadInt(JsonElement value, string name) =>
@@ -3421,6 +3422,6 @@ internal sealed class SessionDriver(Options options)
 }
 
 /// <summary>The Warning/Error lines one client wrote during one case, and the first line of each kind.</summary>
-internal sealed record LogCounts(int Warnings, int Errors, string FirstWarning, string FirstError);
+internal sealed record LogCounts(int Warnings, int Errors, string FirstWarning, string FirstError, string SecondError = "");
 
 

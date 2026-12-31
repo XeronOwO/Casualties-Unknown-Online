@@ -83,11 +83,10 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		Require(Boolean(hostColoured, "ok"), "the host's colour did not apply: " + Raw(hostColoured));
 
 		var savedEnemies = await SavedEnemyRoster.StageAsync(context, cancellationToken).ConfigureAwait(false);
-		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
-		var live = NewestLive(saveRoot!);
-		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
-		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
-		savedEnemies.VerifyCut(context, "first entry", live!);
+		var saved = CommittedSave.Read(context, await SaveContinueCycle.SaveAndNameAsync(context, cancellationToken).ConfigureAwait(false));
+		var live = saved.Live;
+		saved.RequireSameWorld(CommittedSave.Read(context, await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false)));
+		savedEnemies.VerifyCut(context, "first entry", live);
 		await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var firstMark = AcceptanceLog.Mark(context.HostLogPath);
 		var first = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
@@ -115,22 +114,22 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		Require(DetailsCopies(firstHostBag, HostMarkerLabel, 3) >= 1, "the continue did not restore the host's own body from the game's save: " + Raw(firstHostBag));
 		Require(DetailsCopies(firstBag, HostMarkerLabel, 3) == 0, "the member's bag carries the host's marker, so it was read from the host's save: " + Raw(firstBag));
 
-		var liveSource = $"({context.ReportedHostSavePath(live!)});";
+		var liveSource = $"({context.ReportedHostSavePath(live)});";
 		Require(first.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the first entry did not load the expected live archive: " + first);
-		var worldFolder = Path.GetDirectoryName(live!)!;
+		var worldFolder = Path.GetDirectoryName(live)!;
 		var backupFolder = Path.Combine(worldFolder, "backups");
 		var backupAside = Path.Combine(worldFolder, "backups.reentry-red");
 		var aside = live + ".reentry-red";
 		var red = string.Equals(Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_RED"), Name, StringComparison.Ordinal);
 		try
 		{
-			await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
-			savedEnemies.VerifyCut(context, "second entry", live!);
+			saved.RequireSameWorld(CommittedSave.Read(context, await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false)));
+			savedEnemies.VerifyCut(context, "second entry", live);
 			if (red)
 			{
 				// The leave rewrites live.cuoz, so the archive is removed after that cut. The
 				// backups go too: the reader would otherwise promote one and the red would pass.
-				File.Move(live!, aside, overwrite: true);
+				File.Move(live, aside, overwrite: true);
 				if (Directory.Exists(backupFolder))
 				{
 					Directory.Move(backupFolder, backupAside);
@@ -171,9 +170,9 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		}
 		finally
 		{
-			if (File.Exists(aside) && !File.Exists(live!))
+			if (File.Exists(aside) && !File.Exists(live))
 			{
-				File.Move(aside, live!);
+				File.Move(aside, live);
 			}
 
 			if (Directory.Exists(backupAside))
@@ -403,14 +402,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		}
 
 		return await context.RecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
-	}
-
-	private static string? NewestLive(string saveRoot)
-	{
-		var lives = Directory.EnumerateFiles(saveRoot, "live.cuoz", SearchOption.AllDirectories).ToArray();
-		return lives.Length == 0
-			? null
-			: lives.OrderByDescending(path => new FileInfo(path).LastWriteTimeUtc).First();
 	}
 
 	/// <summary>The stored character's item list as a stable string: type/label/swatch, depth-first order.</summary>

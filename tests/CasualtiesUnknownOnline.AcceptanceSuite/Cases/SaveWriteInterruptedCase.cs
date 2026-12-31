@@ -25,12 +25,13 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 
 	public override CaseCost Cost => CaseCost.InRun;
 
-
-	/// <summary>
-	/// The damaged-live path reports itself loudly twice: the unreadable live archive and the backup
-	/// that replaced it. Those two errors are the row's premise; any other error still fails the gate.
-	/// </summary>
-	public override int AllowedErrors => 2;
+	internal static ExpectedHostErrors RecoveryErrors(string world, string backup)
+	{
+		const string reader = "[CasualtiesUnknownOnline.Runtime.Persistence.SaveArchiveReader]";
+		return new ExpectedHostErrors(
+			$"{reader} Live archive of world {world} could not be read; trying the unpacked snapshot or the newest backup.",
+			$"{reader} World {world} opened from backup {backup} after a damaged live snapshot.");
+	}
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -55,20 +56,17 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		Require(Boolean(second, "ok"), "the member's second colour did not apply: " + Raw(second));
 		var secondCut = await SaveContinueCycle.SaveAndNameAsync(context, cancellationToken).ConfigureAwait(false);
 		Require(secondCut.Length > 0, "the second save cut did not commit");
-		var secondBackup = BackupPathOf(secondCut);
-		Require(secondBackup.Length > 0, "the second save cut did not name the archive it wrote: " + secondCut);
-		secondBackup = context.ResolveHostSavePath(secondBackup);
-		Require(File.Exists(secondBackup), "the second save named an archive that is not on disk: " + secondBackup);
+		var committed = CommittedSave.Read(context, secondCut);
+		var secondBackup = committed.Backup;
 		var storedSecond = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("stored after second save", storedSecond);
 		Require(HasItem(storedSecond, "MemberColor", 7), "the second save did not store the member's colour 7: " + Raw(storedSecond));
 
-		var live = NewestLive(saveRoot);
-		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
-		var backupFolder = Path.Combine(Path.GetDirectoryName(live!)!, "backups");
-		var moved = Path.Combine(Path.GetDirectoryName(live!)!, "backups.red");
+		var live = committed.Live;
+		var backupFolder = Path.Combine(Path.GetDirectoryName(live)!, "backups");
+		var moved = Path.Combine(Path.GetDirectoryName(live)!, "backups.red");
 		var red = string.Equals(Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_RED"), Name, StringComparison.Ordinal);
-		context.Note("live archive: " + live + " (" + new FileInfo(live!).Length + " bytes)");
+		context.Note("live archive: " + live + " (" + new FileInfo(live).Length + " bytes)");
 
 		// The leave takes a MenuReturn cut of its own, and that cut rewrites live.cuoz. The interrupted
 		// write must be staged after it, or the leave replaces the truncation with a healthy archive
@@ -76,10 +74,10 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		// continue, which restored "from the live snapshot").
 		var leaveCut = await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("leave cut", JsonDocument.Parse("\"" + Escape(leaveCut) + "\"").RootElement.Clone());
-		var leaveBackup = BackupPathOf(leaveCut);
-		Require(leaveBackup.Length > 0, "the leave cut did not name its backup: " + leaveCut);
-		leaveBackup = context.ResolveHostSavePath(leaveBackup);
-		Require(File.Exists(leaveBackup), "the leave cut named a backup that is not on disk: " + leaveBackup);
+		var leave = CommittedSave.Read(context, leaveCut);
+		committed.RequireSameWorld(leave);
+		var leaveBackup = leave.Backup;
+		Require(leaveBackup != secondBackup, "the menu cut did not create a distinct backup");
 		var aside = leaveBackup + ".menu-return";
 		try
 		{
@@ -98,12 +96,13 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 				context.Note("parked the leave's own backup so the second save's cut is the newest backup");
 			}
 
-			using (var stream = new FileStream(live!, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite))
+			using (var stream = new FileStream(live, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite))
 			{
 				// The truncated live archive is the interrupted write the row stages.
 			}
 
 			context.Note("truncated the live archive to 0 bytes");
+			context.ExpectedHostErrors = RecoveryErrors(committed.World, Path.GetFileName(secondBackup));
 			// Keep the guest subscribed while the corrupt archive is recovered. The fallback cut must
 			// still hand the stored character to this peer when it follows the continued world.
 			var memberId = context.MemberId;
@@ -179,14 +178,6 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		return reading;
 	}
 
-	private static string? NewestLive(string saveRoot)
-	{
-		var lives = Directory.EnumerateFiles(saveRoot, "live.cuoz", SearchOption.AllDirectories).ToArray();
-		return lives.Length == 0
-			? null
-			: lives.OrderByDescending(path => new FileInfo(path).LastWriteTimeUtc).First();
-	}
-
 	private static bool HasItem(JsonElement? reading, string label, int swatch)
 	{
 		if (reading is not { ValueKind: JsonValueKind.Object } element || !element.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
@@ -210,20 +201,6 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		}
 
 		return false;
-	}
-
-	/// <summary>The archive path named by a cut's own committed line (<c>...; backup &lt;path&gt;; ...</c>).</summary>
-	private static string BackupPathOf(string cutLine)
-	{
-		var at = cutLine.LastIndexOf("backup ", StringComparison.Ordinal);
-		if (at < 0)
-		{
-			return string.Empty;
-		}
-
-		var start = at + "backup ".Length;
-		var end = cutLine.IndexOf(';', start);
-		return (end < 0 ? cutLine[start..] : cutLine[start..end]).Trim();
 	}
 
 	/// <summary>How many items in this body carry the stored marker: label and swatch in the details string.</summary>

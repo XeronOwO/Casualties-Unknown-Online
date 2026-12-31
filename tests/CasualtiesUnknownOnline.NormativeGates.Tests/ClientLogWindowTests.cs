@@ -62,6 +62,13 @@ public sealed class ClientLogWindowTests
 	}
 
 	[Fact]
+	public void AnUnrelatedErrorCannotSpendTheRecoveryCasesAllowance()
+	{
+		var logs = new CaseLogs(Clean, new LogCounts(0, 1, "", "guest exception"), null);
+		Assert.NotNull(logs.Judge(new SaveWriteInterruptedCase()));
+	}
+
+	[Fact]
 	public void AGapOnTheThirdProcessFailsTheSuiteOnlyOnce()
 	{
 		var pair = new CaseLogs(Clean, Clean, null);

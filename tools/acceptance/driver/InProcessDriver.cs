@@ -922,6 +922,7 @@
 		var errors = 0;
 		var firstWarning = "";
 		var firstError = "";
+		var secondError = "";
 		// The stack under the first error is what says which line threw: the marker line alone reads
 		// "NullReferenceException: Object reference not set to an instance of an object" and names nothing
 		// (measured 2026-11-26, `.acceptance/budget-1` run-settings: six errors, a bare NRE on the member).
@@ -944,6 +945,7 @@
 				} else if (sinceLine.StartsWith("[Error", System.StringComparison.Ordinal)
 					|| sinceLine.StartsWith("[Fatal", System.StringComparison.Ordinal)) {
 					errors++;
+					if (errors == 2) { secondError = sinceLine; }
 					if (firstError.Length == 0) {
 						firstError = sinceLine;
 						collecting = true;
@@ -968,6 +970,7 @@
 		putRaw(fields, escape, "errors", errors.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		putText(fields, escape, "firstWarning", firstWarning);
 		putText(fields, escape, "firstError", firstError);
+		putText(fields, escape, "secondError", secondError);
 		return finish(fields);
 	}
 

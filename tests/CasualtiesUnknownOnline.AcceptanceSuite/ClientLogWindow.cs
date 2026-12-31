@@ -70,9 +70,23 @@ internal sealed class ClientLogWindow
 	}
 }
 
+/// <summary>A deliberate fault must produce both expected host errors, in order, and no others.</summary>
+internal sealed record ExpectedHostErrors(string First, string Second)
+{
+	internal bool Matches(LogCounts host) => host.Errors == 2 && MatchesLine(host.FirstError, First)
+		&& MatchesLine(host.SecondError, Second);
+
+	private static bool MatchesLine(string text, string expected)
+	{
+		// The first error can include its stack. Only its header identifies the event.
+		var line = text.Split('\n', 2)[0].TrimEnd('\r');
+		return line.StartsWith("[Error", StringComparison.Ordinal) && line.EndsWith("] " + expected, StringComparison.Ordinal);
+	}
+}
+
 internal sealed record CaseLogs(LogCounts? Host, LogCounts? Member, LogCounts? Alt, string? Problem = null)
 {
-	internal string? Judge(AcceptanceCase acceptanceCase)
+	internal string? Judge(AcceptanceCase acceptanceCase, ExpectedHostErrors? expected = null)
 	{
 		if (Problem != null)
 		{
@@ -83,11 +97,12 @@ internal sealed record CaseLogs(LogCounts? Host, LogCounts? Member, LogCounts? A
 			return "a required client log count is unavailable";
 		}
 
-		var errors = Host.Errors + Member.Errors + (Alt?.Errors ?? 0);
-		if (errors > acceptanceCase.AllowedErrors)
+		var hostMatches = expected?.Matches(Host) ?? Host.Errors == 0;
+		if (!hostMatches || Member.Errors != 0 || Alt is { Errors: > 0 })
 		{
-			return $"log errors: {errors} (allowed {acceptanceCase.AllowedErrors}), host: {Host.FirstError}, member: {Member.FirstError}"
-				+ (Alt == null ? "" : $", alt: {Alt.FirstError}");
+			var wanted = expected == null ? "no errors" : $"only these host errors in order: {expected.First} / {expected.Second}";
+			return $"log errors: expected {wanted}, host ({Host.Errors}): {Host.FirstError} {Host.SecondError}, member ({Member.Errors}): {Member.FirstError}"
+				+ (Alt == null ? "" : $", alt ({Alt.Errors}): {Alt.FirstError}");
 		}
 		var warnings = Host.Warnings + Member.Warnings + (Alt?.Warnings ?? 0);
 		if (acceptanceCase.AllowedWarnings >= 0 && warnings > acceptanceCase.AllowedWarnings)
@@ -123,7 +138,7 @@ internal sealed record SuiteLogs(LogCounts? HostTotal, LogCounts? MemberTotal, L
 			var errors = counts.Sum(c => c.Errors);
 			// Subtracting counts cannot locate the first sample when both windows have messages.
 			return new LogCounts(Math.Max(0, all.Warnings - warnings), Math.Max(0, all.Errors - errors),
-				warnings == 0 ? all.FirstWarning : "", errors == 0 ? all.FirstError : "");
+				warnings == 0 ? all.FirstWarning : "", errors == 0 ? all.FirstError : "", errors == 0 ? all.SecondError : "");
 		}
 	}
 }

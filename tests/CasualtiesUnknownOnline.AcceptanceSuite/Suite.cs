@@ -284,6 +284,7 @@ internal static partial class Program
 			text.Append("warnings: ").Append(window.Warnings).Append('\n');
 			text.Append("first warning: ").Append(window.FirstWarning).Append('\n');
 			text.Append("first error: ").Append(window.FirstError).Append('\n');
+			text.Append("second error: ").Append(window.SecondError).Append('\n');
 			await File.WriteAllTextAsync(path, text.ToString()).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException or OperationCanceledException)
@@ -479,7 +480,7 @@ internal static partial class Program
 			var setup = context.Session.SetupMilliseconds;
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
 			var logs = await window.ReadAsync(context.Session.LogSinceAsync).ConfigureAwait(false);
-			var logFailure = logs.Judge(acceptanceCase);
+			var logFailure = logs.Judge(acceptanceCase, context.ExpectedHostErrors);
 			timeline.End(acceptanceCase.Name, logFailure is null ? "ok" : "fail");
 			return new CaseResult(
 				acceptanceCase.Name,
@@ -582,6 +583,8 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	public string OutputDirectory { get; } = outputDirectory;
 
 	public string? SaveRoot => _options.HostSaveRoot ?? _options.SaveRoot;
+
+	internal ExpectedHostErrors? ExpectedHostErrors { get; set; }
 
 	public string ResolveHostSavePath(string path) => RebaseSavePath(path, _options.SaveRoot, SaveRoot);
 
@@ -1044,12 +1047,6 @@ internal abstract class AcceptanceCase
 	// costs a world restart says so in Cost, and the runner pays it there instead of hiding the case.)
 
 	/// <summary>
-	/// The error lines this case is allowed to cause. Zero is the default: an error is a finding,
-	/// and the case must fail even when its behavioural readings happened to pass.
-	/// </summary>
-	public virtual int AllowedErrors => 0;
-
-	/// <summary>
 	/// The warning lines this case is allowed to cause. A negative value means "report only": the
 	/// count is visible in the report but not gated. A case with a known recurring warning must
 	/// declare a finite budget and name the warning rather than filter it out.
@@ -1229,6 +1226,11 @@ internal static class SuiteReport
 				builder.AppendLine($"- host first error: `{Escape(result.Logs.Host!.FirstError)}`");
 			}
 
+			if (!string.IsNullOrEmpty(result.Logs.Host?.SecondError))
+			{
+				builder.AppendLine($"- host second error: `{Escape(result.Logs.Host.SecondError)}`");
+			}
+
 			if (!string.IsNullOrEmpty(result.Logs.Alt?.FirstError))
 			{
 				builder.AppendLine($"- alt first error: `{Escape(result.Logs.Alt.FirstError)}`");
@@ -1305,6 +1307,7 @@ internal static class SuiteReport
 				memberWarnings = result.Logs.Member?.Warnings,
 				memberErrors = result.Logs.Member?.Errors,
 				hostFirstError = result.Logs.Host?.FirstError,
+				hostSecondError = result.Logs.Host?.SecondError,
 				memberFirstError = result.Logs.Member?.FirstError,
 				altWarnings = result.Logs.Alt?.Warnings,
 				altErrors = result.Logs.Alt?.Errors,

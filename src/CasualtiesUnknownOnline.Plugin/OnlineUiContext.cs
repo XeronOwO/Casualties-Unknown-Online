@@ -151,8 +151,6 @@ internal sealed class OnlineUiContext
 
 	internal Func<bool>? LeaveIp;
 
-	internal Func<ulong, ulong, bool>? TakeItem;
-
 	internal Func<ulong, bool>? CarryRemote;
 
 

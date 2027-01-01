@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 	private readonly ISessionControl _session;
 	private readonly PacketSender _sender;
 	private readonly PlayerCharacterAccess _characters;
+	private readonly IEntitySyncControl _entities;
 	private readonly IPlayerInteractionVisibility _visibility;
 	private readonly ItemKernelAuthority _kernelAuthority;
 	private readonly IHostRules _hostRules;
@@ -45,6 +47,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		ISessionControl session,
 		PacketSender sender,
 		PlayerCharacterAccess characters,
+		IEntitySyncControl entities,
 		IPlayerInteractionVisibility visibility,
 		ItemKernelAuthority kernelAuthority,
 		IHostRules hostRules,
@@ -54,6 +57,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		_session = session;
 		_sender = sender;
 		_characters = characters;
+		_entities = entities;
 		_visibility = visibility;
 		_kernelAuthority = kernelAuthority;
 		_hostRules = hostRules;
@@ -179,15 +183,16 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 			return;
 		}
 
+		var canRide = carriedHealth.Conscious && carriedHealth.Alive && StreamAllowsRide(carried);
 		if (msg.Piggyback)
 		{
-			if (!carriedHealth.Conscious || !carriedHealth.Alive)
+			if (!canRide)
 			{
 				_log.LogInformation("[Piggyback] refused: {Carried} is not conscious/alive and cannot climb.", carried);
 				return;
 			}
 		}
-		else if (carriedHealth.Conscious && carriedHealth.Alive)
+		else if (canRide)
 		{
 			// Cooperative default: the classic carry remains for unconscious/dead
 			// bodies; conscious-alive targets use the piggyback mode instead. The
@@ -205,7 +210,8 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		}
 
 		var carrierData = _characters.GetCharacterData(carrier);
-		if (carrierData?.Health is not { } carrierHealth || !carrierHealth.Conscious || !carrierHealth.Alive)
+		if (carrierData?.Health is not { } carrierHealth || !carrierHealth.Conscious || !carrierHealth.Alive
+			|| !StreamAllowsRide(carrier))
 		{
 			// The kernel's own invariant pins this (PlayerDomainModule.AssertCarryFields throws when a
 			// carrier is not alive/conscious), so the host rule does NOT lift it: an unrunnable relation
@@ -268,6 +274,14 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		});
 	}
 
+	private bool StreamAllowsRide(ulong player)
+	{
+		// The fast body stream can report forced sleep or collapse before the
+		// next health snapshot. A newly joined body may have no stream yet.
+		var body = player == _session.LocalSteamId ? _entities.LocalPlayer : _entities.GetRemotePlayer(player);
+		return body is not { CanControlRide: false };
+	}
+
 	private ulong ResolveStopCarrier(ulong sender, ulong carried)
 	{
 		if (carried == 0)
@@ -282,7 +296,19 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 
 		if (_carriedBy.TryGetValue(sender, out var currentCarrier) && sender == carried)
 		{
-			return currentCarrier;
+			// Either endpoint may report a failed carrier. An ordinary passenger
+			// action must still be possible when the request reaches the host.
+			var carrierHealth = _characters.GetCharacterData(currentCarrier)?.Health;
+			if (carrierHealth is { Alive: false } or { Conscious: false })
+			{
+				return currentCarrier;
+			}
+
+			if (_characters.GetCharacterData(sender)?.Health is { Alive: true, Conscious: true }
+				&& StreamAllowsRide(sender))
+			{
+				return currentCarrier;
+			}
 		}
 
 		return 0;

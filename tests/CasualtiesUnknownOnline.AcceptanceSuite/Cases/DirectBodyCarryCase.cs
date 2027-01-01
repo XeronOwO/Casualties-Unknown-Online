@@ -21,6 +21,8 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 			await CheckDirectionAsync(context, riderIsMember: true, cancellationToken).ConfigureAwait(false);
 			await StopAsync(context, cancellationToken).ConfigureAwait(false);
 			await CheckDirectionAsync(context, riderIsMember: false, cancellationToken).ConfigureAwait(false);
+			await CheckRescueAsync(context, memberCarries: true, cancellationToken).ConfigureAwait(false);
+			await CheckRescueAsync(context, memberCarries: false, cancellationToken).ConfigureAwait(false);
 			await CheckAutomaticReleaseAsync(context, disconnect: false, cancellationToken).ConfigureAwait(false);
 			await CheckAutomaticReleaseAsync(context, disconnect: true, cancellationToken).ConfigureAwait(false);
 		}
@@ -79,6 +81,65 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		Require(released.HostRead.GetProperty("localCarries").GetString() == "0"
 			&& released.MemberRead.GetProperty("localCarriedBy").GetString() == "0",
 			label + " did not clear both relation sides after release: " + Raw(released.HostRead) + "; " + Raw(released.MemberRead));
+	}
+
+	private static async Task CheckRescueAsync(CaseContext context, bool memberCarries, CancellationToken token)
+	{
+		var rider = memberCarries ? context.Session.HostUrl : context.Session.MemberUrl;
+		var carrier = memberCarries ? context.Session.MemberUrl : context.Session.HostUrl;
+		var label = memberCarries ? "member rescues host" : "host rescues member";
+		Task<JsonElement?> Observe(string mode) => context.Session.RecipeAtAsync(carrier, "rider-motion",
+			new Dictionary<string, string> { ["mode"] = mode }, token);
+
+		await PlacePairAsync(context, token).ConfigureAwait(false);
+		var mounted = await context.Session.RecipeAtAsync(rider, "carry-start",
+			new Dictionary<string, string> { ["mode"] = "piggyback", ["target"] = "auto" }, token).ConfigureAwait(false);
+		Require(Boolean(mounted, "ok"), label + " could not start a ride");
+		await WaitRelationAsync(context, true, token).ConfigureAwait(false);
+		var injury = await context.Session.RecipeAtAsync(rider, "body-force", new Dictionary<string, string>
+		{
+			["sleep"] = "0",
+			["consciousness"] = "0",
+			["brainHealth"] = "24",
+			["energy"] = "0",
+			["badSleepAmount"] = "-1",
+			["idleTime"] = "-1",
+			["intelligence"] = "-1",
+			["strength"] = "-1",
+			["heartRate"] = "-1",
+			["bloodPressure"] = "-1",
+			["bloodOxygen"] = "-1",
+		}, token).ConfigureAwait(false);
+		Require(Boolean(injury, "alive") && !Boolean(injury, "conscious"), label + " missing injury");
+		var timer = Stopwatch.StartNew();
+		RelationRead pair;
+		do
+		{
+			pair = await WaitRelationAsync(context, true, token).ConfigureAwait(false);
+		}
+		while (!Boolean(pair.RiderClone, "ragdollPoseActive") && timer.Elapsed < TimeSpan.FromSeconds(6));
+
+		Require(Boolean(pair.RiderClone, "ragdollPoseActive"), label + " missing unconscious pose: " + Raw(pair));
+		var stop = await context.Session.RecipeAtAsync(rider, "carry-stop",
+			new Dictionary<string, string> { ["target"] = "auto" }, token).ConfigureAwait(false);
+		Require(Boolean(stop, "ok"), label + " missing stale dismount request");
+		Require(Boolean(await Observe("rescue").ConfigureAwait(false), "ok"), label + " no observer");
+		await BodyMovement.FaceAndWalkAsync(context, memberCarries, true, label + " walk", true, token, shortStep: true).ConfigureAwait(false);
+		await BodyMovement.FaceAndWalkAsync(context, memberCarries, false, label + " turn", true, token, shortStep: true).ConfigureAwait(false);
+		await BodyMovement.JumpAsync(context, memberCarries, label + " jump", token).ConfigureAwait(false);
+		var frame = await Observe("stop").ConfigureAwait(false);
+		context.Read(label + " rendered limbs", frame);
+		Require(Number(frame, "exactFrames") > 0 && Number(frame, "maxOffsetError") < 0.05,
+			label + " limbs did not follow the carrier: " + Raw(frame));
+		pair = await WaitRelationAsync(context, true, token).ConfigureAwait(false);
+		Require(!Boolean(pair.Rider.GetProperty("localBody"), "conscious"), label + " unexpectedly woke");
+		await context.Session.ActionAsync(context.Session.HostUrl, "console", token, ("-Text", "/heal @a")).ConfigureAwait(false);
+		var ready = await context.Session.WaitUntilAsync(rider, state =>
+			state.GetProperty("controls").EnumerateArray().Any(x => x.GetString() == "riding.get_down"),
+			TimeSpan.FromSeconds(6), token).ConfigureAwait(false);
+		context.Read(label + " recovered", ready);
+		await context.Session.ActionAsync(rider, "click", token, ("-Control", "riding.get_down")).ConfigureAwait(false);
+		await WaitRelationAsync(context, false, token).ConfigureAwait(false);
 	}
 
 	internal static async Task<RelationRead> ReleaseAsync(CaseContext context, CancellationToken token)

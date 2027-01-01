@@ -99,7 +99,6 @@ internal sealed class CarriedRiderPresenter(
 				|| carrierSteamId == 0)
 			{
 				DetachCarriedRiderRoot(riderClone);
-				CarryPresentationProbe.Clear(riderClone);
 				continue;
 			}
 
@@ -134,7 +133,8 @@ internal sealed class CarriedRiderPresenter(
 				// carrier would make the rider clone a child of another remote's
 				// hierarchy and therefore be destroyed when that carrier clone
 				// leaves — unnecessary collateral for this case.
-				DetachCarriedRiderRoot(riderClone);
+				// An observer has no local mount but still needs the received pose.
+				Unmount(riderClone);
 				CarriedBodyPlacement.ApplyRidePose(
 					riderClone,
 					carrierClone.transform.position,
@@ -285,9 +285,14 @@ internal sealed class CarriedRiderPresenter(
 		if (driver != null) // Unity object — ==
 		{
 			driver.LimbAnchor.Clear();
-			driver.LimbSeparationWindowMax = 0f;
+			CarryPresentationProbe.Clear(driver);
 		}
 
+		Unmount(riderClone);
+	}
+
+	private static void Unmount(Body riderClone)
+	{
 		var root = riderClone.transform.parent;
 		if (root == null) // Unity object — ==
 		{

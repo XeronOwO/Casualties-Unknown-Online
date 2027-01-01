@@ -97,10 +97,7 @@ internal static class CarriedBodyPlacement
 		ApplyCarrierFollow(body, carrierPosition, carrierIsRight, carrierCrouching, carrierVelocity, carrierLookTarget);
 		body.standing = false;
 		body.moveDir = Vector2.zero;
-		// The root was just written, so this is the frame's one chance to read
-		// whether the clone's exact limb poses actually travelled with it. The
-		// check writes NOTHING: the hierarchy is expected to have carried the
-		// limbs, and a non-zero reading is the evidence that would justify a fix.
+		RagdollPoseApplication.FollowPinnedRoot(body);
 		RagdollPoseApplication.MeasurePinnedRootSeparation(body);
 	}
 

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using UnityEngine;
@@ -7,21 +6,14 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// Applies the player stream's exact limb-pose facts onto a remote render
-/// clone. The clone has no physics, so the owner's world-space limb transforms
-/// are written directly; while an exact pose is active, BodyPatches must not
-/// let HandleVisuals overwrite those transforms with the animator skeleton.
-/// World-space is a deliberate choice: the visible limb transforms are not
-/// reliably centered on the Body transform, and local offsets leave the clone
-/// upright/underground even when every limb value is synced.
-/// It also owns the read-only measurement of whether a carried clone's limbs
-/// actually followed the root the ride pose pinned
-/// (<see cref="MeasurePinnedRootSeparation"/>).
+/// A free ragdoll keeps the owner's world-space limb poses. A carried one
+/// takes the same shape to the carrier's current position on this screen.
 /// </summary>
 internal static class RagdollPoseApplication
 {
-	internal static void Apply(Body body, List<PlayerLimbPose>? poses, RemoteBodyDriver? driver)
+	internal static void Apply(Body body, PlayerEntity entity, RemoteBodyDriver? driver)
 	{
+		var poses = entity.LimbPoses;
 		if (body.standing || body.sleeping || poses is not { Count: > 0 })
 		{
 			if (driver != null) // Unity object — ==
@@ -41,7 +33,6 @@ internal static class RagdollPoseApplication
 			driver.LimbAnchor.Clear();
 		}
 
-		var root = body.transform.position;
 		// World-space writes must happen parents-first: when visible limbs are
 		// nested, setting a child's world transform before its parent would be
 		// shifted by the parent's subsequent move. Sorting by transform depth
@@ -60,6 +51,17 @@ internal static class RagdollPoseApplication
 			}
 
 			var position = new Vector3(pose.WorldPosition.X, pose.WorldPosition.Y, 0f);
+			if (driver != null && driver.IsCarriedRider)
+			{
+				// Interpolating the root alone would bend the pose by up to a whole
+				// packet of movement. The mount places it again after both bodies update.
+				driver.LimbAnchor.Capture(pose.Index, position.x, position.y,
+					entity.Position.X, entity.Position.Y, entity.IsRight);
+				var root = body.transform.position;
+				driver.LimbAnchor.TryTarget(driver.LimbAnchor.Count - 1, root.x, root.y,
+					out _, out position.x, out position.y, body.isRight);
+			}
+
 			var rotation = Quaternion.Euler(0f, 0f, pose.RotationZ);
 			limb.transform.position = position;
 			limb.transform.rotation = rotation;
@@ -67,10 +69,6 @@ internal static class RagdollPoseApplication
 			// reads limb.rb.position/rotation even on a render clone.
 			limb.rb.position = position;
 			limb.rb.rotation = pose.RotationZ;
-			if (driver != null) // Unity object — ==
-			{
-				driver.LimbAnchor.Capture(pose.Index, position.x, position.y, root.x, root.y);
-			}
 		}
 
 		if (driver != null) // Unity object — ==
@@ -79,19 +77,37 @@ internal static class RagdollPoseApplication
 		}
 	}
 
-	/// <summary>
-	/// Measures how far this clone's rendered limbs sit from the position a rigid
-	/// follow of its body root would put them, after the ride pose pinned that
-	/// root. This is a READ-ONLY probe: the limb placement the game's own
-	/// transform hierarchy performs is the only one, because the hierarchy facts
-	/// (the visible limbs are children of the body root and a clone's limb
-	/// rigidbodies are frozen) say a root write carries them. Zero therefore means
-	/// the hierarchy carried every limb — the expected reading — while a non-zero
-	/// value is the runtime evidence that the ticket's "limbs left behind"
-	/// hypothesis is live on that screen, which is the only thing that could
-	/// justify repositioning limbs here. The window maximum is kept on the driver
-	/// for the 1 Hz clone diagnostics.
-	/// </summary>
+	/// <summary>Follow late movement, turns and clearance changes without waiting for another pose packet.</summary>
+	internal static void FollowPinnedRoot(Body body)
+	{
+		if (!body.TryGetComponent<RemoteBodyDriver>(out var driver) || !driver.IsCarriedRider || !driver.RagdollPoseActive)
+		{
+			return;
+		}
+
+		var anchor = driver.LimbAnchor;
+		var root = body.transform.position;
+		for (var order = 0; order < anchor.Count; order++)
+		{
+			if (!anchor.TryTarget(order, root.x, root.y, out var index, out var x, out var y, body.isRight)
+				|| index < 0 || index >= body.limbs.Length)
+			{
+				continue;
+			}
+
+			var limb = body.limbs[index];
+			if (limb == null)
+			{
+				continue;
+			}
+
+			var position = new Vector3(x, y, limb.transform.position.z);
+			limb.transform.position = position;
+			limb.rb.position = position;
+		}
+	}
+
+	/// <summary>Check the visible transforms separately after placement, including nested limbs.</summary>
 	internal static void MeasurePinnedRootSeparation(Body body)
 	{
 		var driver = body.GetComponent<RemoteBodyDriver>();
@@ -111,7 +127,7 @@ internal static class RagdollPoseApplication
 		var separation = 0f;
 		for (var order = 0; order < anchor.Count; order++)
 		{
-			if (!anchor.TryTarget(order, root.x, root.y, out var index, out var x, out var y)
+			if (!anchor.TryTarget(order, root.x, root.y, out var index, out var x, out var y, body.isRight)
 				|| index < 0
 				|| index >= body.limbs.Length)
 			{

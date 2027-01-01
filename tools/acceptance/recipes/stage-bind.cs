@@ -19,10 +19,13 @@
 	var release = vi.GetMethod("ReleaseKey", Flags);
 	System.Collections.IEnumerator Step() {
 		var start = Time.realtimeSinceStartup;
+		// Physics may take several steps between renders. Release before the
+		// next input poll so a slow render cannot add a second full stride.
+		var step = new WaitForFixedUpdate();
 		try {
 			vi.GetMethod("PressKey", Flags).Invoke(null, new object[] { keyCode });
-			while (body && (body.transform.position.x - startX) * direction < 1f && Time.realtimeSinceStartup - start < 3f) {
-				yield return null;
+			while (body && (body.rb.position.x - startX) * direction < 1f && Time.realtimeSinceStartup - start < 3f) {
+				yield return step;
 			}
 		}
 		finally {

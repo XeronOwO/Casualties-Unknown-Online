@@ -81,7 +81,9 @@ public class CarryPresentationProbePinTests
 		// reading: the release may drop the reference it was taken against, never
 		// the reading itself, or the moments the symptom is most likely are
 		// exactly the moments the log stays silent about it.
-		Assert.Contains("CarryPresentationProbe.Clear(riderClone);", ReadAdapter(PresenterFile));
+		var presenter = ReadAdapter(PresenterFile);
+		Assert.Contains("CarryPresentationProbe.Clear(driver);", presenter);
+		Assert.DoesNotContain("LimbSeparationWindowMax = 0f", presenter);
 		var probe = ReadAdapter(ProbeFile);
 		Assert.DoesNotContain("PinDriftWindowMax = 0f", probe);
 		Assert.DoesNotContain("PinCountInWindow = 0", probe);

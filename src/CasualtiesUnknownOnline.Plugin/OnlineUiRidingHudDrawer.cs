@@ -20,14 +20,17 @@ internal static class OnlineUiRidingHudDrawer
 			|| !ctx.Session.LocalInWorld
 			|| localId == 0
 			|| ctx.DropCarried is null
+			|| !ctx.Entities.LocalPlayer.CanControlRide
 			|| !ctx.PlayerInteraction.TryGetCarrier(localId, out var carrierId))
 		{
 			return null;
 		}
 
-		actions[StopControlId] = actionIntent =>
+		actions[StopControlId] = _ =>
 		{
-			if (ctx.PlayerInteraction.TryGetCarrier(localId, out _))
+			if (ctx.Session.SessionActive && ctx.Session.LocalSteamId == localId && ctx.Session.LocalInWorld
+				&& ctx.Entities.LocalPlayer.CanControlRide
+				&& ctx.PlayerInteraction.TryGetCarrier(localId, out var current) && current == carrierId)
 			{
 				ctx.DropCarried?.Invoke(localId);
 			}
@@ -36,7 +39,7 @@ internal static class OnlineUiRidingHudDrawer
 		var button = OnlineUiElementModel.Button(
 			StopControlId,
 			ctx.F("ride.get_down_from", ctx.PlayerLabel(carrierId)),
-			320f);
-		return OnlineUiPanelModel.BottomCenter("", 360f, [OnlineUiRowModel.Of(button)]);
+			100f);
+		return OnlineUiPanelModel.BottomCenter("", 0f, [OnlineUiRowModel.Of(button)]);
 	}
 }

@@ -241,7 +241,6 @@ internal sealed class OnlineUiHost
 				_session.ReportLocalPlayerColor(selected);
 			},
 			DrainSessionNotices = DrainSessionNotices,
-			TakeItem = uiActions.TakeItemFromRemote,
 			OpenRemoteBackpack = (id, name) => OpenNativeSurface(uiActions.OpenRemoteBackpackFromUi(id, name)),
 			OpenRemoteMedical = (id, name) => OpenNativeSurface(uiActions.OpenRemoteMedicalFromUi(id, name)),
 			CarryRemote = uiActions.CarryRemoteFromUi,
@@ -442,7 +441,6 @@ internal sealed class OnlineUiHost
 		ColorConfig = _onlineUi.ColorConfig,
 		ChangePlayerColor = _onlineUi.ChangePlayerColor,
 		Network = _router,
-		TakeItem = _onlineUi.TakeItem,
 		OpenRemoteBackpack = _onlineUi.OpenRemoteBackpack,
 		OpenRemoteMedical = _onlineUi.OpenRemoteMedical,
 		CarryRemote = _onlineUi.CarryRemote,

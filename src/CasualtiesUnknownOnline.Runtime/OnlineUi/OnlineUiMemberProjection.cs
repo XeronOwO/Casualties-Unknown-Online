@@ -36,13 +36,15 @@ public static class OnlineUiMemberProjection
 		bool permadeath = false,
 		Func<ulong, bool>? hasLineOfSight = null,
 		Func<ulong, PlayerColorValue>? getColor = null,
-		bool sessionActive = false)
+		bool sessionActive = false,
+		Func<ulong, bool>? streamAllowsRide = null)
 	{
 		var memberMap = members.ToDictionary(m => m.SteamId, m => m);
 		var rows = new List<OnlineUiMemberRow>();
 
 		var labels = OnlineUiMemberLabel.ForRoster(lobbyMembers, displayName);
 
+		var localMayRide = localInWorld && (streamAllowsRide?.Invoke(localSteamId) ?? true);
 		foreach (var memberId in lobbyMembers)
 		{
 			memberMap.TryGetValue(memberId, out var member);
@@ -67,13 +69,14 @@ public static class OnlineUiMemberProjection
 			var isCarryingSomeone = playerInteraction?.TryGetCarried(memberId, out _) == true;
 			var blocked = playerInteraction?.CarryBlockedByBuilding(memberId) == true;
 
+			var awake = vitals is { Alive: true, Conscious: true } && (streamAllowsRide?.Invoke(memberId) ?? true);
 			var canCarry = !isLocal
 				&& !blocked
 				&& member is { InWorld: true }
-				&& localInWorld
+				&& localMayRide
 				&& canSee
 				&& vitals is not null
-				&& (!vitals.Conscious || !vitals.Alive)
+				&& !awake
 				&& !isLocalCarried
 				&& !isAlreadyCarried
 				&& !isCarryingSomeone
@@ -82,9 +85,9 @@ public static class OnlineUiMemberProjection
 			var canPiggyback = !isLocal
 				&& !blocked
 				&& member is { InWorld: true }
-				&& localInWorld
+				&& localMayRide
 				&& canSee
-				&& vitals is { Alive: true, Conscious: true }
+				&& awake
 				&& !isLocalCarried
 				&& !isAlreadyCarried
 				&& !isCarryingSomeone
@@ -92,14 +95,6 @@ public static class OnlineUiMemberProjection
 			var canCarryOnBack = canPiggyback;
 
 			var canDrop = isCarryingThis;
-			var canRequestDrop = isLocal
-				&& localInWorld
-				&& playerInteraction?.TryGetCarrier(localSteamId, out _) == true;
-			var canRequestDropFromCarrier = !isLocal
-				&& member is { InWorld: true }
-				&& localInWorld
-				&& playerInteraction?.TryGetCarrier(localSteamId, out var localCarrier) == true
-				&& localCarrier == memberId;
 			var canPush = !isLocal
 				&& member is { InWorld: true }
 				&& localInWorld
@@ -125,7 +120,6 @@ public static class OnlineUiMemberProjection
 				&& vitals is { Alive: false }
 				&& reviveFromTrader
 				&& !permadeath;
-			var takeable = canTake(inventory, vitals, isLocal, member, remoteBackpackDenied, canSee);
 			var canOpenBackpack = !remoteBackpackDenied
 				&& !isLocal
 				&& member is { InWorld: true }
@@ -158,11 +152,8 @@ public static class OnlineUiMemberProjection
 				CanPiggyback = canPiggyback,
 				CanCarryOnBack = canCarryOnBack,
 				CanDrop = canDrop,
-				CanRequestDrop = canRequestDrop,
-				CanRequestDropFromCarrier = canRequestDropFromCarrier,
 				CanPush = canPush,
 				CanRecruit = canRecruit,
-				CanTake = takeable.Count > 0,
 				CanOpenBackpack = canOpenBackpack,
 				CanKick = canAdminMember,
 				CanBan = canAdminMember,
@@ -174,32 +165,9 @@ public static class OnlineUiMemberProjection
 				IsUnconscious = vitals is not null && vitals.Alive && !vitals.Conscious,
 				IsCarryingSomeone = isCarryingSomeone,
 				IsCarried = isAlreadyCarried,
-				TakeableItems = takeable,
 			});
 		}
 
 		return rows;
-	}
-
-	private static List<RemoteInventoryEntry> canTake(
-		RemoteInventorySnapshot? inventory,
-		RemoteVitalsSnapshot? vitals,
-		bool isLocal,
-		MemberPresenceTable.MemberPresence? member,
-		bool remoteBackpackDenied,
-		bool canSee)
-	{
-		if (remoteBackpackDenied
-			|| isLocal
-			|| !canSee
-			|| member is not { InWorld: true }
-			|| inventory is null
-			|| vitals is null
-			|| (vitals.Conscious && vitals.Alive))
-		{
-			return [];
-		}
-
-		return [.. inventory.Items.Where(e => e.SlotIndex >= 0 && e.InstanceId != 0)];
 	}
 }

@@ -55,17 +55,6 @@ internal sealed class OnlineUiActions(
 	public bool ToggleFreeFlyFromUi() =>
 		_spectator is { IsWatching: true } spectator && spectator.TrySetFreeFly(!spectator.IsFreeFly);
 
-	public bool TakeItemFromRemote(ulong ownerSteamId, ulong itemInstanceId)
-	{
-		if (!_session.SessionActive)
-		{
-			return false;
-		}
-
-		_playerInteraction.SendTakeRequest(ownerSteamId, itemInstanceId);
-		return true;
-	}
-
 	public bool OpenRemoteBackpackFromUi(ulong targetSteamId, string displayName)
 	{
 		if (!_session.SessionActive)

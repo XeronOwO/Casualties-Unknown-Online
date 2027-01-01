@@ -57,33 +57,15 @@ public static class CarriedBodyPose
 		=> isCarryParticipant;
 
 	/// <summary>
-	/// Whether the 20 Hz player stream should publish the body-root transform
-	/// as the entity position for a carried rider. A carried body is placed by
-	/// the shared ride-pose path at the carrier's back using its body-root
-	/// transform; it is not a ragdoll, so publishing the non-standing torso
-	/// anchor (the ragdoll convention) would make third-party viewers place the
-	/// rider at a different vertical/reference point from the two participant
-	/// views. Carried bodies therefore always use the body root as their stream
-	/// anchor.
+	/// Carried bodies always publish the root used by the back attachment.
+	/// Publish the torso for a free ragdoll only.
 	/// </summary>
 	public static bool ShouldPublishBodyRoot(bool isCarried)
 		=> isCarried;
 
 	/// <summary>
-	/// Whether the 20 Hz player stream may publish exact world-space limb poses
-	/// for a carried rider. Every peer sees a conscious/alive piggyback rider
-	/// through a FROZEN carry-presentation clone, not a physics ragdoll: the
-	/// shared carrier follow and the local-carrier mount drive that clone's Body
-	/// root, and the clone must keep the visual-standing render path so
-	/// HandleVisuals keeps its visible limbs attached to that Body. Publishing
-	/// exact limb poses would let <c>RagdollPoseApplication</c> pin the clone's
-	/// visible limbs to the rider's own world-space coordinates, so the
-	/// carrier-side mount moves only the Body root and the limbs still appear to
-	/// teleport. The rider's OWN body is no longer a proxy — it keeps its own
-	/// simulation (<c>CarriedBodySimulation</c>) — but what peers render is
-	/// still this clone path.
-	/// Dead/unconscious carried bodies keep exact limb poses so the remote clone
-	/// preserves the true corpse/comatose presentation.
+	/// Awake riders use the ride animation. Unconscious and dead riders send
+	/// their actual pose so viewers can place it relative to the same root.
 	/// </summary>
 	public static bool ShouldPublishExactLimbPoses(bool isCarried, bool alive, bool conscious)
 		=> !isCarried || !alive || !conscious;

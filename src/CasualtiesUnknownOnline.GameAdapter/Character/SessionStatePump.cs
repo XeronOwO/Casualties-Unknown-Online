@@ -77,7 +77,13 @@ internal static class SessionStatePump
 			PursuerVisual.Present(driver, entity, position, alpha);
 		}
 
-		body.transform.position = position;
+		// A mounted rider already has a current visual root. Keep it until the
+		// carrier is placed, even when the rider's next packet describes a turn.
+		var mounted = driver != null && driver.IsCarriedRider && driver.PinnedCarrierSteamId != 0;
+		if (!mounted)
+		{
+			body.transform.position = position;
+		}
 		body.targetLookPos = lookPos;
 		// LookTarget/CorpseScript override gaze: write the owner's override
 		// target and remaining timers onto the proxy. Body.Update is skipped on
@@ -95,7 +101,10 @@ internal static class SessionStatePump
 		body.eyePanicTime = entity.EyePanicTime;
 		body.eyeCloseTime = entity.EyeCloseTime;
 		body.rb.velocity = velocity;
-		body.isRight = entity.IsRight;
+		if (!mounted)
+		{
+			body.isRight = entity.IsRight;
+		}
 		// Facing is RENDERED via transform.localScale.x (SwitchDir, Body.cs:1187-
 		// 1209). On a proxy the auto-flip in HandleVisuals (Body.cs:3131) never
 		// triggers (moveDir=0, attackCooldown=0) — mirror the scale sign here.
@@ -136,11 +145,12 @@ internal static class SessionStatePump
 		}
 
 		body.standing = effectiveStanding;
+		body.sleeping = entity.Sleeping;
 		// Exact owner limb-pose facts (ragdoll/dead/unconscious) beat the
 		// animator's approximate LayDown clip on the frozen proxy. When the
 		// stream stops carrying poses (stand-up/sleeping), clear the override and
 		// let HandleVisuals drive the clone again.
-		RagdollPoseApplication.Apply(body, entity.LimbPoses, driver);
+		RagdollPoseApplication.Apply(body, entity, driver);
 		// Body.alive/conscious are derived properties (brainHealth > 0, Body.cs:203)
 		// — the proxy's own simulation would keep them consistent locally, but we
 		// render death explicitly: alive=false forces the lying pose immediately
@@ -149,7 +159,6 @@ internal static class SessionStatePump
 		// no respawn — death ends the run (menu → new run is the scene-switch
 		// flow, SessionStatePump needs nothing extra for it).
 		body.crouching = entity.Crouching;
-		body.sleeping = entity.Sleeping;
 		body.moveDir = Vector2.zero; // never let local physics drive a render proxy
 
 		// Pose clips play only on transitions — the state machine picks the

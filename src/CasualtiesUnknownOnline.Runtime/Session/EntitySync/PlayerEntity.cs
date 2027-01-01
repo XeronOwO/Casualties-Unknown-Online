@@ -66,6 +66,9 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 	/// <summary>True when the player is lying down (sleeping / nap, Body.cs:2514).</summary>
 	public bool Sleeping { get; set; }
 
+	/// <summary>Whether the player can carry a teammate or choose to climb on or off.</summary>
+	public bool CanControlRide => Alive && Conscious && !Sleeping;
+
 	/// <summary>True when the player is climbing (currentClimbable, Body.cs:470).</summary>
 	public bool Climbing { get; set; }
 

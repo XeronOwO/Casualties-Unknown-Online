@@ -56,16 +56,6 @@ internal static class CarryPresentationProbe
 		driver.PinCountInWindow++;
 	}
 
-	/// <summary>Drops a clone's stored reference: the relation it was written for is gone.</summary>
-	public static void Clear(Body riderClone)
-	{
-		var driver = riderClone.GetComponent<RemoteBodyDriver>();
-		if (driver != null) // Unity object — ==
-		{
-			Clear(driver);
-		}
-	}
-
 	/// <summary>
 	/// Drops the stored reference — the carrier it was written against and the
 	/// offset it wrote — because the rig the next reading would be taken against

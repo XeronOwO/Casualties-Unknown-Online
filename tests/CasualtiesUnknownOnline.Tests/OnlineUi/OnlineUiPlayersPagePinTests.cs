@@ -8,6 +8,19 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiPlayersPagePinTests
 {
 	[Fact]
+	public void TheWorldMenuOpensTheBackpackAndLeavesDismountToTheRideControl()
+	{
+		var actions = PluginSource("OnlineUiMemberListDrawer.cs");
+		Assert.Contains("member.open_backpack.", actions, StringComparison.Ordinal);
+		Assert.DoesNotContain("member.take.", actions, StringComparison.Ordinal);
+		Assert.DoesNotContain("member.get_down", actions, StringComparison.Ordinal);
+		Assert.Contains("member.drop.", actions, StringComparison.Ordinal);
+		var hud = PluginSource("OnlineUiRidingHudDrawer.cs");
+		Assert.Contains("riding.get_down", hud, StringComparison.Ordinal);
+		Assert.Contains("BottomCenter(\"\", 0f,", hud, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void PlayersOwnsTheRosterAndBansWhileRulesHasNeither()
 	{
 		var players = PluginSource("OnlineUiPlayersDrawer.cs");

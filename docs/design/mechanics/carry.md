@@ -38,11 +38,17 @@ bodies' presentation follows from that relation.
   reduce the lift first. A wall behind the character takes priority over visual separation and uses the
   compact attachment. Keep the local and remote placement paths together. The rider releases at the last
   attachment with no residual impact velocity.
-- **The presented anchor is pinned per frame, and drift is a reading rather than a fix.** `CarriedRiderPresenter.cs` mounts a
-  remote rider clone "under a neutral-scale mount … when the LOCAL player is the carrier", pins "every carried rider clone to
-  its carrier's visual anchor (the local body, or that carrier's render clone on a third-party view)" each frame, and keeps
-  "the read-only pin-drift reading of whether the frame that rendered showed the clone where the pin put it. It observes and
-  renders only — nothing here simulates a remote body".
+- **The carrier places the passenger.** A local carrier uses a mount with neutral scale.
+  An observer uses the carrier's rendered position. Both apply the same clearance check.
+  Each unconscious rider's limb offsets come from the root and facing in the same packet.
+  Apply them parent first at the current mount, including on a turn between packets. Using
+  an interpolated passenger root with the latest world-space limbs deforms a moving body.
+  A free ragdoll retains its world-space poses. The drift readings remain independent of
+  placement and retain the entire reporting window across a release.
+- **Voluntary release requires an awake rider.** The rider gets one fitted control at the
+  bottom of the screen. Recheck the carrier and the rider's ability to act at selection.
+  The host checks the relation, vital signs and live body state before accepting a request.
+  A rescuer can put the passenger down even when the passenger cannot act.
 - **A falling carrier lets go.** The carrier's own native ragdoll clears `standing` even while
   conscious. Ask the host for the regular dismount on that transition. A jump retains `standing`.
   Observers may request the same release for known death or unconsciousness. Changing collision

@@ -22,7 +22,6 @@ namespace CasualtiesUnknownOnline;
 internal static class OnlineUiMemberListDrawer
 {
 	private const float AdminButtonWidth = 58f;
-	private const float ItemButtonWidth = 180f;
 	private const float BackpackButtonWidth = 130f;
 
 	internal static IReadOnlyList<OnlineUiMemberRow> BuildRows(OnlineUiContext ctx)
@@ -45,6 +44,9 @@ internal static class OnlineUiMemberListDrawer
 			canAdmin: ctx.Session.Role == SessionRole.Host && ctx.Session.SessionActive,
 			localInWorld: ctx.Session.LocalInWorld,
 			sessionActive: ctx.Session.SessionActive,
+			streamAllowsRide: id => id == ctx.Session.LocalSteamId
+				? ctx.Entities.LocalPlayer.CanControlRide
+				: ctx.Entities.GetRemotePlayer(id)?.CanControlRide ?? true,
 			// The card is a presentation of the rule in force: the host's own config on a host, and on
 			// a member ONLY the announced set — no announcement means no local refusal (decision 263).
 			remoteBackpackDenied: ctx.Session.Role == SessionRole.Host
@@ -271,15 +273,6 @@ internal static class OnlineUiMemberListDrawer
 			actions.Add(new OnlineUiMemberAction($"member.drop.{steamId:X}", ctx.T("member.drop"), 70f, () => ctx.DropCarried?.Invoke(steamId)));
 		}
 
-		if (row.CanRequestDropFromCarrier)
-		{
-			actions.Add(new OnlineUiMemberAction(
-				$"member.get_down_carrier.{steamId:X}",
-				ctx.T("member.get_down"),
-				90f,
-				() => ctx.DropCarried?.Invoke(ctx.Session.LocalSteamId)));
-		}
-
 		if (row.CanPush)
 		{
 			actions.Add(new OnlineUiMemberAction($"member.push.{steamId:X}", ctx.T("member.push"), 70f, () => ctx.PushRemote?.Invoke(steamId)));
@@ -288,18 +281,6 @@ internal static class OnlineUiMemberListDrawer
 		if (row.CanRecruit)
 		{
 			actions.Add(new OnlineUiMemberAction($"member.recruit.{steamId:X}", ctx.T("member.recruit"), 152f, () => ctx.RecruitPlayer?.Invoke(steamId), ctx.T("member.recruit_help")));
-		}
-
-		if (row.CanTake)
-		{
-			foreach (var item in row.TakeableItems)
-			{
-				actions.Add(new OnlineUiMemberAction(
-					$"member.take.{steamId:X}.{item.InstanceId:X}",
-					ctx.F("member.take", item.ItemId, item.SlotIndex),
-					ItemButtonWidth,
-					() => ctx.TakeItem?.Invoke(steamId, item.InstanceId)));
-			}
 		}
 
 		return actions;

@@ -58,9 +58,6 @@ internal sealed class OnlineUiOverlay
 	/// (a member dropped for a refusing link, a host gone silent); null when the composition has none.</summary>
 	internal Action? DrainSessionNotices;
 
-	/// <summary>Invoked when the user clicks Take on one of a remote player's inventory lines.</summary>
-	internal Func<ulong, ulong, bool>? TakeItem;
-
 	/// <summary>Invoked when the user wants to open a remote player's inventory in the game's native radial backpack UI.</summary>
 	internal Func<ulong, string, bool>? OpenRemoteBackpack;
 

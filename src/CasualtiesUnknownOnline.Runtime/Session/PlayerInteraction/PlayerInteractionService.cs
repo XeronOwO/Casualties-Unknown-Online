@@ -154,6 +154,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 			session,
 			sender,
 			access,
+			entities,
 			visibility,
 			kernelAuthority,
 			hostRules,

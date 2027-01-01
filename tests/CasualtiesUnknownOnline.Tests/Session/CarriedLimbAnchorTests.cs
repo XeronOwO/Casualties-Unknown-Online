@@ -5,16 +5,7 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;
 
-/// <summary>
-/// A carried rider clone's exact limb poses are measured against the body root
-/// the ride pose pinned, and nothing repositions them: the shipped hierarchy
-/// carries a clone's limbs with its root (they are transform children and the
-/// clone's limb rigidbodies are frozen), and the carried LOCAL rider — root
-/// teleported every frame with every rigidbody frozen, nothing re-anchoring it —
-/// is the control case that shows a body does not come apart that way. The
-/// reference shape and the read-only measurement are pinned here so a real
-/// session can settle the ticket's "limbs left behind" hypothesis with a number.
-/// </summary>
+/// <summary>Verify the pose against the rendered root separately from placing it.</summary>
 public class CarriedLimbAnchorTests
 {
 	[Fact]
@@ -98,18 +89,31 @@ public class CarriedLimbAnchorTests
 		Assert.False(anchor.TryTarget(order: 1, rootX: 0f, rootY: 0f, out _, out _, out _));
 	}
 
+	[Theory]
+	[InlineData(true, true, 8f)]
+	[InlineData(true, false, 12f)]
+	[InlineData(false, true, 12f)]
+	[InlineData(false, false, 8f)]
+	public void MovementAndTurnsUseOffsetsFromTheSameSample(bool receivedRight, bool nowRight, float expectedX)
+	{
+		var anchor = new CarriedLimbAnchor();
+		anchor.Capture(1, -6f, 10.5f, -4f, 10f, receivedRight);
+		Assert.True(anchor.TryTarget(0, 10f, 25f, out var index, out var x, out var y, nowRight));
+		Assert.Equal(1, index);
+		Assert.Equal(expectedX, x);
+		Assert.Equal(25.5f, y);
+	}
+
 	[Fact]
 	public void RidePose_MeasuresAfterWritingTheRoot()
 	{
-		// The pure matrix above cannot catch a missing or misplaced call site,
-		// and the reading is only meaningful at the one point in the frame where
-		// the ride pose has just written the root: the measurement must come
-		// AFTER the carrier follow, never before it.
 		var placement = ReadSource("CarriedBodyPlacement.cs");
 		var follow = placement.IndexOf("ApplyCarrierFollow(body, carrierPosition", StringComparison.Ordinal);
 		var measure = placement.IndexOf("RagdollPoseApplication.MeasurePinnedRootSeparation(body);", StringComparison.Ordinal);
 		Assert.True(follow >= 0, "CarriedBodyPlacement.ApplyRidePose must place the root through ApplyCarrierFollow");
-		Assert.True(measure > follow, "the limb measurement must run after the ride pose wrote the root, not before it");
+		var limbs = placement.IndexOf("RagdollPoseApplication.FollowPinnedRoot(body);", StringComparison.Ordinal);
+		Assert.True(limbs > follow && measure > limbs);
+		Assert.Contains("entity.Position.X, entity.Position.Y, entity.IsRight", ReadSource("RagdollPoseApplication.cs"));
 	}
 
 	[Fact]

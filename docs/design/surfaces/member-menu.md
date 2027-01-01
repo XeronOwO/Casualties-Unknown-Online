@@ -41,9 +41,12 @@ CUO draws this menu on the game's canvas. It shares item priority with native pi
 - Check the visible body and line of sight before opening, while the menu remains open
   and on selection. Physical actions retain their access checks. Spectating never goes
   through the teammate menu. A teammate with no available action gets an explanation.
+- The backpack owns item transfers even when a teammate is unconscious or dead. Opening
+  the world menu offers a single backpack entry when permitted. Its size and actions are
+  independent of how many items the teammate holds. A carrier may put a rider down here.
 - The [spectator HUD](../mechanics/spectator.md) offers watching, switching targets,
-  leaving observation and permitted free flight during play. A rider can get down from the
-  riding HUD. Sleep and wake controls stay on the sleep HUD. None of these tasks requires opening the Online window.
+  leaving observation and permitted free flight during play. An awake rider can get down from the
+  [riding HUD](../mechanics/carry.md), which fits the button to the carrier's name. Sleep and wake controls stay on the sleep HUD. None of these tasks requires opening the Online window.
 
 ## Refusals
 

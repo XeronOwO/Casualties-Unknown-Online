@@ -4,7 +4,6 @@
 ### Todo
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
-- [Member actions](todo/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
 - [Noclip](todo/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
 - [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 - [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
@@ -30,6 +29,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Member actions](done/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
 - [Mini barrels](done/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.
 - [Spectator view](done/spectator-scene-bounds.md) — **High** — Respect camera bounds and clear stale radiation overlays.
 - [Chip surgery](done/craft-chip-operation.md) — **High** — Keep patient controls available and synchronize the operating pose.

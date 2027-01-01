@@ -4638,7 +4638,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/SessionStatePump.cs",
 
-      "quote": "RagdollPoseApplication.Apply(body, entity.LimbPoses, driver);"
+      "quote": "RagdollPoseApplication.Apply(body, entity, driver);"
 
     },
 

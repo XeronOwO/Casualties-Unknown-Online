@@ -80,8 +80,21 @@ public sealed class OnlineUiMemberProjectionTests
 		Assert.False(rows[1].CanBan);
 	}
 
+	[Theory]
+	[InlineData(Local)]
+	[InlineData(Remote)]
+	public void ANewlySleepingBodyCanOnlyBeRescuedByAnAwakeTeammate(ulong asleep)
+	{
+		var rows = Build([Local, Remote], [Presence(Remote, handshaken: true, inWorld: true)], new FakeInteraction(),
+			localInWorld: true, streamAllowsRide: id => id != asleep,
+			getVitals: _ => RemoteVitalsSnapshot.From(new CharacterHealthMsg { Alive = true, Conscious = true }));
+		Assert.Equal(asleep == Remote, rows[1].CanCarry);
+		Assert.False(rows[1].CanPiggyback);
+		Assert.False(rows[1].CanCarryOnBack);
+	}
+
 	[Fact]
-	public void DeadUnconsciousRemoteCanCarryAndTakeSlotItems()
+	public void DeadTeammateOffersRescueAndBackpackAccess()
 	{
 		var vitals = new Dictionary<ulong, RemoteVitalsSnapshot>
 		{
@@ -110,9 +123,7 @@ public sealed class OnlineUiMemberProjectionTests
 			getInventory: id => inventory.TryGetValue(id, out var inv) ? inv : null);
 
 		Assert.True(rows[1].CanCarry);
-		Assert.True(rows[1].CanTake);
-		Assert.Single(rows[1].TakeableItems);
-		Assert.Equal(42UL, rows[1].TakeableItems[0].InstanceId);
+		Assert.True(rows[1].CanOpenBackpack);
 		Assert.True(rows[1].CanRecruit);
 	}
 
@@ -120,7 +131,7 @@ public sealed class OnlineUiMemberProjectionTests
 	/// The recruit gesture follows the rule the host's own gate reads before it executes
 	/// a recruit (<c>RespawnPolicy.CanUseTraderRecruit</c>: trader revive enabled AND no
 	/// permadeath). With the announced rule closed, a member's card offers no button —
-	/// the same "do not offer what the rules forbid" rule the take affordance follows,
+	/// the same "do not offer what the rules forbid" rule the backpack entry follows,
 	/// so the operator does not click into a refusal.
 	/// </summary>
 	[Theory]
@@ -146,7 +157,7 @@ public sealed class OnlineUiMemberProjectionTests
 	}
 
 	[Fact]
-	public void RemoteBackpackDenied_HidesNonLocalTakeActions()
+	public void BackpackRuleHidesTheEntryEvenForAnUnconsciousOwner()
 	{
 		var vitals = new Dictionary<ulong, RemoteVitalsSnapshot>
 		{
@@ -173,14 +184,12 @@ public sealed class OnlineUiMemberProjectionTests
 			getInventory: id => inventory.TryGetValue(id, out var inv) ? inv : null,
 			remoteBackpackDenied: true);
 
-		Assert.False(rows[1].CanTake);
-		Assert.Empty(rows[1].TakeableItems);
+		Assert.False(rows[1].CanOpenBackpack);
 	}
 
 	/// <summary>
 	/// Opening is NOT operating: the middle access value keeps the backpack button for a
-	/// conscious owner (the view opens view-only), while deny removes it. The card's take
-	/// rows stay the unconscious/dead rule either way.
+	/// conscious owner (the view opens view-only), while deny removes it.
 	/// </summary>
 	[Fact]
 	public void RemoteBackpackOpensForAConsciousOwner_UnlessTheRuleDenies()
@@ -210,7 +219,6 @@ public sealed class OnlineUiMemberProjectionTests
 
 		var openable = BuildRows(denied: false);
 		Assert.True(openable[1].CanOpenBackpack);
-		Assert.False(openable[1].CanTake, "a conscious owner's items are not offered as direct take rows");
 
 		var denied = BuildRows(denied: true);
 		Assert.False(denied[1].CanOpenBackpack);
@@ -243,8 +251,7 @@ public sealed class OnlineUiMemberProjectionTests
 
 		Assert.False(rows[1].CanSee);
 		Assert.False(rows[1].CanCarry);
-		Assert.False(rows[1].CanTake);
-		Assert.Empty(rows[1].TakeableItems);
+		Assert.False(rows[1].CanOpenBackpack);
 
 		// The recruit is the one action that does NOT need line of sight: it is a service bought AT the trader, and
 		// its whole point is a teammate who went down out of the operator's sight. Everything that acts on the BODY
@@ -465,7 +472,7 @@ public sealed class OnlineUiMemberProjectionTests
 	}
 
 	[Fact]
-	public void CarriedLocalCanRequestDropWhenInWorld()
+	public void RiderCannotDropOrCarryTheirOwnCarrier()
 	{
 		var interaction = new FakeInteraction { CarrierOfLocal = Remote };
 		var rows = Build(
@@ -475,23 +482,8 @@ public sealed class OnlineUiMemberProjectionTests
 			canAdmin: false,
 			localInWorld: true);
 
-		Assert.True(rows[0].CanRequestDrop);
-		Assert.False(rows[1].CanRequestDrop);
-	}
-
-	[Fact]
-	public void CarriedLocalShowsGetDownOnLocalRowAndOnCarrierRemoteRow()
-	{
-		var interaction = new FakeInteraction { CarrierOfLocal = Remote };
-		var rows = Build(
-			[Local, Remote],
-			[Presence(Remote, handshaken: true, inWorld: true)],
-			interaction,
-			canAdmin: false,
-			localInWorld: true);
-
-		Assert.True(rows[0].CanRequestDrop);
-		Assert.True(rows[1].CanRequestDropFromCarrier);
+		Assert.True(rows[0].IsCarried);
+		Assert.False(rows[1].CanCarry);
 		Assert.False(rows[1].CanDrop);
 	}
 
@@ -717,7 +709,8 @@ public sealed class OnlineUiMemberProjectionTests
 		Func<ulong, bool>? hasLineOfSight = null,
 		Func<ulong, string>? displayName = null,
 		Func<ulong, PlayerColorValue>? getColor = null,
-		bool sessionActive = false)
+		bool sessionActive = false,
+		Func<ulong, bool>? streamAllowsRide = null)
 	{
 		return OnlineUiMemberProjection.Build(
 			Local,
@@ -736,7 +729,8 @@ public sealed class OnlineUiMemberProjectionTests
 			permadeath: permadeath,
 			hasLineOfSight: hasLineOfSight,
 			getColor: getColor,
-			sessionActive: sessionActive);
+			sessionActive: sessionActive,
+			streamAllowsRide: streamAllowsRide);
 	}
 
 	private static MemberPresenceTable.MemberPresence Presence(ulong steamId, bool handshaken, bool inWorld) =>

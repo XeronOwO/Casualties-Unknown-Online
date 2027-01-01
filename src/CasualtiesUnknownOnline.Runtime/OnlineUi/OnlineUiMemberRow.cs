@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
@@ -57,20 +56,11 @@ public sealed class OnlineUiMemberRow
 	/// <summary>True when the local player is carrying this member and can drop it.</summary>
 	public bool CanDrop { get; init; }
 
-	/// <summary>True when the local player is being carried by someone and can request to get down.</summary>
-	public bool CanRequestDrop { get; init; }
-
-	/// <summary>True for the remote carrier row when the local player is riding on this member and can request to get down.</summary>
-	public bool CanRequestDropFromCarrier { get; init; }
-
 	/// <summary>True when this in-world member can be pushed/shoved by the local player (the host still validates distance/standing/cooldown).</summary>
 	public bool CanPush { get; init; }
 
 	/// <summary>True when the local player is at a trader and can recruit this dead member.</summary>
 	public bool CanRecruit { get; init; }
-
-	/// <summary>True when this member has at least one slot item the local player may take.</summary>
-	public bool CanTake { get; init; }
 
 	/// <summary>
 	/// True when this non-local, visible, in-world member's backpack may be OPENED at
@@ -109,7 +99,4 @@ public sealed class OnlineUiMemberRow
 
 	/// <summary>True when this member is currently carried by another player.</summary>
 	public bool IsCarried { get; init; }
-
-	/// <summary>The concrete slot items that can be taken (empty unless <see cref="CanTake"/> is true).</summary>
-	public IReadOnlyList<RemoteInventoryEntry> TakeableItems { get; init; } = [];
 }

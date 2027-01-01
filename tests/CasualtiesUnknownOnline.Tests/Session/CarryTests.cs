@@ -22,6 +22,87 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CarryTests
 {
 	[Theory]
+	[InlineData(HostId, false)]
+	[InlineData(GuestId, false)]
+	[InlineData(HostId, true)]
+	[InlineData(GuestId, true)]
+	public void ARescuedPassengerCannotDismountUntilAwakeButTheCarrierCanPutThemDown(ulong rider, bool recover)
+	{
+		var (host, guest, received) = CreateSession();
+		using var hostNode = host;
+		using var guestNode = guest;
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		void Vitals(bool awake)
+		{
+			characters.SaveHostCharacterData(Snapshot(HostId, conscious: rider != HostId || awake));
+			characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: rider != GuestId || awake));
+		}
+
+		Vitals(false);
+		var passenger = (rider == HostId ? host : guest).Services.GetRequiredService<IPlayerInteractionControl>();
+		var rescuer = (rider == HostId ? guest : host).Services.GetRequiredService<IPlayerInteractionControl>();
+		rescuer.SendCarryStartRequest(rider);
+		passenger.SendCarryStopRequest(rider);
+		Assert.Single(CarryStates(received));
+		Assert.True(rescuer.TryGetCarrier(rider, out _));
+
+		if (recover)
+		{
+			Vitals(true);
+			passenger.SendCarryStopRequest(rider);
+		}
+		else
+		{
+			rescuer.SendCarryStopRequest(rider);
+		}
+
+		Assert.False(passenger.TryGetCarrier(rider, out _));
+		Assert.Equal(2, CarryStates(received).Count);
+	}
+
+	[Fact]
+	public void AJustSleepingPlayerCanBeRescuedButCannotVolunteerOrActAsCarrier()
+	{
+		var (host, guest, received) = CreateSession();
+		using var hostNode = host;
+		using var guestNode = guest;
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		host.Services.GetRequiredService<IEntitySyncControl>().LocalPlayer.Sleeping = true;
+		var rescuer = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		rescuer.SendPiggybackRequest(HostId);
+		rescuer.SendCarryOnBackRequest(HostId);
+		Assert.Empty(CarryStates(received));
+		rescuer.SendCarryStartRequest(HostId);
+		Assert.Equal(HostId, Assert.Single(CarryStates(received)).CarriedSteamId);
+	}
+
+	[Fact]
+	public void LiveRiderStateBlocksAStaleDismountBeforeTheNextCharacterSnapshot()
+	{
+		var (host, guest, received) = CreateSession();
+		using var hostNode = host;
+		using var guestNode = guest;
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var rider = host.Services.GetRequiredService<IPlayerInteractionControl>();
+		rider.SendPiggybackRequest(GuestId);
+		var body = host.Services.GetRequiredService<IEntitySyncControl>().LocalPlayer;
+		body.Sleeping = true;
+		rider.SendCarryStopRequest(HostId);
+		body.Sleeping = false;
+		body.Conscious = false;
+		rider.SendCarryStopRequest(HostId);
+		Assert.Single(CarryStates(received));
+		// Both parties are down. A safety release may still come from either side.
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: false));
+		rider.SendCarryStopRequest(HostId);
+		Assert.False(rider.TryGetCarrier(HostId, out _));
+	}
+
+	[Theory]
 	[InlineData(HostId)]
 	[InlineData(GuestId)]
 	public void OccupiedPlayerCannotEnterEitherSideOfARideEvenFromAStaleGuestMenu(ulong patient)

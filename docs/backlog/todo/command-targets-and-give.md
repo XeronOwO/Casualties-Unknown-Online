@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 6, 33, 45
 
-## Scope
+## Design
 
 Support multiple targets, quantities, automatic placement and localized results.
 
-See the [design reference](../../design/mechanics/console.md).
+See [`docs/design/mechanics/console.md`](../../design/mechanics/console.md).
 
 ## Run sheet
 

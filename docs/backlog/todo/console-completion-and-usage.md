@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 12, 34, 46
 
-## Scope
+## Design
 
 Keep selector navigation, substring matches and usage hints stable.
 
-See the [design reference](../../design/surfaces/command-overlay.md).
+See [`docs/design/surfaces/command-overlay.md`](../../design/surfaces/command-overlay.md).
 
 ## Run sheet
 

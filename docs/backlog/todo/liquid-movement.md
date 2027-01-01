@@ -4,11 +4,11 @@
 - Priority: Medium
 - Playtest 2027-01-01 · Case 24
 
-## Scope
+## Design
 
 Compare water and other liquid resistance with native movement.
 
-See the [design reference](../../design/mechanics/world-interaction.md).
+See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-interaction.md).
 
 ## Run sheet
 

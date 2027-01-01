@@ -4,11 +4,11 @@
 - Priority: Critical
 - Playtest 2027-01-01 · Recovered stall and automatic capture
 
-## Scope
+## Design
 
 Correlate the recovered freeze with host errors and profiler captures.
 
-See the [design reference](../../design/cross-cutting/observability.md).
+See [`docs/design/cross-cutting/observability.md`](../../design/cross-cutting/observability.md).
 
 ## Run sheet
 

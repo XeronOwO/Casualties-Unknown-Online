@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 42, 43, 51
 
-## Scope
+## Design
 
 Keep pressure, cargo, commands and patient visuals consistent across layers.
 
-See the [design reference](../../design/mechanics/layer-advance.md).
+See [`docs/design/mechanics/layer-advance.md`](../../design/mechanics/layer-advance.md).
 
 ## Run sheet
 

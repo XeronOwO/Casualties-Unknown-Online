@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 10, 11
 
-## Scope
+## Design
 
 Expose readable command names and consistent player arguments.
 
-See the [design reference](../../design/mechanics/console.md).
+See [`docs/design/mechanics/console.md`](../../design/mechanics/console.md).
 
 ## Run sheet
 

@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 36, 37, 40
 
-## Scope
+## Design
 
 Prevent unintended falls, targeting and interactions while passing through terrain.
 
-See the [design reference](../../design/mechanics/world-interaction.md).
+See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-interaction.md).
 
 ## Run sheet
 

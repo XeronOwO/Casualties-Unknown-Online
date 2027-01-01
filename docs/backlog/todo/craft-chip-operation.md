@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Case 47
 
-## Scope
+## Design
 
 Keep patient controls available and synchronize the operating pose.
 
-See the [design reference](../../design/mechanics/medical-view.md).
+See [`docs/design/mechanics/medical-view.md`](../../design/mechanics/medical-view.md).
 
 ## Run sheet
 

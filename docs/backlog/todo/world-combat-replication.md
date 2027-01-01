@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 28, 38, 44
 
-## Scope
+## Design
 
 Reconcile explosions, flying traps and damage to wrecks.
 
-See the [design reference](../../design/mechanics/world-interaction.md).
+See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-interaction.md).
 
 ## Run sheet
 

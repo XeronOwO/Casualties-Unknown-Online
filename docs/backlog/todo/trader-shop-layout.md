@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 17, 19, 25
 
-## Scope
+## Design
 
 Make stock, prices, controls and the last purchase reachable.
 
-See the [design reference](../../design/cross-cutting/surface-composition.md).
+See [`docs/design/cross-cutting/surface-composition.md`](../../design/cross-cutting/surface-composition.md).
 
 ## Run sheet
 

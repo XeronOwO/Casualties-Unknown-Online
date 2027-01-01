@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 39, 41, 49
 
-## Scope
+## Design
 
 Respect impact distance and synchronize encounter music cues.
 
-See the [design reference](../../design/mechanics/enemy-combat.md).
+See [`docs/design/mechanics/enemy-combat.md`](../../design/mechanics/enemy-combat.md).
 
 ## Run sheet
 

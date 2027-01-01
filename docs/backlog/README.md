@@ -1,25 +1,8 @@
 # CUO Backlog
 
 ## Workflow
-- Use one ticket per file. Repeat the folder status in the ticket. Keep decisions, dates, expected results, evidence and remaining work together. Active work needs a `## Run sheet` with checkboxes. Finish it before closure.
-- Each index row links the file, repeats the first priority token when present and names the work in one clause. `BacklogIntegrityGateTests` checks placement, priority, coverage and length.
-- **Mandatory before commit or push.** Write all tickets and index entries in idiomatic English, including examples, updates and closed records. Preserve the full intent, scope, constraints, optional choices and corrections. Describe localized output by meaning or resource key. Check the diff, linked evidence and commit message. Block delivery of conversations, literal translations of private remarks, personal context or identifying data. Use roles in place of names. In log excerpts and capture names, labels such as `guest-item-5` retain the issuing role and counter without the account number. Check these details by hand even when the language tests pass. Rewriting shared history requires explicit approval for the specific change.
-- Examples illustrate a request. Preserve the requested entry point and user action through design, implementation and acceptance. Enumerate applicable cases from their owning source. Before closing a ticket or batch, compare every requested outcome with actual behavior across roles, states and entry points. Record the comparison and keep omissions open unless the owner changes scope. Refusals, inventories and passing examples alone cannot establish full implementation.
-- Choose checks by impact under the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md). Compatible cases can share a session. Move accepted work to `done/`, rejected work to `todo/` with `- Status: Todo — Rejected (…)`, and missing dependencies to `review/` with the blocker. Keep pending checks open. Keep implementation gaps distinct from missing evidence.
-- Record each result once under [the evidence rules](../acceptance/workflow.md#7-recording-results). Keep repeat steps and limits with the verdict.
-## Status folders
-| Folder | Meaning |
-|---|---|
-| `todo/` | Open work, not started |
-| `in-progress/` | Active development in progress |
-| `review/` | Awaiting verification or its prerequisites |
-| `done/` | Landed / closed |
-| `future/` | Deferred, low priority, or future architecture work |
-| `resolved/` | Decisions resolved without further code action |
-| `watchlist/` | Maintainability / architecture watch items |
+Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
-See [review-block triage](../development/review-triage.md) for open verification dependencies.
-## Ticket index
 ### In progress
 - [Skin Sync](in-progress/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 ### Review
@@ -47,9 +30,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
-
 ### Resolved
-
 - [The end-of-layer choice must reach every member](resolved/layer-complete-choice-for-members.md) — **High** — the 2026-10-24 ruling: only the host presses.
 - [A dropped enemy attack is never re-issued](resolved/enemy-attack-delivery-recovery.md) — superseded: the victim judges its own hit.
 - [IP-direct duplicate names allowed](resolved/ip-direct-duplicate-names.md) — an accepted IP-direct property.
@@ -63,7 +44,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Remote backpack item projection](resolved/remote-backpack-item-projection-acceptance-issues.md) — **High** — absorbed by the native-intent rework.
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
-
 ### Done
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.
 - [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.
@@ -588,7 +568,5 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Remote fentanyl desync](done/remote-fentanyl-injection-and-medical-panel-desync.md) — **Critical** — accepted in `20261023-b`.
 - [The remote panel's alarm follows the viewer](done/remote-medical-panel-alarm-follows-viewed-player.md) — **High** — accepted; follows the displayed body.
 - [The remote panel's header shows the viewer](done/remote-medical-panel-header-shows-viewer-identity.md) — **High** — accepted in `20261024-a`.
-
 ### Watchlist
-
 - [Architecture watchlist](watchlist/architecture-watchlist.md) — files near the 600-line gate.

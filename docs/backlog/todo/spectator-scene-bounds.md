@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 13, 26
 
-## Scope
+## Design
 
 Respect camera bounds and clear stale radiation overlays.
 
-See the [design reference](../../design/mechanics/spectator.md).
+See [`docs/design/mechanics/spectator.md`](../../design/mechanics/spectator.md).
 
 ## Run sheet
 

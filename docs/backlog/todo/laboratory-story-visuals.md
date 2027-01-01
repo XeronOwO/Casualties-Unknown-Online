@@ -4,11 +4,11 @@
 - Priority: Medium
 - Playtest 2027-01-01 · Cases 48, 50, 52
 
-## Scope
+## Design
 
 Restore body tint, alert lighting and appropriate nameplate visibility.
 
-See the [design reference](../../design/surfaces/world-overlays.md).
+See [`docs/design/surfaces/world-overlays.md`](../../design/surfaces/world-overlays.md).
 
 ## Run sheet
 

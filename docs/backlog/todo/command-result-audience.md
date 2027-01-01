@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Case 14
 
-## Scope
+## Design
 
 Deliver one result per reader with clear attribution for observers.
 
-See the [design reference](../../design/mechanics/console.md).
+See [`docs/design/mechanics/console.md`](../../design/mechanics/console.md).
 
 ## Run sheet
 

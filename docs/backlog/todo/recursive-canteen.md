@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Case 5
 
-## Scope
+## Design
 
 Resolve shared ingredients in crafting, tracking and execution.
 
-See the [design reference](../../design/mechanics/crafting.md).
+See [`docs/design/mechanics/crafting.md`](../../design/mechanics/crafting.md).
 
 ## Run sheet
 

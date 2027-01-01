@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 15, 32
 
-## Scope
+## Design
 
 Check Paradise counts and exclude unintended liquid contents.
 
-See the [design reference](../../design/mechanics/world-interaction.md).
+See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-interaction.md).
 
 ## Run sheet
 

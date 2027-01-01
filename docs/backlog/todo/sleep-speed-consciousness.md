@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Case 27
 
-## Scope
+## Design
 
 Require actual sleep for shared time acceleration.
 
-See the [design reference](../../design/mechanics/sleep.md).
+See [`docs/design/mechanics/sleep.md`](../../design/mechanics/sleep.md).
 
 ## Run sheet
 

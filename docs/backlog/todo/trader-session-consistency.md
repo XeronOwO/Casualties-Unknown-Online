@@ -4,11 +4,11 @@
 - Priority: Critical
 - Playtest 2027-01-01 · Cases 1, 2, 3, 4, 18, 20, 21, 22, 23
 
-## Scope
+## Design
 
 Audit the complete trading and hostility flow on both peers.
 
-See the [design reference](../../design/model/authority-and-judgement.md).
+See [`docs/design/model/authority-and-judgement.md`](../../design/model/authority-and-judgement.md).
 
 ## Run sheet
 

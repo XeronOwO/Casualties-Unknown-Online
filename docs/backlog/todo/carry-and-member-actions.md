@@ -4,11 +4,11 @@
 - Priority: High
 - Playtest 2027-01-01 · Cases 16, 29, 30, 31
 
-## Scope
+## Design
 
 Remove redundant item actions and keep carried bodies attached.
 
-See the [design reference](../../design/mechanics/carry.md).
+See [`docs/design/mechanics/carry.md`](../../design/mechanics/carry.md).
 
 ## Run sheet
 

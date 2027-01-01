@@ -4,11 +4,11 @@
 - Priority: Medium
 - Playtest 2027-01-01 · Cases 9, 35
 
-## Scope
+## Design
 
 Fit status icons and restore intended world item scale.
 
-See the [design reference](../../design/surfaces/remote-body-presentation.md).
+See [`docs/design/surfaces/remote-body-presentation.md`](../../design/surfaces/remote-body-presentation.md).
 
 ## Run sheet
 

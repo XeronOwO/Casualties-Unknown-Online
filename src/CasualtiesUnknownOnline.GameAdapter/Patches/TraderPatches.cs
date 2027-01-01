@@ -26,9 +26,24 @@ internal static class TraderPatches
 	internal static class TraderRenderFluidPatch
 	{
 		// A second merchant rendered beside the open one must not take over the buttons.
-		private static void Prefix(out TraderScript? __state) => __state = TraderAccess.OpenTrader(PlayerCamera.main);
+		private static void Prefix(TraderScript __instance, out RenderState __state) =>
+			__state = new RenderState(TraderAccess.OpenTrader(PlayerCamera.main), __instance.startedConvo, __instance.reputation);
 
-		private static void Postfix(TraderScript? __state) => TraderAccess.Restore(PlayerCamera.main, __state);
+		private static void Postfix(TraderScript __instance, RenderState __state)
+		{
+			var camera = PlayerCamera.main;
+			TraderAccess.Restore(camera, __state.Selected);
+			// First contact and waking can change prices inside this render callback,
+			// after the player has already opened the panel. A bleeding visitor can
+			// also receive a new offer without a change in reputation.
+			if (__state.Selected == __instance && camera.tradeMenu.activeSelf
+				&& (__instance.startedConvo != __state.Met || __instance.reputation != __state.Reputation))
+			{
+				__instance.UpdateScreen();
+			}
+		}
+
+		private readonly record struct RenderState(TraderScript? Selected, bool Met, float Reputation);
 
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{

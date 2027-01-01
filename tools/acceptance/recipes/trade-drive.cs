@@ -2,10 +2,10 @@
 // args: mode=s index=n type=s
 // serves: item-creation-registration-first row 7 (the trade regression: a purchase's item creation is registered)
 //         and the trader give's judged-item requirement (a give names an INSTANCE the host already judged)
-// returns: ok, mode, index, type, traderCount, traderX, traderY, valueGiven, totalValueGiven, reputation, itemCount, buildHealth, traders, credited, valueBefore, valueAfter, totalBefore, totalAfter, priceExpected, stockBefore, stockAfter, stockRemoved, bought, boughtType, beforeCount, afterCount, products, reason, error, detail, instanceId, distance
+// returns: ok, mode, index, type, traderCount, traderX, traderY, valueGiven, totalValueGiven, reputation, itemCount, buildHealth, traders, credited, valueBefore, valueAfter, totalBefore, totalAfter, priceExpected, stockBefore, stockAfter, stockRemoved, bought, boughtType, beforeCount, afterCount, products, productsShown, invalidRows, reason, error, detail, instanceId, distance
 //
 // Drives the game's own trader entry on the NEAREST TraderScript:
-//   mode=panel  — compare the displayed merchant, reputation, bar, lifetime credit and current balance with the open trader.
+//   mode=panel  — compare the displayed merchant, reputation, bar, lifetime credit, current balance and product rows with the open trader.
 //   mode=list   — the traders in this scene with their credit (valueGiven), reputation, stock and
 //     build health (the purchase gate).
 //   mode=create — Utils.Create(<type>) at the body's position and NOTHING else: the item lies where the
@@ -87,13 +87,38 @@
 		if (!camera.tradeMenu.activeSelf || camera.currentTrader != trader) { return "{\"ok\":false,\"error\":\"no-open-trader\"}"; }
 		var rep = UnityEngine.Mathf.Clamp((int)trader.reputation, 0, 200);
 		var credit = "<sprite index=9>" + trader.valueGiven + " <color=#333333><size=70%>(" + trader.totalValueGiven + "/" + TraderScript.MAX_VALUE_GIVEN + ")";
-		var matches = camera.traderRepText.text == "<sprite index=18>" + rep
+		var productsShown = 0;
+		var invalidRows = 0;
+		var expected = new System.Collections.Generic.List<TraderItem>();
+		foreach (var offer in trader.items)
+		{
+			if (!trader.collapsedCategories.Contains(offer.preference)) { expected.Add(offer); }
+		}
+		foreach (UnityEngine.Transform row in camera.traderInventory)
+		{
+			if (row.childCount < 8) { continue; }
+			if (productsShown >= expected.Count) { invalidRows++; continue; }
+			var offer = expected[productsShown++];
+			var info = Item.GetItem(offer.id);
+			var cost = trader.ItemPrice(offer);
+			var price = cost == 0 ? Locale.GetOther("free") : Locale.GetOther("costs") + cost;
+			var weight = string.Format("{0}{1:0.##}u", Locale.GetOther("weighs"), info.weight);
+			if (row.GetChild(1).GetComponent<UnityEngine.UI.Image>().sprite == null
+				|| row.GetChild(2).GetComponent<TMPro.TextMeshProUGUI>().text != info.fullName
+				|| row.GetChild(4).GetComponent<TMPro.TextMeshProUGUI>().text != price
+				|| row.GetChild(5).GetComponent<TMPro.TextMeshProUGUI>().text != weight)
+			{
+				invalidRows++;
+			}
+		}
+		var matches = productsShown == expected.Count && invalidRows == 0
+			&& camera.traderRepText.text == "<sprite index=18>" + rep
 			&& camera.traderValueText.text == credit
 			&& camera.traderNameText.text == Locale.GetOther(camera.TraderIndexToLocaleName())
 			&& UnityEngine.Mathf.Abs(camera.traderRepBar.fillAmount - UnityEngine.Mathf.Clamp01(trader.reputation / 200f)) < 0.001f;
 		return Newtonsoft.Json.JsonConvert.SerializeObject(new { ok = matches, trader.character, trader.valueGiven, trader.totalValueGiven,
 			trader.reputation, bar = camera.traderRepBar.fillAmount, name = camera.traderNameText.text,
-			creditText = camera.traderValueText.text, repText = camera.traderRepText.text, stock });
+			creditText = camera.traderValueText.text, repText = camera.traderRepText.text, stock, productsShown, invalidRows });
 	}
 	if (mode == "list") {
 		var sb = new System.Text.StringBuilder();

@@ -12,7 +12,7 @@
 - [Spectator view](todo/spectator-scene-bounds.md) — **High** — Respect camera bounds and clear stale radiation overlays.
 - [Mini barrels](todo/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
-- [Sleep acceleration](todo/sleep-speed-consciousness.md) — **High** — Require actual sleep for shared time acceleration.
+- [Sleep acceleration](todo/sleep-speed-consciousness.md) — **High** — Let hosts choose when time speeds up or disable it.
 - [Member actions](todo/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
 - [Noclip](todo/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
 - [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.

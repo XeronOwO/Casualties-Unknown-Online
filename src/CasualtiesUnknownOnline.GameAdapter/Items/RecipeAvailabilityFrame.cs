@@ -10,14 +10,14 @@ internal sealed class RecipeAvailabilityFrame : MonoBehaviour
 	private const float CheckInterval = 0.25f;
 	private Recipe _recipe = null!;
 	private Image _frame = null!;
-	private Graphic _name = null!;
+	private TextMeshProUGUI _name = null!;
 	private float _nextCheck;
 	private bool _ready;
 
 	internal static void Bind(GameObject row, Recipe recipe)
 	{
 		var frame = row.GetComponent<Image>();
-		var name = row.transform.childCount > 0 ? row.transform.GetChild(0).GetComponent<Graphic>() : null;
+		var name = row.transform.childCount > 0 ? row.transform.GetChild(0).GetComponent<TextMeshProUGUI>() : null;
 		if (frame == null || name == null || recipe == null)
 		{
 			return;
@@ -52,19 +52,32 @@ internal sealed class RecipeAvailabilityFrame : MonoBehaviour
 			return;
 		}
 
-		var ready = _recipe.GetItemsForRecipe() != null;
+		var (recipe, ready) = Evaluate(_recipe);
+		var label = recipe.fullName;
+		var labelChanged = _name.text != label;
+		if (labelChanged)
+		{
+			_name.text = label;
+		}
+		if ((labelChanged || ready || _ready) && TryGetComponent<UITooltip>(out var tip))
+		{
+			tip.tipDesc = recipe.description;
+		}
 		var tint = Tint(PlayerCamera.clearerRecipes, ready);
 		if (_frame.color != tint || _name.color != tint)
 		{
 			_frame.color = tint;
 			_name.color = tint;
 		}
-		if (selected && (_ready != ready || !ready && PartialMatchChanged(camera)))
+		if (selected && (labelChanged || _ready != ready || PartialMatchChanged(camera)))
 		{
 			camera.RefreshCurrentlySelectedRecipe();
 		}
 		_ready = ready;
 	}
+
+	// Give optional crafting extensions the same presentation-only hook as the native list projection.
+	private static (Recipe Recipe, bool Ready) Evaluate(Recipe recipe) => (recipe, recipe.GetItemsForRecipe() != null);
 
 	// A stencil mask can hide rows without setting CanvasRenderer.cull. Compare
 	// the row bounds against the viewport in the native vertical scroll view.

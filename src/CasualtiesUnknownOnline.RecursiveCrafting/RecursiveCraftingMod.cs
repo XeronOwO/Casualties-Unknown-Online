@@ -3,19 +3,13 @@ using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
 
-/// <summary>
-/// The CUO half of the mod: the entry CUO discovers in this assembly. It installs the recipe panel's third state
-/// (the Harmony patch on the row's name and tooltip) and registers the local console command that makes the
-/// resolver explainable — the panel shows the marker, the command says which steps. It is local-only
-/// (<see cref="NetworkMode.ClientOnly"/>): nothing here changes the session, so a client and a host may run
-/// different versions without moving the wire.
-/// </summary>
-[CuoModText("zh", "连锁合成", "标出能通过中间配方合成的物品。悬停查看步骤，或用 /craftchain 查询。")]
+/// <summary>Plan from local supplies and use ordinary native crafts for every step.</summary>
+[CuoModText("zh", "连锁合成", "黄色扳手表示能现场制作的材料。点击合成会按顺序制作所需材料，悬停查看步骤。")]
 [CuoMod("cuo.recursivecrafting", "Recursive Crafting", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
 	Icon = "cuo.recursivecrafting.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/CasualtiesUnknownOnline.RecursiveCrafting",
 	Permissions = ModPermission.RegisterLocalCommand,
-	NativeBinding = "PlayerCamera.RefreshRecipeList, Recipe.fullName and Recipe.description",
-	Description = "See which recipes you can make in several steps. Hover for the steps or use /craftchain.")]
+	NativeBinding = "PlayerCamera.RefreshRecipeList, IngredientTextForRecipe, TryCraft, Recipe.fullName and Recipe.description",
+	Description = "A yellow wrench marks materials you can make. Hover to see the steps. Craft makes the intermediates in order.")]
 public sealed class RecursiveCraftingMod : ICuoMod
 {
 	/// <inheritdoc />
@@ -24,7 +18,7 @@ public sealed class RecursiveCraftingMod : ICuoMod
 		RecursiveCraftingGate.Bind(context);
 		if (CraftingPanelInstaller.Ensure())
 		{
-			context.Logger.LogInformation("[Recursive] recipe-panel third state installed (name marker + tooltip steps).");
+			context.Logger.LogInformation("[Recursive] recipe planning, material hints and crafting installed.");
 		}
 		context.Localisation.RegisterCatalog("zh", """
 			{
@@ -35,7 +29,7 @@ public sealed class RecursiveCraftingMod : ICuoMod
 			  "cuo.recursivecrafting.unsupported": "暂时无法推算 {0} 的配方。",
 			  "cuo.recursivecrafting.unknown": "没有能合成 {0} 的配方。",
 			  "cuo.recursivecrafting.now": "现有材料可以直接合成{0}。",
-			  "cuo.recursivecrafting.chain": "合成{0}前，请先依次合成 {1}。",
+			  "cuo.recursivecrafting.chain": "合成{0}时会依次制作 {1}。",
 			  "cuo.recursivecrafting.limit": "合成路线太多，暂时无法确定能否合成{0}。",
 			  "cuo.recursivecrafting.missing": "无法合成{0}，还缺少{1}。"
 			}

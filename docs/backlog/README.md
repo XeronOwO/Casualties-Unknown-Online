@@ -2,12 +2,11 @@
 ## Workflow
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 ### In progress
-### Review
+- [Recursive crafting](in-progress/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 ### Todo
 - [Bleeding reconciliation](todo/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
 - [Inventory event order](todo/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
-- [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
 - [Console editing](todo/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
 - [Command feedback](todo/command-result-audience.md) — **High** — Deliver one result per reader with clear attribution for observers.
@@ -23,6 +22,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Noclip](todo/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
 - [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 - [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
+- [Turret self-destruct warning](todo/turret-warning-lifetime.md) — **High** — Stop the countdown sound when the turret is removed.
 - [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 - [Party readiness](todo/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.

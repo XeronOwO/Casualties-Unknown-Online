@@ -43,12 +43,12 @@ internal static class RecursiveCraftingCommand
 		var inventory = GameCraftingTable.ReadInventory();
 		var resolution = CraftChainResolver.Resolve(target, supported, inventory);
 		RecursiveCraftingGate.Log?.LogInformation(
-			$"[Recursive] resolved {target.Id} against {inventory.Count} held item(s): {CraftChainReport.Describe(target.Id, resolution)}");
+			$"[Recursive] resolved {target.Id} against {inventory.Count} accessible item(s): {CraftChainReport.Describe(target.Id, resolution)}");
 		var name = Label(target.ResultItemId);
 		return ConsoleAnswer.Ok(resolution.Reachability switch
 		{
 			CraftReachability.Now => Text("now", "You can craft {0} now.", name),
-			CraftReachability.ThroughSteps => Text("chain", "Before crafting {0}, make {1} in order.", name, Steps(resolution)),
+			CraftReachability.ThroughSteps => Text("chain", "Crafting {0} will make these materials in order: {1}.", name, Steps(resolution)),
 			CraftReachability.SearchLimit => Text("limit", "Too many crafting paths to determine whether you can make {0}.", name),
 			_ => Text("missing", "Cannot craft {0}. Missing {1}.", name, Label(resolution.Blocker ?? "?")),
 		});

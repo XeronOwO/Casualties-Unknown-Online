@@ -9,7 +9,8 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 /// not their count.
 /// </summary>
 public sealed class CraftIngredient(string? itemId, int amount = 1, string? quality = null, float totalCondition = 1f,
-	bool destroyItem = true, string? liquidId = null, float qualityAmount = 0f, string? ignoredId = null, bool noMaxCondition = false)
+	bool destroyItem = true, string? liquidId = null, float qualityAmount = 0f, string? ignoredId = null, bool noMaxCondition = false,
+	bool singleItem = false)
 {
 	/// <summary>The game's item id a SPECIFIC line asks for; null for a tag line.</summary>
 	public string? ItemId { get; } = itemId;
@@ -27,6 +28,8 @@ public sealed class CraftIngredient(string? itemId, int amount = 1, string? qual
 	public string? LiquidId { get; } = liquidId;
 	public float QualityAmount { get; } = qualityAmount;
 	public string? IgnoredId { get; } = ignoredId;
+	/// <summary>The game selects one real object per line, including its own condition threshold.</summary>
+	public bool SingleItem { get; } = singleItem;
 	public bool NoMaxCondition { get; } = noMaxCondition;
 
 	/// <summary>One vessel must supply the whole volume.</summary>

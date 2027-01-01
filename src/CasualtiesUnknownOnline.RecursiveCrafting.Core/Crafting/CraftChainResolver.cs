@@ -79,6 +79,26 @@ public static class CraftChainResolver
 		return attempt.Steps.Count == 0 ? CraftResolution.Now() : CraftResolution.ThroughSteps(attempt.Steps);
 	}
 
+	/// <summary>Check missing rows even if another row blocks the recipe. Only successful rows spend stock.</summary>
+	public static bool[] AvailableIngredients(CraftRecipe target, Dictionary<string, CraftRecipe[]> byResult,
+		IReadOnlyCollection<CraftStack> inventory)
+	{
+		var attempt = new Attempt([.. inventory.Select(stack => new HeldItem(stack))], []);
+		var path = new List<string> { target.Id };
+		var remaining = MaximumCandidateChecks;
+		var available = new bool[target.Ingredients.Count];
+		for (var i = 0; i < available.Length && remaining >= 0; i++)
+		{
+			var trial = attempt.Clone();
+			if (TrySatisfyLine(target.Ingredients[i], path, byResult, trial, ref remaining) == null)
+			{
+				available[i] = true;
+				attempt = trial;
+			}
+		}
+		return available;
+	}
+
 	/// <summary>Null when every line was satisfied; otherwise the ingredient id that stopped the chain.</summary>
 	private static string? TrySatisfyAll(
 		IReadOnlyList<CraftIngredient> ingredients,
@@ -113,7 +133,15 @@ public static class CraftChainResolver
 	{
 		if (ingredient.LiquidId is { } liquid)
 		{
-			return attempt.Held.Any(item => item.Drain(liquid, ingredient.TotalCondition)) ? null : liquid;
+			if (attempt.Held.Any(item => item.Drain(liquid, ingredient.TotalCondition)))
+			{
+				return null;
+			}
+			if (path.Count > MaximumDepth || !byResult.TryGetValue(liquid, out var sources))
+			{
+				return liquid;
+			}
+			return MakeLiquid(liquid, ingredient.TotalCondition, sources, path, byResult, attempt, ref remaining) ? null : liquid;
 		}
 
 		var blockerName = ingredient.ItemId ?? ingredient.Quality ?? "?";
@@ -138,6 +166,46 @@ public static class CraftChainResolver
 		}
 	}
 
+	// Native liquid results top up one compatible carried bottle or create a
+	// new one. Try each route on its own stock, including repeated batches.
+	private static bool MakeLiquid(string id, float volume, CraftRecipe[] sources, List<string> path,
+		Dictionary<string, CraftRecipe[]> byResult, Attempt attempt, ref int remaining)
+	{
+		foreach (var source in sources)
+		{
+			if (!source.LiquidResult || !(source.ResultCondition > 0) || !float.IsFinite(source.ResultCondition)
+				|| source.ResultAmount < 1 || path.Contains(source.Id))
+			{
+				continue;
+			}
+
+			var trial = attempt.Clone();
+			path.Add(source.Id);
+			while (--remaining >= 0 && TrySatisfyAll(source.Ingredients, path, byResult, trial, ref remaining) == null)
+			{
+				var bottle = trial.Pour(source);
+				trial.Steps.Add(new CraftStep(source.Id, 1));
+				if (bottle.Drain(id, volume))
+				{
+					path.RemoveAt(path.Count - 1);
+					attempt.ReplaceWith(trial);
+					return true;
+				}
+
+				if (bottle.Source.LiquidCapacity < volume && source.BottleCapacity < volume)
+				{
+					break;
+				}
+			}
+			path.RemoveAt(path.Count - 1);
+			if (remaining < 0)
+			{
+				return false;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>Try the candidates in id order on a CLONE; the first that resolves is committed and returns true.</summary>
 	private static bool TryCraftOne(
 		CraftIngredient ingredient,
@@ -156,9 +224,10 @@ public static class CraftChainResolver
 			}
 
 			var condition = candidate.ResultCondition;
-			if (path.Contains(candidate.Id) || candidate.ResultAmount < 1 || !float.IsFinite(condition) || condition < 0f
+			if (candidate.LiquidResult || path.Contains(candidate.Id) || candidate.ResultAmount < 1 || !float.IsFinite(condition) || condition < 0f
 				|| (ingredient.NoMaxCondition && condition >= 0.991f)
 				|| (condition == 0f && ingredient.TotalCondition > 0f)
+				|| (ingredient.SingleItem && condition < ingredient.TotalCondition)
 				|| (!ingredient.DestroyItem && condition < ingredient.TotalCondition))
 			{
 				continue;
@@ -196,6 +265,24 @@ public static class CraftChainResolver
 	/// <summary>Consume matching stacks until the line is satisfied; commits the consumption only on success.</summary>
 	private static bool TryConsume(List<HeldItem> held, CraftIngredient ingredient)
 	{
+		if (ingredient.SingleItem)
+		{
+			var item = held.FirstOrDefault(stack => stack.Matches(ingredient) && stack.Condition >= ingredient.TotalCondition);
+			if (item is null)
+			{
+				return false;
+			}
+			if (!ingredient.DestroyItem)
+			{
+				item.Use(ingredient);
+			}
+			else if (--item.Amount == 0)
+			{
+				held.Remove(item);
+			}
+			return true;
+		}
+
 		var matches = held
 			.Where(stack => stack.Matches(ingredient))
 			.OrderByDescending(stack => stack.Condition)
@@ -273,7 +360,7 @@ public static class CraftChainResolver
 
 		internal bool Matches(CraftIngredient line)
 		{
-			if (line.DestroyItem && (Source.HasBattery || Source.Liquids is { Count: > 0 })
+			if (Amount <= 0 || line.DestroyItem && (Source.HasBattery || Source.Liquids is { Count: > 0 })
 				|| line.NoMaxCondition && Condition >= 0.991f || Source.DestroyAtZero && Condition <= 0f
 				|| Id == line.IgnoredId || line.ItemId != null && Id != line.ItemId)
 			{
@@ -289,6 +376,20 @@ public static class CraftChainResolver
 			var wear = line.Quality != null && Source.QualityAmounts != null && Source.QualityAmounts[line.Quality] > 0
 				? line.QualityAmount / Source.QualityAmounts[line.Quality] : line.TotalCondition;
 			Condition = Math.Max(0f, Condition - wear);
+		}
+
+		internal bool TopUp(string id, float volume)
+		{
+			var current = _remaining ?? Source.Liquids;
+			if (current == null || current.Count != 1 || !current.TryGetValue(id, out var available) || available <= 0
+				|| Source.LiquidCapacity - available < volume)
+			{
+				return false;
+			}
+
+			_remaining ??= new Dictionary<string, float>(current, StringComparer.Ordinal);
+			_remaining[id] = available + volume;
+			return true;
 		}
 
 		internal bool Drain(string id, float volume)
@@ -317,6 +418,26 @@ public static class CraftChainResolver
 		internal List<HeldItem> Held { get; private set; } = held;
 
 		internal List<CraftStep> Steps { get; private set; } = steps;
+
+		internal HeldItem Pour(CraftRecipe recipe)
+		{
+			var id = recipe.ResultItemId;
+			var volume = recipe.ResultCondition;
+			foreach (var item in Held)
+			{
+				if (item.TopUp(id, volume))
+				{
+					return item;
+				}
+			}
+
+			var capacity = recipe.BottleCapacity > 0 ? recipe.BottleCapacity : volume;
+			var contents = new Dictionary<string, float>(StringComparer.Ordinal) { [id] = Math.Min(volume, capacity) };
+			var bottle = new HeldItem(new CraftStack("craftingbottle", 1, contents[id] / capacity, [], false,
+				contents, liquidCapacity: capacity));
+			Held.Add(bottle);
+			return bottle;
+		}
 
 		internal long CountMatching(CraftIngredient line) =>
 			Held.Where(item => item.Matches(line)).Sum(item => (long)item.Amount);

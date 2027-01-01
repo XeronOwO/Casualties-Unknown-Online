@@ -60,7 +60,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Protocol/Codecs` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Versioning` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Wire` | 58 | read |
-| `CasualtiesUnknownOnline.RecursiveCrafting` | 9 | read |
+| `CasualtiesUnknownOnline.RecursiveCrafting` | 10 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core` | 1 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core/Crafting` | 8 | read |
 | `CasualtiesUnknownOnline.Runtime` | 3 | read |

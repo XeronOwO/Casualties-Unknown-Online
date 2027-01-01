@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
 
@@ -12,7 +13,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 /// </summary>
 internal static class GameCraftingTable
 {
-	internal const string LiquidSkipReason = "a liquid quality or liquid result";
+	internal const string LiquidSkipReason = "a liquid quality or prefilled result";
 
 	/// <summary>A recipe whose line has neither an item id nor a crafting quality.</summary>
 	internal const string EmptyLineSkipReason = "an ingredient line with no item id and no crafting quality";
@@ -31,6 +32,8 @@ internal static class GameCraftingTable
 		}
 
 		var checkVisibility = PlayerCamera.main is { body: not null };
+		var capacity = Item.GlobalItems != null && Item.GlobalItems.TryGetValue("craftingbottle", out var bottle)
+			&& bottle is LiquidItemInfo info ? info.capacity : 0f;
 		var resultCounts = source
 			.Where(recipe => recipe?.result != null && !string.IsNullOrEmpty(recipe.result.id))
 			.GroupBy(recipe => recipe.result.id, StringComparer.Ordinal)
@@ -60,7 +63,8 @@ internal static class GameCraftingTable
 			var lines = new List<CraftIngredient>();
 			var skip = ReadLines(recipe, lines);
 			rows.Add(skip is null
-				? new GameRecipeRow(new CraftRecipe(id, resultId, lines, Math.Max(1, result.amount), result.resultCondition), null, resultId)
+				? new GameRecipeRow(new CraftRecipe(id, resultId, lines, Math.Max(1, result.amount), result.resultCondition,
+					result.isLiquid, result.isLiquid ? capacity : 0f), null, resultId)
 				: new GameRecipeRow(null, skip, resultId));
 		}
 
@@ -70,13 +74,12 @@ internal static class GameCraftingTable
 	/// <summary>
 	/// The recipe's own lines as model lines; returns the skip reason when one cannot be described. The condition
 	/// a line demands is the game's OWN test — <c>item.condition &gt;= line.minimumCondition</c> — not the
-	/// quality amount: the amount is what <c>UseItem</c> subtracts afterwards, and using it as a floor would
-	/// refuse a partly spent item the game itself accepts. The mod's "two into one" rule then works on top: a
-	/// line whose minimum condition exceeds one held item may be satisfied by two whose conditions sum to it.
+	/// quality amount. UseItem subtracts that amount afterwards. Each native slot requires a real
+	/// candidate meeting the minimum. A recipe combining multiple objects has separate slots.
 	/// </summary>
 	private static string? ReadLines(Recipe recipe, List<CraftIngredient> lines)
 	{
-		if (recipe.result.isLiquid || recipe.result.dontDrainResultLiquid)
+		if (!recipe.result.isLiquid && recipe.result.dontDrainResultLiquid)
 		{
 			return LiquidSkipReason;
 		}
@@ -111,7 +114,7 @@ internal static class GameCraftingTable
 				}
 
 				lines.Add(new CraftIngredient(line.specificId, totalCondition: Math.Max(0f, line.minimumCondition),
-					destroyItem: line.destroyItem, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition));
+					destroyItem: line.destroyItem, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition, singleItem: true));
 				continue;
 			}
 
@@ -121,31 +124,41 @@ internal static class GameCraftingTable
 			}
 
 			lines.Add(new CraftIngredient(null, quality: line.quality.id, totalCondition: Math.Max(0f, line.minimumCondition),
-				destroyItem: line.destroyItem, qualityAmount: line.quality.amount, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition));
+				destroyItem: line.destroyItem, qualityAmount: line.quality.amount, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition, singleItem: true));
 		}
 
 		return null;
 	}
 
-	/// <summary>
-	/// The local body's items as held stacks. Favourited items are left OUT because the game's own recipe
-	/// matching refuses to consume them (<c>RecipeItem.GetMatchingItem</c> skips <c>item.favourited</c>): a
-	/// chain that assumed them would tell the player to craft with an item the game will not take.
-	/// </summary>
+	/// <summary>Use the native search radius and pickup check, in carried then ground order.</summary>
 	internal static List<CraftStack> ReadInventory()
 	{
 		var stacks = new List<CraftStack>();
-		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
+		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 		if (body == null)
 		{
 			return stacks;
 		}
 
+		var seen = new HashSet<Item>();
 		foreach (var item in body.GetAllItemsThorough())
 		{
-			if (item == null || item.favourited || (item.container != null && item.container.itemCount > 0))
+			Include(item, true);
+		}
+		foreach (var hit in Physics2D.OverlapCircleAll(body.transform.position, 10f, LayerMask.GetMask("Item")))
+		{
+			if (hit.TryGetComponent<Item>(out var item) && !seen.Contains(item) && body.DoPickupCheck(item, true))
 			{
-				continue;
+				Include(item, false);
+			}
+		}
+		return stacks;
+
+		void Include(Item item, bool carried)
+		{
+			if (item == null || !seen.Add(item) || item.favourited || (item.container != null && item.container.itemCount > 0))
+			{
+				return;
 			}
 
 			var stats = item.Stats;
@@ -164,9 +177,8 @@ internal static class GameCraftingTable
 			var liquids = item.TryGetComponent<WaterContainerItem>(out var water) && water.stack.Count > 0
 				? water.stack.ToDictionary(part => part.liquidId, part => part.amount, StringComparer.Ordinal) : null;
 			stacks.Add(new CraftStack(item.id, 1, item.condition, strengths?.Keys.ToArray() ?? [],
-				item.battery != null && item.battery.hasBattery, liquids, strengths, stats?.destroyAtZeroCondition == true));
+				item.battery != null && item.battery.hasBattery, liquids, strengths, stats?.destroyAtZeroCondition == true,
+				carried && liquids != null ? water.Capacity : 0f));
 		}
-
-		return stacks;
 	}
 }

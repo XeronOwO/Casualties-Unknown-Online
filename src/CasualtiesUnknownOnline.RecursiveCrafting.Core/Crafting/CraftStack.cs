@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 /// </summary>
 public sealed class CraftStack(string itemId, int amount, float condition, IReadOnlyList<string> qualities,
 	bool hasBattery, IReadOnlyDictionary<string, float>? liquids, IReadOnlyDictionary<string, float>? qualityAmounts = null,
-	bool destroyAtZero = false)
+	bool destroyAtZero = false, float liquidCapacity = 0f)
 {
 	public CraftStack(string itemId, int amount, float condition, params string[] qualities)
 		: this(itemId, amount, condition, qualities, false, null) { }
@@ -30,5 +30,7 @@ public sealed class CraftStack(string itemId, int amount, float condition, IRead
 	public bool HasBattery { get; } = hasBattery;
 	public IReadOnlyDictionary<string, float>? Liquids { get; } = liquids;
 	public IReadOnlyDictionary<string, float>? QualityAmounts { get; } = qualityAmounts;
+	/// <summary>Only carried vessels can receive a liquid result. Zero forbids a top-up.</summary>
+	public float LiquidCapacity { get; } = liquidCapacity;
 	public bool DestroyAtZero { get; } = destroyAtZero;
 }

@@ -16,7 +16,7 @@ internal static class CraftingPanelInstaller
 
 	private static bool _applied;
 
-	/// <summary>Patch the recipe panel's two surfaces. Returns false when the patch set could not be applied.</summary>
+	/// <summary>Patch the native crafting surfaces. Returns false when the patch set could not be applied.</summary>
 	internal static bool Ensure()
 	{
 		if (_applied)

@@ -48,10 +48,21 @@ materials from the crafting body's items and hands the product over.
   items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
   items. The list, selected recipe and pin use the same matches. A filled vessel still supplies
   its liquid or serves as a retained tool. The item filter checks each ingredient separately.
-- The recursive panel and `/craftchain` plan from unfavourited carried items. A named liquid needs
-  enough volume in one vessel. Each branch spends its own copy of the liquid and tool condition.
-  Liquid qualities and liquid outputs still use only native crafting. Each recipe variant has its
-  own panel result, even when several rows make the same item.
+- Recursive crafting and `/craftchain` consider the same carried, nested and reachable ground
+  items in native order. Skip favourites. Each native solid slot needs one eligible object.
+  A named liquid needs enough volume in one vessel. A liquid recipe can top up a compatible
+  carried vessel or produce a new crafting bottle. Each branch has its own copy of stock,
+  liquid and tool condition. Recipes with unspecified liquid qualities or prefilled solid
+  products still use native crafting alone. Only visible, enabled variants can supply a step.
+- A plus beside the recipe means it can be made in steps. The tooltip lists them in order.
+  The selected recipe and the pin show a yellow wrench for a missing material the player
+  can make, even when a different material is unavailable. The pin keeps the actual count.
+  A grouped row needs its full outstanding quantity before it earns a wrench.
+- One press runs the intermediates and the target through the usual craft action. Each step
+  has its own skill roll, inventory changes, experience and network report. Wait for spent
+  objects to retire before checking the next step. Stop on a changed selection, departure,
+  lost supplies or a failed step. Keep the products already made. Never spend another set of
+  ingredients retrying a failed step. Direct recipes keep their usual handling.
 - A craft report RETIRES the materials it consumed. The accepted reading is that "every viewer applied the report's four
   `[CarriedSync] removed …` lines, the host apply line and the third peer's relay line sit in the same window, and **zero**
   `[CharSync] divergence` appears in any of the three 6 s windows" — a material the report consumed is gone from every
@@ -65,7 +76,6 @@ materials from the crafting body's items and hands the product over.
   predicate is `cooker && Stats.HasTag("meat") && id != "steak"`, and the created steak's condition is
   `item.condition * 0.3f`. The rule file exists so the decision is testable without the game running; the patch is only the
   adapter around it.
-- The native menu can use nearby materials. Recursive planning only spends ingredients the player carries.
 - Try inventory before expanding a missing ingredient. Never reuse a recipe on its own path.
   A different branch may use it again. Follow at most eight levels and examine at most 256
   candidates across one query, including rejected alternatives and repeated production.
@@ -73,7 +83,7 @@ materials from the crafting body's items and hands the product over.
   search through `/craftchain`. A failed trial must leave the next alternative its original stock.
 - Count each intermediate product at its declared condition before native skill penalties.
   A conversion that returns metal at 90% cannot by itself satisfy a full-condition input.
-  Planning never performs a craft, rolls a chance or changes a player's inventory.
+  Browsing recipes and asking for a plan never roll a chance or change inventory.
 - `CraftingSync.CaptureProductRoots` groups products by their actual destination after `Body.AutoPickUpItem`.
   Multiple new materials in the worn pouch share one tree. A separate product in a body slot has its own root.
   The host retires consumed ingredients first, then registers missing items and rebuilds each affected tree

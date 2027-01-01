@@ -30,6 +30,7 @@
 		var expected = "";
 		if (key == "admin.rule_allow_member_cheat_verbs") expected = locale.T("admin.cheat.switch_help");
 		if (key == "admin.rule_energy_recovery_rate") expected = locale.T("admin.recovery_help");
+		if (key == "admin.rule_sleep_acceleration") expected = locale.T("admin.sleep_acceleration_help");
 		if (key == "admin.rule_native_binding_parity") expected = locale.T("admin.parity_help");
 		if (key == "admin.template_review") expected = locale.T("admin.review_help");
 		if (key.StartsWith("admin.cheat.")) expected = locale.T(key + "_help") + " " + locale.T("admin.cheat.direct_help");

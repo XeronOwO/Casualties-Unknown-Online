@@ -8,7 +8,7 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.World;
 
 /// <summary>
-/// The pure world-time policy: the all-unconscious sleep acceleration owns the
+/// The pure world-time policy: the configured sleep acceleration owns the
 /// clock while it applies (its speed, request cleared) and refuses to accelerate
 /// over an unobserved player; otherwise the standing request is honored, so a
 /// manual Fast/SuperFast request no longer needs an asleep group (user ruling
@@ -18,13 +18,13 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// </summary>
 public class WorldTimePolicyTests
 {
-	private static WorldTimePlayerState Awake(float consciousness = 80f) => new(true, true, consciousness, false);
+	private static WorldTimePlayerState Awake(float consciousness = 80f) => new(true, true, consciousness, false, false);
 
-	private static WorldTimePlayerState Asleep(bool brainDying = false, float consciousness = 10f) => new(true, true, consciousness, brainDying);
+	private static WorldTimePlayerState Asleep(bool brainDying = false, float consciousness = 10f) => new(true, true, consciousness, brainDying, true);
 
-	private static WorldTimePlayerState Dead() => new(true, false, 0f, false);
+	private static WorldTimePlayerState Dead() => new(true, false, 0f, false, false);
 
-	private static WorldTimePlayerState Unknown() => new(false, false, 0f, false);
+	private static WorldTimePlayerState Unknown() => new(false, false, 0f, false, false);
 
 	[Theory]
 	[InlineData(ManualWorldSpeedAccess.Disabled, false, false)]
@@ -110,6 +110,52 @@ public class WorldTimePolicyTests
 		var decision = WorldTimePolicy.Decide(WorldTimeSpeed.Normal, [Asleep(brainDying: true), Asleep()]);
 
 		Assert.Equal(WorldTimeSpeed.DyingFast, decision.Speed);
+	}
+
+	[Theory]
+	[InlineData(SleepAccelerationMode.Unconscious, true, true)]
+	[InlineData(SleepAccelerationMode.Sleeping, false, true)]
+	[InlineData(SleepAccelerationMode.Never, false, false)]
+	[InlineData((SleepAccelerationMode)99, false, false)]
+	public void RoomModeUsesBothTheBlackoutThresholdAndTheCause(SleepAccelerationMode mode, bool acceptsKnockouts, bool acceptsSleep)
+	{
+		var knockedOut = Asleep() with { Sleeping = false };
+		var knockoutSpeed = acceptsKnockouts ? WorldTimeSpeed.UnconsciousFast : WorldTimeSpeed.Normal;
+		var sleepSpeed = acceptsSleep ? WorldTimeSpeed.UnconsciousFast : WorldTimeSpeed.Normal;
+		Assert.Equal(knockoutSpeed, WorldTimePolicy.DecideSleepSpeed([knockedOut, knockedOut], mode));
+		Assert.Equal(knockoutSpeed, WorldTimePolicy.DecideSleepSpeed([Asleep(), knockedOut], mode));
+		Assert.Equal(knockoutSpeed, WorldTimePolicy.DecideSleepSpeed([knockedOut, Asleep()], mode));
+		Assert.Equal(sleepSpeed, WorldTimePolicy.DecideSleepSpeed([Asleep(), Asleep(), Dead()], mode));
+		Assert.Equal(acceptsSleep ? WorldTimeSpeed.DyingFast : WorldTimeSpeed.Normal,
+			WorldTimePolicy.DecideSleepSpeed([Asleep(true), Asleep()], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Asleep(), Awake()], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Asleep(), Asleep(consciousness: 20f)], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Asleep(), Unknown()], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Asleep(), Awake(float.NaN)], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Dead()], mode));
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([], mode));
+	}
+
+	[Fact]
+	public void ChangingModeReevaluatesTheGroupAndDoesNotResurrectAnOldManualRequest()
+	{
+		WorldTimePlayerState[] group = [Asleep(), Asleep() with { Sleeping = false }];
+		var manual = WorldTimePolicy.Decide(WorldTimeSpeed.Fast, group, SleepAccelerationMode.Never);
+		Assert.Equal(WorldTimeSpeed.Fast, manual.Speed);
+		var accelerated = WorldTimePolicy.Decide(manual.NextRequested, group, SleepAccelerationMode.Unconscious);
+		Assert.Equal(WorldTimeSpeed.UnconsciousFast, accelerated.Speed);
+		var stopped = WorldTimePolicy.Decide(accelerated.NextRequested, group, SleepAccelerationMode.Sleeping);
+		Assert.Equal(WorldTimeSpeed.Normal, stopped.Speed);
+		group[1] = Asleep();
+		Assert.Equal(WorldTimeSpeed.UnconsciousFast, WorldTimePolicy.Decide(stopped.NextRequested, group, SleepAccelerationMode.Sleeping).Speed);
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.Decide(stopped.NextRequested, group, SleepAccelerationMode.Never).Speed);
+	}
+
+	[Fact]
+	public void NativeScreenRequiresConsciousnessStrictlyBelowTwenty()
+	{
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.DecideSleepSpeed([Awake(20f), Asleep()]));
+		Assert.Equal(WorldTimeSpeed.UnconsciousFast, WorldTimePolicy.DecideSleepSpeed([Awake(19.9f), Asleep()]));
 	}
 
 	[Fact]

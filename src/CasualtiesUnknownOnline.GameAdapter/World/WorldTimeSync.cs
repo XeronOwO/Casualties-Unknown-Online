@@ -24,7 +24,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// WorldTimeLocalInitiation — a refused or overridden intent ramps back to the
 /// host's value, never snaps. The vanilla per-side unconscious fast-forward
 /// stays suppressed by its own patch, and the host policy is pure
-/// (WorldTimePolicy): the all-unconscious gate owns the clock while it applies
+/// (WorldTimePolicy): the configured gate owns the clock while it applies
 /// and clears the request, otherwise the standing request is honored. Direct
 /// Time.timeScale writers (quake reset, console) are re-adopted by the host pump
 /// — silently re-stating the game's own speed state so the HUD follows the
@@ -186,7 +186,7 @@ internal sealed class WorldTimeSync(
 				}
 				else
 				{
-					_log.LogInformation("[WorldTime] guest sleep fast-forward suppressed — the host's all-unconscious policy owns it.");
+					_log.LogInformation("[WorldTime] guest sleep fast-forward suppressed — the room's automatic time rule owns it.");
 				}
 
 				return false;
@@ -416,7 +416,7 @@ internal sealed class WorldTimeSync(
 			_requestedSpeed = WorldTimePolicy.RetainRequest(_requestedSpeed, _manualInitiatorIsHost, hostRules.ManualWorldSpeedPermission);
 		}
 
-		var decision = WorldTimePolicy.Decide(_requestedSpeed, CapturePlayerStates());
+		var decision = WorldTimePolicy.Decide(_requestedSpeed, CapturePlayerStates(), hostRules.SleepAcceleration);
 		_requestedSpeed = decision.NextRequested;
 		if (_requestedSpeed == WorldTimeSpeed.Normal)
 		{
@@ -452,7 +452,8 @@ internal sealed class WorldTimeSync(
 				StateKnown: true,
 				Alive: localBody.alive,
 				Consciousness: localBody.consciousness,
-				BrainDying: localBody.brainDying));
+				BrainDying: localBody.brainDying,
+				Sleeping: localBody.sleeping));
 		}
 
 		foreach (var member in _session.Members)
@@ -468,7 +469,8 @@ internal sealed class WorldTimeSync(
 				StateKnown: health != null && entity != null,
 				Alive: health?.Alive ?? false,
 				Consciousness: health?.Consciousness ?? WorldTimePolicy.SleepConsciousnessThreshold + 1f,
-				BrainDying: health != null && health.BloodPressure < 10f && health.Consciousness < 5f));
+				BrainDying: health != null && health.BloodPressure < 10f && health.Consciousness < 5f,
+				Sleeping: health?.Sleeping ?? false));
 		}
 
 		return players;

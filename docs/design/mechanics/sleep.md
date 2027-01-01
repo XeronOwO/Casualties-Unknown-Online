@@ -34,6 +34,17 @@ bed, and the game treats it as ordinary sleep.
   normalization, positive mood decay, medication, awake drain, stamina and world speed stay unchanged.
   Each owner's body and the host's remote vital simulation use the live rule once per native step.
   The game still decides when a nap ends.
+- The room's `sleepAcceleration` rule controls automatic world speed. The default (`unconscious`) follows
+  the native blackout condition. `Body` caps the sleep target at 10 and `PlayerCamera.HandleUnconsciousScreen`
+  uses consciousness below 20 for both sleep and injury. The native camera also checks the fade and motion.
+  CUO uses the body state for the room, independent of each camera.
+- Every living in-world player must be below 20. `sleeping` additionally requires the body's sleep flag
+  on every such player, including a nap caused by an effect. `never` prevents automatic acceleration.
+  A camera change does not remove a living body from consideration. Dead players and members outside the
+  world do not count. Missing state or no living players prevents acceleration.
+- The host rechecks the group and the live rule each update. When eligible the clock runs at 25× (3.5× if
+  anyone is dying) and clears the previous manual request. Losing eligibility returns that clock to 1×.
+  Changing this rule does not change energy or mood recovery per unit of game time.
 - Manual world-speed permission applies only to player input. The world-time request carries its origin so scripted last-stand and flash resets remain distinct from manual speed changes on both clients.
 - A dedicated sleep HUD initially shows a compact sleeping count during play and expands to the living in-world roster only when requested; it does not require opening the Online UI. Players can collapse and reopen details without losing the compact controls. A sleep or in-world membership change returns the panel to the compact view. It yields to the CUO modal window/command console and the game's own keyboard or text input, then returns collapsed. Only a local, voluntary sleeper can receive the early-wake button, and only when the host's `allow_voluntary_wake` rule is enabled (default `false`). The compact HUD explains when waking is disabled or the sleep is forced. Sleeping-pill and effect-driven sleep do not expose the action and cannot be ended by it; the game's ordinary wake conditions remain in force. Players has no sleep actions. See [surface composition](../cross-cutting/surface-composition.md) and the [sleep HUD](../surfaces/sleep-hud.md).
 - The [cross-player item rules](item-use.md) allow treatment, feeding and drinking on a sleeping target.

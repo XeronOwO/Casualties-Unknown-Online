@@ -68,6 +68,15 @@ public class HostRuleCensusTests
 		Assert.Contains(nameof(message.ManualWorldSpeedPermission), message.Malformed());
 	}
 
+	[Theory]
+	[InlineData(-1)]
+	[InlineData(3)]
+	public void UnknownAccelerationModeCannotEnterTheRoom(int value)
+	{
+		var message = new HostRulesMsg { SleepAcceleration = value };
+		Assert.Contains(nameof(message.SleepAcceleration), message.Malformed());
+	}
+
 	[Fact]
 	public void EveryHostRule_IsNamedByTheCensus()
 	{

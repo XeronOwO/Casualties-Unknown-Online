@@ -47,7 +47,8 @@ public readonly record struct HostRuleSet(
 	bool AllowSpectatorFreeCamera = false,
 	bool SpectatorMirrorEffects = true,
 	bool ShareBlueprintUnlocks = true,
-	bool PvpEnabled = false)
+	bool PvpEnabled = false,
+	SleepAccelerationMode SleepAcceleration = SleepAccelerationMode.Unconscious)
 {
 	/// <summary>Reads one process's own rule surface as a set (the host's own values, and a member's before anything is announced).</summary>
 	public static HostRuleSet From(IHostRules rules) => new(
@@ -73,7 +74,8 @@ public readonly record struct HostRuleSet(
 		rules.AllowSpectatorFreeCamera,
 		rules.SpectatorMirrorEffects,
 		rules.ShareBlueprintUnlocks,
-		rules.PvpEnabled);
+		rules.PvpEnabled,
+		rules.SleepAcceleration);
 
 	/// <summary>The set the two config sections compose into — the mapping <see cref="IHostRules"/> itself declares (the respawn rules come from <see cref="RespawnOptions"/>, under the names the rule surface uses).</summary>
 	public static HostRuleSet FromOptions(HostRulesOptions hostRules, RespawnOptions respawn) => new(
@@ -99,7 +101,8 @@ public readonly record struct HostRuleSet(
 		hostRules.AllowSpectatorFreeCamera,
 		hostRules.SpectatorMirrorEffects,
 		hostRules.ShareBlueprintUnlocks,
-		hostRules.PvpEnabled);
+		hostRules.PvpEnabled,
+		hostRules.SleepAcceleration);
 
 	/// <summary>
 	/// The value of one flag rule, by id. Throws for a rule that is not a flag: a

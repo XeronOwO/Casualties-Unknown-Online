@@ -108,7 +108,7 @@ public enum NetMsg : byte
 
 	// World time (host authority — Time.timeScale is process-global world state:
 	// a guest applies a manual speed locally and reports it, the host arbitrates
-	// accept-first and broadcasts the authoritative speed; the all-unconscious
+	// accept-first and broadcasts the authoritative speed; the configured
 	// sleep acceleration is host-computed, never per-side)
 	WorldTimeRequest = 90, // guest → host: a speed the guest already applied locally (hotkey / native movement reset)
 	WorldTime = 91, // host → guest: the authoritative world-time speed (change / request answer / world entry / 5 s resend)

@@ -49,8 +49,8 @@ internal static class OnlineUiControlSizing
 	/// element's own content: the caption TMP measured (plus the room the game's own row keeps around its text)
 	/// for a button and a colour block, the size the game authored for a control that came with one, the
 	/// layout's own minimum under the three kinds the player types, picks or drags in (a field, a dropdown, a
-	/// slider — a control the player operates cannot be zero wide). A label is the exception: it takes what its
-	/// row has left and counts as nothing towards the wrap, so it reports 0 here.
+	/// slider — a control the player operates cannot be zero wide). An unsized label takes the leftover room.
+	/// An explicit label width reserves a fixed slot, including an empty reset button slot.
 	///
 	/// <para>
 	/// Nothing here measures a box a layout group has just written. A toggle and a slider are answered from
@@ -67,7 +67,7 @@ internal static class OnlineUiControlSizing
 		float typographySize,
 		float authoredControlWidth) => element.Kind switch
 		{
-			OnlineUiElementKind.Label => 0f,
+			OnlineUiElementKind.Label => element.Width,
 			OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton => element.Width,
 			OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch =>
 				OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize),

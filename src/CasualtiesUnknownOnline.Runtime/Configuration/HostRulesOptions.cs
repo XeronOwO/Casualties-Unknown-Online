@@ -116,6 +116,9 @@ public sealed class HostRulesOptions
 	/// <summary>Who may manually change shared world speed. Disabled by default; automatic sleep acceleration is unaffected.</summary>
 	public ManualWorldSpeedAccess ManualWorldSpeedPermission { get; set; } = ManualWorldSpeedAccess.Disabled;
 
+	/// <summary>By default both sleep and knockouts qualify, as in the native game.</summary>
+	public SleepAccelerationMode SleepAcceleration { get; set; } = SleepAccelerationMode.Unconscious;
+
 	public float EnergyRecoveryRate { get; set; } = 1f;
 
 	public bool AllowVoluntaryWake { get; set; }

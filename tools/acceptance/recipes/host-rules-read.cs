@@ -3,7 +3,7 @@
 // serves: host-rules-replication
 // returns: ok, role, sessionActive, announced, remoteBackpackAccess, allowMemberCheatVerbs,
 //          piggybackWeightMultiplier, nativeBindingParity, permadeath, reviveFromTrader,
-//          forbidsMemberCheatVerbs, allowPush, allowAlwaysCarry, manualWorldSpeedPermission, energyRecoveryRate,
+//          forbidsMemberCheatVerbs, allowPush, allowAlwaysCarry, manualWorldSpeedPermission, sleepAcceleration, energyRecoveryRate,
 //          allowVoluntaryWake, allowSleepWhileRiding, pvpEnabled, shareBlueprintUnlocks, allowSpectating, allowSpectatorFreeCamera,
 //          spectatorMirrorEffects, error
 //
@@ -37,6 +37,7 @@
 		.Append(",\"allowPush\":").Append(inForce.AllowPush ? "true" : "false")
 		.Append(",\"allowAlwaysCarry\":").Append(inForce.AllowAlwaysCarry ? "true" : "false")
 		.Append(",\"manualWorldSpeedPermission\":\"").Append(CasualtiesUnknownOnline.Runtime.Session.HostRules.ManualWorldSpeedAccessText.Format(inForce.ManualWorldSpeedPermission)).Append('"')
+		.Append(",\"sleepAcceleration\":\"").Append(CasualtiesUnknownOnline.Runtime.Session.HostRules.SleepAccelerationText.Format(inForce.SleepAcceleration)).Append('"')
 		.Append(",\"energyRecoveryRate\":").Append(inForce.EnergyRecoveryRate.ToString(System.Globalization.CultureInfo.InvariantCulture))
 		.Append(",\"allowVoluntaryWake\":").Append(inForce.AllowVoluntaryWake ? "true" : "false")
 		.Append(",\"allowSleepWhileRiding\":").Append(inForce.AllowSleepWhileRiding ? "true" : "false")

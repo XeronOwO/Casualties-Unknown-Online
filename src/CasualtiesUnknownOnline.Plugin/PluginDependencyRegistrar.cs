@@ -97,6 +97,7 @@ internal static class PluginDependencyRegistrar
 		var remoteBackpackRow = HostRuleCensus.Of(HostRuleId.RemoteBackpackAccess);
 		var nativeBindingRow = HostRuleCensus.Of(HostRuleId.NativeBindingParity);
 		var manualWorldSpeedRow = HostRuleCensus.Of(HostRuleId.ManualWorldSpeedPermission);
+		var sleepAccelerationRow = HostRuleCensus.Of(HostRuleId.SleepAcceleration);
 		var recoveryRange = HostRuleCensus.Of(HostRuleId.EnergyRecoveryRate).Range!.Value;
 		var weightRow = HostRuleCensus.Of(HostRuleId.PiggybackWeightMultiplier);
 		var remoteBackpackAccess = config.Bind("HostRules", "RemoteBackpackAccess", "allow",
@@ -128,6 +129,9 @@ internal static class PluginDependencyRegistrar
 		var manualWorldSpeedPermission = config.Bind("HostRules", "ManualWorldSpeedPermission", "disabled",
 			new ConfigDescription("Host-only: who may manually change the shared world speed. disabled (default) = nobody; host_only = host only; anyone = host and members. Automatic sleep acceleration and restoration are not governed by this setting.",
 				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(manualWorldSpeedRow)])));
+		var sleepAcceleration = config.Bind("HostRules", "SleepAcceleration", SleepAccelerationText.Format(SleepAccelerationMode.Unconscious),
+			new ConfigDescription("Automatic time acceleration for living players. unconscious includes both sleep and knockouts. sleeping requires everyone to be asleep. never disables automatic acceleration.",
+				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(sleepAccelerationRow)])));
 		var energyRecoveryRate = config.Bind("HostRules", "EnergyRecoveryRate", 1f,
 			new ConfigDescription("Scale energy recovery during sleep or unconsciousness. During sleep the same multiplier applies to the extra recovery from low mood up to neutral.",
 				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
@@ -161,6 +165,7 @@ internal static class PluginDependencyRegistrar
 					AllowPush = allowPush.Value,
 					AllowAlwaysCarry = allowAlwaysCarry.Value,
 					ManualWorldSpeedPermission = ParseManualWorldSpeedAccess(manualWorldSpeedPermission.Value, manualWorldSpeedRow),
+					SleepAcceleration = SleepAccelerationText.TryParse(sleepAcceleration.Value, out var mode) ? mode : SleepAccelerationMode.Never,
 					EnergyRecoveryRate = float.IsNaN(energyRecoveryRate.Value) ? 1f : energyRecoveryRate.Value,
 					AllowVoluntaryWake = allowVoluntaryWake.Value,
 					AllowSleepWhileRiding = allowSleepWhileRiding.Value,
@@ -179,6 +184,7 @@ internal static class PluginDependencyRegistrar
 				allowPush.Definition,
 				allowAlwaysCarry.Definition,
 				manualWorldSpeedPermission.Definition,
+				sleepAcceleration.Definition,
 				energyRecoveryRate.Definition,
 				allowVoluntaryWake.Definition,
 				allowSleepWhileRiding.Definition,
@@ -268,6 +274,7 @@ internal static class PluginDependencyRegistrar
 			allowPush: allowPush,
 			allowAlwaysCarry: allowAlwaysCarry,
 			manualWorldSpeedPermission: manualWorldSpeedPermission,
+			sleepAcceleration: sleepAcceleration,
 			energyRecoveryRate: energyRecoveryRate,
 			allowVoluntaryWake: allowVoluntaryWake,
 			allowSleepWhileRiding: allowSleepWhileRiding,

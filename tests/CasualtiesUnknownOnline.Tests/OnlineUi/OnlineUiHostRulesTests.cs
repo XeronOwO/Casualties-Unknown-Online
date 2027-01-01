@@ -106,6 +106,7 @@ public sealed class OnlineUiHostRulesTests
 	[InlineData(HostRuleId.SaveInventory, "true")]
 	[InlineData(HostRuleId.Permadeath, "false")]
 	[InlineData(HostRuleId.ManualWorldSpeedPermission, "disabled")]
+	[InlineData(HostRuleId.SleepAcceleration, "unconscious")]
 	[InlineData(HostRuleId.EnergyRecoveryRate, "1")]
 	[InlineData(HostRuleId.AllowVoluntaryWake, "false")]
 	[InlineData(HostRuleId.AllowSleepWhileRiding, "false")]
@@ -123,6 +124,7 @@ public sealed class OnlineUiHostRulesTests
 			SaveInventory = false,
 			Permadeath = true,
 			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
+			SleepAcceleration = SleepAccelerationMode.Never,
 			EnergyRecoveryRate = 3.5f,
 			AllowVoluntaryWake = true,
 			AllowSleepWhileRiding = true,

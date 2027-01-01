@@ -8,10 +8,10 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <summary>
 /// Pure world-time policy (no Unity, no clock): the host feeds per-player state
 /// and the current request, this returns the authoritative speed. Priority:
-/// all-unconscious sleep acceleration (its speed, request cleared) > the
+/// automatic acceleration under the room rule (its speed, request cleared) > the
 /// requested speed > Normal.
 /// The game's own black-screen acceleration triggers below 20 consciousness
-/// (PlayerCamera.cs:2217) and picks 3.5× while brain-dying, otherwise 25× —
+/// (PlayerCamera.HandleUnconsciousScreen) and picks 3.5× while brain-dying, otherwise 25× —
 /// the session uses the same thresholds and the slowest fair speed (any dying
 /// player ⇒ 3.5×).
 /// A manual Fast/SuperFast request is HONORED while the group is awake: the
@@ -52,14 +52,18 @@ public static class WorldTimePolicy
 		IsSynchronizedSpeed(speed) ? speed : WorldTimeSpeed.Normal;
 
 	/// <summary>
-	/// The all-unconscious sleep speed: Normal when anyone alive is awake, when
-	/// nobody alive remains, or when any in-world player state is unknown;
-	/// DyingFast when any sleeping player is brain-dying; otherwise
-	/// UnconsciousFast. Dead players are ignored (the death screen does not
-	/// auto-accelerate in the base game).
+	/// All living players must have crossed the native blackout threshold.
+	/// Sleep-only also requires the actual sleep flag, including during wake-up.
+	/// A missing body snapshot holds the clock at normal speed.
 	/// </summary>
-	public static WorldTimeSpeed DecideSleepSpeed(IReadOnlyList<WorldTimePlayerState> players)
+	public static WorldTimeSpeed DecideSleepSpeed(IReadOnlyList<WorldTimePlayerState> players,
+		SleepAccelerationMode mode = SleepAccelerationMode.Unconscious)
 	{
+		if (mode is not (SleepAccelerationMode.Unconscious or SleepAccelerationMode.Sleeping))
+		{
+			return WorldTimeSpeed.Normal;
+		}
+
 		var anyAlive = false;
 		var anyDying = false;
 		foreach (var player in players)
@@ -75,9 +79,10 @@ public static class WorldTimePolicy
 			}
 
 			anyAlive = true;
-			if (player.Consciousness > SleepConsciousnessThreshold)
+			if (!(player.Consciousness < SleepConsciousnessThreshold)
+				|| (mode == SleepAccelerationMode.Sleeping && !player.Sleeping))
 			{
-				return WorldTimeSpeed.Normal; // someone is awake — no session-wide sleep
+				return WorldTimeSpeed.Normal;
 			}
 
 			if (player.BrainDying)
@@ -96,14 +101,15 @@ public static class WorldTimePolicy
 
 	/// <summary>
 	/// Decides the session speed and the request value to keep. The
-	/// all-unconscious sleep branch owns the clock while it applies (its speed,
+	/// configured sleep branch owns the clock while it applies (its speed,
 	/// request cleared); otherwise the request stands — a manual acceleration is
 	/// no longer discarded for an awake group, and an unrepresentable value
 	/// degrades to Normal instead of reaching the wire.
 	/// </summary>
-	public static WorldTimeDecision Decide(WorldTimeSpeed requested, IReadOnlyList<WorldTimePlayerState> players)
+	public static WorldTimeDecision Decide(WorldTimeSpeed requested, IReadOnlyList<WorldTimePlayerState> players,
+		SleepAccelerationMode mode = SleepAccelerationMode.Unconscious)
 	{
-		var sleepSpeed = DecideSleepSpeed(players);
+		var sleepSpeed = DecideSleepSpeed(players, mode);
 		if (sleepSpeed != WorldTimeSpeed.Normal)
 		{
 			return new WorldTimeDecision(sleepSpeed, WorldTimeSpeed.Normal);

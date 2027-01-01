@@ -215,6 +215,10 @@ internal static class CommandConsoleTestSession
 					host.ManualWorldSpeedPermission = ManualWorldSpeedAccessText.TryParse(value, out var permission)
 						? permission : throw new FormatException($"Invalid manual speed permission '{value}'.");
 					break;
+				case HostRuleId.SleepAcceleration:
+					host.SleepAcceleration = SleepAccelerationText.TryParse(value, out var mode)
+						? mode : throw new FormatException($"Invalid sleep acceleration '{value}'.");
+					break;
 				case HostRuleId.EnergyRecoveryRate:
 					host.EnergyRecoveryRate = float.Parse(value, CultureInfo.InvariantCulture);
 					break;
@@ -260,6 +264,7 @@ internal static class CommandConsoleTestSession
 			AllowPush = source.AllowPush,
 			AllowAlwaysCarry = source.AllowAlwaysCarry,
 			ManualWorldSpeedPermission = source.ManualWorldSpeedPermission,
+			SleepAcceleration = source.SleepAcceleration,
 			EnergyRecoveryRate = source.EnergyRecoveryRate,
 			AllowVoluntaryWake = source.AllowVoluntaryWake,
 			AllowSleepWhileRiding = source.AllowSleepWhileRiding,

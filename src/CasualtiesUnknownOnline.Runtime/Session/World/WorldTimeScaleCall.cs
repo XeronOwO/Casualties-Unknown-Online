@@ -36,7 +36,7 @@ public static class WorldTimeScaleCall
 		/// <summary>Normal/Fast/SuperFast — the speeds the shared clock carries.</summary>
 		SharedClock,
 
-		/// <summary>UnconsciousFast/DyingFast — the vanilla per-side sleep fast-forward, owned by the host's all-unconscious policy.</summary>
+		/// <summary>UnconsciousFast/DyingFast — the vanilla per-side sleep fast-forward, owned by the host's configured policy.</summary>
 		SleepOwned,
 
 		/// <summary>Slowmo/Paused — local presentation, never on the wire.</summary>

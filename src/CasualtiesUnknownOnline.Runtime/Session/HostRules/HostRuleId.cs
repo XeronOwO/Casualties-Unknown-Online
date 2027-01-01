@@ -76,4 +76,7 @@ public enum HostRuleId
 
 	/// <summary>Allow direct attacks on other players.</summary>
 	PvpEnabled,
+
+	/// <summary>When all living participants may speed up the world automatically.</summary>
+	SleepAcceleration,
 }

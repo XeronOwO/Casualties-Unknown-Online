@@ -50,6 +50,9 @@ public static class OnlineUiHostRules
 		(HostRuleKind.ManualWorldSpeed, "disabled") => language.T("admin.rule_disabled"),
 		(HostRuleKind.ManualWorldSpeed, "host_only") => language.T("admin.speed_host_only"),
 		(HostRuleKind.ManualWorldSpeed, "anyone") => language.T("admin.speed_anyone"),
+		(HostRuleKind.SleepAcceleration, "unconscious") => language.T("admin.speed_unconscious"),
+		(HostRuleKind.SleepAcceleration, "sleeping") => language.T("admin.speed_sleeping"),
+		(HostRuleKind.SleepAcceleration, "never") => language.T("admin.speed_never"),
 		_ => value,
 	};
 
@@ -66,7 +69,7 @@ public static class OnlineUiHostRules
 			or HostRuleId.ShareBlueprintUnlocks => (1, "players"),
 		HostRuleId.AllowSpectating or HostRuleId.AllowSpectatorFreeCamera or HostRuleId.SpectatorMirrorEffects => (2, "spectator"),
 		HostRuleId.WidenRunSettings or HostRuleId.RadiationLineStopsAboveTheFloor
-			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission => (3, "world"),
+			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission or HostRuleId.SleepAcceleration => (3, "world"),
 		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (4, "respawn"),
 		_ => throw new ArgumentOutOfRangeException(nameof(id), id, "host rule has no Admin group"),
 	};
@@ -79,6 +82,7 @@ public static class OnlineUiHostRules
 		HostRuleKind.Parity => current.Parity(row.Id) != Defaults.Parity(row.Id),
 		HostRuleKind.Access => current.Access(row.Id) != Defaults.Access(row.Id),
 		HostRuleKind.ManualWorldSpeed => current.ManualWorldSpeedPermission != Defaults.ManualWorldSpeedPermission,
+		HostRuleKind.SleepAcceleration => current.SleepAcceleration != Defaults.SleepAcceleration,
 		_ => throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "host rule has no value shape"),
 	};
 	/// <summary>Keep the usual two places unless rounding would hide the difference from the default.</summary>

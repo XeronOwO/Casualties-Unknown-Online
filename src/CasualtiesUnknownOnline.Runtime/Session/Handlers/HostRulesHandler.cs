@@ -63,7 +63,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigura
 			return;
 		}
 
-		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects} shareBlueprints={ShareBlueprints} pvp={Pvp}.",
+		log.LogInformation("[Rules] the host's rules arrived from {Sender}: lateJoin={LateJoin} remoteAccess={RemoteAccess} memberCheatVerbs={MemberCheat} widenRunSettings={Widen} piggybackWeight={Piggyback:F2} parity={Parity} saveInventory={SaveInventory} reviveTrader={ReviveTrader} reviveNextLevel={ReviveNextLevel} permadeath={Permadeath} manualWorldSpeed={ManualWorldSpeed} sleepAcceleration={SleepAcceleration} energyRecovery={Recovery} voluntaryWake={Wake} sleepWhileRiding={RiderNaps} spectating={Spectating} freeCamera={FreeCamera} effects={Effects} shareBlueprints={ShareBlueprints} pvp={Pvp}.",
 			sender,
 			set.AllowLateJoin,
 			set.RemoteBackpackAccess,
@@ -76,6 +76,7 @@ public sealed class HostRulesHandler(ILogger<HostRulesHandler> log, ModConfigura
 			set.ReviveOnNextLevel,
 			set.Permadeath,
 			set.ManualWorldSpeedPermission,
+			set.SleepAcceleration,
 			set.EnergyRecoveryRate,
 			set.AllowVoluntaryWake,
 			set.AllowSleepWhileRiding,

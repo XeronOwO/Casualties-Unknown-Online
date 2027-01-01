@@ -35,7 +35,7 @@ public class WorldTimeScaleCallTests
 	// debug Slowmo (:927) — local presentation, already local-only before this rule
 	[InlineData(WorldTimeScaleCall.SpeedFamily.Presentation, false, false, WorldTimeScaleCall.Kind.LocalPresentation)]
 	[InlineData(WorldTimeScaleCall.SpeedFamily.Presentation, true, false, WorldTimeScaleCall.Kind.LocalPresentation)]
-	// HandleUnconsciousScreen's 25×/3.5× (:2235/:2239) — the host's all-unconscious
+	// HandleUnconsciousScreen's 25×/3.5× (:2235/:2239) — the host's configured
 	// policy owns the sleep speeds, never the routing rule's "intent" reading
 	[InlineData(WorldTimeScaleCall.SpeedFamily.SleepOwned, false, false, WorldTimeScaleCall.Kind.SleepOwned)]
 	public void Classify_OnlyAnAnnouncedSpeedChangeIsASpeedIntent(

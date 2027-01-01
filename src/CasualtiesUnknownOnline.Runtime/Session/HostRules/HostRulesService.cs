@@ -79,6 +79,8 @@ public sealed class HostRulesService(
 	/// <inheritdoc />
 	public ManualWorldSpeedAccess ManualWorldSpeedPermission => Current.ManualWorldSpeedPermission;
 
+	public SleepAccelerationMode SleepAcceleration => Current.SleepAcceleration;
+
 	public float EnergyRecoveryRate => Current.EnergyRecoveryRate;
 
 	public bool AllowVoluntaryWake => Current.AllowVoluntaryWake;

@@ -86,6 +86,7 @@ public class CommandConsoleMemberGameRuleTests
 
 	[Theory]
 	[InlineData("remoteBackpackAccess maybe", "可用值：allow, unconscious_or_dead, deny")]
+	[InlineData("sleepAcceleration always", "可用值：unconscious, sleeping, never")]
 	[InlineData("manualWorldSpeedPermission all", "可用值：disabled, host_only, anyone")]
 	[InlineData("piggybackWeightMultiplier 5", "请输入 0 到 3 之间的数字")]
 	public void InvalidValuesKeepGrammarLiteralsButTranslateTheReason(string arguments, string expected)
@@ -150,6 +151,27 @@ public class CommandConsoleMemberGameRuleTests
 		Run(host, "/gamerule energyRecoveryRate 0");
 		host.Update();
 		Assert.Equal(3.25f, remote.EnergyRecoveryRate);
+		Assert.Empty(guestEditor.Applied);
+	}
+
+	[Fact]
+	public void SleepRuleChangesAndResetReachTheMemberWithoutChangingManualAccess()
+	{
+		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);
+		using var hostNode = host;
+		using var guestNode = guest;
+		var local = host.Services.GetRequiredService<IHostRules>();
+		var remote = guest.Services.GetRequiredService<AnnouncedHostRules>();
+		Assert.Equal(SleepAccelerationMode.Unconscious, remote.Current?.SleepAcceleration);
+		foreach (var mode in new[] { SleepAccelerationMode.Sleeping, SleepAccelerationMode.Never, SleepAccelerationMode.Unconscious })
+		{
+			Run(host, "/gamerule sleepAcceleration " + SleepAccelerationText.Format(mode));
+			host.Update();
+			Assert.Equal(mode, local.SleepAcceleration);
+			Assert.Equal(mode, remote.Current?.SleepAcceleration);
+			Assert.Equal(ManualWorldSpeedAccess.Disabled, remote.Current?.ManualWorldSpeedPermission);
+		}
+
 		Assert.Empty(guestEditor.Applied);
 	}
 

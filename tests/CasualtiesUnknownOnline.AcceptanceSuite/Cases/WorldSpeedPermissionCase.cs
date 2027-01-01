@@ -24,6 +24,8 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 	{
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		var original = await CurrentPermissionAsync(context, cancellationToken).ConfigureAwait(false);
+		var initialRules = await context.RecipeAsync("host-rules-read", cancellationToken).ConfigureAwait(false);
+		var acceleration = ScalarValue(initialRules, "sleepAcceleration");
 		try
 		{
 			await RestoreHealthyBodiesAsync(context, cancellationToken).ConfigureAwait(false);
@@ -88,6 +90,7 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 			// same live session and verify both peers enter and leave that clock while
 			// manual changes are disabled.
 			await SetNormalAsync(context, cancellationToken).ConfigureAwait(false);
+			await PlayerRecoveryAndWakeCase.SetRuleAsync(context, "sleepAcceleration", "sleeping", cancellationToken).ConfigureAwait(false);
 			await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "forced")).ConfigureAwait(false);
 			await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "forced")).ConfigureAwait(false);
 			await WaitForBothUnityScalesAsync(context, "25", cancellationToken).ConfigureAwait(false);
@@ -106,6 +109,7 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 			finally
 			{
 				using var restore = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+				await PlayerRecoveryAndWakeCase.SetRuleAsync(context, "sleepAcceleration", acceleration, restore.Token).ConfigureAwait(false);
 				await SetPermissionAsync(context, original, restore.Token).ConfigureAwait(false);
 			}
 		}

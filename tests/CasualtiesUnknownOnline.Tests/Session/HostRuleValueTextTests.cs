@@ -30,6 +30,7 @@ public class HostRuleValueTextTests
 		Assert.Equal(["allow", "warn", "require"], HostRuleValueText.Choices(Parity));
 		Assert.Equal(["allow", "unconscious_or_dead", "deny"], HostRuleValueText.Choices(Access));
 		Assert.Equal(["disabled", "host_only", "anyone"], HostRuleValueText.Choices(HostRuleCensus.Of(HostRuleId.ManualWorldSpeedPermission)));
+		Assert.Equal(["unconscious", "sleeping", "never"], HostRuleValueText.Choices(HostRuleCensus.Of(HostRuleId.SleepAcceleration)));
 		Assert.Empty(HostRuleValueText.Choices(Number));
 
 		// Every named choice is accepted exactly as listed and round-trips to itself.
@@ -234,13 +235,14 @@ public class HostRuleValueTextTests
 		// declared fallback, and a flag/number row may not acquire one by accident.
 		foreach (var row in HostRuleCensus.Rows)
 		{
-			var needsFallback = row.Kind is HostRuleKind.Access or HostRuleKind.Parity or HostRuleKind.ManualWorldSpeed;
+			var needsFallback = row.Kind is HostRuleKind.Access or HostRuleKind.Parity or HostRuleKind.ManualWorldSpeed or HostRuleKind.SleepAcceleration;
 			Assert.Equal(needsFallback, row.ConservativeValue is not null);
 		}
 
 		Assert.Equal("deny", HostRuleCensus.Of(HostRuleId.RemoteBackpackAccess).ConservativeValue);
 		Assert.Equal("warn", HostRuleCensus.Of(HostRuleId.NativeBindingParity).ConservativeValue);
 		Assert.Equal("disabled", HostRuleCensus.Of(HostRuleId.ManualWorldSpeedPermission).ConservativeValue);
+		Assert.Equal("never", HostRuleCensus.Of(HostRuleId.SleepAcceleration).ConservativeValue);
 
 		foreach (var row in HostRuleCensus.Rows.Where(row => row.ConservativeValue is not null))
 		{

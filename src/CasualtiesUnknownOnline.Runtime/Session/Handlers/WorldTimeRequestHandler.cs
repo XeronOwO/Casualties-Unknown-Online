@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// <summary>
 /// Guest → host: a speed the guest's own client has ALREADY applied, with a
 /// manual or scripted-reset origin. The handler only surfaces
-/// the request — the host-side policy (accept-first arbitration, all-unconscious
+/// the request — the host-side policy (accept-first arbitration, configured
 /// sleep acceleration) lives in the Game Adapter's WorldTimeSync, which answers
 /// with a WorldTime broadcast.
 /// </summary>

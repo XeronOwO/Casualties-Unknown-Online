@@ -11,6 +11,9 @@ namespace CasualtiesUnknownOnline;
 /// <summary>One grouped view of the rules in force, editable only by the active host.</summary>
 internal static class OnlineUiAdminDrawer
 {
+	// Fits the wider localized caption plus the native button padding.
+	private const float ResetWidth = 144f;
+
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
 		var isHost = IsHost(ctx);
@@ -86,7 +89,7 @@ internal static class OnlineUiAdminDrawer
 				}
 
 				OnlineUiElementModel? reset = changed
-					? page.ButtonElement($"{row.LabelKey}.reset", ctx.T("admin.reset"), Reset, width: 122f)
+					? page.ButtonElement($"{row.LabelKey}.reset", ctx.T("admin.reset"), Reset, width: ResetWidth)
 					: null;
 				BuildEditableRule(ctx, page, current, row, label, reset);
 			}
@@ -107,6 +110,7 @@ internal static class OnlineUiAdminDrawer
 		HostRuleId.LayerCompleteLivingShare => ctx.T("admin.share_help"),
 		HostRuleId.AllowAlwaysCarry => ctx.T("admin.carry_help"),
 		HostRuleId.ManualWorldSpeedPermission => ctx.T("admin.speed_help"),
+		HostRuleId.SleepAcceleration => ctx.T("admin.sleep_acceleration_help"),
 		HostRuleId.AllowVoluntaryWake => ctx.T("admin.wake_help"),
 		HostRuleId.PvpEnabled => ctx.T("admin.pvp_help"),
 		HostRuleId.AllowSleepWhileRiding => ctx.T("admin.ride_help"),
@@ -149,9 +153,11 @@ internal static class OnlineUiAdminDrawer
 			case HostRuleKind.Parity:
 			case HostRuleKind.Access:
 			case HostRuleKind.ManualWorldSpeed:
+			case HostRuleKind.SleepAcceleration:
 				var choices = HostRuleValueText.Choices(row);
 				var labels = choices.Select(value => OnlineUiHostRules.ValueLabel(ctx.Localization, row, value)).ToArray();
 				var selected = HostRuleValueText.Describe(current, row);
+				// Keep the control under the pointer when the reset action appears or disappears.
 				page.Dropdown(key, label, labels, choices.TakeWhile(value => value != selected).Count(),
 					index =>
 					{
@@ -159,7 +165,7 @@ internal static class OnlineUiAdminDrawer
 						{
 							Write(choices[index]);
 						}
-					}, width: 270f, action: reset, hoverText: RuleHelp(ctx, row.Id));
+					}, width: 350f, action: reset ?? OnlineUiElementModel.Label("", width: ResetWidth), hoverText: RuleHelp(ctx, row.Id));
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "Unknown host rule kind");

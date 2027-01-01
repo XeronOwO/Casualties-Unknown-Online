@@ -50,6 +50,9 @@ public static class HostRuleValueText
 
 	private static readonly IReadOnlyList<string> ManualWorldSpeedChoices = [.. ManualWorldSpeedText.OrderBy(pair => (int)pair.Key).Select(pair => pair.Value)];
 
+	private static readonly IReadOnlyList<string> SleepAccelerationChoices =
+		[.. Enum.GetValues(typeof(SleepAccelerationMode)).Cast<SleepAccelerationMode>().Select(SleepAccelerationText.Format)];
+
 	/// <summary>
 	/// The value names a rule of this row's kind accepts, in the order a refusal lists them. A numeric
 	/// rule has no names — its accepted set is the row's range, which the refusal states instead.
@@ -60,6 +63,7 @@ public static class HostRuleValueText
 		HostRuleKind.Parity => ParityChoices,
 		HostRuleKind.Access => AccessChoices,
 		HostRuleKind.ManualWorldSpeed => ManualWorldSpeedChoices,
+		HostRuleKind.SleepAcceleration => SleepAccelerationChoices,
 		_ => [],
 	};
 
@@ -159,6 +163,7 @@ public static class HostRuleValueText
 		HostRuleKind.Parity => ParityText[rules.Parity(row.Id)],
 		HostRuleKind.Access => AccessText[rules.Access(row.Id)],
 		HostRuleKind.ManualWorldSpeed => ManualWorldSpeedAccessText.Format(rules.ManualWorldSpeedPermission),
+		HostRuleKind.SleepAcceleration => SleepAccelerationText.Format(rules.SleepAcceleration),
 		_ => throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "host rule has no value shape"),
 	};
 

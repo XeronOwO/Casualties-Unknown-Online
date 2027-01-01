@@ -7,7 +7,6 @@
 - [Spectator view](todo/spectator-scene-bounds.md) — **High** — Respect camera bounds and clear stale radiation overlays.
 - [Mini barrels](todo/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
-- [Sleep acceleration](todo/sleep-speed-consciousness.md) — **High** — Let hosts choose when time speeds up or disable it.
 - [Member actions](todo/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
 - [Noclip](todo/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
 - [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
@@ -34,6 +33,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Sleep acceleration](done/sleep-speed-consciousness.md) — **High** — Let hosts choose when time speeds up or disable it.
 - [Casualties Craft commands](done/craft-command-contract.md) — **High** — Expose readable command names and consistent player arguments.
 - [World modifiers](done/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.
 - [Command feedback](done/command-result-audience.md) — **High** — Deliver one result per reader with clear attribution for observers.

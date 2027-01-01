@@ -31,6 +31,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 	private readonly ConfigEntry<bool> _allowPush;
 	private readonly ConfigEntry<bool> _allowAlwaysCarry;
 	private readonly ConfigEntry<string> _manualWorldSpeedPermission;
+	private readonly ConfigEntry<string> _sleepAcceleration;
 	private readonly ConfigEntry<float> _energyRecoveryRate;
 	private readonly ConfigEntry<bool> _allowVoluntaryWake;
 	private readonly ConfigEntry<bool> _allowSleepWhileRiding;
@@ -57,6 +58,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		ConfigEntry<bool> allowPush,
 		ConfigEntry<bool> allowAlwaysCarry,
 		ConfigEntry<string> manualWorldSpeedPermission,
+		ConfigEntry<string> sleepAcceleration,
 		ConfigEntry<float> energyRecoveryRate,
 		ConfigEntry<bool> allowVoluntaryWake,
 		ConfigEntry<bool> allowSleepWhileRiding,
@@ -82,6 +84,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		_allowPush = allowPush;
 		_allowAlwaysCarry = allowAlwaysCarry;
 		_manualWorldSpeedPermission = manualWorldSpeedPermission;
+		_sleepAcceleration = sleepAcceleration;
 		_energyRecoveryRate = energyRecoveryRate;
 		_allowVoluntaryWake = allowVoluntaryWake;
 		_allowSleepWhileRiding = allowSleepWhileRiding;
@@ -130,6 +133,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 			HostRuleId.AllowPush => () => Set(_allowPush, bool.Parse(value)),
 			HostRuleId.AllowAlwaysCarry => () => Set(_allowAlwaysCarry, bool.Parse(value)),
 			HostRuleId.ManualWorldSpeedPermission => () => Set(_manualWorldSpeedPermission, value),
+			HostRuleId.SleepAcceleration => () => Set(_sleepAcceleration, value),
 			HostRuleId.EnergyRecoveryRate => () => Set(_energyRecoveryRate, float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture)),
 			HostRuleId.AllowVoluntaryWake => () => Set(_allowVoluntaryWake, bool.Parse(value)),
 			HostRuleId.AllowSleepWhileRiding => () => Set(_allowSleepWhileRiding, bool.Parse(value)),

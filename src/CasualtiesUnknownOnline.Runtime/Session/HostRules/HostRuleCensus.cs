@@ -100,6 +100,7 @@ public static class HostRuleCensus
 		new(HostRuleId.AllowPush, Audience.Members, HostRuleKind.Boolean, "allowPush", "admin.rule_allow_push"),
 		new(HostRuleId.AllowAlwaysCarry, Audience.Members, HostRuleKind.Boolean, "allowAlwaysCarry", "admin.rule_allow_always_carry"),
 		new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, "manualWorldSpeedPermission", "admin.rule_manual_world_speed_permission", ConservativeValue: "disabled"),
+		new(HostRuleId.SleepAcceleration, Audience.Members, HostRuleKind.SleepAcceleration, "sleepAcceleration", "admin.rule_sleep_acceleration", ConservativeValue: "never"),
 		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energyRecoveryRate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f)),
 		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allowVoluntaryWake", "admin.rule_allow_voluntary_wake"),
 		new(HostRuleId.AllowSleepWhileRiding, Audience.Members, HostRuleKind.Boolean, "allowSleepWhileRiding", "admin.rule_allow_sleep_while_riding"),

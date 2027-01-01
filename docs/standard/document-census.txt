@@ -236,7 +236,7 @@ docs/backlog/todo/liquid-movement.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/mini-barrel-generation.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/noclip-state-and-hazards.md | keep | index | docs/backlog/README.md
 docs/backlog/done/recursive-canteen.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/sleep-speed-consciousness.md | keep | index | docs/backlog/README.md
+docs/backlog/done/sleep-speed-consciousness.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spectator-scene-bounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/stall-during-shared-play.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/party-character-readiness.md | keep | index | docs/backlog/README.md

@@ -40,7 +40,8 @@
 	}
 	var expectedRules = ruleLabels.Count;
 	if (panel) {
-		var tabs = panel.transform.Find("Tabs");
+		var tabs = panel.transform.Find("Tab viewport/Tabs");
+		if (tabs == null) { return "{\"ok\":false,\"error\":\"missing-tab-row\"}"; }
 		var content = panel.transform.Find("Scroll/Viewport/Content");
 		foreach (var text in panel.GetComponentsInChildren<TMPro.TextMeshProUGUI>()) {
 			if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)) continue;

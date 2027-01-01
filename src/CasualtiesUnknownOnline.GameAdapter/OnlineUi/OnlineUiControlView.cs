@@ -396,12 +396,12 @@ internal sealed class OnlineUiControlView
 	/// </summary>
 	private void ApplyLayout(OnlineUiElementModel element, bool fillsItsLine)
 	{
-		// A label always takes what its line has left; so does the element that is the only one on its line, and
+		// An unsized label takes what its line has left; so does the element that is the only one on its line, and
 		// the control of a PAIRED row — its line is its own whether or not the model put anything beside it, and
 		// what it did put there is laid out inside this row (S3). Sharing a line, a field or a dropdown keeps its
 		// own size instead of splitting the surplus with the label beside it — which is what the controls' own
 		// floors are for.
-		var flexible = element.Kind == OnlineUiElementKind.Label
+		var flexible = (element.Kind == OnlineUiElementKind.Label && element.Width <= 0f)
 			|| ((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;
 		if (!_layout.flexibleWidth.Equals(flexible))
 		{
@@ -413,6 +413,10 @@ internal sealed class OnlineUiControlView
 			// A label's height is its own wrapped text, and TMP is the layout element that knows it: the
 			// LayoutElement keeps only a one-line floor. The fixed one-line height this used to be is what
 			// made a hint that wrapped paint over the row below it.
+			// Pooled labels may alternate between a fixed slot and text sized by TMP.
+			var width = element.Width > 0f ? element.Width : -1f;
+			_layout.minWidth = width;
+			_layout.preferredWidth = width;
 			ApplyRowRoomToText(_caption);
 			_layout.preferredHeight = -1f;
 			if (element.Style == OnlineUiTextStyle.Setting)

@@ -39,6 +39,7 @@ internal sealed class ContextualHelpCase : AcceptanceCase
 					await Hover(url, Switch);
 					await Hover(url, "admin.rule_native_binding_parity");
 					await Hover(url, "admin.rule_energy_recovery_rate", scroll: true);
+					await Hover(url, "admin.rule_sleep_acceleration", scroll: true);
 					Require(!Flag(await Rules(url, token), "allowMemberCheatVerbs"), "hover toggled member cheats");
 					await Hover(url, Switch, navigate: true);
 					await Click(url, "tab.players");

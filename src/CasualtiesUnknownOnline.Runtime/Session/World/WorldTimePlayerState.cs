@@ -13,4 +13,5 @@ public readonly record struct WorldTimePlayerState(
 	bool StateKnown,
 	bool Alive,
 	float Consciousness,
-	bool BrainDying);
+	bool BrainDying,
+	bool Sleeping);

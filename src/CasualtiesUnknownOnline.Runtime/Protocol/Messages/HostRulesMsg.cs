@@ -118,6 +118,9 @@ public sealed class HostRulesMsg
 	[ProtoMember(27)]
 	public ulong PvpActivationId { get; set; }
 
+	[ProtoMember(28)]
+	public int SleepAcceleration { get; set; }
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -136,6 +139,7 @@ public sealed class HostRulesMsg
 		AllowPush = set.AllowPush,
 		AllowAlwaysCarry = set.AllowAlwaysCarry,
 		ManualWorldSpeedPermission = (int)set.ManualWorldSpeedPermission,
+		SleepAcceleration = (int)set.SleepAcceleration,
 		EnergyRecoveryRate = set.EnergyRecoveryRate,
 		AllowVoluntaryWake = set.AllowVoluntaryWake,
 		AllowSleepWhileRiding = set.AllowSleepWhileRiding,
@@ -170,7 +174,8 @@ public sealed class HostRulesMsg
 		AllowSpectatorFreeCamera,
 		SpectatorMirrorEffects,
 		ShareBlueprintUnlocks,
-		PvpEnabled);
+		PvpEnabled,
+		(SleepAccelerationMode)SleepAcceleration);
 
 	/// <summary>
 	/// Why this announcement cannot be applied, or null when it is well formed. The
@@ -206,6 +211,11 @@ public sealed class HostRulesMsg
 		if (!Enum.IsDefined(typeof(RemoteBackpackAccess), RemoteBackpackAccess))
 		{
 			return $"RemoteBackpackAccess={RemoteBackpackAccess} is not a level this build knows (allow / unconscious_or_dead / deny)";
+		}
+
+		if (!Enum.IsDefined(typeof(SleepAccelerationMode), SleepAcceleration))
+		{
+			return $"SleepAcceleration={SleepAcceleration} is not a known mode (unconscious / sleeping / never)";
 		}
 
 		if (!Enum.IsDefined(typeof(ManualWorldSpeedAccess), ManualWorldSpeedPermission))

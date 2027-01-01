@@ -79,6 +79,9 @@ public interface IHostRules
 	/// <summary>Who may manually change shared world speed. Automatic sleep acceleration is not governed by this rule.</summary>
 	ManualWorldSpeedAccess ManualWorldSpeedPermission { get; }
 
+	/// <summary>Which group states allow automatic time acceleration.</summary>
+	SleepAccelerationMode SleepAcceleration { get; }
+
 	float EnergyRecoveryRate { get; }
 
 	bool AllowVoluntaryWake { get; }

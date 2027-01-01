@@ -622,7 +622,7 @@ internal sealed class CaseContext(Options options, string outputDirectory, Sessi
 		}
 	}
 
-	public async Task RejoinMemberAsync(CancellationToken token)
+	public async Task RejoinMemberAsync(CancellationToken token, Func<Task>? whileAway = null)
 	{
 		var before = await Session.ReadCaseWorldAsync(token).ConfigureAwait(false);
 		if (before.RunId == 0 || before.MemberId != MemberId)
@@ -635,6 +635,11 @@ internal sealed class CaseContext(Options options, string outputDirectory, Sessi
 		if (remaining is not { Length: 0 })
 		{
 			throw new AssertionException("the host did not see the member leave");
+		}
+
+		if (whileAway != null)
+		{
+			await whileAway().ConfigureAwait(false);
 		}
 
 		Note(await Session.EnsureMemberAsync(token).ConfigureAwait(false));
@@ -1530,6 +1535,7 @@ internal static class CaseRegistry
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run
 		new WorldClockCase(), // the run's clock is the host's: a requested speed reaches the member
 		new WorldSpeedPermissionCase(), // native speed keys obey disabled/host_only/anyone on both peers
+		new SleepAccelerationCase(),
 		new PauseClockCase(), // a pause is the client's own: the host's clock stops, the member's keeps running
 		new CloneProbeCase(),
 		new SpectatorPresentationCase(), // the watcher's screen/HUD/audio are the watched body's, not the local one

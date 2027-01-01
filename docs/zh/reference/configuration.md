@@ -67,7 +67,8 @@
 | `NativeBindingParity` | `warn` | `allow`、`warn`、`require` | 玩家加入时，房主会核对双方都安装的模组声明的[原生绑定](glossary.md)。规则页将这项规则显示为“同一模组声明的游戏功能不同时”。`allow` 允许加入，`warn` 允许加入并在房主日志中记录差异，`require` 拒绝加入并告知对方是哪个模组、双方各自声明了什么。 |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`、`false` | 仅主机：辐射线停在地板上方一段距离、不再继续下探，于是层底仍然可住，一队人可以在那里分补给、歇一歇。`false` = 游戏原本不封顶的下探。 |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | 仅主机：存活玩家中“完成当前层”的比例达到多少，主机屏幕上的层末面板才显示那两个选项。`1.0` = 所有存活玩家。与主机自己身体的状态无关：比例没达标时，主机就算完成了本层也看不到面板；比例达标时，即使主机身体已死面板也会出现。 |
-| `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
+| `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。自动加速由单独的规则控制。 |
+| `SleepAcceleration` | `unconscious` | `unconscious`、`sleeping`、`never` | 世界自动加速只计算存活玩家。原版中睡着、被击昏都会加速，因此默认允许两种状态混合。`sleeping` 要求全员睡着，`never` 关闭自动加速。只要有人清醒就不会自动加速。修改后立即生效。 |
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 房主修改后立即对全员生效。睡眠或昏迷时，精力按此倍率恢复。睡眠期间，低落的心情也按同一倍率额外恢复，最多回到平静。日常心情变化、清醒时的精力消耗、体力、睡眠质量和世界流速不受影响。也可通过 `/gamerule energyRecoveryRate` 调整。 |
 | `AllowVoluntaryWake` | `false` | `true`、`false` | 房主可允许玩家在睡眠面板上提前结束普通小睡。有人睡觉时，面板保留睡眠人数，可以反复展开或收起名单。房主禁用提前醒来或角色因药物等效果强制入睡时，面板会说明原因。也可通过 `/gamerule allowVoluntaryWake` 调整。 |
 | `PvpEnabled` | `false` | `true`、`false` | 允许直接攻击其他玩家，包括用 CasualtiesCraft 的箭矢攻击。可用 `/gamerule pvpEnabled` 查询。关闭时取消尚未结算的命中，自伤和环境危险不受影响。 |

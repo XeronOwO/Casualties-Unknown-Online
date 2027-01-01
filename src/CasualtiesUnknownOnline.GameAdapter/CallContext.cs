@@ -115,7 +115,7 @@ internal static class CallContext
 		/// <summary>A game-owned scene sequence resets the local clock as part of its presentation.</summary>
 		WorldTimeScriptedReset,
 
-		/// <summary>Inside PlayerCamera.HandleUnconsciousScreen — the vanilla per-side black-screen fast-forward is suppressed; the host's all-unconscious policy owns sleep acceleration.</summary>
+		/// <summary>Inside PlayerCamera.HandleUnconsciousScreen — the vanilla per-side black-screen fast-forward is suppressed; the host's configured policy owns sleep acceleration.</summary>
 		WorldTimeSleepLocal,
 
 		/// <summary>Inside TutorialHandler.Update — Utils.Create calls in this scope are per-player tutorial-claw props (marked TutorialClawProp, kept out of the shared item/entity domains until a player picks the item up).</summary>

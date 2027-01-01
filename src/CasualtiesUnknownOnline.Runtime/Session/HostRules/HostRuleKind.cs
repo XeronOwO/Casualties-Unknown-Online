@@ -20,4 +20,7 @@ public enum HostRuleKind
 
 	/// <summary>The three-way permission for manual session-wide world-speed changes.</summary>
 	ManualWorldSpeed,
+
+	/// <summary>When sleep or unconsciousness accelerates the shared clock.</summary>
+	SleepAcceleration,
 }

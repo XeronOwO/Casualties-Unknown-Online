@@ -732,6 +732,7 @@ member|HostRulesMsg|24|bool|single
 member|HostRulesMsg|25|ModRuleValueMsg|repeated
 member|HostRulesMsg|26|bool|single
 member|HostRulesMsg|27|uint64|single
+member|HostRulesMsg|28|int32|single
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single

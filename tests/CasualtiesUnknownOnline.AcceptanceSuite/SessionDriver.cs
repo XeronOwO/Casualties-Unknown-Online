@@ -2068,6 +2068,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 		"allowPush",
 		"allowAlwaysCarry",
 		"manualWorldSpeedPermission",
+		"sleepAcceleration",
 		"energyRecoveryRate",
 		"allowVoluntaryWake",
 		"allowSleepWhileRiding",

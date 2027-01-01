@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// reports the speed its own client has already applied, the host broadcasts
 /// the authoritative speed down. Owns no policy — the Game Adapter's
 /// WorldTimeSync owns the accept-first arbitration, the local-initiation
-/// reconciliation and the all-unconscious sleep decisions; this only moves
+/// reconciliation and the configured sleep decisions; this only moves
 /// frames.
 /// </summary>
 public sealed class WorldTimeChannel(ISessionControl session, PacketSender sender) : IWorldTimeControl

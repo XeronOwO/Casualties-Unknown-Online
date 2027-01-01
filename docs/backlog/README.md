@@ -1,5 +1,4 @@
 # CUO Backlog
-
 ## Workflow
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
@@ -26,6 +25,8 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
 - [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
+- [Party readiness](todo/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.
+- [Playtest log review](todo/playtest-log-review.md) — **High** — Account for every warning and error in the playtest, including symptoms that went unnoticed.
 - [Session responsiveness](todo/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.

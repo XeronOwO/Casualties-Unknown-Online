@@ -17,3 +17,7 @@ Build `3791e917d` exposed three distinct signals outside the paired liquid fill 
 - [ ] Reproduce four roughly five-second waits on direct joins to an unavailable host. Most samples were in the connection wait on the main thread. Check cancellation, timeout, retry and joining a reachable room without freezing menu input.
 - [ ] Measure the repeated scene-wide button search in the online input guard while a modal is open. The host dropped from roughly 143 to 55 FPS. The search accounted for 56 of 438 samples. Compare against the same scene without the modal and separate other simulation costs. Preserve input isolation.
 - [ ] Investigate three later guest gaps of 2.05 to 2.51 seconds without managed stacks. Check why profiling lost coverage and correlate world updates with frame times. Nearby item and terrain activity alone cannot establish a cause.
+
+### Optional log cleanup
+
+- [ ] Review the final line break in Unity exception records. All 75 host and 19 guest Unity errors had one extra blank line after the stack. The other 11 guest errors had none. Keep every record, frame and internal line break intact and avoid adding a second terminator when the payload already supplies one.

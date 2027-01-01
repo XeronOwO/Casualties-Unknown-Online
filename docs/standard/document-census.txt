@@ -238,6 +238,8 @@ docs/backlog/todo/recursive-canteen.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sleep-speed-consciousness.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spectator-scene-bounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/stall-during-shared-play.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/party-character-readiness.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/playtest-log-review.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/session-responsiveness.md | keep | index | docs/backlog/README.md
 docs/backlog/in-progress/trader-session-consistency.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/trader-shop-layout.md | keep | index | docs/backlog/README.md

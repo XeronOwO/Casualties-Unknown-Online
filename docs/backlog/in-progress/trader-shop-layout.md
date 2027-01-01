@@ -1,6 +1,6 @@
 # Trader storefront
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest 2027-01-01 · Cases 17, 19, 25
 

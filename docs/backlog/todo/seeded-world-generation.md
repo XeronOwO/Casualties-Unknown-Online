@@ -16,7 +16,7 @@ resources, structures, hazards and starting loot even if they take different
 amounts of time to reach a layer. A fresh replay starts with those contents
 intact. Continue and late join preserve what the party has already changed.
 
-## Scope and design
+## Design
 
 One public seed belongs to the world. Peers may share generation random state.
 Any bandwidth savings are incidental. Combat, injuries and other random events
@@ -29,7 +29,7 @@ items before host reconciliation despite matching terrain and liquids.
 [Placement checks](../done/1.0-stock-buildings-diverge-after-descent.md)
 also found different layouts with matching final random state.
 
-Build on the [layer generation rules](../../design/game/worldgen-and-layers.md).
+Build on the [layer generation rules in `docs/design/game/worldgen-and-layers.md`](../../design/game/worldgen-and-layers.md).
 Consider deriving separate random streams by cycle, layer, generation stage and
 stable object identity. Keep native placement constraints and correlated rolls.
 Resolve placement against reproducible inputs so live physics, iteration order

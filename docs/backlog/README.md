@@ -1,6 +1,5 @@
 # CUO Backlog
-## Workflow
-Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
+## [Workflow](../development/review-triage.md#workflow)
 ### In progress
 ### Todo
 - [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.

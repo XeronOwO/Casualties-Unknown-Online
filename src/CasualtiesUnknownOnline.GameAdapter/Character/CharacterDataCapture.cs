@@ -75,7 +75,7 @@ internal static class CharacterDataCapture
 		for (var slot = 0; slot < body.slots.Length; slot++)
 		{
 			var item = body.GetItem(slot);
-			if (item == null || item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative local inventory
+			if (item == null || ItemInstanceId.IsConsumed(item) || item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative local inventory
 			{
 				continue;
 			}
@@ -95,7 +95,7 @@ internal static class CharacterDataCapture
 			for (var c = 0; c < limb.childCount; c++)
 			{
 				var worn = limb.GetChild(c).GetComponent<Item>();
-				if (worn != null && worn.GetComponent<RemoteCloneRender>() == null) // Unity objects — ==
+				if (worn != null && !ItemInstanceId.IsConsumed(worn) && worn.GetComponent<RemoteCloneRender>() == null) // Unity objects — ==
 				{
 					msg.Items.Add(ItemStateCodec.CaptureItem(worn, -(i + 2)));
 				}

@@ -1499,6 +1499,7 @@ internal static class CaseRegistry
 		// as long as the game needs and declares no restore of its own.
 		new MedicalBandageCase(),
 		new BleedingWrapCase(),
+		new CarriedAmmunitionCase(),
 		new TeammateWrapCase(),
 		new ItemRestingsCase(),
 		new ItemCustomizationCase(),

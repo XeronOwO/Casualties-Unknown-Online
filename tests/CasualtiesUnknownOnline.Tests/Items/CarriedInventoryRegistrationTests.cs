@@ -346,32 +346,30 @@ public class CarriedInventoryRegistrationTests
 	}
 
 	[Fact]
-	public void AnEmptyCaptureAfterANonEmptyRegistration_IsNamedInAWarning()
+	public void OnlyCurrentCarriedRowsConflictWithAnEmptyRegistration()
 	{
-		// The failure mode this guards: a capture that states nothing while this session has
-		// already registered a set. The window would then spend its whole budget sending
-		// nothing and the registration would silently stop converging — so it is named.
 		var recorder = new RecordingLoggerFactory();
 		using var w = ItemSimWorld.Create(s => s.AddSingleton<ILoggerFactory>(recorder));
 		var items = w.G1.Services.GetRequiredService<IItemControl>();
-
-		items.ArmCarriedInventoryRegistration("the local generation finished");
+		items.ArmCarriedInventoryRegistration("fresh world");
 		items.SendCarriedInventory([Item(101)]);
+		w.Driver.Tick(100);
 
 		items.SendCarriedInventory([]);
-		items.SendCarriedInventory([]); // named once per window, not once per step
+		items.SendCarriedInventory([]);
+		Assert.Equal(2, Warnings());
 
-		var named = recorder.Entries.Where(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("captured nothing")).ToList();
-		Assert.True(named.Count == 1, $"the inert capture must be named exactly once, got {named.Count}");
+		items.SendItemDestroyed(101);
+		w.Driver.Tick(100);
+		items.SendCarriedInventory([]);
+		Assert.Equal(2, Warnings());
+
+		int Warnings() => recorder.Entries.Count(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("captured nothing"));
 	}
 
 	[Fact]
 	public void AnEmptyCaptureBeforeAnyRegistration_IsNotWarned()
 	{
-		// A guest that has never registered a set (nothing to state yet) must not be
-		// warned: the warning is for an empty capture AFTER a non-empty one, which is the
-		// inert-capture shape. The window's OPENING step still states the empty set (that
-		// statement is what the host judges), it just does not warn.
 		var recorder = new RecordingLoggerFactory();
 		using var w = ItemSimWorld.Create(s => s.AddSingleton<ILoggerFactory>(recorder));
 		var items = w.G1.Services.GetRequiredService<IItemControl>();

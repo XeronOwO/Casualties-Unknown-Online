@@ -233,7 +233,7 @@ internal sealed class CarriedInventoryReporter(
 		for (var slot = 0; slot < body.slots.Length; slot++)
 		{
 			var item = body.GetItem(slot);
-			if (item == null || item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative guest items
+			if (item == null || ItemInstanceId.IsConsumed(item) || item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative guest items
 			{
 				continue;
 			}
@@ -261,7 +261,7 @@ internal sealed class CarriedInventoryReporter(
 			for (var c = 0; c < limb.childCount; c++)
 			{
 				var worn = limb.GetChild(c).GetComponent<Item>();
-				if (worn == null || worn.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative guest items
+				if (worn == null || ItemInstanceId.IsConsumed(worn) || worn.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative guest items
 				{
 					continue;
 				}
@@ -299,7 +299,7 @@ internal sealed class CarriedInventoryReporter(
 		for (var i = 0; i < container.transform.childCount; i++)
 		{
 			var child = container.transform.GetChild(i).GetComponent<Item>();
-			if (child == null || child.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==
+			if (child == null || ItemInstanceId.IsConsumed(child) || child.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==
 			{
 				continue;
 			}

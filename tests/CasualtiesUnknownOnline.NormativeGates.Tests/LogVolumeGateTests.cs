@@ -9,47 +9,8 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
-/// The log-volume gate (tickets <c>backlog/todo/layer-change-member-dropout.md</c> and
-/// <c>backlog/review/remote-clone-warning-storm-on-member-dropout.md</c>; batches `20261005-b` and
-/// `20261007-a`).
-///
-/// <para>
-/// The first batch lost a session to a warning storm: after a layer change the two members were out of the world
-/// and the guest's rolling log grew from 0.8 MB to 33.4 MB in about four minutes. The batch attributed the
-/// growth to the repeating <c>[LayerMod] baseline divergence</c> warning. Measured against the surviving
-/// client logs, that warning is the smaller half: it is emitted once per arriving snapshot (a 100 ms stream),
-/// while the volume is dominated by <c>[ItemPhysics] settle</c> — one Information line per item PER FRAME
-/// while a copy's gap to the host's state does not close, which is exactly what a diverged world looks like.
-/// Two defects of one shape: a diagnostic whose trigger frequency is per-frame or per-snapshot, written at a
-/// level meant for low-frequency events, with no bound on its repetition.
-/// </para>
-///
-/// <para>
-/// The second batch found the family's third producer on the same real shape: with a member out of the world,
-/// the renderer's lazy clone ensure retried once per frame, and the clone-creation failure line grew that
-/// client's log by 7.25 MB/min (58,148 identical lines in ~90 seconds, still climbing at close). Same shape,
-/// same level, one producer further out than the census reached.
-/// </para>
-///
-/// <para>
-/// The rule this gate encodes: a diagnostic that can repeat on every frame or on every arriving snapshot must
-/// ask a repetition window (<c>LogRepetitionGuard</c> / <c>ItemDistanceLog</c>) before it logs, so one
-/// unchanged fact costs a bounded number of lines and its end still reports what the window swallowed. The
-/// window's own behaviour is pinned by <c>LogRepetitionGuardTests</c>; this gate pins WHERE it is asked.
-/// </para>
-///
-/// <para>
-/// Reach, stated rather than implied: the scan surface is the bodies of the two per-frame/per-snapshot
-/// emitters (<c>ItemPositionFollow.ReportDivergence</c>/<c>ReportSnap</c>),
-/// the fluid receive handler (<c>FluidRegionHandler.Handle</c>), the clone-creation path
-/// (<c>RemoteBodyFactory.CreateRemoteBody</c>) and the three places the renderer drains a failure run
-/// (<c>EndCloneFailureRuns</c>, <c>FlushCloneFailures</c>, <c>ReportCloneFailureRun</c>) together with the
-/// sites that call them, each resolved through Roslyn, plus a census floor over the whole of the FIVE files so
-/// a renamed method or an emptied scan fails loudly instead of checking nothing. Every matcher is pinned with
-/// positive and negative samples. What is NOT reached: the runtime volume — only a three-client run can measure
-/// what the log actually grew by, and the next batch's row (a consecutive layer change with the members staying
-/// in the world) is that run's — and the guard's own subject-list contract, which its unit tests own.
-/// </para>
+/// Keep motion corrections diagnosable, including repeated gaps at the same distance.
+/// Successful stream traffic and the clone creation lifecycle have separate checks.
 /// </summary>
 public class LogVolumeGateTests
 {
@@ -66,30 +27,22 @@ public class LogVolumeGateTests
 	/// <summary>The bounded window a repeatable diagnostic asks before it writes a line.</summary>
 	private const string WindowReport = "Report(";
 
-	/// <summary>How many window lookups the item follow pump must keep: two `ShouldLog` and two `Repeated`.</summary>
-	private const int MinimumItemFollowWindowSites = 4;
-
 	/// <summary>How many window lookups the clone-creation path must keep: one ask per failure it reports.</summary>
 	private const int MinimumRemoteBodyWindowSites = 2;
 
 	/// <summary>How many window lookups the renderer must keep: the drain that reports a run's swallowed lines.</summary>
 	private const int MinimumRemoteRendererWindowSites = 1;
 
-	[Fact]
-	public void TheItemFollowCorrectionLines_AskTheWindowBeforeTheyLog()
+	[Theory]
+	[InlineData("Settle")]
+	[InlineData("Snap")]
+	public void EveryItemCorrectionReachesTheLog(string action)
 	{
-		var settle = RequireMethodBody(ItemFollowFile, "ItemPositionFollow", "ReportDivergence");
-		var snap = RequireMethodBody(ItemFollowFile, "ItemPositionFollow", "ReportSnap");
-
-		Assert.True(
-			EveryLineGoesThroughTheWindow(settle),
-			$"{ItemFollowFile}: `ReportDivergence` must ask the repetition window (`ShouldLog`) before its `LogInformation` and count what the window refused (`Repeated`) — batch `20261005-b`'s storm was this line, per item per frame, and an unbounded line is what grew a 0.8 MB log to 33.4 MB in four minutes");
-		Assert.True(
-			EveryLineGoesThroughTheWindow(snap),
-			$"{ItemFollowFile}: `ReportSnap` must ask the same window — a copy a diverged world keeps pushing past the snap threshold writes this line every frame too, and it is the settle line's sibling in every respect");
-		Assert.True(
-			WindowSites(RepositoryPaths.ReadText(ItemFollowFile)) >= MinimumItemFollowWindowSites,
-			$"{ItemFollowFile}: the two per-frame correction lines must both still exist behind the window (census floor {MinimumItemFollowWindowSites}) — a renamed or deleted emitter means this gate's scan surface is stale, not that the log is bounded");
+		var update = RequireMethodBody(ItemFollowFile, "ItemPositionFollow", "Update");
+		Assert.True(Called(update, action), "the motion controller must record each correction");
+		var body = RequireMethodBody("src/CasualtiesUnknownOnline.Runtime/Session/ItemDistanceLog.cs", "ItemDistanceLog", action);
+		Assert.Equal(0, WindowSites(body));
+		Assert.Single(LogCalls(Parse(body)), call => Called(call, "LogInformation"));
 	}
 
 	[Fact]
@@ -171,21 +124,12 @@ public class LogVolumeGateTests
 	}
 
 	[Theory]
-	[InlineData("var entry = _windows.ShouldLog(ItemDistanceLog.Kind.Settle, itemId, distance, out var repeat); _log.LogInformation(\"[ItemPhysics] settle {Id}.\", itemId, repeat);", true)]
-	[InlineData("_windows.Repeated(ItemDistanceLog.Kind.Snap, itemId, distance);", true)]
+	[InlineData("if (_windows.TryLog(key, null, out var repeat)) { Log(); }", true)]
+	[InlineData("_windows.TryFlush(key, out var count);", true)]
 	[InlineData("_log.LogInformation(\"[ItemPhysics] settle {Id} d={Dist:F2}.\", itemId, d.Dist);", false)]
 	[InlineData("// the window is asked in ShouldLog elsewhere", false)]
 	public void TheWindowMatcher_ReadsACallAndNotAMention(string body, bool expected) =>
 		Assert.True(expected == WindowSites(body) >= 1, $"the window matcher must read a CALL (`{WindowReport}`) and never a comment or a string literal: {body}");
-
-	[Theory]
-	[InlineData("if (!_distanceLog.ShouldLog(kind, itemId, distance, out var repeat)) { _distanceLog.Repeated(kind, itemId, distance); return false; } _log.LogInformation(\"settle\");", true)]
-	[InlineData("_log.LogInformation(\"[ItemPhysics] settle {Id} d={Dist:F2}.\", key, d.Dist);", false)]
-	[InlineData("_log.LogInformation(\"settle\"); _distanceLog.ShouldLog(kind, itemId, distance, out _); _distanceLog.Repeated(kind, itemId, distance);", false)]
-	[InlineData("_log.LogWarning(\"[LayerMod] baseline divergence.\", local, host);", false)]
-	[InlineData("if (_windows.TryLog(kind, itemId, out _)) { } _distanceLog.Repeated(kind, itemId, distance); _log.LogInformation(\"settle\");", false)]
-	public void TheLineMatcher_RequiresTheLogToBeGatedByTheWindow(string body, bool expected) =>
-		Assert.True(expected == EveryLineGoesThroughTheWindow(body), $"a correction line is bounded only when its own log asks the window in an `if` AND counts what the window refused — and the ask must be the ITEM lines' own `ShouldLog`, so the family's other spelling cannot make an ungated line pass here: {body}");
 
 	[Theory]
 	[InlineData("if (failures.TryLog(key, null, out var repeat)) { _log.LogWarning(\"Remote body: {Why} for {SteamId} (repeat {Repeat}).\", why, steamId, repeat); } return null;", true)]
@@ -221,29 +165,6 @@ public class LogVolumeGateTests
 				_ => false,
 			});
 
-	/// <summary>
-	/// True when every <c>LogInformation</c> in the body is GATED by the window: it asks the item lines'
-	/// own <c>ShouldLog</c> in an <c>if</c> condition and counts refusals with <c>Repeated</c> — the
-	/// early-return guard clause `if (!ShouldLog(...)) { Repeated(...); return; }` followed by the line.
-	/// Written this way because the shape it guards against is exactly "the calls are still there, the log is
-	/// not behind them" — the gate's own summary says a diagnostic must ask the window BEFORE it logs, and
-	/// "before" is a call order, not a mention. Its ask spelling is deliberately ITS OWN
-	/// (<see cref="AsksTheDistanceWindow"/>): the family's second spelling belongs to
-	/// <see cref="EveryLogSitsInsideTheAsk"/>, and a body that asks `TryLog` and then writes its line outside
-	/// that ask must fail HERE rather than ride the family's widening.
-	/// </summary>
-	private static bool EveryLineGoesThroughTheWindow(string body)
-	{
-		var root = Parse(body);
-		var asks = root.DescendantNodes().OfType<IfStatementSyntax>().Any(AsksTheDistanceWindow);
-		var counts = root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(invocation => Called(invocation, "Repeated"));
-		var logs = root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(invocation => Called(invocation, "LogInformation"));
-
-		// A body with no log line at all is not a correction line: it is a helper, and this matcher is about
-		// the log being gated, so the caller's own assertion is what says the line must exist.
-		return logs && asks && counts;
-	}
-
 	private static bool Called(InvocationExpressionSyntax invocation, string name) =>
 		invocation.Expression switch
 		{
@@ -252,13 +173,6 @@ public class LogVolumeGateTests
 			_ => false,
 		};
 
-	/// <summary>
-	/// True when every log line a body writes SITS INSIDE the branch whose condition asks the window. This is
-	/// the positive guard form. <see cref="EveryLineGoesThroughTheWindow"/>
-	/// pins the first shape, the early-return guard clause, which bounds by returning before the line. Both are
-	/// written as syntax rather than as a mention because "the window call is there and the log is not behind it"
-	/// is precisely the regression a census of call sites cannot see.
-	/// </summary>
 	private static bool EveryLogSitsInsideTheAsk(string body) => EveryLogSitsInsideTheWindowBranch(body, "ShouldLog", "TryLog");
 
 	/// <summary>
@@ -289,14 +203,6 @@ public class LogVolumeGateTests
 		root.DescendantNodes()
 			.OfType<InvocationExpressionSyntax>()
 			.Where(invocation => Called(invocation, "LogInformation") || Called(invocation, "LogWarning"));
-
-	/// <summary>
-	/// True when this branch's condition asks the ITEM lines' own window (<c>ShouldLog</c>). Held apart from the
-	/// family's other spelling on purpose: the two matchers must widen independently, or a body asking one window
-	/// and writing its line outside that ask would pass. <c>DescendantNodesAndSelf</c>: in the positive-gate shape
-	/// the condition IS the call (<c>if (TryLog(...))</c>), while here it wraps one (<c>if (!ShouldLog(...))</c>).
-	/// </summary>
-	private static bool AsksTheDistanceWindow(IfStatementSyntax branch) => AsksTheWindowWith(branch, "ShouldLog");
 
 	private static bool AsksTheWindowWith(IfStatementSyntax branch, params string[] names) =>
 		branch.Condition.DescendantNodesAndSelf()

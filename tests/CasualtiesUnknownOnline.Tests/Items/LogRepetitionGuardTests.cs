@@ -1,21 +1,11 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Session;
-using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Tests.Fakes;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Items;
 
-/// <summary>
-/// The repetition bound the high-frequency diagnostics ask before they log
-/// (<see cref="LogRepetitionGuard"/>, <see cref="DistanceLogWindow"/> and the
-/// <see cref="ItemDistanceLog"/> shell that pairs them): a value that repeats on every frame or every
-/// snapshot must cost a BOUNDED number of lines, a value that MOVES is news again, and the end of a run is
-/// reported once with what it suppressed — including a run that ends and comes back, which must report its
-/// first line rather than be refused as a repeat. The defect this pins is batch `20261005-b`'s storm: a
-/// diverged guest wrote one `[ItemPhysics] settle` line per item per frame for minutes (33.4 MB in four
-/// minutes on a 0.8 MB log).
-/// </summary>
 public class LogRepetitionGuardTests
 {
 	[Fact]
@@ -229,79 +219,49 @@ public class LogRepetitionGuardTests
 	private static void ZeroWindow() => _ = new LogRepetitionGuard(suppressAfter: 0);
 
 	[Fact]
-	public void TheDistanceLog_ClosesAndRearmsOnResolution()
+	public void EveryRepeatedCorrectionRemainsVisibleEvenAtTheSameDistance()
 	{
-		var log = new ItemDistanceLog(suppressAfter: 1);
-		Assert.True(log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _));
-		Assert.False(log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _), "the standing gap is refused");
-		log.Repeated(ItemDistanceLog.Kind.Settle, 7UL, 6.31f);
-
-		Assert.True(log.Finished(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out var suppressed), "the gap closed");
-
-		Assert.Equal(1, suppressed);
-		Assert.False(log.Finished(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _), "and only once");
-		Assert.True(
-			log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.29f, out var repeat),
-			"a divergence that comes back at the SAME distance band reports its first line, not a repeat of the one that ended");
-		Assert.Equal(0, repeat);
+		var logger = new RecordingLogger<ItemDistanceLog>();
+		var log = new ItemDistanceLog(logger);
+		for (var n = 0; n < 100; n++)
+		{
+			log.Settle(7, 6.31f, 6.17f);
+			log.Snap(9, 3.5f);
+		}
+		Assert.Equal(100, logger.Entries.FindAll(e => e.Message.Contains("settle 7 d=", StringComparison.Ordinal)).Count);
+		Assert.Equal(100, logger.Entries.FindAll(e => e.Message.Contains("snap 9 d=", StringComparison.Ordinal)).Count);
 	}
 
 	[Fact]
-	public void TheDistanceLog_KeepsTheTwoLinesApart()
+	public void ClosingOneSettleDoesNotTurnAnInterruptedCorrectionIntoRecovery()
 	{
-		var log = new ItemDistanceLog(suppressAfter: 1);
-
-		Assert.True(log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _), "the first settle line reports");
-		Assert.False(log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _), "the identical settle line is refused");
-		Assert.True(log.ShouldLog(ItemDistanceLog.Kind.Snap, 7UL, 6.31f, out _), "the snap line has its own window");
-
-		log.Repeated(ItemDistanceLog.Kind.Settle, 7UL, 5.0f);
-		Assert.True(1 == log.Outstanding, $"the refused settle line is counted (got {log.Outstanding})");
+		var logger = new RecordingLogger<ItemDistanceLog>();
+		var log = new ItemDistanceLog(logger);
+		log.Settle(7, 6.31f, 6.17f);
+		log.Settle(7, 5.0f, 4.0f);
+		log.Settle(9, 1f, 0.5f);
+		log.End(9, "within tolerance");
+		log.End(9, "within tolerance");
+		log.Reset("layer changed");
+		log.Reset("session ended");
+		Assert.Equal(5, logger.Entries.Count);
+		Assert.Contains("settle 9 ended (within tolerance)", logger.Entries[3].Message, StringComparison.Ordinal);
+		Assert.Contains("settle 7 interrupted (layer changed)", logger.Entries[4].Message, StringComparison.Ordinal);
+		Assert.Contains("4.000", logger.Entries[4].Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
-	public void TheDistanceLog_CountsPerSubjectAndMovesWithTheBand()
+	public void ASnapReplacesAnUnfinishedSettleAndLeavesNoPreviousLayerEntry()
 	{
-		var log = new ItemDistanceLog(suppressAfter: 1);
-		log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 6.31f, out _);
-		log.Repeated(ItemDistanceLog.Kind.Settle, 7UL, 6.31f);
-
-		Assert.True(log.ShouldLog(ItemDistanceLog.Kind.Settle, 7UL, 9.02f, out _), "a gap that moved is news again");
-
-		Assert.True(1 == log.Outstanding, $"the old band keeps its own count (got {log.Outstanding})");
+		var logger = new RecordingLogger<ItemDistanceLog>();
+		var log = new ItemDistanceLog(logger);
+		log.Settle(7, 6f, 5f);
+		log.Snap(7, 2f);
+		log.Reset("layer changed");
+		log.Settle(7, 6f, 5f);
+		log.End(7, "attached to support");
+		Assert.Equal(5, logger.Entries.Count);
+		Assert.Contains("moving sample", logger.Entries[1].Message, StringComparison.Ordinal);
+		Assert.Contains("attached to support", logger.Entries[4].Message, StringComparison.Ordinal);
 	}
-
-	[Fact]
-	public void TheDistanceLog_FlushesWhatItHeldBack_InFirstSeenOrder()
-	{
-		var log = new ItemDistanceLog(suppressAfter: 1);
-		log.Repeated(ItemDistanceLog.Kind.Settle, 7UL, 6.31f);
-		log.Repeated(ItemDistanceLog.Kind.Settle, 9UL, 1.25f);
-		log.Repeated(ItemDistanceLog.Kind.Settle, 7UL, 6.31f);
-
-		var flushed = new List<(ulong, int, float)>();
-		log.Each(ItemDistanceLog.Kind.Settle, (key, suppressed, last) => flushed.Add((key.ItemId, suppressed, last)));
-		log.Clear();
-
-		Assert.Equal(2, flushed.Count);
-		Assert.Equal((7UL, 2, 6.31f), flushed[0]);
-		Assert.Equal((9UL, 1, 1.25f), flushed[1]);
-		Assert.True(0 == log.Outstanding, "the table is empty after the flush");
-	}
-
-	[Fact]
-	public void TheDistanceWindow_StopsCountingPastItsCap()
-	{
-		var window = new DistanceLogWindow(capacity: 2);
-
-		Assert.True(window.Add(Key(7UL, 6.31f), 6.31f), "the first entry fits");
-		Assert.True(window.Add(Key(9UL, 1.25f), 1.25f), "the second entry fits");
-		Assert.False(window.Add(Key(11UL, 3f), 3f), "the table is full, and the caller is told so");
-
-		Assert.True(2 == window.Count, $"the entry table is capped (got {window.Count})");
-		Assert.False(window.TryFinished(Key(11UL, 3f), out _, out _), "an entry past the cap can never finish");
-	}
-
-	private static ItemDivergenceKey Key(ulong itemId, float distance) =>
-		new(itemId, ItemMotionState.DivergenceKeyDistance(distance));
 }

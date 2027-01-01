@@ -1,6 +1,6 @@
 # Inventory event order
 
-- Status: Todo
+- Status: Done
 - Priority: High
 
 ## Design
@@ -84,21 +84,91 @@ The setup positioned the second guest, opened the displayed bag through the nati
 
 ## Reopened after the January 1 log review
 
-- [ ] Repeat two grants of shotgun shells to the host followed by loading
+- [x] Repeat two grants of shotgun shells to the host followed by loading
   or consuming each shell. Twice the guest retired the displayed shell,
   then saw a snapshot add it back and another remove it 178 or 295 ms
   later. Correlate character snapshots with the carried facts and actual
   owner. Check other rapidly consumed ammunition and distinguish an
   ordering defect from a stale diagnostic. Verify unique quantities,
   held visuals and the contents of an open inventory.
-- [ ] Recheck physical pickup of lodged arrows on the guest. There were
+- [x] Recheck physical pickup of lodged arrows on the guest. There were
   26 pairs of static-body velocity and angular velocity warnings in half
   a second. The last pair preceded a successful arrow pickup by 2 ms.
   Compare the native drag, mod flight and position correction writers.
   Identify the exact writer before attributing the warning. Cover a
   missed pickup, a successful pickup and dropping the same arrow.
-- [ ] Compare the original transient custody warnings at world entry,
+- [x] Compare the original transient custody warnings at world entry,
   inventory restoration and ingredient consumption with settled state.
   Check drop corrections across layers, including positions still apart
   at teardown. Repeated issues must remain diagnosable. In particular,
   inspect the suppression of repeated settle and snap diagnostics.
+
+### January checks
+
+An observer with the backpack open should see one shell leave each
+time the owner loads one. Changing hands, a delayed snapshot and the
+next grant should never bring a consumed item back. An arrow that
+lodges in terrain must remain available after a missed grab. Picking
+it up and dropping it should leave exactly one usable arrow. Check
+whether an empty registration on rejoining actually lost contents
+or followed a legitimate departure. A world item settling in a new
+layer must not inherit an old correction or a muted diagnostic.
+
+### Findings and verification
+
+The January shell IDs each arrived in a committed grant. In both
+cases the combine retired the shell and the immediate character report
+then counted seven items while the standing display had six. The next
+periodic report returned to six. Native loading calls Destroy, which
+leaves a child in the slot until frame end. Reproduced on two shotgun
+shells and a pistol cartridge before the change. Consumption now
+belongs to the specific object until destruction, including when
+another craft starts in the same frame. All character and registration
+captures, product contents and digests exclude spent objects.
+
+PlayerCamera.FixedUpdate writes linear and angular drag damping on a
+simulated body within ten units. Three isolated invocations on a
+static body produced three pairs of Unity warnings. Arrow contact
+already stops the body before setting it static and the position
+follower checks the body type. The camera now leaves a static drag
+alone. A contract test checks that the native step has no other writes.
+
+- The four original custody comparisons covered starting items, three
+  building drops, a spent fruit and eleven restored items. Each next
+  comparison agreed within 1.02 seconds. A separate empty registration
+  followed four committed drops and consumption of the final bandage
+  before disconnect. The old check compared the bag against a previous
+  maximum. It now compares with roots the kernel currently assigns to
+  that player. Repeated conflicts remain visible.
+- The old teardown summary retained stale distance bands. Two summaries
+  at the last exit described the same item, last observed more than
+  four minutes earlier. They cannot establish an actual exit position.
+  Each correction now records its distance independently. Support,
+  departure, movement, layer change and session end have distinct
+  outcomes. The next layer starts without old targets or drop protection.
+- Run `carried-ammunition,item-restings,layer-arrival,crafting-outcome`
+  on two isolated Direct IP clients. Both verified 61 files from the
+  Release acceptance build based on `1829e570f` with these changes.
+  Game Adapter SHA-256
+  `46EDD3A113D64E962E0BFDF9B26231591A87AA6A87113B0F93DCF231C0EC0F13`.
+  All four cases passed. With the guest viewing the same backpack the
+  host loaded two shells, a pistol round and a rifle round. All four
+  still occupied a native slot at combine return. Loaded counts rose
+  once each. No spent round returned on the observer. Carried contents
+  and new layers through layer ten converged. The offline clients
+  reported Steam initialization failures before Direct IP setup.
+- In a clear lane with a wooden floor and wall, drop a plastic arrow
+  and give it a velocity of (48, 2) toward the wall. Both peers saw
+  the same pin at (41.513, 368.635). A guest pickup at 20.5 units
+  left it pinned. Within reach, set the camera drag to that shaft and
+  invoke 26 native fixed steps. Neither peer logged a static write.
+  Normal moving drag still multiplied both velocities by 0.85.
+  After pickup and release each peer showed one world shaft with the
+  original identity and condition 0.98471. Their measured positions
+  were 0.0002 units apart. This stages the flight and drag directly,
+  without testing mouse aiming or the feel of a bow release.
+
+The Release solution built with zero warnings and errors. All 8,959
+functional tests and 1,010 repository checks passed. Repeat the
+inventory registration, drag physics, motion correction and capability
+checks with the corresponding test classes in the solution.

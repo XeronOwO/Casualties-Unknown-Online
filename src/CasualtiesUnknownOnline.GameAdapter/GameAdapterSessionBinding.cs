@@ -135,7 +135,6 @@ internal sealed class GameAdapterSessionBinding(
 		domains.WorldBloodSync.Unbind();
 		domains.WorldItemImpactSync.Unbind();
 		domains.TutorialClawSync.Unbind();
-		domains.CraftingSync.ResetPending(); // the destroy claims die with the scene
 		domains.Run.Unbind();
 		domains.Session.SessionEnded -= OnSessionEnded;
 		domains.GenItemApplication.Unbind();
@@ -187,7 +186,6 @@ internal sealed class GameAdapterSessionBinding(
 		domains.EntitySpawnSync.ResetPendingRemoteSpawns();
 		domains.LabGuardDoors.Reset();
 		domains.TrapDrops.Reset();
-		domains.CraftingSync.ResetPending();
 		domains.TraderRecruit.Reset();
 		domains.HeaterCookSync.Reset();
 		domains.CharacterRagdollSync.Reset();

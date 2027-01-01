@@ -53,12 +53,6 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 	/// <summary>Guest side: the carried-registration cadence (row I8) — the dense window that heals a swallowed registration, then the steady re-assertion.</summary>
 	private readonly CarriedInventoryReportSchedule _carriedRegistration = new();
 
-	/// <summary>Guest side: the largest carried set this session has actually registered — the baseline the inert-capture check compares an empty capture against.</summary>
-	private int _registeredItems;
-
-	/// <summary>Whether the inert-capture warning was already written for the current window.</summary>
-	private bool _emptyCaptureWarned;
-
 	/// <summary>
 	/// Host side: the members whose carried-set statement this host has judged. It is
 	/// the record behind <see cref="HasJudgedCarriedSet"/> — before a member appears
@@ -263,8 +257,6 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 	public void ResetSessionState()
 	{
 		_carriedRegistration.Reset();
-		_registeredItems = 0;
-		_emptyCaptureWarned = false;
 		_judgedCarriedSets.Clear();
 	}
 
@@ -286,19 +278,16 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 		_carriedRegistration.MarkReported(_time.NowMs);
 		if (items.Count == 0)
 		{
-			if (_registeredItems > 0 && !_emptyCaptureWarned)
+			// A previously full bag may now be empty. Compare with current custody,
+			// including any departure still awaiting a host decision.
+			var expected = _arbitration.CountCarriedRoots(_session.LocalSteamId);
+			if (expected != 0)
 			{
-				// A window that captures nothing while this session HAS registered a set spends
-				// its whole budget sending nothing — the registration silently stops converging.
-				// That is the inert-capture failure mode (a capture that skips whatever it has
-				// already reported), so it is named instead of passing as "nothing to register".
-				_emptyCaptureWarned = true;
-				_log.LogWarning("[CarriedInventory] the registration captured nothing although this session already registered {Count} carried item(s) — if the guest still carries them, the capture has stopped seeing them and the re-report cannot converge.",
-					_registeredItems);
+				_log.LogWarning("[CarriedInventory] registration captured nothing while the kernel still places {Count} item(s) on this player.", expected);
 			}
 			else
 			{
-				_log.LogDebug("[CarriedInventory] nothing to register on this step of the window.");
+				_log.LogDebug("[CarriedInventory] no items on this player.");
 			}
 
 			if (!opened)
@@ -327,15 +316,6 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 				items.Count, _carriedRegistration.BurstRemaining);
 		}
 
-		_registeredItems = Math.Max(_registeredItems, items.Count);
-		if (items.Count > 0)
-		{
-			// Only a statement that STATES something clears the inert-capture warning: an
-			// empty opening statement would otherwise clear it and the next empty step
-			// would name the same failure again, once per step.
-			_emptyCaptureWarned = false;
-		}
-
 		_sender.Send(_session.HostSteamId, NetMsg.CarriedInventory, new CarriedInventoryMsg
 		{
 			Items = [.. items],
@@ -354,7 +334,6 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 		}
 
 		_carriedRegistration.Arm(_time.NowMs);
-		_emptyCaptureWarned = false; // a fresh window may name its own failure
 		_log.LogDebug("[CarriedInventory] registration window opened: {Reason}.", reason);
 	}
 

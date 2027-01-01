@@ -105,7 +105,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(ItemPatches), typeof(ItemCollisionEnter2DPatch), typeof(BodyItemPatches), typeof(UseItemPatches),
 				typeof(ContainerItemPatches), typeof(UtilsCreateDropPatch), typeof(GunStatePatches), typeof(GunFirePatch),
 				typeof(HeldItemDirectionPatch), typeof(DynamiteExplodePatch), typeof(PlushScriptCollisionEnter2DPatch),
-				typeof(InvButtonBodyPatch), typeof(DoPickupCheckPatch), typeof(LiquidAffectPatches),
+				typeof(InvButtonBodyPatch), typeof(DoPickupCheckPatch), typeof(PlayerCameraDragPhysicsPatch), typeof(LiquidAffectPatches),
 				// The drag/radial/wearable seams carry the remote-inventory release and
 				// while-dragging windows: the native release and while-dragging bodies run,
 				// the windows capture the mutation calls and field stores they make, and the

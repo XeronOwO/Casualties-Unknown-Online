@@ -499,6 +499,12 @@ public sealed class ItemArbitration(
 		_log.LogInformation("Item {ItemId} updated in {Guest}'s transfer table (cross-player heal).", itemId, guest);
 	}
 
+	internal int CountCarriedRoots(ulong owner)
+	{
+		var carried = ItemLocation.Carried(new ActorId(owner));
+		return _kernelAuthority.QueryItems().Values.Count(row => row.Location == carried);
+	}
+
 	public IReadOnlyList<WorldItem> GetTransferredItems(ulong steamId)
 		=> _transferred.TryGetValue(steamId, out var owned) ? [.. owned.Values] : [];
 

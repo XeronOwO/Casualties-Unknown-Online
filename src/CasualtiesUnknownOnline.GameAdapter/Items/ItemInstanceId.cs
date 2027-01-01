@@ -34,6 +34,22 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 	internal int? RemoteSpawnFrame { get; set; }
 	internal Vector2? PickupOrigin { get; set; }
 	internal bool ExhaustedByUse { get; set; }
+
+	// Unity keeps a consumed shell or ingredient parented until the end of the frame.
+	// Only the actual instance that paid for this operation leaves all inventory reads.
+	private bool ConsumedByCraft { get; set; }
+
+	internal static void MarkConsumed(Item item)
+	{
+		if (item.TryGetComponent<ItemInstanceId>(out var holder))
+		{
+			holder.ConsumedByCraft = true;
+		}
+	}
+
+	internal static bool IsConsumed(Item item) =>
+		item.TryGetComponent<ItemInstanceId>(out var holder) && holder.ConsumedByCraft;
+
 	internal GuestLaunch? Launch { get; set; }
 
 	internal static bool IsAheadOfSample(ulong id, float x, float y, float vx, float vy)
@@ -92,6 +108,7 @@ public sealed class ItemInstanceId : MonoBehaviour, IModItemIdentity
 			Launch = null;
 			PickupOrigin = null;
 			ExhaustedByUse = false;
+			ConsumedByCraft = false;
 			_id = value;
 			Register();
 		}

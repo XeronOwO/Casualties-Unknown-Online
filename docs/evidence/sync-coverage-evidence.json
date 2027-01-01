@@ -2682,7 +2682,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemIdCoordinator.cs",
 
-      "quote": "_log.LogWarning(\"[CarriedInventory] the registration captured nothing although this session already registered {Count} carried item(s) — if the guest still carries them, the capture has stopped seeing them and the re-report cannot converge.\","
+      "quote": "_log.LogWarning(\"[CarriedInventory] registration captured nothing while the kernel still places {Count} item(s) on this player.\", expected);"
 
     },
 

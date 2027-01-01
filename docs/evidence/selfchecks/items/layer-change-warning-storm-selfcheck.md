@@ -1,4 +1,13 @@
-# The Layer-Change Warning Storm — Self-Check (2026-10-06)
+# Position correction diagnostics
+
+The January [inventory follow-up](../../../backlog/done/character-inventory-order.md)
+supersedes the October bounds on item motion logging. Each settling correction
+records the distance before and after the step. A hard snap, departure, support
+or layer change ends the previous correction with its actual reason. Recovery
+requires a reading inside tolerance. The findings below describe the earlier
+build and its historical checks.
+
+## October 6, 2026 investigation
 
 Delivery fact sheet for `docs/backlog/done/layer-change-member-dropout.md`, whose evidence batch `20261005-b`
 lost a session to: after a layer change the two members were out of the world and the guest's rolling log grew

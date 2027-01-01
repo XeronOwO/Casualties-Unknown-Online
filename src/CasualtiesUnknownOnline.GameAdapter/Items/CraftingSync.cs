@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// the pre-state at the prefix, reads the terminal state at the postfix and
 /// commits one CraftReportMsg carrying everything. The end-of-frame destroys
 /// (Unity's Object.Destroy is deferred, so OnDestroy fires AFTER the scope
-/// closes) are claimed into a set — ShouldSuppressDestroy consumes the claim,
+/// closes) are marked on the consumed instances until their end-of-frame removal,
 /// and the same fact never reports twice. A Destroyed entry is also the
 /// destruction event for a carried row on the receiving sides: the report's
 /// apply retires it from their clone fact tables, and the in-craft character
@@ -36,24 +36,10 @@ internal sealed class CraftingSync(
 	private readonly OperationTrace _trace = trace;
 	private readonly ILogger<CraftingSync> _log = log;
 
-	/// <summary>Ids the committed craft reports claimed as destroyed — the end-of-frame destroy hooks consume the claims (ids are never recycled, so a stale entry can only suppress the same item's correct claim).</summary>
-	private readonly HashSet<ulong> _claimedDestroys = [];
-
-	/// <summary>The world was left — the claims die with the scene.</summary>
-	internal void ResetPending() => _claimedDestroys.Clear();
-
-	/// <summary>True consumes the claim: this destroy's fact already rode a craft report.</summary>
-	internal bool ShouldSuppressDestroy(Item item)
-	{
-		var idComp = item.GetComponent<ItemInstanceId>();
-		return idComp != null && idComp.Id != 0 && _claimedDestroys.Remove(idComp.Id); // Unity object — ==
-	}
-
 	// ===== Recipe.TryMake =====
 
 	internal object? OnCraftBegin(Recipe recipe)
 	{
-		_claimedDestroys.Clear();
 		var scope = CallContext.Enter(CallContext.Origin.Craft);
 		// Read-only, Random-free (Recipe.cs:107-135) — safe in a prefix. null =
 		// no matching materials: the game plays the Deny sound and consumes
@@ -121,7 +107,7 @@ internal sealed class CraftingSync(
 				var id = OperationTrace.IdOf(material);
 				if (recipeItem.destroyItem && !recipeItem.isLiquid)
 				{
-					_claimedDestroys.Add(id);
+					ItemInstanceId.MarkConsumed(material);
 					entries.Add(new CraftEntryMsg
 					{
 						Disposition = CraftEntryDisposition.Destroyed,
@@ -186,7 +172,7 @@ internal sealed class CraftingSync(
 		var products = new List<CharacterItemMsg>();
 		foreach (var carried in PlayerCamera.main.body.GetAllItemsThorough())
 		{
-			if (before.Contains(carried))
+			if (before.Contains(carried) || ItemInstanceId.IsConsumed(carried))
 			{
 				continue;
 			}
@@ -198,10 +184,7 @@ internal sealed class CraftingSync(
 			}
 
 			CarriedInventoryReporter.EnsureContentsAreNamed(root, _ids);
-			var capture = ItemStateCodec.CaptureItem(root, ItemStateCodec.SlotOf(root));
-			// A consumed bag ingredient remains parented until Unity finishes Destroy.
-			capture.Contents.RemoveAll(child => _claimedDestroys.Contains(child.InstanceId));
-			products.Add(capture);
+			products.Add(ItemStateCodec.CaptureItem(root, ItemStateCodec.SlotOf(root)));
 		}
 
 		return products;
@@ -211,7 +194,6 @@ internal sealed class CraftingSync(
 
 	internal object? OnCombineBegin(Body body, Item it1, Item it2)
 	{
-		_claimedDestroys.Clear();
 		var scope = CallContext.Enter(CallContext.Origin.Craft);
 		var branch = DetermineBranch(it1, it2);
 		var gun = branch == CombineBranch.GunLoad ? it1.GetComponent<GunScript>() : null;
@@ -304,7 +286,7 @@ internal sealed class CraftingSync(
 				else
 				{
 					// The dragged ammo/mag is destroyed (deferred — claim it).
-					_claimedDestroys.Add(state.DraggedId);
+					ItemInstanceId.MarkConsumed(state.Dragged);
 					entries.Add(new CraftEntryMsg
 					{
 						Disposition = CraftEntryDisposition.Destroyed,

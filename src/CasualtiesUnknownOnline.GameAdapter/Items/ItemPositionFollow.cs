@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -40,34 +39,25 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 
 	private readonly ItemFollowDecision _follow = new();
 
-	/// <summary>The bounded repetition windows the two per-frame correction lines ask
-	/// (<see cref="ItemDistanceLog"/>): a copy whose gap does not close reports its first
-	/// lines and then stays quiet, and the lines it would have cost are counted for one
-	/// summary when the gap finally closes (or the world goes away). Without it a diverged
-	/// world wrote one line per item per frame — batch `20261005-b` grew a 0.8 MB guest log
-	/// to 33.4 MB in about four minutes.</summary>
-	private readonly ItemDistanceLog _distanceLog = new(suppressAfter: 8);
-
-	/// <summary>The distance each item's divergence line last reported at, so the closing report
-	/// (which runs on a frame whose own distance is already near zero) names the band the window
-	/// was actually keyed on.</summary>
-	private readonly Dictionary<ulong, float> _divergenceAt = [];
+	private readonly ItemDistanceLog _corrections = new(log);
 
 	/// <summary>The layer isolation is applied while guest + session active — state-driven edge (idempotent).</summary>
 	private bool _isolationApplied;
-	private readonly StreamLogWindow<byte> _starts = new();
 
 	internal void BindToSession() => _items.ItemMoveReceived += OnRemoteItemMove;
 
 	internal void Unbind()
 	{
 		_items.ItemMoveReceived -= OnRemoteItemMove;
-		_follow.Clear();
-		FlushOutstandingDivergences();
-		_starts.Reset();
-		_distanceLog.Clear();
-		_divergenceAt.Clear();
+		ResetTargets("session ended");
 		RestoreLayerIsolation();
+	}
+
+	internal void ResetTargets(string reason)
+	{
+		_follow.Clear();
+		_guard.Clear();
+		_corrections.Reset(reason);
 	}
 
 	internal void Update()
@@ -75,10 +65,6 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		UpdateLayerIsolation();
 		if (_follow.Count == 0)
 		{
-			// Every followed copy left the world (picked up, destroyed, a layer change):
-			// the ones still diverged when that happened get their summary here, because
-			// their own end-of-divergence report will never come.
-			FlushOutstandingDivergences();
 			return;
 		}
 
@@ -97,7 +83,16 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			{
 				(removed ??= []).Add(key);
 				_guard.Remove(key);
-				FinishDivergence(key); // picked up or destroyed mid-divergence — its window closes here
+				_corrections.End(key, "left the world");
+				continue;
+			}
+
+			var rb = item.rb;
+			if (rb.bodyType == RigidbodyType2D.Static)
+			{
+				// The support owns this pose. Wait for a fresh sample after detachment.
+				(removed ??= []).Add(key);
+				_corrections.End(key, "attached to support");
 				continue;
 			}
 
@@ -105,19 +100,6 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			var position = transform.position;
 			var rotation = transform.eulerAngles.z;
 			var d = _follow.Decide(key, position.x, position.y, deltaTime, rotation);
-			if (d.Mode == FollowMode.Frozen)
-			{
-				continue; // no target — not yet streamed
-			}
-
-			var rb = item.rb;
-			// A supported item owns its pose until detached. A motion sample
-			// from before the impact must not wake or move a static body.
-			if (rb.bodyType == RigidbodyType2D.Static)
-			{
-				FinishDivergence(key);
-				continue;
-			}
 			if (d.Mode is FollowMode.Settled or FollowMode.Spinning)
 			{
 				var pose = d.RestPose;
@@ -146,11 +128,11 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 
 				if (d.LogDivergence)
 				{
-					ReportDivergence(key, d.Dist);
+					_corrections.Settle(key, d.Dist, d.Dist * (1f - d.EaseK));
 				}
 				else
 				{
-					FinishDivergence(key);
+					_corrections.End(key, "within tolerance");
 				}
 			}
 			else if (d.ApplyMotion)
@@ -162,7 +144,11 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 				{
 					transform.position = new Vector3(d.TargetX, d.TargetY, 0f);
 					transform.eulerAngles = new Vector3(0f, 0f, d.TargetRot);
-					ReportSnap(key, d.Dist);
+					_corrections.Snap(key, d.Dist);
+				}
+				else
+				{
+					_corrections.End(key, "motion resumed");
 				}
 			}
 		}
@@ -176,100 +162,6 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		}
 	}
 
-	/// <summary>
-	/// The divergence line, asked through its repetition window: true = write it (a first
-	/// line, or a repeat inside the window). A refused line is counted instead, so one
-	/// summary carries the whole run of them.
-	/// </summary>
-	private bool ReportDivergence(ulong itemId, float distance)
-	{
-		if (!_distanceLog.ShouldLog(ItemDistanceLog.Kind.Settle, itemId, distance, out var repeat))
-		{
-			_distanceLog.Repeated(ItemDistanceLog.Kind.Settle, itemId, distance);
-			return false;
-		}
-
-		_divergenceAt[itemId] = distance;
-		_log.LogInformation(
-			"[ItemPhysics] settle {Id} d={Dist:F2} (repeat {Repeat}{Suppressed}).",
-			itemId,
-			distance,
-			repeat,
-			OutstandingSuffix());
-		return true;
-	}
-
-	/// <summary>The hard-snap line, bounded exactly like the divergence line: a copy that keeps
-	/// being pushed past the snap threshold by a diverged world used to write it every frame.</summary>
-	private void ReportSnap(ulong itemId, float distance)
-	{
-		if (!_distanceLog.ShouldLog(ItemDistanceLog.Kind.Snap, itemId, distance, out var repeat))
-		{
-			_distanceLog.Repeated(ItemDistanceLog.Kind.Snap, itemId, distance);
-			return;
-		}
-
-		_log.LogInformation(
-			"[ItemPhysics] snap {Id} d={Dist:F1} (repeat {Repeat}{Suppressed}).",
-			itemId,
-			distance,
-			repeat,
-			OutstandingSuffix());
-	}
-
-	/// <summary>How many subjects the two lines are holding back — the context that says whether the
-	/// storm is one stuck item or the whole world (empty when none).</summary>
-	private string OutstandingSuffix()
-	{
-		var outstanding = _distanceLog.Outstanding;
-		return outstanding == 0 ? "" : $", {outstanding} subject(s) held back";
-	}
-
-	/// <summary>
-	/// The item's gap closed — if the window swallowed lines for it, say how many and how far it had
-	/// drifted when the gap closed. The band is the one the window was keyed on (the last distance the
-	/// divergence reported at), not this frame's near-zero distance, and ending the subject also re-arms
-	/// its window so a divergence that returns here is news again.
-	/// </summary>
-	private void FinishDivergence(ulong itemId)
-	{
-		if (!_divergenceAt.Remove(itemId, out var last))
-		{
-			return;
-		}
-
-		if (!_distanceLog.Finished(ItemDistanceLog.Kind.Settle, itemId, last, out var suppressed))
-		{
-			return;
-		}
-
-		_log.LogInformation(
-			"[ItemPhysics] settle {Id} recovered at d={Dist:F2} — {Suppressed} divergence line(s) suppressed while the gap stood still.",
-			itemId,
-			last,
-			suppressed);
-	}
-
-	/// <summary>The follow table emptied (world teardown, layer change, session end): every
-	/// window still open reports what it swallowed instead of leaving the story half-told.</summary>
-	private void FlushOutstandingDivergences()
-	{
-		_distanceLog.Each(ItemDistanceLog.Kind.Settle, (key, suppressed, last) =>
-			_log.LogInformation(
-				"[ItemPhysics] settle {Id} divergence ended with the follow table — {Suppressed} divergence line(s) suppressed (last d={Dist:F2}).",
-				key.ItemId,
-				suppressed,
-				last));
-		_distanceLog.Each(ItemDistanceLog.Kind.Snap, (key, suppressed, last) =>
-			_log.LogInformation(
-				"[ItemPhysics] snap {Id} corrections ended with the follow table — {Suppressed} line(s) suppressed (last d={Dist:F1}).",
-				key.ItemId,
-				suppressed,
-				last));
-		_distanceLog.Clear();
-		_divergenceAt.Clear();
-	}
-
 	/// <summary>The host's physics moved items — store the authoritative targets;
 	/// the first tick for a still-frozen copy switches it to local physics and
 	/// aligns it to the stream (same-phase start, no drop-off).</summary>
@@ -280,6 +172,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			if (ItemInstanceId.IsAheadOfSample(e.ItemId, e.X, e.Y, e.VelX, e.VelY))
 			{
 				_follow.Remove(e.ItemId);
+				_corrections.End(e.ItemId, "local launch");
 				continue;
 			}
 			if (_follow.UpdateTarget(e.ItemId, e.X, e.Y, e.VelX, e.VelY, e.Rotation, e.AngularVelocity))
@@ -314,6 +207,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		var rb = item.rb;
 		if (rb.bodyType == RigidbodyType2D.Static)
 		{
+			_follow.Remove(itemId);
 			return;
 		}
 		var wasFrozen = rb.bodyType == RigidbodyType2D.Kinematic;
@@ -327,14 +221,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		rb.velocity = new Vector2(e.VelX, e.VelY);
 		rb.angularVelocity = e.AngularVelocity;
 		_follow.Started(itemId);
-		if (_starts.TryLog(0, Environment.TickCount, out var repeated))
-		{
-			_log.LogInformation("[ItemPhysics] play {Id} (from {State}, {Repeated} other starts).", itemId, wasFrozen ? "freeze" : "simulation", repeated);
-		}
-		else
-		{
-			_log.LogDebug("[ItemPhysics] play {Id} (from {State}).", itemId, wasFrozen ? "freeze" : "simulation");
-		}
+		_log.LogInformation("[ItemPhysics] play {Id} (from {State}).", itemId, wasFrozen ? "freeze" : "simulation");
 	}
 
 	internal static void StartSimulation(Item item)

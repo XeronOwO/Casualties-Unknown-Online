@@ -1,5 +1,17 @@
 # Item custody: identity, ownership, and what an incarnation may decide
 
+A native combine can consume an item while its object still occupies a slot.
+After a successful craft or load, mark the specific spent instance until Unity
+destroys it. Character reports, registration, nested contents and digests all
+omit it. Keep a magazine that spent only one round. Compare an empty registration
+against current carried roots, since a player can empty a full backpack.
+
+Layer changes discard the old movement targets, sender schedules and pending
+drops on both sides. Supported items keep their pose while selected. When
+support ends, the next sample starts a fresh trajectory. Every significant
+settling correction and snap is logged. Removing a target ends observation
+without claiming that its position converged.
+
 An item in CUO is one authoritative identity that several clients show at once. This page states the rules that hold
 for every item mechanic; the mechanic pages cite it.
 

@@ -66,11 +66,11 @@ stacks during the optional [line ending cleanup](../todo/session-responsiveness.
 | Signal | Host | Guest | Disposition |
 | --- | ---: | ---: | --- |
 | Tiled sprites | 768 | 768 | Native background setup. Three bursts per peer of 256, each lasting 6 to 10 ms at internal depths 1, 9 and 9. The count matches a 16 by 16 chunk grid. Check visual seams on [layer changes](../todo/cargo-layer-lifetime.md). |
-| Static body motion | 0 | 52 | 26 velocity and 26 angular velocity writes in half a second. The last pair immediately preceded an arrow pickup. Investigate the writer during [item pickup](../todo/character-inventory-order.md). |
+| Static body motion | 0 | 52 | 26 velocity and 26 angular velocity writes in half a second. The last pair immediately preceded an arrow pickup. Investigate the writer during [item pickup](../done/character-inventory-order.md). |
 | World drag release | 13 | 16 | The diagnostic runs before every native world gesture, including valid drops and ground container actions. All host and ten guest entries had a nearby drop start. A remaining gesture need not drop an item. No failed transaction is established by this marker. |
 | Pickup denied | 2 | 3 | Distance or occlusion explains the guard. One nearby magazine had an obstructed line of sight. Check why four [barrel interactions](../todo/mini-barrel-generation.md) used distant coordinates. |
-| Custody disagreement | 1 | 3 | The next sample agreed in every case, after about one second. Check transient departures and materialization with [inventory order](../todo/character-inventory-order.md). |
-| Carried ammunition | 0 | 4 | Two shell retirements each followed by a snapshot addition and removal. Reopened [inventory order](../todo/character-inventory-order.md). |
+| Custody disagreement | 1 | 3 | The next sample agreed in every case, after about one second. Check transient departures and materialization with [inventory order](../done/character-inventory-order.md). |
+| Carried ammunition | 0 | 4 | Two shell retirements each followed by a snapshot addition and removal. Reopened [inventory order](../done/character-inventory-order.md). |
 | Rider pose | 0 | 6 | One root discrepancy and five limb discrepancies corroborate [case 31](../todo/carry-and-member-actions.md). |
 | Bleeding | 5 | 0 | The live model and body owner differed before preservation. Opened [bleeding reconciliation](../done/bleeding-model-agreement.md) to check lasting effects. |
 | Start gate timed out | 1 | 0 | Confirms the 30-second release with one outstanding member in [case 53](../todo/party-character-readiness.md). |

@@ -4,24 +4,9 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Runtime.Session;
 
 /// <summary>
-/// The repetition bound a diagnostic asks before it writes a line. A value that repeats is news ONCE
-/// and noise afterwards: the same divergence arriving every frame, or every snapshot, used to cost one
-/// line per occurrence — which is how batch `20261005-b`'s guest grew a 0.8 MB log to 33.4 MB in about
-/// four minutes.
-///
-/// <para>
-/// The subject of a window is a key the caller chooses, and the key must CARRY the value: the (item,
-/// distance BUCKET) pair for the item lines, the pair text for a baseline divergence, the rectangle for a
-/// fluid region. One subject costs <see cref="SuppressAfter"/> lines for a standing divergence —
-/// <see cref="TryLog"/> returns true for those and false afterwards, counting what it swallowed so the
-/// caller can write the one summary that turns a bound into a complete story — and a subject that MOVES
-/// reports again, because a moved value is a different key. <see cref="TryFlush"/> ends a subject and drops
-/// its entry, which is what makes a divergence that resolves and later RETURNS report its first line again
-/// instead of being refused as a repeat of the one that ended: <c>ItemDistanceLog.Finished</c> is the
-/// caller that does it per item. Entries are bounded by <c>capacity</c> (the oldest goes first), so a
-/// diagnostic whose subject keeps moving — the item lines do, and measured over a real 12.5-minute session
-/// that was 12 keys — cannot trade a log storm for a memory one. Pinned by <c>LogRepetitionGuardTests</c>.
-/// </para>
+/// Tracks repeated subjects for callers that also report their totals on completion.
+/// Callers choose the subject and call TryFlush when the subject ends. Capacity bounds
+/// the number of remembered subjects. Item corrections record every event separately.
 /// </summary>
 internal sealed class LogRepetitionGuard(int suppressAfter, int capacity = 256)
 {

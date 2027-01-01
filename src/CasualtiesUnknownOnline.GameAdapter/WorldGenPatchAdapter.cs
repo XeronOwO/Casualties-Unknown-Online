@@ -42,6 +42,9 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.Run.OnWorldGenerate();
 		domains.FluidSync.ResetLayer();
+		domains.ItemPositionFollow.ResetTargets("layer changed");
+		domains.ItemPositionAuthority.ResetSessionState();
+		domains.ItemWorldSync.ResetPending();
 		domains.EndingPlayback.ResetLayer();
 		domains.MercenaryRun.ResetLayer();
 		// Every enemy id and match hint names the layer being left: the roster state starts empty on BOTH roles, and the host holds snapshots until its new capture is complete.
@@ -68,7 +71,6 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 			// (regression guard: this call lived inside the old GameAdapter's
 			// OnWorldGenerate and was lost in the domain split).
 			domains.Items.ResetItems();
-			domains.ItemWorldSync.ResetPending(); // a pending drop's item is gone with the old layer
 			domains.BlockBreakSync.ResetPending(); // a pending break's drops are gone with the old layer
 		}
 	}

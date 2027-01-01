@@ -1,5 +1,3 @@
-using System;
-
 namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 
 /// <summary>
@@ -33,18 +31,6 @@ internal static class ItemMotionState
 
 	/// <summary>A settled copy diverged more than this is worth a diagnostic line (a real divergence, not residual jitter).</summary>
 	internal const float SettleLogDistance = 0.5f;
-
-	/// <summary>
-	/// The distance resolution the divergence line's repetition window keys on: gaps within
-	/// <see cref="DivergenceKeyResolution"/> of each other count as the SAME divergence, so a
-	/// standing gap costs one window of lines instead of one line per frame. The first line is
-	/// reported at full <c>F2</c> precision, so nothing is lost by bucketing the key.
-	/// </summary>
-	internal const float DivergenceKeyResolution = 0.05f;
-
-	/// <summary>The bucket a reported distance keys on (see <see cref="DivergenceKeyResolution"/>).</summary>
-	internal static int DivergenceKeyDistance(float distance) =>
-		(int)Math.Round(distance / DivergenceKeyResolution, MidpointRounding.AwayFromZero);
 
 	/// <summary>Spin needs the full-rate stream but does not release a supported centre to gravity.</summary>
 	internal static FollowMode Classify(float velocitySqrMagnitude, float angularVelocityAbs) =>

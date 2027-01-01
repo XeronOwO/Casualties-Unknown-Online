@@ -36,5 +36,7 @@ internal sealed class DropProtectionGuard(Func<ulong, bool>? isPendingBreakDrop 
 		(_until.TryGetValue(itemId, out var until) && until > Environment.TickCount)
 		|| (_isPendingBreakDrop?.Invoke(itemId) ?? false);
 
+	internal void Clear() => _until.Clear();
+
 	internal void Remove(ulong itemId) => _until.Remove(itemId);
 }

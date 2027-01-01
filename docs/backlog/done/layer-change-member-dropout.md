@@ -83,7 +83,9 @@ attribution the batch recorded was corrected on the way, and both corrections ar
   (the storm's own log is gone: that client was restarted and its current log belongs to batch `20261006-h`,
   so this is the same shape and not the same event) it is 4,445 of 7,368 lines, with `[Fluid] region` second
   at 415.
-- **Both are bounded now**, without weakening the detector and without touching the wire or a save shape: a
+- The January [inventory follow-up](../done/character-inventory-order.md)
+  replaced the item correction windows. The following describes the October build.
+- **Both were bounded in October**, without weakening the detector and without touching the wire or a save shape: a
   repeatable diagnostic asks `LogRepetitionGuard` — one window per SUBJECT, so an unchanged fact costs a
   bounded window of lines and its end reports what the window swallowed, while a subject that moves reports
   again — through `ItemDistanceLog` for the two per-frame correction lines (whose subjects are

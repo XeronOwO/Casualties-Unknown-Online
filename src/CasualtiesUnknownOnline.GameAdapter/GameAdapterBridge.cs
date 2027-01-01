@@ -427,7 +427,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 		domains.CraftingSync.OnLiquidTransferFinished(transferTo, transferFrom);
 
 	public bool ShouldSuppressDestroy(Item item) =>
-		domains.CraftingSync.ShouldSuppressDestroy(item) || domains.HeaterCookSync.ShouldSuppressDestroy(item);
+		ItemInstanceId.IsConsumed(item) || domains.HeaterCookSync.ShouldSuppressDestroy(item);
 
 	public void OnSlotMoved(Body body, int slot, string origin) => domains.ItemSlotSync.OnSlotMoved(body, slot, origin);
 

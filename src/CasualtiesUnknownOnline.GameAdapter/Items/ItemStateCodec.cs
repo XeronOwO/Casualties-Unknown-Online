@@ -109,7 +109,7 @@ internal static class ItemStateCodec
 			for (var i = 0; i < container.transform.childCount; i++)
 			{
 				var child = container.transform.GetChild(i).GetComponent<Item>();
-				if (child != null) // Unity object — ==
+				if (child != null && !ItemInstanceId.IsConsumed(child)) // Unity object — ==
 				{
 					msg.Contents.Add(CaptureItem(child, slotIndex));
 				}
@@ -150,7 +150,7 @@ internal static class ItemStateCodec
 			for (var i = 0; i < container.transform.childCount; i++)
 			{
 				var child = container.transform.GetChild(i).GetComponent<Item>();
-				if (child != null) // Unity object — ==
+				if (child != null && !ItemInstanceId.IsConsumed(child)) // Unity object — ==
 				{
 					msg.Contents.Add(new CharacterItemMsg
 					{

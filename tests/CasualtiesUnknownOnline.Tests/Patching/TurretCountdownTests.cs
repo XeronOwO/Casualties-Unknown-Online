@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -24,7 +25,7 @@ public class TurretCountdownTests
 		var play = original.FindIndex(clip, op => op.operand is MethodInfo { Name: "Play", DeclaringType.Name: "Sound" });
 		Assert.True(play > clip);
 		var call = Assert.IsAssignableFrom<MethodInfo>(original[play].operand);
-		var follow = play - call.GetParameters().Length + System.Array.FindIndex(call.GetParameters(), p => p.Name == "follow");
+		var follow = play - call.GetParameters().Length + Array.FindIndex(call.GetParameters(), p => p.Name == "follow");
 		Assert.True(follow > clip);
 		Assert.Equal(OpCodes.Ldnull, original[follow].opcode);
 

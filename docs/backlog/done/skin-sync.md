@@ -1,6 +1,6 @@
 # Wear a custom skin in a shared room
 
-- Status: In progress
+- Status: Done
 - Priority: Medium
 
 ## Design
@@ -49,7 +49,7 @@ appearance on each client as separate observations.
 - [x] Implement in-memory transfer, room membership checks, late join and cleanup.
 - [x] Separate each bundled mod's binaries, symbols, assets and notices in every layout.
 - [x] Verify the contracts, simulated peers, package contents and bilingual guidance.
-- [ ] Check live appearance, transitions, particles and mixed rooms on isolated clients.
+- [x] Check live appearance, transitions, particles and mixed rooms on isolated clients.
 
 ## Evidence
 
@@ -108,22 +108,74 @@ Old attachments are disabled before deferred destruction.
 - Neither the simulated transport nor inspection of the game assembly demonstrates
   in-game appearance or identifies the reported particle source conclusively.
 
-## Live verification dependency
+## Verification on isolated clients
 
-Use an available, isolated acceptance setup with a clean revision and a
-redistributable fixture. Record the exact installed build on each client.
-Do not deploy into an occupied install. This remains in review until the
-following checks are observed.
+Use the Acceptance build, separate boxed directories and IP direct with synthetic
+art. Give each client a different nested library. Include an empty folder, long
+names, more than two rows, and three torso variants with ordinary art, a silent
+zone and a zone requesting 77 particles per second. Check the shown UI and
+the live bodies separately. Compare the applied asset keys across peers, count
+the attached renderers, inspect emission and compare the file inventories
+before launch, during play and after the clients exit.
 
-1. On a host and guest, open the tab in both languages, rescan a nested library,
-   preview a look with wings, accessories and tail motion, then apply it.
-   The other player should first see the applied look, never the draft.
-2. Face both directions, change equipment, open the medical view, change layer
-   and switch characters. Verify stock restoration and the local-only switches.
-3. Repeat apply and restore with a zero-rate zone, a positive-rate zone and
-   an ordinary skin. Observe idle, landing and injury on both peers. Confirm
-   that no continuous impact powder appears or accumulates after cloning.
-4. Join late and reconnect, then use two participating guests with a host
-   without the add-on. Check both directions, departure and re-entry. Compare
-   plugin, configuration and temporary file inventories after leaving. No
-   received images, manifests, preview data or remote preferences should remain.
+- The host and guest on `eb94589e7` confirmed empty-library discovery,
+  rescanning and the zero-width defect. Moving and turning showed the expected
+  colours and attachments on separate bodies. Both saw the same two applied
+  looks. The medical copy used the custom torso.
+- On `555e87d25` the host and guest each matched 61 deployed files and
+  verified 382 adapter targets. Chinese and English galleries showed the
+  distinct pictures. Clicking a long name opened the correct private image
+  at 320 by 320 layout units. An unreadable choice offered a return path
+  without an apply action. Returning from detail lost the previous scroll
+  offset, and the Back control could move behind the title when reused.
+- Both participants saw the same two sets of ten custom renderers. Opening
+  another look left the old one visible on the other client. Applying the
+  positive-rate look yielded one emitter at 20 per second with a limit of
+  32 and 12 live particles sampled on both peers. Changing to ordinary art
+  removed the emitter, wings and accessory on both. The zero-rate look had
+  no active emitter. A native limb impact reduced skin health and caused
+  bleeding. The test equipped boots, opened and closed the wound view and
+  staged a short drop. No ongoing impact shower was observed. The prior
+  report cannot be attributed conclusively to a specific upstream effect.
+- Both peers kept their correct appearances when moving from depth 0 to 1.
+  Each local original-art setting affected its own view. Restoring the host
+  left only the guest appearance. After the host reapplied and the guest left,
+  each retained only one local pack. Rejoining restored both correct looks in
+  the new layer. The 281 host and 123 guest plugin and configuration files
+  matched their pre-run inventories after shutdown.
+- The layout correction on `7f2af937688757900c38ddb2d5d7a467094f8d99`
+  passed 725 related tests and the affected format check. A 17-entry
+  gallery measured 1,148 units against a 600-unit viewport. The normalized
+  position was 0.56 before and after opening the large preview, visiting the
+  accessory editor and returning to the gallery. Back stayed at the upper
+  left. The empty page showed the library path and rescan action. Restoring
+  the folder and rescanning produced the correct picture and wearing marker.
+- In that build, the host matched 58 files with no skin add-on. Each guest
+  matched 61 files including Skin Sync. All three verified 382 adapter
+  targets. An Experiment joined a running room with a Milky guest. Each
+  guest saw the other's applied skin and the stock host. The host retained
+  stock art on all three bodies. A guest change, restore, reapply, departure
+  and re-entry crossed the relay correctly. After departure each guest kept
+  only its own pack. Neither guest's preferences contained the other's skin
+  names. Only the expected offline Steam errors appeared.
+- No received files appeared in the three sandbox temporary directories.
+  The host and first guest returned to their original 278 and 263 plugin and
+  configuration files. The fresh second guest added only the standard BepInEx
+  and HotREPL UnityCommands configuration files to its original 111 files.
+  The port only reads local artwork. In-memory reception does not prevent
+  screenshots, memory capture or operating-system paging.
+
+The gallery build passed 8,897 functional tests and 1,014 normative checks,
+a clean Release solution build and the format check. The subsequent layout
+fix was checked on the affected suites and three clients as described above.
+The live checks used in-process input and setup calls, offline IP direct and
+generated test art. They cover visible states and transitions. They do not
+measure public-network performance, foreground key handling, the usability
+of every third-party skin or the frequency of rare effects in long sessions.
+
+## Outcome
+
+Closed on 2027-01-01. Local visual selection, optional adjustments, automatic
+sharing, restoration, mixed membership and separate packaging were checked
+against the requested workflows. The attribution and asset-sharing limits
+remain documented with the installation instructions.

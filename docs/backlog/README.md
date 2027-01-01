@@ -4,7 +4,6 @@
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
 ### In progress
-- [Skin Sync](in-progress/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 ### Review
 ### Todo
 - [Host stall](todo/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
@@ -45,6 +44,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Skin Sync](done/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.
 - [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.
 - [Inventory event order](done/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.

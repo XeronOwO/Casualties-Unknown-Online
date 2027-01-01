@@ -86,7 +86,7 @@ public class GameFieldContractTests
 		("CrystalEMP", "activated", Kind.Field, typeof(bool), "the TryEMP latch (TrapCrystalPatch.EmpTryEMPPatch, mirrored by CrystalStateActions.ApplyCrystalEMP — the crystal's own Update returns unless it is set, CrystalEMP.cs:54-58)"),
 		("CrystalMimic", "activated", Kind.Field, typeof(bool), "the touch/hit latch (CrystalMimicAccess, TrapCrystalPatch mimic patches, TrapStateActions.ApplyCrystalMimic)"),
 		("CrystalMetamorphic", "activated", Kind.Field, typeof(bool), "the metamorphic one-shot latch — the guard its own Touched checks before rolling its 1..4 drops (CrystalMetamorphic.cs:18-21/:27-33), mirrored by CrystalStateActions.ApplyCrystalMetamorphic"),
-		("CrystalBehaviour", "effects", Kind.Field, null, "the crystal effect list — read UNTYPED as IEnumerable by CrystalEffectAccess.Find, which serves every per-effect accessor; the adapter only needs an effect's runtime type name + its activated field"),
+		("CrystalBehaviour", "effects", Kind.Field, null, "native effect list read by CrystalEffectAccess.Find and populated during crystal layout repair"),
 		// The trader domain.
 		("TraderScript", "desiredPos", Kind.Field, "UnityEngine.Vector2", "the walk target (TradeExecutor)"),
 		("TraderScript", "freeAmount", Kind.Field, typeof(int), "the free-give quota (TradeExecutor.Read, TradeStateSync)"),

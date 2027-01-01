@@ -76,7 +76,7 @@ stacks during the optional [line ending cleanup](../todo/session-responsiveness.
 | Start gate timed out | 1 | 0 | Confirms the 30-second release with one outstanding member in [case 53](../todo/party-character-readiness.md). |
 | Multiple give targets | 1 | 0 | A two-body selection was refused. Tracked under [command targets](../todo/command-targets-and-give.md). |
 | Missing building target | 1 | 2 | Three unresolved hits at two sites. A lamp drop followed the guest pair. Check both directions under [world combat](../todo/world-combat-replication.md). |
-| Mimic replay | 0 | 7 | Repeated repair after the effect was consumed. Reopened [spent hazards](../todo/spent-trap-replay.md). |
+| Mimic replay | 0 | 7 | Repeated repair after the effect was consumed. Reopened [spent hazards](../done/spent-trap-replay.md). |
 | Consumed unstable crystal | 1 | 0 | The duplicate guard recognized a tick already applied locally. No second effect was required. |
 | Turret drop rejection | 0 | 8 | One turret, four rejected duplicate items reported at two layers. The guest materialized the host's three scrap and one circuit board before removing the four local copies. Correct duplicate prevention. |
 | Pod not ready | 0 | 2 | The host independently recorded one member missing on both attempts. The subsequent attempt proceeded. The proximity rule worked. |

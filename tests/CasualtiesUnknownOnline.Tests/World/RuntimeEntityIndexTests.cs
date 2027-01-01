@@ -60,6 +60,25 @@ public class RuntimeEntityIndexTests
 	}
 
 	[Fact]
+	public void DirectRemovalOnlyRetiresTheCurrentlyTrackedInstanceOnce()
+	{
+		var index = new RuntimeEntityIndex<object>();
+		var old = new object();
+		var active = new object();
+		index.Track(Key, old);
+		index.Track(Key, active);
+		Assert.False(index.RetireTracked(Key, old));
+		Assert.True(index.RetireTracked(Key, active));
+		Assert.False(index.RetireTracked(Key, active));
+		index.Track(Key, old);
+		Assert.True(index.Retire(Key, old));
+		Assert.False(index.RetireTracked(Key, old));
+		index.Track(Key, active);
+		index.Clear();
+		Assert.False(index.RetireTracked(Key, active));
+	}
+
+	[Fact]
 	public void RosterOwnedEntityCanRetireWithoutACreationSnapshot() =>
 		Assert.True(new RuntimeEntityIndex<object>().Retire(Key, new object()));
 }

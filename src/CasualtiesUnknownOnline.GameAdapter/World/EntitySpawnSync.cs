@@ -38,15 +38,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	private readonly ISessionControl _session = session;
 	private readonly ILogger<EntitySpawnSync> _log = log;
 
-	/// <summary>
-	/// The creating side's monotonic creation-instance counter (the token's
-	/// second half; 0 means "no token", so it never starts at 0). Seeded from a
-	/// random value: the token must be unique across PROCESS lifetimes, not just
-	/// within one — a creator that restarts re-issues sequence 1, and the host's
-	/// accepted table survives that reconnect (it only resets at a layer
-	/// boundary), so a fixed start could make a new creation collide with a
-	/// record the host still holds.
-	/// </summary>
+	// A host keeps accepted creations across a reconnect. Randomize the nonzero
+	// starting sequence so a restarted creator cannot reuse a previous process's first token.
 	private uint _creationSequence = ((uint)Guid.NewGuid().GetHashCode() | 1u);
 
 	/// <summary>Geyser creations awaiting their child Start (value tuples — no Unity references held).</summary>
@@ -176,6 +169,23 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		return true;
 	}
 
+	private void Track(RuntimeEntityKey key, BuildingEntity entity)
+	{
+		_created.Track(key, entity);
+		if (_session.Role == SessionRole.Host && !entity.animal && entity.TryGetComponent<RuntimeEntityCreation>(out var marker))
+		{
+			marker.Watch(entity, this);
+		}
+	}
+
+	internal void OnTrackedCopyRemoved(RuntimeEntityKey key, BuildingEntity entity)
+	{
+		if (_session.SessionActive && _session.Role == SessionRole.Host && _created.RetireTracked(key, entity))
+		{
+			_world.ReportRuntimeEntityDestroyed(key);
+		}
+	}
+
 	/// <summary>
 	/// BuildingEntity.CheckDamage removes the accepted record or pending report of a runtime copy.
 	/// </summary>
@@ -209,18 +219,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		entity.health = 0f;
 	}
 
-	/// <summary>
-	/// Patch-bridge entry: a world entity just started. A copy the generation
-	/// created (<paramref name="createdByGeneration"/>, the enemy domain's
-	/// generation-finished edge fact) is deterministic on both sides — nothing to
-	/// do; a RemoteApply create is a replay of this very channel (nothing to do);
-	/// anything else in a session = a runtime creation — report it with a fresh
-	/// creation-instance token. A geyser's report is deferred ONE frame: its
-	/// liquid type rolls at the CHILD's Start (GeyserScript.cs:12), which runs
-	/// after this parent Start — the creation message carries the initial data
-	/// once it exists. A created keypad's code is generated HOST-side now (the
-	/// host's Random stream is the authority).
-	/// </summary>
+	/// <summary>Report new runtime objects from BuildingEntity.Start, excluding generation
+	/// and replay. Wait one frame for a geyser child's Start to select its liquid.</summary>
 	internal void OnEntityInstantiated(BuildingEntity entity, bool createdByGeneration)
 	{
 		// A tutorial-claw prop is per-player course state: each side's
@@ -268,7 +268,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 				? replayKey
 				: structureChild.StableCreationKey(_session.LocalSteamId, pos);
 		RuntimeEntityCreation.Stamp(entity, key); // the creation key the death hook reports later (the entity may drift)
-		_created.Track(key, entity);
+		Track(key, entity);
 		if (entity.GetComponentInChildren<GeyserScript>() != null) // Unity object — ==
 		{
 			// The deferred report must carry THIS creation key and position: the
@@ -290,14 +290,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 			GuardSpawnSettings.Capture(entity));
 	}
 
-	/// <summary>
-	/// A runtime-created crystalenemy's trigger-side SetColor (CrystalMimic.cs:32/46)
-	/// ran BEFORE its BuildingEntity.Start — SetColor is synchronous inside the
-	/// touched/hit callback, Start is deferred to the frame's start phase — so at
-	/// this report the copy already carries its final tint: capture it as creation
-	/// data so every receiving side paints its own copy with the EXACT color (never
-	/// a re-roll of the per-side-random SetColor jitter, CrystalEnemy.cs:210-212).
-	/// </summary>
+	// CrystalMimic sets the enemy tint synchronously before BuildingEntity.Start.
+	// Capture the final color and light so receiving copies never reroll SetColor jitter.
 	private static void TryCaptureEnemyTint(BuildingEntity entity, out bool hasTint, out NetColorRgba tint, out float lightIntensity)
 	{
 		var crystal = entity.GetComponentInChildren<CrystalEnemy>();
@@ -385,7 +379,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 				RuntimeEntityCreation.Stamp(created, key);
 			}
 
-			_created.Track(key, created);
+			Track(key, created);
 
 			var relay = msg;
 			var openable = created.GetComponent<Openable>();

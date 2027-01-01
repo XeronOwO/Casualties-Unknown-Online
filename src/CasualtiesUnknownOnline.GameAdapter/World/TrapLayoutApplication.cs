@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -86,9 +87,19 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ItemKernelAutho
 
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
+			if (alignment.ToSpawn.Any(e => EntityEventProfiles.IsCrystal(e.Kind))
+				|| alignment.ToDestroy.Any(i => local[i].Component is CrystalBehaviour))
+			{
+				CrystalLayoutRepair.Apply(hostLayout, local, alignment, kernel.QueryWorldEntities(), _log);
+			}
+
 			foreach (var index in alignment.ToDestroy)
 			{
 				var entity = local[index].Component;
+				if (entity is CrystalBehaviour)
+				{
+					continue;
+				}
 				if (entity is GeyserScript geyser)
 				{
 					GeyserStateTable.MarkRemoved(geyser);
@@ -101,7 +112,10 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ItemKernelAutho
 
 			foreach (var entry in materialization.Entries)
 			{
-				Materialize(entry);
+				if (!EntityEventProfiles.IsCrystal(entry.Kind))
+				{
+					Materialize(entry);
+				}
 			}
 		}
 	}

@@ -207,6 +207,13 @@ before applying the event to observe building health and drop bounds. A pending 
 Crystal effects use the exact placement after the native height correction and before animation.
 The live pose supplies the drop and blast origin. Checkpoints keep the placement even when the
 two clients animate differently or neighbouring crystals occupy the same cell.
+When a layout repair is needed, group crystal event rows by prefab and exact mount. A single
+native effect can supply two events. Restore missing effects through the game's factories on
+one body and keep matching effects intact. Never roll the generation table again. A spent
+mimic remains usable as a crystal but cannot laugh or spawn enemies again. A broken crystal
+leaves an empty site. When the host directly removes a runtime building outside the damage
+path, retire its exact creation record before the next repair. Delayed destruction of an old
+copy cannot retire its replacement.
 The host admits the first healing or shy contact at a mount. Only the winning player runs the
 native healing routine. For a guest winner the host moves blood volume a tenth of the way to
 100 and lowers each limb's bleed by ten, with a floor of zero. A native clamp from a negative

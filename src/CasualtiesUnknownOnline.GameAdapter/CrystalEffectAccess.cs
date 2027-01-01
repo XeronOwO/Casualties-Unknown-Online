@@ -9,9 +9,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// Reflection access to the crystal EFFECT list, shared by every per-effect accessor:
 /// the effects live in the private <c>CrystalBehaviour.effects</c> list
 /// (CrystalBehaviour.cs:83-107) and each one-shot effect carries its own private
-/// <c>bool activated</c> latch. The list is read UNTYPED (its element type is a game
-/// type the adapter deliberately does not bind to) and an effect is found by its
-/// RUNTIME TYPE NAME; the latch is read and written with its exact bool type.
+/// <c>bool activated</c> latch. Readers identify internal effects by their runtime names.
+/// Layout repair uses the public CrystalEffect base and native factory delegates
+/// to populate the same list without rerolling it.
 ///
 /// This is the ONE lookup and the ONE latch RULE: every per-effect accessor and every
 /// crystal state action reaches the list and the latch through here, so a game update that
@@ -24,6 +24,62 @@ internal static class CrystalEffectAccess
 {
 	/// <summary>The latch member every one-shot crystal effect carries.</summary>
 	internal const string ActivatedFieldName = "activated";
+
+	// GenerationFinished changes the mount and SetUpEffects rerolls (or removes) the behaviour.
+	// Use the stock factories only for names explicitly mapped from the host's event rows.
+	internal static bool Restore(CrystalBehaviour crystal, string[] names)
+	{
+		var field = Traverse.Create(crystal).Field("effects");
+		if (!field.FieldExists() || names.Length == 0)
+		{
+			return false;
+		}
+		var effects = field.GetValue() as List<CrystalEffect>;
+		var missing = new List<CrystalEffect>();
+		foreach (var name in names)
+		{
+			if (effects?.Exists(effect => effect.GetType().Name == name) == true)
+			{
+				continue;
+			}
+			var effect = Create(name);
+			if (effect is null)
+			{
+				return false;
+			}
+			missing.Add(effect);
+		}
+		var register = effects is null || effects.Count == 0;
+		if (effects is null)
+		{
+			effects = [];
+			field.SetValue(effects);
+		}
+		foreach (var effect in missing)
+		{
+			effect.crystal = crystal;
+			effects.Add(effect);
+			effect.Start();
+		}
+		if (register)
+		{
+			crystal.CheckCurrentChunk(WorldGeneration.world.GetClosestChunkScript(crystal.transform.position));
+		}
+		return true;
+	}
+
+	private static CrystalEffect? Create(string name)
+	{
+		foreach (var entry in CrystalBehaviour.possibleEffects)
+		{
+			var effect = entry.Item1();
+			if (effect.GetType().Name == name)
+			{
+				return effect;
+			}
+		}
+		return null;
+	}
 
 	/// <summary>The named effect on this crystal, or null when the crystal carries none
 	/// of that kind (the effect list is rolled per crystal, so a crystal of the expected

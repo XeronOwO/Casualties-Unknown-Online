@@ -43,6 +43,10 @@ internal static class TrapLayoutAlign
 				{
 					continue;
 				}
+				if (EntityEventProfiles.IsCrystal(host.Kind) && localLayout[i].PrefabName != host.PrefabName)
+				{
+					continue;
+				}
 				if (EntityEventProfiles.IsCrystal(host.Kind) || EntityEventProfiles.IsPlacedHazard(host.Kind)
 					|| host.Kind is EntityEventKind.MedStationHealed or EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted
 					or EntityEventKind.DrillPodRepaired or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted)

@@ -1,6 +1,6 @@
 # Spent hazards in checkpoints
 
-- Status: Todo
+- Status: Done
 - Priority: High
 - Playtest: 2026-12-26 / Log review
 
@@ -68,7 +68,7 @@ plugin, `1E0C6815539D` for the adapter and `911DDDA34639` for the runtime.
 
 ## Reopened after the January 1 log review
 
-- [ ] The host applied a guest-triggered crystal mimic. The guest first
+- [x] The host applied a guest-triggered crystal mimic. The guest first
   recognized the consumed effect. On seven later checkpoints the same
   location yielded one missing entity and six copies unable to carry
   that effect. Each retry materialized another medium crystal there.
@@ -77,3 +77,53 @@ plugin, `1E0C6815539D` for the adapter and `911DDDA34639` for the runtime.
   identity and object count before and after repair. Keep genuinely live
   crystals repairable. A spent effect must never recreate loot, repeat
   its cue, replace a neighbour or start an endless repair cycle.
+
+A player approaching a disguised crystal should trigger one encounter.
+After the object is gone, the host, current guests and a newcomer should
+agree on the empty site. A nearby crystal must stay usable. Deliberately
+removing a live crystal on one client should still allow a repair.
+
+## January 1 repair and evidence
+
+The original trace does not explain the first disappearance. It does
+show why repair continued. A bare replacement lacked the native effect
+list, so it could neither take the mimic latch nor appear in the next
+scan. Native generation would roll a different set or remove the
+behaviour. Rebuild the host's event-bearing effects at the exact
+placement, using stock factories once per missing effect. A partial
+copy keeps its existing effects. Both unstable events share one effect.
+Spent mimic, EMP, healing and swap facts restore silently. Destructive
+effects and terminal building health retire the mount.
+
+The first live run exposed a second cause. Direct removal on the host
+bypassed building damage. The second repair recreated a bare body from
+the runtime creation table. A host marker now retires that exact tracked
+copy on teardown. Earlier damage, scene clear or a replacement makes
+the callback harmless. Guest copy loss never retires the host record.
+
+Four failing latch cases became green. All 565 focused tests passed,
+including the native factory round trip and retirement ordering.
+Repeat `spent-hazards` on a fresh Direct IP pair. Both installed
+61 matching files on `0.1.0+a458f2316de7c1a60670a2ab813124b228f92891-dirty`
+with 388 verified patch targets. SHA-256 prefixes were `A90BF7B9C458`
+for the plugin, `234CE490882F` for the adapter and `A0C0841BD62B`
+for the runtime.
+
+- The host supplied one runtime medium crystal with mimic and shy
+  effects and a layout-only neighbour 0.125 units away. Removing
+  only the shy effect on the guest preserved both instance IDs on repair.
+- The guest's native hit left one enemy, one playing laugh and one
+  activated mimic on each side. Deleting just the guest copy restored
+  one new body and both effects. A second repair retained the replacement
+  and neighbour IDs. Another hit produced no extra enemy reports.
+  Rejoining restored one spent copy and no playing laugh.
+- Removing the host body retired its creation. Two repairs and another
+  rejoin left zero copies there and one neighbour on both sides.
+  Attacking the neighbour still reached the host. The clamp and nest
+  cases also passed. No missing crystal or failed latch warning recurred.
+- The scene was staged. The checks observed audio sources and spawn
+  reports, not perceived loudness. No claim is made about the unknown
+  first removal in the original session. After this run, project checks
+  prompted import and comment cleanup and an equivalent list lookup
+  in the probe. The build passed with 8,969 functional tests and 1,010
+  normative checks.

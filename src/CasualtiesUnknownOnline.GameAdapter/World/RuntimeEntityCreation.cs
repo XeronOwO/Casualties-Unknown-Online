@@ -33,6 +33,25 @@ public sealed class RuntimeEntityCreation : MonoBehaviour
 
 	public uint CreationSequence { get; set; }
 
+	// Native removals can bypass CheckDamage. Keep the managed identity, since Unity
+	// may already compare the building to null when it tears down this marker.
+	private BuildingEntity? _tracked;
+	private EntitySpawnSync? _owner;
+
+	internal void Watch(BuildingEntity building, EntitySpawnSync owner)
+	{
+		_tracked = building;
+		_owner = owner;
+	}
+
+	private void OnDestroy()
+	{
+		if (_tracked is { } building)
+		{
+			_owner?.OnTrackedCopyRemoved(new RuntimeEntityKey(Id, CellX, CellY, CreatorSteamId, CreationSequence), building);
+		}
+	}
+
 	internal static BuildingEntity? Find(RuntimeEntityKey key)
 	{
 		foreach (var marker in Object.FindObjectsOfType<RuntimeEntityCreation>(true))

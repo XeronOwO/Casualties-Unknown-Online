@@ -154,7 +154,18 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 				// Live relay: consume the latch + play the original 2D laugh.
 				// Late-joiner snapshot (ElapsedSeconds > 0): latch only — an old
 				// laugh must not fire over the joining player.
-				return ReplayState<CrystalBehaviour>(position, kind, c => CrystalStateActions.ApplyCrystalMimic(c, playSound: liveEvent));
+				var mimic = CrystalStateActions.Find(position, "CrystalMimic");
+				if (mimic == null)
+				{
+					mimic = CrystalStateActions.Find(position);
+				}
+				if (!liveEvent && mimic == null)
+				{
+					// A removed crystal has nothing to latch. If the host still has it,
+					// the following layout rebuilds it with this checkpoint's latch.
+					return true;
+				}
+				return ReplayState(position, kind, c => CrystalStateActions.ApplyCrystalMimic(c, playSound: liveEvent), () => mimic);
 			case EntityEventKind.CrystalKineticLaunched:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalKinetic);
 			case EntityEventKind.CrystalEMPActivated:
@@ -186,7 +197,7 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 	/// observed.</summary>
 	private bool ReplayState<T>(Vector2 position, EntityEventKind kind, Func<T, TrapActionOutcome> action, Func<T?>? lookup = null) where T : Component
 	{
-		var entity = lookup is null ? TrapEffectApplier.FindTrap<T>(position) : lookup();
+		var entity = lookup is null ? TrapEffectApplier.FindTrap<T>(position, kind) : lookup();
 		if (entity == null) // Unity object — ==
 		{
 			LogGoneWithNearest<T>(kind, position);

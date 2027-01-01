@@ -148,7 +148,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	/// restore path reads.</summary>
 	private void ApplyState<T>(Vector2 position, EntityEventKind kind, Func<T, TrapActionOutcome> action) where T : Component
 	{
-		var entity = FindTrap<T>(position);
+		var entity = FindTrap<T>(position, kind);
 		if (entity == null) // Unity object — ==
 		{
 			if (EntityEventProfiles.IsPlacedHazard(kind))
@@ -187,11 +187,11 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	/// apply an event to a sibling and judge a legitimate roll against the wrong
 	/// prefab's table, which is the runtime-entity geyser case
 	/// <see cref="NearestCandidate"/> documents.</summary>
-	internal static T? FindTrap<T>(Vector2 position) where T : Component
+	internal static T? FindTrap<T>(Vector2 position, EntityEventKind? kind = null) where T : Component
 	{
 		if (typeof(T) == typeof(CrystalBehaviour))
 		{
-			return CrystalStateActions.Find(position) as T;
+			return CrystalStateActions.Find(position, kind.HasValue ? TrapEntityScan.EffectOf(kind.Value) : null) as T;
 		}
 
 		if (typeof(T) == typeof(BearTrap) || typeof(T) == typeof(CaveTickSpawner))

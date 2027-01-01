@@ -14,15 +14,20 @@ internal static class TrapStateProfiles
 {
 	internal static EntityEventKind? SpentAt(WorldEntityState? state, EntityEventKind kind, float x, float y)
 	{
-		if (state is null || !EntityEventProfiles.IsPlacedHazard(kind))
+		if (state is null)
 		{
 			return null;
 		}
 
 		var mount = EntityPosition.FromPlacement(x, y);
-		if (kind == EntityEventKind.CaveTicksSpawned)
+		if (kind == EntityEventKind.CaveTicksSpawned || EntityEventProfiles.IsCrystal(kind))
 		{
 			return state.HasConsumption(mount, (int)kind) ? kind : null;
+		}
+
+		if (!EntityEventProfiles.IsPlacedHazard(kind))
+		{
+			return null;
 		}
 
 		if (state.TrapStates.Any(s => s.Position == mount && s.Kind == (int)EntityEventKind.BearTrapReleased))
@@ -33,6 +38,13 @@ internal static class TrapStateProfiles
 		return state.TrapStates.Any(s => s.Position == mount && s.Kind == (int)EntityEventKind.BearTrapClamped)
 			? EntityEventKind.BearTrapClamped : null;
 	}
+
+	internal static bool CrystalDestroyed(WorldEntityState? state, float x, float y, string prefabId) =>
+		state is not null && (state.BuildingHealth.Any(h => h.Position.Placement == (x, y)
+			&& h.Position.PrefabId == prefabId && h.Health < 0.5f)
+			|| state.Consumptions.Any(c => c.Position == EntityPosition.FromPlacement(x, y)
+				&& (EntityEventKind)c.Kind is EntityEventKind.CrystalFragileBroken or EntityEventKind.CrystalUnstableExploded
+					or EntityEventKind.CrystalMetamorphicTriggered));
 
 	internal static bool BearTrapDestroyed(WorldEntityState? state, float x, float y) =>
 		state?.BuildingHealth.Any(h => h.Health <= 0f && h.Position.PrefabId == "beartrap"

@@ -17,6 +17,38 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// </summary>
 public class EntityEventProfilesTests
 {
+	[Theory]
+	[InlineData(EntityEventKind.CrystalMimicTriggered)]
+	[InlineData(EntityEventKind.CrystalEMPActivated)]
+	[InlineData(EntityEventKind.CrystalShySwapped)]
+	[InlineData(EntityEventKind.CrystalHealingUsed)]
+	public void ASpentEffectDoesNotConsumeItsNeighboursOrOtherEffects(EntityEventKind kind)
+	{
+		var mount = EntityPosition.FromPlacement(136.625f, 457.25f);
+		var state = WorldEntityState.Empty.WithConsumption(new(mount, (int)kind, 0, 12));
+		Assert.Equal(kind, TrapStateProfiles.SpentAt(state, kind, 136.625f, 457.25f));
+		Assert.Null(TrapStateProfiles.SpentAt(state, kind, 136.75f, 457.25f));
+		Assert.Null(TrapStateProfiles.SpentAt(state, EntityEventKind.CrystalFragileBroken, 136.625f, 457.25f));
+		Assert.Null(TrapStateProfiles.SpentAt(WorldEntityState.Empty, kind, 136.625f, 457.25f));
+	}
+
+	[Theory]
+	[InlineData(EntityEventKind.CrystalFragileBroken)]
+	[InlineData(EntityEventKind.CrystalUnstableExploded)]
+	[InlineData(EntityEventKind.CrystalMetamorphicTriggered)]
+	public void TerminalEffectsRetireAnEntireMountButMimicActivationDoesNot(EntityEventKind terminal)
+	{
+		var mount = EntityPosition.FromPlacement(3.125f, -4f);
+		var state = WorldEntityState.Empty.WithConsumption(new(mount, (int)EntityEventKind.CrystalMimicTriggered, 0, 1));
+		Assert.False(TrapStateProfiles.CrystalDestroyed(state, 3.125f, -4f, "crystalmedium"));
+		var removed = state.WithBuildingHealth(new(mount with { PrefabId = "crystalmedium" }, 0));
+		Assert.True(TrapStateProfiles.CrystalDestroyed(removed, 3.125f, -4f, "crystalmedium"));
+		Assert.False(TrapStateProfiles.CrystalDestroyed(removed, 3.125f, -4f, "crystalsmall"));
+		var shattered = state.WithConsumption(new(mount, (int)terminal, 0, 2));
+		Assert.True(TrapStateProfiles.CrystalDestroyed(shattered, 3.125f, -4f, "crystalmedium"));
+		Assert.False(TrapStateProfiles.CrystalDestroyed(shattered, 3.25f, -4f, "crystalmedium"));
+	}
+
 	[Fact]
 	public void SpentPlacementsSurviveRepairWithoutBorrowingADeathOrARelease()
 	{

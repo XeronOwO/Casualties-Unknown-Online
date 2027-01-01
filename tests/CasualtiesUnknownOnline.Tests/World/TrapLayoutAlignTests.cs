@@ -35,6 +35,18 @@ public class TrapLayoutAlignTests
 	}
 
 	[Fact]
+	public void CrystalReplacementNeedsTheSamePrefabEvenAtAnExactMount()
+	{
+		var host = Entry(EntityEventKind.CrystalMimicTriggered, 1f, 2f);
+		host.PrefabName = "crystalmedium";
+		var local = Entry(host.Kind, host.X, host.Y);
+		local.PrefabName = "crystalsmall";
+		var alignment = TrapLayoutAlign.Align([host], [local]);
+		Assert.Same(host, Assert.Single(alignment.ToSpawn));
+		Assert.Equal(0, Assert.Single(alignment.ToDestroy));
+	}
+
+	[Fact]
 	public void IdenticalLayouts_KeepEverything()
 	{
 		var host = new[] { Entry(EntityEventKind.SpikeStabbed, 10f, 20f), Entry(EntityEventKind.GeyserActivated, -5f, 3f) };

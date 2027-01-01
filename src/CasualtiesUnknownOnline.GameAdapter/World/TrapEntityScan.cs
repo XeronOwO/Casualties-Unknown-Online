@@ -90,7 +90,8 @@ internal static class TrapEntityScan
 				var creationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var key) ? key.ToKeyMsg() : null;
 				if (component is CrystalBehaviour or MedStationScript or StalactiteDropper)
 				{
-					if (!component.TryGetComponent<BuildingEntity>(out var mount))
+					if (!component.TryGetComponent<BuildingEntity>(out var mount)
+						|| (component is CrystalBehaviour && mount.health < 0.5f))
 					{
 						continue;
 					}
@@ -182,7 +183,7 @@ internal static class TrapEntityScan
 	/// <summary>The instance's prefab name: the scene name minus the instantiation
 	/// suffix. A structural member (no suffix) keeps its scene name — the guest's
 	/// Resources.Load fails on it and the materialization skips it.</summary>
-	private static string PrefabNameOf(GameObject instance)
+	internal static string PrefabNameOf(GameObject instance)
 	{
 		var name = instance.name;
 		const string cloneSuffix = "(Clone)";
@@ -222,19 +223,33 @@ internal static class TrapEntityScan
 		return [.. kinds];
 	}
 
-	/// <summary>The kinds one effect name answers, by the effect's own runtime type name.</summary>
-	private static EntityEventKind[] KindsOfEffect(string effectTypeName) => effectTypeName switch
+	// Both directions use the same native names. Two unstable events share one effect.
+	private static readonly Dictionary<string, EntityEventKind[]> CrystalEvents = new()
 	{
-		"CrystalFragile" => [EntityEventKind.CrystalFragileBroken],
-		"CrystalElectric" => [EntityEventKind.CrystalElectricShocked],
-		"CrystalUnstable" => [EntityEventKind.CrystalUnstableTicked, EntityEventKind.CrystalUnstableExploded],
-		"CrystalMetamorphic" => [EntityEventKind.CrystalMetamorphicTriggered],
-		"CrystalMimic" => [EntityEventKind.CrystalMimicTriggered],
-		"CrystalShy" => [EntityEventKind.CrystalShySwapped],
-		"CrystalHealing" => [EntityEventKind.CrystalHealingUsed],
-		"CrystalKinetic" => [EntityEventKind.CrystalKineticLaunched],
-		"CrystalEMP" => [EntityEventKind.CrystalEMPActivated],
-		"CrystalTeleport" => [EntityEventKind.CrystalTeleportTriggered],
-		_ => [],
+		["CrystalFragile"] = [EntityEventKind.CrystalFragileBroken],
+		["CrystalElectric"] = [EntityEventKind.CrystalElectricShocked],
+		["CrystalUnstable"] = [EntityEventKind.CrystalUnstableTicked, EntityEventKind.CrystalUnstableExploded],
+		["CrystalMetamorphic"] = [EntityEventKind.CrystalMetamorphicTriggered],
+		["CrystalMimic"] = [EntityEventKind.CrystalMimicTriggered],
+		["CrystalShy"] = [EntityEventKind.CrystalShySwapped],
+		["CrystalHealing"] = [EntityEventKind.CrystalHealingUsed],
+		["CrystalKinetic"] = [EntityEventKind.CrystalKineticLaunched],
+		["CrystalEMP"] = [EntityEventKind.CrystalEMPActivated],
+		["CrystalTeleport"] = [EntityEventKind.CrystalTeleportTriggered],
 	};
+
+	internal static EntityEventKind[] KindsOfEffect(string name) =>
+		CrystalEvents.TryGetValue(name, out var kinds) ? kinds : [];
+
+	internal static string? EffectOf(EntityEventKind kind)
+	{
+		foreach (var pair in CrystalEvents)
+		{
+			if (Array.IndexOf(pair.Value, kind) >= 0)
+			{
+				return pair.Key;
+			}
+		}
+		return null;
+	}
 }

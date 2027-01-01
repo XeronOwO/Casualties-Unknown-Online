@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
 
@@ -30,6 +32,34 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 [Trait("Category", "Integration")]
 public sealed class TrapActionClassificationTests
 {
+	[Fact]
+	public void EveryCrystalEventRoundTripsThroughAnAvailableNativeEffect()
+	{
+		var scan = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.World.TrapEntityScan", true)!;
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+		var fromKind = scan.GetMethod("EffectOf", flags)!;
+		var fromName = scan.GetMethod("KindsOfEffect", flags)!;
+		var factories = GameAssemblyHost.ResolveType("CrystalBehaviour")!.GetField("possibleEffects")!.GetValue(null);
+		var available = new HashSet<string>();
+		foreach (var pair in (IEnumerable)factories!)
+		{
+			var factory = (Delegate)pair.GetType().GetField("Item1")!.GetValue(pair)!;
+			available.Add(factory.DynamicInvoke()!.GetType().Name);
+		}
+		foreach (var kind in Enum.GetValues<EntityEventKind>())
+		{
+			var name = (string?)fromKind.Invoke(null, [kind]);
+			Assert.Equal(EntityEventProfiles.IsCrystal(kind), name != null);
+			if (name is not null)
+			{
+				Assert.Contains(name, available);
+				Assert.Contains(kind, (EntityEventKind[])fromName.Invoke(null, [name])!);
+			}
+		}
+		Assert.Equal(fromKind.Invoke(null, [EntityEventKind.CrystalUnstableTicked]),
+			fromKind.Invoke(null, [EntityEventKind.CrystalUnstableExploded]));
+	}
+
 	/// <summary>The two shared action libraries a kind's server can live in.</summary>
 	private static readonly string[] ActionTypeNames = ["TrapStateActions", "CrystalStateActions"];
 

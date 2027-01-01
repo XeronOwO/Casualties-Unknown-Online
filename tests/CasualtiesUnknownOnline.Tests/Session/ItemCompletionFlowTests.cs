@@ -95,7 +95,7 @@ public class ItemCompletionFlowTests
 		Assert.DoesNotContain("item", names);
 		Assert.DoesNotContain("entity", names);
 		Assert.Equal("example:cratebox", Assert.Single(completion.Suggest("/spawn Stor")).Text);
-		Assert.Equal("example:item", Assert.Single(completion.Suggest("/spawn item")).Text);
+		Assert.Equal(["example:item", "testdeclared:declared.item"], completion.Suggest("/spawn item").Select(c => c.Text));
 		Assert.Equal(2, completion.Suggest("/spawn crate").Count);
 		Assert.Empty(completion.Suggest("/spawn casualties_unknown:player"));
 		Assert.Empty(completion.Suggest("/summon casualties_unknown:player"));

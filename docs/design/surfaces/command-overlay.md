@@ -78,6 +78,12 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   directly. The selected row's overflowing label or description wraps above the list. The input reserves
   up to 128 logical pixels for the suffix on long lines. Structured prefixes can request a fresh list with
   `ResetCycle`. Completion reads only up to the caret and preserves subsequent arguments and fields.
+- Preview selectors with the arrow keys. Accepting a base with Tab, Shift+Tab or a click closes that list.
+  Typing or accepting a complete base exposes only the optional opening bracket. Editing back to `@`
+  restores the base choices. Arrow navigation never inserts another row into the choices being traversed.
+- Keep the syntax visible during argument entry, including after a number or a final value. It sits above
+  any suggestions and wraps independently of the selected row. Private recipients, chat length and errors
+  retain their own feedback.
 - `/give` takes an attached state, `/summon item` a separate one, optionally after a position. `/data` reads
   actual paths and list indices, and suggests operations according to the target value's shape. The list shows
   the current path step, including any untyped parent names needed to distinguish removal targets. Selecting
@@ -106,7 +112,7 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   into a bounded output buffer", and forwards "non-command lines … to the existing text-chat domain so the same input surface
   doubles as the reworked chat UI". Host-relayed commands are described below.
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
-- Completion covers the command tree, registered resource IDs, selector filters, and command-owned catalogs such as reusable native structure IDs. Resource IDs are matched by name while the offered token stays canonical (`done/command-id-name-completion.md`). Selector filters are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
+- Completion covers the command tree, registered resource IDs, selector filters, and command-owned catalogs such as reusable native structure IDs. Resource searches prefer exact IDs and prefixes before fragments in the path or display name. An explicit namespace limits the search. The offered token stays canonical (`done/command-id-name-completion.md`). Selector filters are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
 - A selector row shows the token beside a localized explanation. `CommandSelectorSuggestions` reads the
   same player rows as execution. Choosing `name=` offers the local player and remote bodies. Use `id=` for a player ID.
   A duplicate name inserts an ID instead; a unique numeric name stays a quoted name. Tab on a quoted name or sort value offers
@@ -147,7 +153,7 @@ Chat and host-relayed requests travel through their respective channels. Local e
 ## What the player sees and hears
 
 `Plugin/CommandConsoleOverlay.cs` sets a 680-pixel logical width, a 14-pixel margin and a 32-pixel input row.
-Above it are up to seven 24-pixel candidate rows or a hint, then up to 270 pixels of transcript. Candidate
+Above it are up to seven 24-pixel candidate rows and a contextual hint, then up to 270 pixels of transcript. Candidate
 descriptions share a column edge. A faint suffix previews a matching continuation at the end of the line.
 For [content IDs](../mechanics/console.md), the row keeps the full path whenever it fits.
 If the address overflows, `CommandSuggestion.LabelWithin` shortens the namespace first,
@@ -170,17 +176,17 @@ The console was first landed as "a local command/chat console inside the Online 
 `../../backlog/done/in-game-command-console-interactive.md` (entry keys, live candidates, no-fade history, Escape
 interception), `done/command-console-esc-not-intercepted.md`, `done/console-command-replies-bilingual.md`.
 
-## The hint line: what is wrong while it can still be fixed
+## The hint line during editing
 
-A completion row offers what COULD be typed; a hint explains what WAS typed. The console draws one hint line above the input
-whenever the line has something to say, and stays quiet otherwise — a line the candidate list already explains shows no hint, so
-the two never compete for the same keystroke:
+Suggestions offer input at the caret. The hint gives the full syntax for a recognized command and remains visible
+while the player types its arguments. Specific errors and private chat feedback take priority.
 
 | The line | The hint | Why |
 | --- | --- | --- |
 | `/` alone | none | the console just opened; nothing is wrong yet |
 | a verb typed whole, nothing after it (`/kick`) | its usage | the player named the verb and may not know what it takes |
 | a verb still being typed (`/ki`) | none | the candidate list already offers `/kick` |
+| a complete value (`/give @s bandage 2`) | the same usage as before entering the count | the player can check the last argument before submitting |
 | an unknown verb (`/nonsense`) | no command named … | the list has nothing to offer, so silence would be the only answer |
 | a word outside a closed vocabulary (`/data unknown`) | no match plus usage | free-form values and unlisted resource ids are not errors just because they lack a suggestion |
 

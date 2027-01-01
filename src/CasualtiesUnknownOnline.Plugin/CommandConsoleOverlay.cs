@@ -62,6 +62,7 @@ internal sealed class CommandConsoleOverlay
 	internal static Rect LastSuggestionRect { get; private set; }
 
 	internal static Rect LastSuggestionInkRect { get; private set; }
+	internal static Rect LastUsageRect { get; private set; }
 
 	internal void Open(bool plainChat = false)
 	{
@@ -88,7 +89,7 @@ internal sealed class CommandConsoleOverlay
 		_ime.Clear();
 		_lastPointer = null;
 		_inputRenderer.Reset();
-		LastSuggestionRect = LastSuggestionInkRect = default;
+		LastSuggestionRect = LastSuggestionInkRect = LastUsageRect = default;
 	}
 
 	internal void Draw(OnlineUiContext ctx)
@@ -281,19 +282,23 @@ internal sealed class CommandConsoleOverlay
 		GUI.color = previous;
 	}
 
-	private static float DrawHint(float bottom, string text, ConsoleLineKind kind)
+	private static float DrawHint(float bottom, string text, ConsoleLineKind kind, bool usage = false)
 	{
 		var height = Mathf.Min(100f, Measure(text));
 		var rect = new Rect(Margin, bottom - height, Width, height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
 		DrawLine(rect, text, kind, 1f);
+		if (usage)
+		{
+			LastUsageRect = rect;
+		}
 		return rect.y;
 	}
 
 	private float DrawSuggestions(OnlineUiContext ctx, float bottom, out string ghost)
 	{
 		ghost = "";
-		LastSuggestionRect = LastSuggestionInkRect = default;
+		LastSuggestionRect = LastSuggestionInkRect = LastUsageRect = default;
 		var evt = Event.current;
 		var moved = false;
 		if (evt.type == EventType.Repaint || evt.isMouse || evt.type == EventType.ScrollWheel)
@@ -319,7 +324,7 @@ internal sealed class CommandConsoleOverlay
 					"console.hint.private_to" => ConsoleLineKind.Private,
 					_ => ConsoleLineKind.Error,
 				};
-				return DrawHint(bottom, ctx.Localization.Format(hint.Key, hint.Args), kind);
+				return DrawHint(bottom, ctx.Localization.Format(hint.Key, hint.Args), kind, hint.Key == "console.hint.usage");
 			}
 
 			return bottom;
@@ -393,7 +398,13 @@ internal sealed class CommandConsoleOverlay
 			DrawThumb(rect, count, menu.Rows.Count, menu.First);
 		}
 
-		return detail == null ? rect.y : DrawHint(rect.y - 2f, detail, ConsoleLineKind.Info);
+		var top = detail == null ? rect.y : DrawHint(rect.y - 2f, detail, ConsoleLineKind.Info);
+		if (_session.Input.IndexOf(' ') >= 0 && _session.Hint is { Key: "console.hint.usage" } usage)
+		{
+			return DrawHint(top - 2f, ctx.Localization.Format(usage.Key, usage.Args), ConsoleLineKind.Info, usage: true);
+		}
+
+		return top;
 	}
 
 	private static float MeasureCandidate(string text) => OnlineUiTheme.RowHint().CalcSize(new GUIContent(text)).x;

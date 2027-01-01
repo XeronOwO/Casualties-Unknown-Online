@@ -158,7 +158,7 @@ public class ModConsoleCommandTests
 		var all = completion.Suggest("/cselect @a");
 		var every = completion.Suggest("/cselect @");
 
-		Assert.Contains(all, s => s.Text == "@a" && s.Hint == CommandSuggestionHint.SelectorAllPlayers);
+		Assert.Equal("@a[", Assert.Single(all).Text);
 		Assert.Contains(every, s => s.Text == "@a");
 		Assert.Contains(every, s => s.Text == "@p");
 	}

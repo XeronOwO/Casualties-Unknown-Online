@@ -42,9 +42,10 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		Require(Boolean(game, "ok"), "the game's own console table did not answer: " + Raw(game));
 		var fixedNames = StringValue(game, "names").Split(';').ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var utilities = StringValue(game, "local").Split(';').ToHashSet(StringComparer.OrdinalIgnoreCase);
-		var missing = fixedNames.Except(utilities).Except(names).ToArray();
-		Require(Count(game, "commands") == 48 && fixedNames.Count == 48 && utilities.Count == 17
-			&& utilities.Contains("music") && !names.Contains("music") && missing.Length == 0,
+		string[] retired = ["spawncharacter", "dunemode"];
+		var missing = fixedNames.Except(utilities).Except(names).Order().ToArray();
+		Require(Count(game, "commands") == 48 && fixedNames.Count == 48 && utilities.Count == 16
+			&& utilities.Contains("music") && !names.Contains("music") && missing.SequenceEqual(retired.Order()),
 			"check native command inventory and routes " + string.Join(", ", missing) + " " + Raw(game));
 
 		var beforeLines = Count(registry, "lines");
@@ -104,6 +105,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 					Require(Boolean(registry, "canGive"), "the host is missing the give command");
 					await CheckCatalogueAsync(context, cancellationToken);
 					await CheckItemDraftAsync(context, cancellationToken);
+					await CheckDraftFlowAsync(context, names, cancellationToken);
 				}
 
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get @a[type=cas"));
@@ -179,6 +181,57 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			Task<JsonElement?> LayoutAsync(string mode, CancellationToken token) => member
 				? context.MemberRecipeAsync("console-layout", token, ("mode", mode))
 				: context.RecipeAsync("console-layout", token, ("mode", mode));
+		}
+	}
+
+	private static async Task CheckDraftFlowAsync(CaseContext context, string[] names, CancellationToken token)
+	{
+		async Task Draft(string text) =>
+			await context.Session.ActionAsync(context.Session.HostUrl, "console-ui", token, ("-Text", text));
+		Task<JsonElement?> Input(string action) => context.RecipeAsync("console-completion-input", token, ("action", action));
+
+		await Draft("/give @");
+		var selected = await Input("tab");
+		Require(Boolean(selected, "consumed") && StringValue(selected, "input") == "/give @a", "failed to commit the selector");
+		var next = await UntilAsync(() => Input("read"), row => Count(row, "total") == 1 && Count(row, "renderedRows") == 1
+			&& StringValue(row, "item") == "@a[" && Boolean(row, "usageVisible"), "single filter continuation", token);
+		context.Read("selector after Tab", next);
+		var down = await Input("down");
+		Require(Boolean(down, "consumed") && Count(down, "total") == 1 && Count(down, "active") == 0
+			&& StringValue(down, "item") == "@a[", "Down moved the bracket");
+		var opened = await Input("tab");
+		Require(StringValue(opened, "input") == "/give @a[" && Count(opened, "total") > 1, "filter keys did not open");
+
+		await Usage("/give @s bandage ");
+		var blood = names.SingleOrDefault(name => name == "blueblood" || name.EndsWith("_blueblood", StringComparison.Ordinal));
+		if (blood is not null)
+		{
+			await Usage("/" + blood + " addvolume ");
+			foreach (var part in new[] { "jam", "casualties_craft:jam" })
+			{
+				await Draft("/give @s " + part);
+				var matches = await Input("read");
+				var count = Count(matches, "total");
+				for (var i = 0; i < count && StringValue(matches, "item") != "casualties_craft:chipjammer"; i++)
+				{
+					matches = await Input("down");
+				}
+				Require(StringValue(matches, "item") == "casualties_craft:chipjammer", "fragment did not find the mod item");
+				var accepted = await Input("tab");
+				Require(StringValue(accepted, "input") == "/give @s casualties_craft:chipjammer", "fragment inserted the wrong ID");
+				context.Read("fragment " + part, accepted);
+			}
+		}
+
+		async Task Usage(string prefix)
+		{
+			await Draft(prefix);
+			var before = await UntilAsync(() => Input("read"), row => Boolean(row, "usageVisible") && StringValue(row, "syntax").Length > 0,
+				"usage before the number", token);
+			await Draft(prefix + "1");
+			var after = await UntilAsync(() => Input("read"), row => Boolean(row, "usageVisible")
+				&& StringValue(row, "syntax") == StringValue(before, "syntax"), "usage after the number", token);
+			context.Read("usage with number " + prefix, after);
 		}
 	}
 

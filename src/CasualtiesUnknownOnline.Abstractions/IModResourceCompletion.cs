@@ -3,11 +3,9 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Abstractions;
 
 /// <summary>
-/// The per-mod resource-completion stage registry. The console's completion
-/// vocabulary is a framework contract, so a mod widens it through this surface
-/// instead of the catalog: a registered stage is consulted after the four
-/// built-in ranks (exact canonical id, id prefix, bare path prefix, display-name
-/// prefix), which makes every registration additive.
+/// The console tries mod stages after matching IDs, paths and display names
+/// by prefix and finding fragments in paths and display names. A stage can
+/// extend the result set within the requested namespace.
 ///
 /// The table belongs to one mod by construction (each mod context owns its own
 /// adapter), is process-local, and never crosses the wire — the console

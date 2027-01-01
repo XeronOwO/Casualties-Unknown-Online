@@ -24,7 +24,7 @@ public sealed class SubjectSelectorTests
 		using var prompt = ConsoleInputSessionTests.WithSuggestions(host.Services.GetRequiredService<ICommandCompletionSource>().Suggest);
 		prompt.Open();
 		prompt.SetInput(bare);
-		Assert.Contains(prompt.ShowMenu(7).Rows, row => row.DisplayText == "[");
+		Assert.Equal("[", Assert.Single(prompt.ShowMenu(7).Rows).DisplayText);
 		Assert.True(prompt.SubmitOrClose());
 		Assert.Equal(bare, Assert.Single(prompt.History));
 
@@ -46,26 +46,57 @@ public sealed class SubjectSelectorTests
 		Assert.Equal(line.Length + 1, editor.Cursor);
 	}
 
-	[Fact]
-	public void KeyboardCyclingKeepsEveryBaseAndAnActionForTheCurrentOne()
+	[Theory]
+	[InlineData("/give ")]
+	[InlineData("/heal ")]
+	[InlineData("/tp @s ")]
+	public void TabCommitsTheBaseAndDownDoesNotMoveItsOnlyContinuation(string command)
 	{
 		var (host, _) = CreateSession();
 		var editor = host.Services.GetRequiredService<ConsoleInputSession>();
 		editor.Open();
-		editor.SetInput("/heal @");
-		foreach (var id in new[] { "@a", "@p", "@s", "@e", "@r", "@a" })
-		{
-			Assert.True(editor.CycleCompletion());
-			Assert.Equal("/heal " + id, editor.Input);
-			var option = Assert.Single(editor.ShowMenu(7).Rows, x => x.DisplayText == "[");
-			Assert.Equal(id + "[", option.Text);
-		}
-		Assert.True(editor.CycleCompletionBackwards());
-		Assert.Equal("/heal @r", editor.Input);
-		Assert.True(editor.MoveSelection(1));
+		editor.SetInput(command + "@");
+		var choices = editor.ShowMenu(7).Rows.Select(row => row.Text).ToArray();
+		Assert.Equal(["@a", "@p", "@s", "@e", "@r"], choices);
 		Assert.True(editor.CycleCompletion());
-		Assert.Equal("/heal @r[", editor.Input);
-		Assert.Contains(editor.DisplaySuggestions, x => x.Text == "@r[kind=");
+		Assert.Equal(command + "@a", editor.Input);
+		var next = Assert.Single(editor.ShowMenu(7).Rows);
+		Assert.Equal("[", next.DisplayText);
+		Assert.Equal("@a[", next.Text);
+		Assert.True(editor.MoveSelection(1));
+		Assert.Equal(0, editor.ShowMenu(7).Active);
+		Assert.Equal(next, Assert.Single(editor.DisplaySuggestions));
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal(command + "@a[", editor.Input);
+		Assert.Contains(editor.DisplaySuggestions, x => x.Text == "@a[kind=");
+		Assert.True(editor.Undo());
+		Assert.Equal(command + "@a", editor.Input);
+		editor.MoveCursorLeft();
+		Assert.Equal(choices, editor.ShowMenu(7).Rows.Select(row => row.Text));
+	}
+
+	[Fact]
+	public void ArrowsPreviewStableChoicesUntilTabOrSpace()
+	{
+		var (host, _) = CreateSession();
+		var editor = host.Services.GetRequiredService<ConsoleInputSession>();
+		editor.Open();
+		editor.SetInput("/give @");
+		var original = editor.DisplaySuggestions.ToArray();
+		foreach (var candidate in original)
+		{
+			Assert.True(editor.MoveSelection(1));
+			Assert.Equal("/give " + candidate.Text, editor.Input);
+			Assert.Equal(original, editor.ShowMenu(7).Rows);
+		}
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal("/give @r", editor.Input);
+		Assert.Equal("@r[", Assert.Single(editor.ShowMenu(7).Rows).Text);
+		editor.InsertChar(' ');
+		Assert.DoesNotContain(editor.DisplaySuggestions, row => row.Hint == CommandSuggestionHint.SelectorOpen);
+		editor.SetInput("/give @");
+		Assert.True(editor.CycleCompletionBackwards());
+		Assert.Equal("@r[", Assert.Single(editor.ShowMenu(7).Rows).Text);
 	}
 
 	[Fact]

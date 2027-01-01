@@ -332,8 +332,10 @@ internal sealed class PinyinSearchStage : IResourceLocationMatchStage
 }
 ```
 
-- **Match order**: exact canonical IDs come first, then ID prefixes, bare path prefixes
-  and display-name prefixes. Mod stages add matches after these, in registration order.
+- **Match order** follows the canonical ID first, then prefixes of the ID, path and display name.
+  Substrings in paths and display names come next, followed by mod stages in registration order.
+  For example, both `jam` and `example:jam` find `example:chipjammer`. The latter restricts every
+  stage to the `example` namespace.
   Only the visible rows are limited. Players can scroll or use the arrow keys to reach
   every match. Accepting a suggestion inserts the canonical ID.
 - **Per-mod and local**: the stage table belongs to the registering mod (the same id in two mods is two

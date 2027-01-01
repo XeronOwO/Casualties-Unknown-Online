@@ -188,7 +188,7 @@ public class ModCommandSyntaxTests
 		Assert.Equal("blue", Assert.Single(completion.Suggest("/cs set color B")).Text);
 		Assert.Empty(completion.Suggest("/cs set missing "));
 		Assert.Empty(completion.Suggest("/cs reset all "));
-		Assert.Null(completion.GetHint("/cs set color bl"));
+		Assert.Equal("console.hint.usage", completion.GetHint("/cs set color bl")!.Key);
 		Assert.Equal("missing", completion.GetHint("/cs set missing red")!.Args[0]);
 		Assert.Equal("console.hint.no_match", completion.GetHint("/cs set color bl ")!.Key);
 		foreach (var line in new[] { "/cs", "/cs set", "/cs set color small", "/cs reset extra", "/cs reset all extra" })
@@ -233,7 +233,7 @@ public class ModCommandSyntaxTests
 		Assert.Equal("red", candidate.Text);
 		Assert.Equal("test.commands.color", Assert.Single(candidate.Args));
 		Assert.Contains(completion.Suggest("/copen select @"), suggestion => suggestion.Text == "@s");
-		Assert.Null(completion.GetHint("/copen color purple"));
+		Assert.Equal("console.hint.usage", completion.GetHint("/copen color purple")!.Key);
 		Assert.True(console.TryExecute("/copen color purple"));
 		Assert.Equal("player-1001: color|purple", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/cping one two"));

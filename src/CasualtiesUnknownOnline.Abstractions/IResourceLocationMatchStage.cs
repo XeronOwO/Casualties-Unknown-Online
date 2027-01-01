@@ -1,14 +1,10 @@
 namespace CasualtiesUnknownOnline.Abstractions;
 
 /// <summary>
-/// One pluggable completion stage a mod contributes to the console's resource
-/// vocabulary. The catalog consults it only after its four built-in ranks
-/// (exact canonical id, id prefix, bare path prefix, display-name prefix), so a
-/// stage is purely additive: it can widen what completes, never displace what
-/// the framework already completes. A stage owns no ordering and no result
-/// limit — it answers one question about one entry and one prefix; the catalog
-/// ranks every registered stage after the built-ins in registration order and
-/// keeps its own suggestion cap.
+/// One resource completion stage. A qualified query restricts candidates
+/// to the specified namespace. Mod stages follow the built-in exact, prefix
+/// and substring matches in registration order. Each stage decides whether
+/// an entry matches. The menu controls the number of rows in view.
 ///
 /// A mod registers a stage through <see cref="IModContext.ResourceCompletion"/>,
 /// which scopes it to the registering mod and owns its lifetime. A stage runs on

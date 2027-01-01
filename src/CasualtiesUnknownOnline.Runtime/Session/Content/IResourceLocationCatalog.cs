@@ -15,11 +15,9 @@ public interface IResourceLocationCatalog
 	IReadOnlyList<ResourceLocationEntry> Entries { get; }
 
 	/// <summary>
-	/// Completion candidates for a partially typed resource argument. The
-	/// returned entries always carry the canonical id — never the raw input
-	/// alias — ranked exact id, id prefix, bare path prefix, display-name
-	/// prefix, any registered extra match stages in registration order, then id
-	/// order, capped by the implementation's result limit.
+	/// Return canonical IDs in the requested namespace. Exact and prefix
+	/// matches precede path and display-name fragments, then registered
+	/// stages in registration order. Ties use canonical ID order.
 	/// </summary>
 	IReadOnlyList<ResourceLocationEntry> Suggest(string prefix);
 }

@@ -14,19 +14,14 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 {
 	private static readonly CommandSuggestion[] BaseSelectors =
 	[
-		new("@a", CommandSuggestionHint.SelectorAllPlayers),
-		new("@p", CommandSuggestionHint.SelectorNearestPlayer),
-		new("@s", CommandSuggestionHint.SelectorSelf),
-		new("@e", CommandSuggestionHint.SelectorAllEntities),
-		new("@r", CommandSuggestionHint.SelectorRandomPlayer),
+		new("@a", CommandSuggestionHint.SelectorAllPlayers) { ResetCycle = true },
+		new("@p", CommandSuggestionHint.SelectorNearestPlayer) { ResetCycle = true },
+		new("@s", CommandSuggestionHint.SelectorSelf) { ResetCycle = true },
+		new("@e", CommandSuggestionHint.SelectorAllEntities) { ResetCycle = true },
+		new("@r", CommandSuggestionHint.SelectorRandomPlayer) { ResetCycle = true },
 	];
 
 	private static readonly string[] FilterKeys = ["type", "kind", "name", "id", "distance", "limit", "sort"];
-
-	internal static bool IsBase(CommandSuggestion row) => BaseSelectors.Contains(row);
-
-	internal static CommandSuggestion Open(string selector) =>
-		new(selector + "[", CommandSuggestionHint.SelectorOpen, true) { ResetCycle = true, DisplayText = "[" };
 
 	public IReadOnlyList<CommandSuggestion> Suggest(string prefix)
 	{
@@ -39,9 +34,9 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 		var open = prefix.IndexOf('[');
 		if (open < 0)
 		{
-			if (prefix.Length == 2 && BaseSelectors.FirstOrDefault(s => s.Text.Equals(prefix, StringComparison.OrdinalIgnoreCase)) is { } exact)
+			if (prefix.Length == 2 && BaseSelectors.Any(s => s.Text.Equals(prefix, StringComparison.OrdinalIgnoreCase)))
 			{
-				return [Open(prefix), exact];
+				return [new CommandSuggestion(prefix + "[", CommandSuggestionHint.SelectorOpen, true) { ResetCycle = true, DisplayText = "[" }];
 			}
 			return [.. BaseSelectors.Where(s => s.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))];
 		}

@@ -30,6 +30,22 @@ public class ResourceLocationCatalogTests
 	private static StubResourceSource Source(params ResourceLocationEntry[] entries) => new(entries);
 
 	[Fact]
+	public void FragmentsMatchPathsAndLabelsWithoutCrossingANamespaceBoundary()
+	{
+		var catalog = CreateCatalog(Source(
+			Entry("casualties_craft:chipjammer", displayName: "芯片干扰器"),
+			Entry("base:jamjar", displayName: "Jar"),
+			Entry("base:tool", displayName: "Field Jammer"),
+			Entry("myjam_mod:knife", displayName: "Knife")));
+		string[] Matches(string text) => [.. catalog.Suggest(text).Select(item => item.Id.ToString())];
+		Assert.Equal(["base:jamjar", "casualties_craft:chipjammer", "base:tool"], Matches("JAM"));
+		Assert.Equal(["casualties_craft:chipjammer"], Matches("casualties_craft:jam"));
+		Assert.Equal(["casualties_craft:chipjammer"], Matches("干扰"));
+		Assert.Equal(["base:jamjar", "base:tool"], Matches("base:jam"));
+		Assert.Empty(Matches("craft:jam"));
+	}
+
+	[Fact]
 	public void Entries_MergeSourcesAndDeduplicateByCanonicalId()
 	{
 		var catalog = CreateCatalog(

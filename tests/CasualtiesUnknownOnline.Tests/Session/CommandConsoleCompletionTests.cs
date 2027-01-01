@@ -21,6 +21,29 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleCompletionTests
 {
 	[Fact]
+	public void MemberDeathCountOnlySuggestsTheSupportedSelfTarget()
+	{
+		var (_, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var completion = guest.Services.GetRequiredService<ICommandCompletionSource>();
+		Assert.Equal("@s", Assert.Single(completion.Suggest("/deaths @")).Text);
+		Assert.Empty(completion.Suggest("/deaths @s"));
+	}
+
+	[Theory]
+	[InlineData("/give @a bandage ", "2")]
+	[InlineData("/tp @s 1 ", "2")]
+	public void NumericArgumentKeepsTheCommandUsage(string prefix, string number)
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var before = completion.GetHint(prefix);
+		Assert.Equal("console.hint.usage", before!.Key);
+		var after = completion.GetHint(prefix + number);
+		Assert.Equal(before.Key, after!.Key);
+		Assert.Equal(before.Args, after.Args);
+	}
+
+	[Fact]
 	public void Suggest_ForAnItemIdArgument_OffersTheCanonicalFormTheVerbAccepts()
 	{
 		// User direction 2026-10-30: /give and /summon resolve BOTH forms (the bare id the game names and the canonical namespace:path), so the list offers the
@@ -104,14 +127,14 @@ public class CommandConsoleCompletionTests
 	}
 
 	[Fact]
-	public void ArgumentSuggestions_SelectorKind_ReturnsSelectors()
+	public void ArgumentSuggestions_CompleteSelectorOnlyOffersTheFilter()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var suggestions = host.Services.GetRequiredService<ICommandArgumentSuggestions>();
 
 		var matches = suggestions.Suggest(CommandArgumentKind.Selector, "@a");
 
-		Assert.Contains(matches, s => s.Text == "@a" && s.Hint == CommandSuggestionHint.SelectorAllPlayers);
+		Assert.Equal("@a[", Assert.Single(matches).Text);
 	}
 
 	[Fact]

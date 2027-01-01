@@ -20,7 +20,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Content;
 /// table. Duplicate canonical ids keep the first source's entry and are logged
 /// at debug level (a real ownership conflict, not a crash).
 ///
-/// The four built-in ranks are this class's contract; every
+/// The built-in ranks are this class's contract; every
 /// <see cref="IResourceLocationMatchStage"/> is an optional extra rule ranked
 /// after them, so the ranking can grow (pinyin today, a mod's own stage
 /// tomorrow) without the catalog knowing what the extra rule is. The stages
@@ -38,8 +38,8 @@ public sealed class ResourceLocationCatalog(
 	ModResourceCompletionStore modStages,
 	ILogger<ResourceLocationCatalog> log) : IResourceLocationCatalog
 {
-	/// <summary>An extra stage ranks after the built-in 0-3, at this offset plus its registration index.</summary>
-	private const int ExtraStageRankOffset = 4;
+	/// <summary>An extra stage ranks after the built-in 0-5, at this offset plus its registration index.</summary>
+	private const int ExtraStageRankOffset = 6;
 
 	private readonly IReadOnlyList<IResourceLocationSource> _sources = [.. sources];
 	private readonly IReadOnlyList<IResourceLocationMatchStage> _matchStages = [.. matchStages];
@@ -106,10 +106,18 @@ public sealed class ResourceLocationCatalog(
 		// unregister while it is being asked, so the running query ranks the table
 		// as it was when the query started.
 		var modStages = _modStages.Stages;
+		var separator = normalized.IndexOf(ContentId.Separator);
+		var scope = separator < 0 ? null : normalized.Substring(0, separator);
+		var fragment = normalized.Substring(separator + 1);
 		var ranked = new List<(int Rank, ResourceLocationEntry Entry)>();
 		foreach (var entry in entries)
 		{
-			var rank = MatchRank(entry, normalized);
+			if (scope is not null && scope != entry.Id.Namespace)
+			{
+				continue;
+			}
+
+			var rank = MatchRank(entry, normalized, fragment);
 			if (rank < 0)
 			{
 				rank = MatchStageRank(entry, normalized, modStages);
@@ -131,36 +139,40 @@ public sealed class ResourceLocationCatalog(
 	}
 
 	/// <summary>
-	/// 0 = exact canonical id, 1 = canonical id prefix, 2 = bare path prefix,
-	/// 3 = display-name prefix, -1 = no match. The ordering is the console's
-	/// ranking contract: an exact id always wins over a name that happens to
-	/// start with the same text. The extra stages are ranked after all four.
+	/// Prefer exact IDs, then prefixes. A fragment in the path outranks one in the localized name.
+	/// The caller already restricted an explicitly qualified search to its namespace.
 	/// </summary>
-	private static int MatchRank(ResourceLocationEntry entry, string normalizedPrefix)
+	private static int MatchRank(ResourceLocationEntry entry, string query, string fragment)
 	{
 		var canonical = entry.Id.ToString();
-		if (string.Equals(canonical, normalizedPrefix, StringComparison.Ordinal))
+		if (string.Equals(canonical, query, StringComparison.Ordinal))
 		{
 			return 0;
 		}
 
-		if (canonical.StartsWith(normalizedPrefix, StringComparison.Ordinal))
+		if (canonical.StartsWith(query, StringComparison.Ordinal))
 		{
 			return 1;
 		}
 
-		if (normalizedPrefix.IndexOf(ContentId.Separator) < 0
-			&& entry.Id.Path.StartsWith(normalizedPrefix, StringComparison.Ordinal))
+		var path = entry.Id.Path.IndexOf(fragment, StringComparison.Ordinal);
+		if (path == 0)
 		{
 			return 2;
 		}
 
-		if ((entry.DisplayName ?? string.Empty).ToLowerInvariant().StartsWith(normalizedPrefix, StringComparison.Ordinal))
+		var label = (entry.DisplayName ?? string.Empty).IndexOf(fragment, StringComparison.OrdinalIgnoreCase);
+		if (label == 0)
 		{
 			return 3;
 		}
 
-		return -1;
+		if (path > 0)
+		{
+			return 4;
+		}
+
+		return label > 0 ? 5 : -1;
 	}
 
 	/// <summary>

@@ -239,10 +239,8 @@ internal sealed class CommandConsoleCompletion(
 	internal IReadOnlyList<CommandSuggestion> Suggest(CommandArgumentKind kind, string prefix) => SuggestFor(kind, prefix, null);
 
 	/// <summary>
-	/// The hint about the line as typed, or null when there is nothing to explain. A hint is not a completion: rows offer what COULD be typed, this explains what WAS
-	/// typed while the player can still fix it (user direction 2026-10-30: the console used to stay silent until Enter, and a refused token only got an answer after
-	/// the line had been sent). Two cases are worth a line — an unknown verb, and a token nothing matches at a position the grammar expects something in; a line the
-	/// list already explains stays quiet, so the hint never competes with the candidates.
+	/// Explain invalid input and show the registered syntax throughout argument entry.
+	/// Private chat and message length have their own feedback.
 	/// </summary>
 	internal CommandHint? GetHint(string line, int? cursor)
 	{
@@ -295,19 +293,15 @@ internal sealed class CommandConsoleCompletion(
 			}
 		}
 
-		if (tokens.Count <= 1 || current.Length == 0)
-		{
-			return new CommandHint("console.hint.usage", CommandDescriptions.UsageOf(language, command));
-		}
-
 		// Only a closed vocabulary can diagnose a miss. A number, name or mod argument may be
 		// perfectly valid even when a completer has no proposals for it.
-		if (tokens.Count == 2 && command.Name is "help" or "gamemode" or "gamerule" or "data" && Suggest(input).Count == 0)
+		if (tokens.Count == 2 && current.Length != 0 && command.Name is ("help" or "gamemode" or "gamerule" or "data")
+			&& Suggest(input).Count == 0)
 		{
 			return new CommandHint("console.hint.no_match", current.Unquoted, CommandDescriptions.UsageOf(language, command));
 		}
 
-		return null;
+		return new CommandHint("console.hint.usage", CommandDescriptions.UsageOf(language, command));
 	}
 
 	private static CommandHint? LengthHint(string text, string? recipient = null)
@@ -345,7 +339,8 @@ internal sealed class CommandConsoleCompletion(
 		// The one argument kind that names commands is /help's: completing a hidden name there would leak the
 		// word the list just hid, so the authority filter applies to it too.
 		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix, language),
-		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && _session.Role != SessionRole.Host => [],
+		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && _session.Role != SessionRole.Host =>
+			prefix is "" or "@" ? [new CommandSuggestion("@s", CommandSuggestionHint.SelectorSelf) { ResetCycle = true }] : [],
 		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && (prefix.Length == 0 || prefix[0] == '@') =>
 			selectors.Suggest(prefix),
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),

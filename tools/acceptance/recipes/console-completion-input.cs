@@ -1,7 +1,7 @@
 // recipe: console-completion-input
 // args: action=s
 // serves: console-completion
-// returns: ok, input, total, first, visible, active, item, selected, renderedRows, accepted, consumed, transcriptUnchanged, error
+// returns: ok, syntax, usageVisible, input, total, first, visible, active, item, selected, renderedRows, accepted, consumed, transcriptUnchanged, error
 // Invoke the pointer and key handlers that the overlay's OnGUI path uses, using the rendered suggestion bounds.
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
@@ -48,7 +48,13 @@
 		return "{\"ok\":false,\"error\":\"bad-action\"}";
 	}
 	menu = editor.ShowMenu(7);
+	var usage = (UnityEngine.Rect)overlayType.GetProperty("LastUsageRect", statics).GetValue(null, null);
+	var prompt = (UnityEngine.Rect)overlayType.GetProperty("LastInputTextRect", statics).GetValue(null, null);
+	var hint = editor.Hint;
+	var syntax = hint != null && hint.Key == "console.hint.usage" ? hint.Args[0].ToString() : "";
+	var usageVisible = usage.height > 0f && usage.y >= 0f && usage.yMax <= (rect.height > 0f ? rect.y : prompt.y);
 	return System.Text.Json.JsonSerializer.Serialize(new {
+		syntax, usageVisible,
 		ok = true, input = editor.Input, total = menu.Rows.Count, first = menu.First, visible = menu.Visible,
 		active = menu.Active, item = menu.Active < 0 ? "" : menu.Rows[menu.Active].Text, selected = editor.SelectedSuggestionIndex,
 		renderedRows = UnityEngine.Mathf.RoundToInt(rect.height / 24f), accepted, consumed,

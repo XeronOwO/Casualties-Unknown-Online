@@ -186,8 +186,9 @@ background layer, or accept item-state SNBT as scene data.
 - A target can be a unique display name, a player ID or a selector. Quotes make a target literal:
   `"@a"` is a name, not the whole group. Preserve them through relay and on mod selector arguments.
   Duplicate names require an ID. Show enough detail in the suggestion to choose the right player.
-- A complete selector offers `[` for optional filters. Enter submits the current target unchanged.
-  When cycling through selectors with Tab, choose the adjacent bracket with an arrow or click it.
+- Arrow keys preview the available targets. Tab or a click commits the selected target.
+  At the end of a complete selector, only `[` remains. Tab or a click opens the filters.
+  Space continues to the next argument. Enter submits the current target unchanged.
 - `kind=exp`, `kind=milky` and `kind=dune` select by the live body or its character snapshot before
   sorting or choosing the nearest player. Unknown subjects do not match a kind. `type=player` still
   describes the entity and works together with `kind`.
@@ -200,8 +201,7 @@ background layer, or accept item-state SNBT as scene data.
   `ModCommandSyntaxTests` covers local permission checks, relay, distances and departure.
 - `/give @s casualties_unknown:foliage` names the target before the item. Requiring the target avoids mixing player
   and item suggestions. Both `/give` and `/summon item` accept an item id. A bare id or display-name
-  prefix can find a candidate, but Tab
-  inserts its full `namespace:path`. `casualties_unknown:` names the game's own entries. A mod's namespace names an item only
+  fragment can find a candidate. Tab inserts its full `namespace:path`. `casualties_unknown:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
 - `/give @a casualties_unknown:bandage{Condition:0.75f} 2` delivers two separate items to each match.
   The count defaults to one and uses the same 1–128 range as `/spawn`. A guest sends one request per

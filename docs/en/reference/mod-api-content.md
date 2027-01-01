@@ -110,8 +110,8 @@ context.Content.TryUnregister("wooden.sword");
   duplicates are still reported as conflicts). The bare id is also the game-table key that content
   providers materialise, so two mods in different namespaces registering the same bare id for the same
   kind are still a conflict — the canonical addresses resolve, but only one game entry can exist. The
-  console's `ResourceLocation` completion accepts a canonical id prefix, the bare id or the localized
-  display name, and always inserts the canonical id.
+  console's `ResourceLocation` completion matches ID prefixes and fragments of the path or localized
+  display name. An explicit namespace limits the results. Completion always inserts the canonical ID.
 - **Permission**: registration requires `ModPermission.RegisterContent`. `CanRegister` reflects
   whether this mod copy declared the flag; every `TryRegister` call also enforces it. The permission
   policy already refuses that flag on `ClientOnly`/`Cosmetic`, so only state-bearing mods may register

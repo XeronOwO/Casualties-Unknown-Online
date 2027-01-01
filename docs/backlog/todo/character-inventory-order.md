@@ -1,6 +1,6 @@
 # Inventory event order
 
-- Status: Done
+- Status: Todo
 - Priority: High
 
 ## Design
@@ -81,3 +81,24 @@ On 2026-12-31, `two-member-container-transfer` passed in 97.8 s and the original
 - The second guest saw an empty bag, left and disappeared from the host roster. Only then did the host transfer both bandages. On return with the same identity the observer saw both on the first opening. Each checkpoint compared three ownership tables, the owners' slots and ordered contents, both displayed bags, unique copies and the native panel's item references.
 
 The setup positioned the second guest, opened the displayed bag through the native container entry and staged the release against a visible button. These checks cover the resulting state and display. They do not measure pointer accuracy, public Steam transport or perceived sound. Both isolated guests reported Steam initialization errors before the direct session. There were no in-case errors. Custody warnings during entry and absence included the absent guest's duffel and two bandages. Final samples agreed on all 376 objects on every client. All three processes exited and all configuration restores passed.
+
+## Reopened after the January 1 log review
+
+- [ ] Repeat two grants of shotgun shells to the host followed by loading
+  or consuming each shell. Twice the guest retired the displayed shell,
+  then saw a snapshot add it back and another remove it 178 or 295 ms
+  later. Correlate character snapshots with the carried facts and actual
+  owner. Check other rapidly consumed ammunition and distinguish an
+  ordering defect from a stale diagnostic. Verify unique quantities,
+  held visuals and the contents of an open inventory.
+- [ ] Recheck physical pickup of lodged arrows on the guest. There were
+  26 pairs of static-body velocity and angular velocity warnings in half
+  a second. The last pair preceded a successful arrow pickup by 2 ms.
+  Compare the native drag, mod flight and position correction writers.
+  Identify the exact writer before attributing the warning. Cover a
+  missed pickup, a successful pickup and dropping the same arrow.
+- [ ] Compare the original transient custody warnings at world entry,
+  inventory restoration and ingredient consumption with settled state.
+  Check drop corrections across layers, including positions still apart
+  at teardown. Repeated issues must remain diagnosable. In particular,
+  inspect the suppression of repeated settle and snap diagnostics.

@@ -21,3 +21,15 @@ Build `3791e917d` exposed three distinct signals outside the paired liquid fill 
 ### Optional log cleanup
 
 - [ ] Review the final line break in Unity exception records. All 75 host and 19 guest Unity errors had one extra blank line after the stack. The other 11 guest errors had none. Keep every record, frame and internal line break intact and avoid adding a second terminator when the payload already supplies one.
+
+### Additional January 1 measurements
+
+- [ ] A loader-only warning placed an 81.1 ms crafting refresh with one
+  input character and 121 comparisons between search initialization and
+  a 103.8 ms frame gap. Compare first and subsequent searches, with
+  and without the optional search mod. Separate catalog initialization,
+  matching and native recipe rendering before assigning the cost.
+- [ ] Compare all five host slow-frame profiles with their local
+  baselines. Besides the modal capture, include world entry, normal
+  simulation and console activity. Check sample coverage before drawing
+  conclusions from short recordings.

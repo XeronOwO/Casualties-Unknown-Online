@@ -1,6 +1,6 @@
 # Spent hazards in checkpoints
 
-- Status: Done
+- Status: Todo
 - Priority: High
 - Playtest: 2026-12-26 / Log review
 
@@ -65,3 +65,15 @@ plugin, `1E0C6815539D` for the adapter and `911DDDA34639` for the runtime.
   warnings during rejoin. The guest logged one example item warning.
   After acceptance the formatter required omission of an inferred
   generic argument. The resulting call targets the same method.
+
+## Reopened after the January 1 log review
+
+- [ ] The host applied a guest-triggered crystal mimic. The guest first
+  recognized the consumed effect. On seven later checkpoints the same
+  location yielded one missing entity and six copies unable to carry
+  that effect. Each retry materialized another medium crystal there.
+  Reproduce the transition from a live mimic through consumption, removal,
+  the next two checkpoints and a late join. Compare the effect type,
+  identity and object count before and after repair. Keep genuinely live
+  crystals repairable. A spent effect must never recreate loot, repeat
+  its cue, replace a neighbour or start an endless repair cycle.

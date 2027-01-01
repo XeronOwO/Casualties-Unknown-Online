@@ -40,3 +40,7 @@ first. Four people occupy three seats plus one in the opening pod and
 a single row on open ground. The current unknown slot can display a
 dimmed first sprite. Check the timing and choice data before assigning
 the cause of any duplicate portrait.
+
+The host log independently confirms one forced start with one member
+still outstanding at 30 seconds. Separate character selection from an
+actual post-confirmation loading timeout in the reproduction.

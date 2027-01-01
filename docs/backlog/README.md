@@ -1,12 +1,13 @@
 # CUO Backlog
 ## Workflow
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
-
 ### In progress
-- [Playtest log review](in-progress/playtest-log-review.md) — **High** — Classify warnings and errors on both peers and track overlooked defects.
+- [Trader state](in-progress/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 ### Review
 ### Todo
-- [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
+- [Bleeding reconciliation](todo/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
+- [Inventory event order](todo/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
+- [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 - [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
 - [Console editing](todo/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
@@ -44,12 +45,12 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Playtest log review](done/playtest-log-review.md) — **High** — Classify warnings and errors on both peers and track overlooked defects.
 - [Trader storefront](done/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 - [Host stall](done/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 - [Skin Sync](done/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.
 - [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.
-- [Inventory event order](done/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [World save latency](done/world-save-cost.md) — **High** — Compress a cut once and verify both independent files before swapping.
 - [Teammate interactions](done/teammate-item-interactions.md) — **High** — Keep a dragged item available across backpack and medical actions.
 - [Room voice](done/push-to-talk.md) — **Medium** — Hold a rebindable key to talk in the lobby and hear nearby voices in the cave.
@@ -73,7 +74,6 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Continuous item updates](done/continuous-state-cost.md) — **Medium** — Measure repeated work during drilling and treatment.
 - [Delivery during departure](done/departing-peer-traffic.md) — **Medium** — Avoid sending world updates to a disconnected member.
 - [Final use of consumables](done/consumed-item-replies.md) — **Medium** — Reconcile late replies with item destruction.
-- [Spent hazards in checkpoints](done/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 - [First actions of new enemies](done/first-enemy-action.md) — **High** — Preserve attacks arriving before their actor.
 - [Log archive dates](done/log-archive-date.md) — **Medium** — Use the previous log’s last local write date.
 - [Experiment subject selectors](done/subject-kind-selector.md) — **Medium** — Make selector filters discoverable and filter by subject kind.

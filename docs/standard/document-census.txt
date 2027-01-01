@@ -239,9 +239,9 @@ docs/backlog/todo/sleep-speed-consciousness.md | keep | index | docs/backlog/REA
 docs/backlog/todo/spectator-scene-bounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/stall-during-shared-play.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/party-character-readiness.md | keep | index | docs/backlog/README.md
-docs/backlog/in-progress/playtest-log-review.md | keep | index | docs/backlog/README.md
+docs/backlog/done/playtest-log-review.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/session-responsiveness.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/trader-session-consistency.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/trader-session-consistency.md | keep | index | docs/backlog/README.md
 docs/backlog/done/trader-shop-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-combat-replication.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-modifier-controls.md | keep | index | docs/backlog/README.md
@@ -1117,7 +1117,7 @@ docs/backlog/done/unchipped-target.md | keep | index | docs/backlog/README.md
 docs/backlog/done/spawned-character-lifecycle.md | keep | index | docs/backlog/README.md
 docs/backlog/done/remove-dune-mode.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-save-cost.md | keep | index | docs/backlog/README.md
-docs/backlog/done/character-inventory-order.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/character-inventory-order.md | keep | index | docs/backlog/README.md
 docs/backlog/done/restored-world-hitches.md | keep | index | docs/backlog/README.md
 docs/backlog/done/continuous-tool-sounds.md | keep | index | docs/backlog/README.md
 docs/backlog/done/bandage-bleeding.md | keep | index | docs/backlog/README.md
@@ -1133,7 +1133,7 @@ docs/backlog/done/loading-player-count.md | keep | index | docs/backlog/README.m
 docs/backlog/done/subject-kind-selector.md | keep | index | docs/backlog/README.md
 docs/backlog/done/log-archive-date.md | keep | index | docs/backlog/README.md
 docs/backlog/done/first-enemy-action.md | keep | index | docs/backlog/README.md
-docs/backlog/done/spent-trap-replay.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/spent-trap-replay.md | keep | index | docs/backlog/README.md
 docs/backlog/done/consumed-item-replies.md | keep | index | docs/backlog/README.md
 docs/backlog/done/departing-peer-traffic.md | keep | index | docs/backlog/README.md
 docs/backlog/done/continuous-state-cost.md | keep | index | docs/backlog/README.md
@@ -1155,3 +1155,4 @@ docs/backlog/done/mod-settings-catalog-and-rules-surfaces.md | keep | index | do
 docs/backlog/done/mod-api-capabilities-from-local-assembly-analysis.md | keep | index | docs/backlog/README.md
 docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md
 docs/backlog/done/play-session-profiler.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/bleeding-model-agreement.md | keep | index | docs/backlog/README.md

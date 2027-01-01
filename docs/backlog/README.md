@@ -21,9 +21,30 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 ## Ticket index
 ### In progress
+- [Skin Sync](in-progress/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 ### Review
-- [Skin Sync](review/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 ### Todo
+- [Host stall](todo/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
+- [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
+- [Trader storefront](todo/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
+- [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
+- [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
+- [Console editing](todo/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
+- [Command feedback](todo/command-result-audience.md) — **High** — Deliver one result per reader with clear attribution for observers.
+- [World modifiers](todo/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.
+- [Casualties Craft commands](todo/craft-command-contract.md) — **High** — Expose readable command names and consistent player arguments.
+- [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
+- [Chip surgery](todo/craft-chip-operation.md) — **High** — Keep patient controls available and synchronize the operating pose.
+- [Spectator view](todo/spectator-scene-bounds.md) — **High** — Respect camera bounds and clear stale radiation overlays.
+- [Mini barrels](todo/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.
+- [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
+- [Sleep acceleration](todo/sleep-speed-consciousness.md) — **High** — Require actual sleep for shared time acceleration.
+- [Member actions](todo/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
+- [Noclip](todo/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
+- [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
+- [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
+- [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
+- [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
 

@@ -1,6 +1,6 @@
 # Wear a custom skin in a shared room
 
-- Status: Review
+- Status: In progress
 - Priority: Medium
 
 ## Design
@@ -24,6 +24,23 @@ Only send bounded rendering data. Never write a received skin, its preview or
 its metadata to disk. Drop outdated work and release remote resources as owners
 leave or switch looks. This does not prevent a modified client from capturing
 pixels. Keep local preferences in the mod's own configuration.
+
+### Finding a look for the first time
+
+A player can recognise a skin without knowing its folder name. Opening Skin Sync
+shows labelled pictures together and identifies the current look. The empty
+library explains where to put local skins and how to refresh it. Opening a
+picture shows a larger private preview with a clear way to apply or return to
+the same place in the gallery. Editing an accessory or tail is optional.
+Going back from an editor keeps the draft. Returning to the gallery discards
+unapplied edits. Other people see only an applied look. A broken skin must
+not replace the current one or hide the other choices.
+
+The first live check of `eb94589e7` exposed a zero-width image on both clients.
+The renderer supplied 501 nontransparent pixels, but the layout gave it no
+horizontal space. A name list also made visual comparison depend on repeated
+selection and recall. Check the displayed images, navigation and resulting
+appearance on each client as separate observations.
 
 ## Run sheet
 

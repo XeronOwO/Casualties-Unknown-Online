@@ -163,6 +163,12 @@ internal sealed class OnlineUiWindowRowView
 	/// </summary>
 	internal void RebuildLineLayouts()
 	{
+		// Replacing the first control appends it after any reused siblings.
+		// Restore model order without moving an indent or an owned field ahead of its label.
+		foreach (var element in Elements)
+		{
+			element.Root.transform.SetAsLastSibling();
+		}
 		foreach (var line in Lines)
 		{
 			LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)line.transform);

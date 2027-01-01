@@ -357,7 +357,11 @@ internal sealed class OnlineUiWindowView
 			hovered ? OnlineUiIntentKind.WindowHoverEntered : OnlineUiIntentKind.WindowHoverLeft));
 	}
 
-	internal void Destroy() => Object.Destroy(_root);
+	internal void Destroy()
+	{
+		Canvas.willRenderCanvases -= RestorePageOffset;
+		Object.Destroy(_root);
+	}
 
 	private readonly Dictionary<string, Vector2> _pageOffsets = new(StringComparer.Ordinal);
 	private string _scrollPage = "";
@@ -375,7 +379,24 @@ internal sealed class OnlineUiWindowView
 		_pageOffsets[_scrollPage] = _content.anchoredPosition;
 		_scrollPage = page;
 		_scroll.StopMovement();
-		_content.anchoredPosition = _pageOffsets.TryGetValue(page, out var offset) ? offset : Vector2.zero;
+		_content.anchoredPosition = Vector2.zero;
+		Canvas.willRenderCanvases -= RestorePageOffset;
+		if (_pageOffsets.ContainsKey(page))
+		{
+			// ScrollRect clamps against the previous (often shorter) page until the
+			// canvas completes its next layout. Restore only after that layout.
+			Canvas.willRenderCanvases += RestorePageOffset;
+		}
+	}
+
+	private void RestorePageOffset()
+	{
+		Canvas.willRenderCanvases -= RestorePageOffset;
+		if (_content != null && _pageOffsets.TryGetValue(_scrollPage, out var offset))
+		{
+			var limit = Mathf.Max(0f, _content.rect.height - _scroll.viewport.rect.height);
+			_content.anchoredPosition = new Vector2(0f, Mathf.Clamp(offset.y, 0f, limit));
+		}
 	}
 
 	/// <summary>

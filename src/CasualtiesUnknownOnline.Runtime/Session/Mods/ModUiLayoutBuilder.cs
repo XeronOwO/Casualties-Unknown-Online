@@ -126,7 +126,10 @@ internal sealed class ModUiLayoutBuilder(string prefix, Action<Action<OnlineUiIn
 			draw(this);
 			if (_row.Count > 0)
 			{
-				Rows.Add(new OnlineUiRowModel(_row) { Inline = _row.Count > 1 });
+				// A caption beside a picture wraps inside the available column. Charging
+				// its entire unwrapped width here would put it below the picture.
+				var pictureWithText = _row is [{ Kind: OnlineUiElementKind.Preview }, { Kind: OnlineUiElementKind.Label }];
+				Rows.Add(new OnlineUiRowModel(_row) { Inline = _row.Count > 1 && !pictureWithText });
 			}
 		}
 		finally

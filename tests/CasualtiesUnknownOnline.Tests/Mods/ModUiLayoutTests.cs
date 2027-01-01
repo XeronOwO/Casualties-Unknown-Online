@@ -102,6 +102,20 @@ public sealed class ModUiLayoutTests
 	}
 
 	[Fact]
+	public void PictureCaptionUsesTheSpaceBesideThePreview()
+	{
+		var row = Assert.Single(Build(ui => ui.Row(line =>
+		{
+			line.Preview(new byte[16], 2);
+			line.Label(new string('x', 120));
+		}))!);
+		Assert.False(row.Inline);
+		Assert.Equal(2, row.Elements.Count);
+		Assert.True(row.Elements[0].Width > 0);
+		Assert.Equal(0, row.Elements[1].Width);
+	}
+
+	[Fact]
 	public void RowsUseNativeElementsAndDoNotCallHandlersUntilInput()
 	{
 		var clicks = 0;

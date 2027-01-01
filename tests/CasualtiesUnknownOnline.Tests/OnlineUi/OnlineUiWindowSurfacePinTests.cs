@@ -119,6 +119,17 @@ public sealed class OnlineUiWindowSurfacePinTests
 	[Fact]
 	public void ATabSwitchResetsTheSharedScrollOnce() => Assert.True(ResetsScrollOnSwitch(Adapter("OnlineUiWindowView.cs")));
 
+	[Fact]
+	public void ReturningToAGalleryRestoresTheOffsetAfterLayoutAndPreservesControlOrder()
+	{
+		var window = Adapter("OnlineUiWindowView.cs");
+		Assert.Contains("_pageOffsets[_scrollPage] = _content.anchoredPosition;", window);
+		Assert.Contains("Canvas.willRenderCanvases += RestorePageOffset;", window);
+		Assert.Contains("Mathf.Clamp(offset.y, 0f, limit)", window);
+		Assert.Contains("element.Root.transform.SetAsLastSibling();", Adapter("OnlineUiWindowRowView.cs"));
+		Assert.Contains("OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton => element.Width", Adapter("OnlineUiControlSizing.cs"));
+	}
+
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
 		{ nameof(ATabSwitchResetsTheSharedScrollOnce), "adapter/OnlineUiWindowView.cs", "tabs[index].Selected && _activeTab != tabs[index].Id", "tabs[index].Selected", "a scroll view forced back to the top every frame" },

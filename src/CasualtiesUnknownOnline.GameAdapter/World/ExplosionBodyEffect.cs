@@ -12,13 +12,12 @@ internal static class ExplosionBodyEffect
 {
 	internal static void ApplyToLocalBodies(ExplosionParams param)
 	{
-		if (NoClipFlight.Active)
+		if (NoClipFlight.Active || PlayerCamera.main == null || PlayerCamera.main.body == null)
 		{
 			return;
 		}
 
-		if (PlayerCamera.main != null && PlayerCamera.main.body != null
-			&& Vector2.Distance(param.position, PlayerCamera.main.body.transform.position) < param.range * 2.5f
+		if (Vector2.Distance(param.position, PlayerCamera.main.body.transform.position) < param.range * 2.5f
 			&& !PlayerCamera.main.body.HasHearingProtection())
 		{
 			Sound.Play("tinnitus", Vector2.zero, true, false, null, 1f, 1f, true, true);
@@ -36,12 +35,12 @@ internal static class ExplosionBodyEffect
 		var limbs = new List<Limb>();
 		foreach (var collider in hits)
 		{
-			if (collider.TryGetComponent<Limb>(out var limb))
+			if (collider.TryGetComponent<Limb>(out var limb) && limb.body == PlayerCamera.main.body)
 			{
 				limbs.Add(limb);
 			}
 
-			if (collider.TryGetComponent<Body>(out var body))
+			if (collider.TryGetComponent<Body>(out var body) && body == PlayerCamera.main.body)
 			{
 				limbs.AddRange(body.limbs);
 			}

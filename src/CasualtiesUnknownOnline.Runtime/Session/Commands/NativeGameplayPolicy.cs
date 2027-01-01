@@ -49,9 +49,14 @@ internal static class NativeGameplayPolicy
 
 	internal static bool ExplosionArguments(IReadOnlyList<string> args)
 	{
-		for (var index = 2; index < args.Count; index++)
+		if (args.Count is < 1 or > 14 || !ModCommandPolicy.AreArgumentsValid(args) || !Point(args[0], out _))
 		{
-			if (index is 2 or 3 or 9)
+			return false;
+		}
+
+		for (var index = 1; index < args.Count; index++)
+		{
+			if (index is 1 or 2 or 8)
 			{
 				var range = args[index].Split('-');
 				if (range.Length != 2 || !Number(range[0], out var min) || !Number(range[1], out var max) || min > max)
@@ -59,7 +64,7 @@ internal static class NativeGameplayPolicy
 					return false;
 				}
 			}
-			else if (index == 14 ? string.IsNullOrWhiteSpace(args[index]) : !Number(args[index], out _))
+			else if (index == 13 ? string.IsNullOrWhiteSpace(args[index]) : !Number(args[index], out _))
 			{
 				return false;
 			}

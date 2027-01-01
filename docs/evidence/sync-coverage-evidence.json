@@ -6534,7 +6534,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/DynamiteExplosionSync.cs",
 
-      "quote": "_replay.ReplayExplosion(ExplosionParams(pos));"
+      "quote": "TrapVisualReplay.ReplayExplosion(ExplosionParams(pos));"
 
     },
 

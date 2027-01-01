@@ -244,7 +244,7 @@ docs/backlog/done/playtest-log-review.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/session-responsiveness.md | keep | index | docs/backlog/README.md
 docs/backlog/done/trader-session-consistency.md | keep | index | docs/backlog/README.md
 docs/backlog/done/trader-shop-layout.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/world-combat-replication.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/world-combat-replication.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-modifier-controls.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/seeded-world-generation.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md

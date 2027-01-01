@@ -99,6 +99,60 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 		}
 	}
 
+	public bool TryReplayExplosion(IReadOnlyList<string> arguments)
+	{
+		if (!LocalTravel.Ready || WorldGeneration.world.generatingWorld
+			|| !NativeGameplayPolicy.Point(arguments[0], out var point))
+		{
+			return false;
+		}
+
+		var world = WorldGeneration.world;
+		if (!new WorldCoordinates((int)world.width, (int)world.height).TryCell(point, out _))
+		{
+			return false;
+		}
+
+		// The policy validates every optional argument before delivery.
+		// Follow the retail /explode order and inherit omitted native defaults.
+		var blast = new ExplosionParams { position = new Vector2(point.X, point.Y) };
+		blast.muscleDamage = DamageRange(1, blast.muscleDamage);
+		blast.skinDamage = DamageRange(2, blast.skinDamage);
+		blast.skinDamageChance = Number(3, blast.skinDamageChance);
+		blast.boneBreakChance = Number(4, blast.boneBreakChance);
+		blast.dislocationChance = Number(5, blast.dislocationChance);
+		blast.disfigureChance = Number(6, blast.disfigureChance);
+		blast.bleedChance = Number(7, blast.bleedChance);
+		blast.bleedAmount = DamageRange(8, blast.bleedAmount);
+		// Index 9 controls structural damage on the host only.
+		blast.range = Number(10, blast.range);
+		blast.velocity = Number(11, blast.velocity);
+		blast.shrapnelChance = Number(12, blast.shrapnelChance);
+		if (arguments.Count > 13)
+		{
+			blast.sound = arguments[13];
+		}
+
+		using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+		TrapVisualReplay.ReplayExplosion(blast);
+		return true;
+
+		float Number(int index, float fallback) =>
+			index < arguments.Count ? float.Parse(arguments[index], CultureInfo.InvariantCulture) : fallback;
+
+		RangeF DamageRange(int index, RangeF fallback)
+		{
+			if (index >= arguments.Count)
+			{
+				return fallback;
+			}
+
+			var values = arguments[index].Split('-');
+			return new RangeF(float.Parse(values[0], CultureInfo.InvariantCulture),
+				float.Parse(values[1], CultureInfo.InvariantCulture));
+		}
+	}
+
 	public bool TryApply(string name, IReadOnlyList<string> arguments)
 	{
 		if (name != "nukeplayerprefs" && !LocalTravel.Ready)

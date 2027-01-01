@@ -21,6 +21,15 @@ internal static class NativeGameplayFixture
 	internal sealed class Local(FakeWorldSummon scene) : INativeGameplay, IWorldCommandView
 	{
 		internal List<string> Actions { get; } = [];
+		internal List<string> BlastEffects { get; } = [];
+		internal bool AllowApply { get; set; } = true;
+
+		public bool TryReplayExplosion(IReadOnlyList<string> arguments)
+		{
+			BlastEffects.Add(string.Join(" ", arguments));
+			return true;
+		}
+
 		public bool IsItem(string name) => name is "bandage" or "plushie";
 		public bool IsEntity(string name) => scene.EntityPrefabs.Contains(name) || scene.Animals.Contains(name);
 		public IReadOnlyList<string> Category(string category) => category == "medical" ? ["bandage", "waterbottle"] : [];
@@ -51,7 +60,7 @@ internal static class NativeGameplayFixture
 		public bool TryApply(string name, IReadOnlyList<string> arguments)
 		{
 			Actions.Add(string.Join(" ", new[] { name }.Concat(arguments)));
-			return true;
+			return AllowApply;
 		}
 	}
 

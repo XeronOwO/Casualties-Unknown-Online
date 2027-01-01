@@ -419,7 +419,7 @@ internal sealed class GameAdapterDomains
 		// world-entry write (GameRestoredWorldFactSink) must replay a trap fact the
 		// same way, or a restore would present facts the live path never would.
 		var trapVisualReplay = new TrapVisualReplay(itemKernel, session, loggerFactory.CreateLogger<TrapVisualReplay>());
-		ModExplosions = new ModExplosionEffects(session, trapVisualReplay);
+		ModExplosions = new ModExplosionEffects(session);
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());
@@ -450,7 +450,7 @@ internal sealed class GameAdapterDomains
 		RestoredWorldFactReplay = new RestoredWorldFactReplay(
 			worldFacts, nativeWorldFacts, restoredWorldFactSink, loggerFactory.CreateLogger<RestoredWorldFactReplay>(), restoreAudit, worldEntityKernel, items);
 		WorldEventSync = new WorldEventSync(session, world, BlockBreakSync, buildingEntities, RestoredWorldFactReplay, OperationTrace, worldEntityKernel, worldBackfill, loggerFactory.CreateLogger<WorldEventSync>(), enemies.Persistence);
-		DynamiteExplosionSync = new DynamiteExplosionSync(world, session, trapVisualReplay,
+		DynamiteExplosionSync = new DynamiteExplosionSync(world, session,
 			loggerFactory.CreateLogger<DynamiteExplosionSync>());
 		LabGuardDoors = new LabGuardDoorSync(world, session, loggerFactory.CreateLogger<LabGuardDoorSync>());
 		WorldItemSimulation = new WorldItemSimulation(session, entities, ItemUseSync);

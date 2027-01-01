@@ -182,6 +182,15 @@ Clearing the decoration reveals the original backdrop. Only the foreground
 participates in mining reports. Both planes share the layer's reliable
 `WorldBlockState` channel, reconnect table, save cut and restore path.
 
+### Explosion commands
+
+The host resolves the issuer's coordinates and runs the native action once.
+Only a successful action produces a reliable, layer-scoped effect for
+in-world members. A receiver plays the same global explosion cue, shows the
+mark and particles at the resolved point and uses its own body and cover
+for the injury test. The effect has no command receipt or persistent
+replay. Blocks, buildings and loose items keep their usual state channels.
+
 ## Noclip
 
 While flying, the native console moves the local body. Releasing movement

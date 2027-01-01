@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
-internal sealed class ModExplosionEffects(ISessionControl session, TrapVisualReplay replay) : IModExplosions
+internal sealed class ModExplosionEffects(ISessionControl session) : IModExplosions
 {
 	bool IModExplosions.TryDetonate(ModExplosion blast)
 	{
@@ -23,7 +23,7 @@ internal sealed class ModExplosionEffects(ISessionControl session, TrapVisualRep
 			return false;
 		}
 		using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
-		replay.ReplayExplosion(BlastParameters(blast));
+		TrapVisualReplay.ReplayExplosion(BlastParameters(blast));
 		return true;
 	}
 

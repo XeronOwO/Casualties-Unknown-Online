@@ -22,12 +22,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class DynamiteExplosionSync(
 	IWorldControl world,
 	ISessionControl session,
-	TrapVisualReplay replay,
 	ILogger<DynamiteExplosionSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
-	private readonly TrapVisualReplay _replay = replay;
 	private readonly ILogger<DynamiteExplosionSync> _log = log;
 
 	/// <summary>One-shot detonations already applied/replayed per item id — an item can detonate at most once, so a reliable-channel duplicate is dropped before it can double body damage.</summary>
@@ -92,7 +90,7 @@ internal sealed class DynamiteExplosionSync(
 		{
 			using (CallContext.Enter(CallContext.Origin.RemoteApply))
 			{
-				_replay.ReplayExplosion(ExplosionParams(pos));
+				TrapVisualReplay.ReplayExplosion(ExplosionParams(pos));
 			}
 
 			_log.LogInformation("[Dynamite] replayed explosion item {ItemId} at ({X:F1},{Y:F1}) from {Sender}.",

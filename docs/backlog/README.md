@@ -1,10 +1,10 @@
 # CUO Backlog
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
+- [World combat](in-progress/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 ### Todo
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
-- [World combat](todo/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 - [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
 - [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.

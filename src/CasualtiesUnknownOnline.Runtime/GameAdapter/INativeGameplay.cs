@@ -7,6 +7,7 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 internal interface INativeGameplay
 {
 	bool TryApply(string name, IReadOnlyList<string> arguments);
+	bool TryReplayExplosion(IReadOnlyList<string> arguments);
 	bool IsItem(string name);
 	bool IsEntity(string name);
 	IReadOnlyList<string> Category(string category);

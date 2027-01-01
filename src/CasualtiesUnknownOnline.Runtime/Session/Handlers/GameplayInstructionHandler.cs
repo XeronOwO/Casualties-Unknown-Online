@@ -16,9 +16,26 @@ internal sealed class GameplayInstructionHandler(ILogger<GameplayInstructionHand
 			|| sender != ctx.Session.HostSteamId || msg.Issuer == 0
 			|| (msg.Issuer != sender && msg.Issuer != ctx.Session.LocalSteamId
 				&& (!ctx.Session.TryGetMember(msg.Issuer, out var issuer) || !issuer.Handshaken || !issuer.InWorld))
-			|| !NativeGameplayPolicy.ValidOwnerAction(msg.Name, msg.Arguments)
 			|| ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } stamp
 			|| stamp.RunEpoch != current.RunEpoch || stamp.LayerIndex != current.LayerIndex)
+		{
+			return;
+		}
+
+		// Never route a blast to the native command action here. That would
+		// roll the terrain, item and building effects a second time.
+		if (msg.Name == "explode")
+		{
+			if (msg.Issuer == sender && msg.ReceiptId == 0 && NativeGameplayPolicy.ExplosionArguments(msg.Arguments)
+				&& game?.TryReplayExplosion(msg.Arguments) != true)
+			{
+				log.LogWarning("Could not present an explosion in layer {Layer}.", current.LayerIndex);
+			}
+
+			return;
+		}
+
+		if (!NativeGameplayPolicy.ValidOwnerAction(msg.Name, msg.Arguments))
 		{
 			return;
 		}

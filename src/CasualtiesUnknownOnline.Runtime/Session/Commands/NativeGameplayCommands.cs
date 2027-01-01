@@ -284,8 +284,25 @@ internal sealed class NativeGameplayCommands(
 				return placed == category.Count ? Created(command, placed) : Count(command, placed, category.Count);
 			case "floodfill" when args.Count == 3 && byte.TryParse(args[2], out _):
 				return Apply(command, [point, args[2]]);
-			case "explode" when args.Count <= 15 && NativeGameplayPolicy.ExplosionArguments(args):
-				return Apply(command, [point, .. args.Skip(2)]);
+			case "explode":
+				string[] blast = [point, .. args.Skip(2)];
+				if (!NativeGameplayPolicy.ExplosionArguments(blast))
+				{
+					return Invalid(command);
+				}
+
+				var result = Apply(command, blast);
+				if (result.Kind != ConsoleAnswerKind.Refusal)
+				{
+					// The world has already changed. The host owns this effect
+					// even when a member requested it or has since disconnected.
+					foreach (var observer in session.InWorldRemoteSteamIds())
+					{
+						Send(observer, session.LocalSteamId, generation, command, blast, 0);
+					}
+				}
+
+				return result;
 			default:
 				return Invalid(command);
 		}

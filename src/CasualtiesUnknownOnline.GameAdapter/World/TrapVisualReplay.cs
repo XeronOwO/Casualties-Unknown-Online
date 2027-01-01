@@ -424,12 +424,10 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 	}
 
 	/// <summary>
-	/// Replay a plain player-item explosion (dynamite) on the receiving side:
-	/// the pure-visual five-piece plus the real-body effect segment. Used by
-	/// the dynamite event (DynamiteExplosionSync); the trap replays call the
-	/// same two pieces through their own kind-specific consumption checks.
+	/// Commands, items and traps share the visuals and local contact.
+	/// World damage and drops already have their own replication paths.
 	/// </summary>
-	internal void ReplayExplosion(ExplosionParams param)
+	internal static void ReplayExplosion(ExplosionParams param)
 	{
 		ReplayExplosionVisual(param);
 		ExplosionBodyEffect.ApplyToLocalBodies(param);
@@ -437,7 +435,7 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 
 	/// <summary>The pure-visual explosion five-piece (WorldGeneration.cs:3965-3970)
 	/// — shared by the mine and turret replays.</summary>
-	private void ReplayExplosionVisual(ExplosionParams param)
+	private static void ReplayExplosionVisual(ExplosionParams param)
 	{
 		Sound.Play(param.sound, Vector2.zero, true, false, null, 1f, 1f, false, false);
 		Object.Instantiate(Resources.Load("Special/ExplosionParticle"), param.position, Quaternion.identity);

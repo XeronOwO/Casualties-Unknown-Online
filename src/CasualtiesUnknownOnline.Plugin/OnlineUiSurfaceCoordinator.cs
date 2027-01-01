@@ -118,6 +118,7 @@ internal sealed class OnlineUiSurfaceCoordinator
 				case OnlineUiIntentKind.ControlSelected:
 				case OnlineUiIntentKind.ControlChanged:
 				case OnlineUiIntentKind.ControlEdited:
+				case OnlineUiIntentKind.PreviewRequested:
 				case OnlineUiIntentKind.ControlCommitted:
 					ApplyControlIntent(intent);
 					break;

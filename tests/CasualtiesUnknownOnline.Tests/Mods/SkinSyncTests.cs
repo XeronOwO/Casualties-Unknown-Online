@@ -24,6 +24,24 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 
 public sealed class SkinSyncTests
 {
+	[Theory]
+	[InlineData(0, 0)]
+	[InlineData(9, 9)]
+	[InlineData(5, 3)]
+	public void ThumbnailRetainsThePixelGridAtCanvasEdges(int x, int y)
+	{
+		var source = new byte[400];
+		Assert.Same(SkinPicture.Empty, SkinPicture.Crop(source, 10));
+		var pixel = 4 * (y * 10 + x);
+		source[pixel] = 73;
+		source[pixel + 3] = 255;
+		var crop = SkinPicture.Crop(source, 10);
+		Assert.Equal(3, crop.Edge);
+		Assert.Equal(36, crop.Pixels.Length);
+		Assert.Equal(73, crop.Pixels.Single(value => value == 73));
+		Assert.Equal(255, crop.Pixels.Single(value => value == 255));
+	}
+
 	[Fact]
 	public void OptionalManifestAndNativeHooksMatchTheReferencedGame()
 	{

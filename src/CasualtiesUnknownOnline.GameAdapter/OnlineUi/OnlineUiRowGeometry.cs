@@ -83,6 +83,7 @@ internal static class OnlineUiRowGeometry
 			// One line, left in the prefab's own alignment: a wrapped value would double the box's height and
 			// push the arrow out of it.
 			caption.enableWordWrapping = false;
+			caption.overflowMode = TextOverflowModes.Ellipsis;
 			caption.enableAutoSizing = false;
 			caption.fontSize = fontSize;
 			var rect = caption.rectTransform;
@@ -95,6 +96,8 @@ internal static class OnlineUiRowGeometry
 		if (dropdown?.itemText is { } itemText)
 		{
 			itemText.enableAutoSizing = false;
+			itemText.enableWordWrapping = false;
+			itemText.overflowMode = TextOverflowModes.Ellipsis;
 			itemText.fontSize = fontSize;
 		}
 

@@ -43,6 +43,8 @@ var shared = settings.Toggle("TeamMarkers", true, () => "Allow team markers",
 
 选择外观这类有完整操作流程的功能，可以在绑定时调用 `context.Ui.RegisterOnlineTab("outfit", "example.outfit", draw)`。先在模组的语言目录中注册标题键。绘制回调使用 `IModUiLayout`，可调用 `Preview(rgba, edge)` 显示边长为 1 到 256 像素的正方形 RGBA32 图像，第一行对应图像底部。图像不变时复用数组，像素改变时换新数组。避免在绘制回调里读文件。
 
+需要按外观比较时，可在一行放多个 `PreviewButton(id, text, rgba, edge, selected, clicked, requestPreview)`，像素格式和尺寸限制与预览图相同。传入空引用时，按钮进入可见区域才会调用 `requestPreview`。即使按钮滚出屏幕再回来，也应避免重复排队读取同一张图。后续绘制时传入图片，只有点击才会调用 `clicked`。要让玩家返回时继续从原处浏览，在绘制任何行之前调用一次 `ScrollPage("gallery")` 或 `ScrollPage("detail")`。每种页面使用固定的名称，切换页签会清除这些滚动位置。
+
 `ToggleOnlineTab("outfit")` 可打开对应页签，已在该页时则关闭窗口。需要快捷入口时再绑定按键。同一个模组的浮窗、分区和页签共用一套 ID。检查注册结果，模组停止时调用 `Unregister("outfit")`。已有独立页签的操作无需再放一份到模组分区。
 
 ## 注册状态浮窗

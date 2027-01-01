@@ -15,9 +15,9 @@ namespace SkinSyncMod;
 	NativeBinding = "Body.Awake, Body.DoFurTuft, Limb.Awake, FacialExpression.Start, WoundView, BleedParticle.Update",
 	Icon = "skin.png", Url = "https://github.com/XeronOwO/Casualties-Unknown-Online/tree/master/src/SkinSync",
 	Description = "Preview local skins and see other participants' appearances in your room.")]
-public sealed partial class SkinMod : ICuoMod
+public sealed class SkinMod : ICuoMod
 {
-	private const string Tab = "wardrobe";
+	private SkinWardrobe _wardrobe = null!;
 	private readonly Harmony _patches = new("cuo.skin_sync");
 	private readonly SkinBodies _bodies = new();
 	private readonly HashSet<string> _installed = new(StringComparer.Ordinal);
@@ -34,9 +34,10 @@ public sealed partial class SkinMod : ICuoMod
 	{
 		_context = context;
 		SkinDiagnostics.Log = context.Logger;
-		BindPage();
 		_room = new SkinRoom((peer, data) => context.Network.SendCosmetic(peer, ModValue.Binary(data)),
 			_installed.Contains, _bodies.Display, (key, bytes) => _decodes[key] = Task.Run(() => SkinBundle.Decode(bytes)));
+		_wardrobe = new SkinWardrobe(context, _room, _bodies, Install);
+		_wardrobe.BindPage();
 		context.Network.CosmeticReceived += Receive;
 		context.SessionEnded += ClearRoom;
 		context.PlayerJoined += Join;
@@ -52,7 +53,7 @@ public sealed partial class SkinMod : ICuoMod
 	public void Start()
 	{
 		_bodies.Start();
-		Scan(true);
+		_wardrobe.Scan(true);
 	}
 
 	public void Update()
@@ -83,12 +84,12 @@ public sealed partial class SkinMod : ICuoMod
 			{
 				ClearRoom();
 			}
-			AccessoryEnforcer.Active = _requireGear.Value;
+			AccessoryEnforcer.Active = _wardrobe.MatchGear;
 			AccessoryAttacher.EnforceWearableSlots(AccessoryEnforcer.Active);
 			_bodies.Dirty = true;
 		}
 
-		PumpLibrary(now);
+		_wardrobe.PumpLibrary(now);
 		if (_active)
 		{
 			_room.Tick(now);
@@ -114,7 +115,7 @@ public sealed partial class SkinMod : ICuoMod
 			break;
 		}
 		_bodies.Dirty |= SkinSprites.Pump();
-		_bodies.Update(_context.NativeApi, _active, _self, _vanillaSelf.Value, _vanillaPeers.Value, _hideGear.Value, _blood.Value);
+		_bodies.Update(_context.NativeApi, _active, _self, _wardrobe.OriginalSelf, _wardrobe.OriginalPeers, _wardrobe.HideGear, _wardrobe.UseBlood);
 		if (_installed.Count != 0 && !_bodies.Dirty)
 		{
 			_installed.RemoveWhere(Unused);
@@ -132,7 +133,7 @@ public sealed partial class SkinMod : ICuoMod
 
 	private bool Unused(string hash)
 	{
-		if (hash == _current?.Hash || _room.Uses(hash))
+		if (hash == _wardrobe.ActiveHash || _room.Uses(hash))
 		{
 			return false;
 		}
@@ -193,11 +194,8 @@ public sealed partial class SkinMod : ICuoMod
 		_context.SessionEnded -= ClearRoom;
 		_context.PlayerJoined -= Join;
 		_context.PlayerLeft -= Leave;
-		_context.Ui.Unregister(Tab);
+		_wardrobe.Stop();
 		SceneManager.sceneUnloaded -= Unloaded;
-		_current = null;
-		_candidate = null;
-		_loading = null;
 		_room.Publish([], []);
 		SkinPreviewRenderer.ClearPreview();
 		ClearRoom();

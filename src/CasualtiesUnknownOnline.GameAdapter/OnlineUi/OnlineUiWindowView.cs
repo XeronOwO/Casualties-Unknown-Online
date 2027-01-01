@@ -320,7 +320,8 @@ internal sealed class OnlineUiWindowView
 			_title.text = model.Title;
 		}
 
-		ApplyTabs(model.Tabs);
+		ApplyTabs(model.Tabs, model.ScrollPage);
+		ApplyScrollPage(model.ScrollPage);
 		_structureDirty |= _rows.Apply(model.Rows, ContentWidth, packInline: true, popup: _popup);
 		_popup.Normalise(_scroll.viewport);
 		FitToCanvasIfItChanged();
@@ -358,6 +359,25 @@ internal sealed class OnlineUiWindowView
 
 	internal void Destroy() => Object.Destroy(_root);
 
+	private readonly Dictionary<string, Vector2> _pageOffsets = new(StringComparer.Ordinal);
+	private string _scrollPage = "";
+
+	private void ApplyScrollPage(string page)
+	{
+		if (_scrollPage == page)
+		{
+			return;
+		}
+		if (_pageOffsets.Count >= 32 && !_pageOffsets.ContainsKey(_scrollPage))
+		{
+			_pageOffsets.Clear();
+		}
+		_pageOffsets[_scrollPage] = _content.anchoredPosition;
+		_scrollPage = page;
+		_scroll.StopMovement();
+		_content.anchoredPosition = _pageOffsets.TryGetValue(page, out var offset) ? offset : Vector2.zero;
+	}
+
 	/// <summary>
 	/// Keeps the frame on the canvas it hangs on. The fit is measured once when the window is built, and a
 	/// canvas that changes size afterwards (a resolution change, the game's own UI scale) would otherwise leave
@@ -390,7 +410,7 @@ internal sealed class OnlineUiWindowView
 	/// 984-unit page, with the last one 55 units past the window's right edge (the user's report of 2026-10-14,
 	/// batch `20261015-a`).
 	/// </summary>
-	private void ApplyTabs(IReadOnlyList<OnlineUiElementModel> tabs)
+	private void ApplyTabs(IReadOnlyList<OnlineUiElementModel> tabs, string scrollPage)
 	{
 		// The strip's views are reconciled BEFORE their widths are read, because what a tab asks for is its
 		// caption at the size it now draws at.
@@ -405,6 +425,8 @@ internal sealed class OnlineUiWindowView
 			{
 				// Every page shares this ScrollRect. Don't carry momentum or an offset across a tab switch.
 				_activeTab = tabs[index].Id;
+				_pageOffsets.Clear();
+				_scrollPage = scrollPage;
 				_scroll.StopMovement();
 				_content.anchoredPosition = Vector2.zero;
 				reveal = index;

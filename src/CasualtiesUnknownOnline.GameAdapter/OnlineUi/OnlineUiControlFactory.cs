@@ -416,6 +416,7 @@ internal static class OnlineUiControlFactory
 	private static string PrefabPathOf(OnlineUiElementKind kind) => kind switch
 	{
 		OnlineUiElementKind.Button => ButtonRowPrefabPath,
+		OnlineUiElementKind.PreviewButton => ButtonRowPrefabPath,
 		OnlineUiElementKind.ColorSwatch => ButtonRowPrefabPath,
 		OnlineUiElementKind.Toggle => "Special/GameSettingBool",
 		OnlineUiElementKind.Dropdown => "Special/GameSettingDropdown",

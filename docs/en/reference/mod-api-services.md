@@ -63,7 +63,7 @@ context.Ui.Unregister("status");
   `IModCommands`; the window only projects that state locally.
 - **Floating window**: `Register` passes `IModUiWindow` with `Label`, `Button` (true on click),
   `TextField` (returns the edited text) and `Separator`.
-- **Online tab (experimental)**. `RegisterOnlineTab`, `ToggleOnlineTab` and `Preview` support a [dedicated task page](../how-to/add-a-ui-panel.md).
+- **Online tab (experimental)**. `RegisterOnlineTab`, `ToggleOnlineTab`, `Preview`, `PreviewButton` and `ScrollPage` support a [dedicated task page](../how-to/add-a-ui-panel.md).
 - **Native section (experimental)**: `context.Ui.RegisterLayout(id, title, draw)` adds a section to the
   [Mods page](../how-to/add-a-ui-panel.md), which appears on demand.
   `IModUiLayout` offers `Row`, `Label`, `Button`, `TextField`, `Toggle`, `Dropdown` and `Slider`.

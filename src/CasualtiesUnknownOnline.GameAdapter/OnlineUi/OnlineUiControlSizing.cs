@@ -68,6 +68,7 @@ internal static class OnlineUiControlSizing
 		float authoredControlWidth) => element.Kind switch
 		{
 			OnlineUiElementKind.Label => 0f,
+			OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton => element.Width,
 			OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch =>
 				OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize),
 			OnlineUiElementKind.TextField or OnlineUiElementKind.Dropdown or OnlineUiElementKind.NumberField =>
@@ -95,6 +96,7 @@ internal static class OnlineUiControlSizing
 		OnlineUiElementModel element,
 		TMP_Text? caption) => element.Kind switch
 		{
+			OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton => element.Width,
 			OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch =>
 				OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), MinimumCaptionRoom),
 			_ => 0f,

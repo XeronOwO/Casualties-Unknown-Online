@@ -46,14 +46,65 @@ internal sealed class ModUiLayoutBuilder(string prefix, Action<Action<OnlineUiIn
 		}
 	}
 
-	public void Preview(byte[] rgba, int edge)
+	internal string ScrollPageId { get; private set; } = "";
+
+	public void ScrollPage(string id)
 	{
-		if (edge is < 1 or > 256 || rgba == null || rgba.Length != edge * edge * 4)
+		CheckDrawing();
+		if (string.IsNullOrWhiteSpace(id) || ScrollPageId.Length != 0 || _row != null || Rows.Count != 0)
+		{
+			throw new ArgumentException("Specify one nonempty scroll page before drawing controls.");
+		}
+		ScrollPageId = id;
+	}
+
+	private static void ValidatePixels(byte[]? rgba, int edge)
+	{
+		if (edge is < 1 or > 256 || (rgba != null && rgba.Length != edge * edge * 4))
 		{
 			throw new ArgumentException("Expected a square RGBA32 preview of at most 256 pixels per side.");
 		}
+	}
 
-		Add(OnlineUiElementModel.Label("", width: 180f) with
+	public void PreviewButton(string id, string text, byte[]? rgba, int edge, bool selected, Action clicked, Action requestPreview)
+	{
+		ValidatePixels(rgba, edge);
+		var key = Key(id, clicked);
+		if (requestPreview == null)
+		{
+			throw new ArgumentNullException(nameof(requestPreview));
+		}
+		Actions.Add(key, intent =>
+		{
+			if (intent.ControlId != key)
+			{
+				return;
+			}
+			if (intent.Kind == OnlineUiIntentKind.ControlInvoked)
+			{
+				invoke(_ => clicked(), intent);
+			}
+			else if (intent.Kind == OnlineUiIntentKind.PreviewRequested && rgba == null)
+			{
+				invoke(_ => requestPreview(), intent);
+			}
+		});
+		Add(OnlineUiElementModel.Button(key, text ?? "", width: 232f, selected: selected) with
+		{
+			Kind = OnlineUiElementKind.PreviewButton,
+			PreviewRgba = rgba,
+			PreviewEdge = edge,
+		});
+	}
+
+	public void Preview(byte[] rgba, int edge)
+	{
+		if (rgba == null)
+		{
+			throw new ArgumentNullException(nameof(rgba));
+		}
+		ValidatePixels(rgba, edge);
+		Add(OnlineUiElementModel.Label("", width: 320f) with
 		{
 			Kind = OnlineUiElementKind.Preview,
 			PreviewRgba = rgba,
@@ -135,7 +186,7 @@ internal sealed class ModUiLayoutBuilder(string prefix, Action<Action<OnlineUiIn
 				selected(intent.Index);
 			}
 		});
-		Add(OnlineUiElementModel.Dropdown(key, label ?? string.Empty, snapshot, index));
+		Add(OnlineUiElementModel.Dropdown(key, label ?? string.Empty, snapshot, index, width: 256f));
 	}
 
 	public void Slider(string id, string label, float value, float minimum, float maximum, Action<float> changed)

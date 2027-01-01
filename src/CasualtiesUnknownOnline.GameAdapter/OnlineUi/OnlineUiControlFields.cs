@@ -173,6 +173,7 @@ internal sealed class OnlineUiControlFields
 
 				break;
 			case OnlineUiElementKind.Button:
+			case OnlineUiElementKind.PreviewButton:
 				if (_caption != null)
 				{
 					if (_typography.IsPlayerMenu)

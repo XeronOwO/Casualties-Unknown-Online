@@ -176,12 +176,17 @@ internal sealed class OnlineUiControlView
 		var caption = OnlineUiControlFactory.CaptionOn(built);
 
 		// A button and a colour block ARE the row; the other kinds are a control the row carries on child 1.
-		var carriesNoControl = element.Kind is OnlineUiElementKind.Label or OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch;
+		var carriesNoControl = element.Kind is OnlineUiElementKind.Label or OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch
+			or OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton;
 		var control = carriesNoControl ? null : OnlineUiControlFactory.ChildAt(root.transform, 1);
 		var controlRect = control as RectTransform;
-		var button = element.Kind is OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch
+		var button = element.Kind is OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch or OnlineUiElementKind.PreviewButton
 			? OnlineUiControlFactory.ButtonOn(root, caption)
 			: null;
+		if (element.Kind == OnlineUiElementKind.PreviewButton)
+		{
+			root.AddComponent<OnlineUiPreview>().PrepareButton(caption, typography.Size);
+		}
 		if (typography.IsPlayerMenu && button != null)
 		{
 			OnlineUiControlFactory.PrepareMenuRow(button);
@@ -264,13 +269,16 @@ internal sealed class OnlineUiControlView
 		_id = element.Id;
 		_editableColor = element.EditsColor ? element.Color : null;
 
+		if (element.Kind is OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton)
+		{
+			if (_root.GetComponent<OnlineUiPreview>().Show(element.PreviewRgba, element.PreviewEdge))
+			{
+				_report(new OnlineUiIntent(OnlineUiIntentKind.PreviewRequested, _id));
+			}
+		}
 		_applying = true;
 		try
 		{
-			if (element.Kind == OnlineUiElementKind.Preview)
-			{
-				_root.GetComponent<OnlineUiPreview>().Show(element.PreviewRgba!, element.PreviewEdge);
-			}
 			_fields.Apply(element, kindChanged);
 			if (_hoverText == null && !string.IsNullOrWhiteSpace(element.HoverText))
 			{
@@ -424,6 +432,10 @@ internal sealed class OnlineUiControlView
 		{
 			height = element.Width;
 		}
+		else if (element.Kind == OnlineUiElementKind.PreviewButton)
+		{
+			height = OnlineUiPreview.ButtonHeight;
+		}
 		if (!_layout.preferredHeight.Equals(height))
 		{
 			_layout.preferredHeight = height;
@@ -557,6 +569,7 @@ internal sealed class OnlineUiControlView
 	internal float NameWidthOf(OnlineUiElementModel element)
 	{
 		if (element.Kind is OnlineUiElementKind.Label or OnlineUiElementKind.Button or OnlineUiElementKind.ColorSwatch
+			or OnlineUiElementKind.Preview or OnlineUiElementKind.PreviewButton
 			|| _rowLabel is not { } label
 			|| label.text.Length == 0)
 		{

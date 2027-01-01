@@ -45,4 +45,5 @@ public enum OnlineUiElementKind
 	/// is the plain preview of the colour the player carries now, which reports nothing.</summary>
 	ColorSwatch,
 	Preview,
+	PreviewButton,
 }

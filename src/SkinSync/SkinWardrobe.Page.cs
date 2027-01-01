@@ -8,26 +8,33 @@ using UnityEngine;
 
 namespace SkinSyncMod;
 
-public sealed partial class SkinMod
+internal sealed partial class SkinWardrobe
 {
 	private IModKeybind _open = null!, _next = null!, _previous = null!, _rescan = null!;
 	private IModSetting<bool> _vanillaSelf = null!, _vanillaPeers = null!, _hideGear = null!, _requireGear = null!, _blood = null!;
 	private float _pageSeen = -1f;
-	private int _editor;
+	private enum Page { Gallery, Preview, Accessories, Tail }
+	private Page _page;
 
-	private string Caption(string key, params object?[] args) => _context.Localisation.Format("skin_sync." + key, args);
+	private string Caption(string key, params object?[] args) => context.Localisation.Format("skin_sync." + key, args);
 
-	private void BindPage()
+	internal bool MatchGear => _requireGear.Value;
+	internal bool HideGear => _hideGear.Value;
+	internal bool OriginalSelf => _vanillaSelf.Value;
+	internal bool OriginalPeers => _vanillaPeers.Value;
+	internal bool UseBlood => _blood.Value;
+
+	internal void BindPage()
 	{
 		foreach (var language in new[] { "en", "zh" })
 		{
 			using var text = new StreamReader(typeof(SkinMod).Assembly.GetManifestResourceStream(language + ".json")!, Encoding.UTF8);
-			if (!_context.Localisation.RegisterCatalog(language, text.ReadToEnd()))
+			if (!context.Localisation.RegisterCatalog(language, text.ReadToEnd()))
 			{
 				throw new InvalidOperationException("Cannot register the Skin Sync language catalogue.");
 			}
 		}
-		var cfg = _context.Configuration;
+		var cfg = context.Configuration;
 		_open = cfg.Keybind("Open", "F10", () => Caption("open"));
 		_rescan = cfg.Keybind("Rescan", "F8", () => Caption("rescan"));
 		_next = cfg.Keybind("Next", "None", () => Caption("next"));
@@ -49,7 +56,7 @@ public sealed partial class SkinMod
 		{
 			SkinDiagnostics.Warn("local preferences");
 		}
-		if (!_context.Ui.RegisterOnlineTab(Tab, "skin_sync.title", Draw))
+		if (!context.Ui.RegisterOnlineTab(Tab, "skin_sync.title", Draw))
 		{
 			throw new InvalidOperationException("Cannot register the Skin Sync page.");
 		}
@@ -58,44 +65,70 @@ public sealed partial class SkinMod
 	private void Draw(IModUiLayout ui)
 	{
 		_pageSeen = Time.realtimeSinceStartup;
+		ui.ScrollPage(_page.ToString());
+		switch (_page)
+		{
+			case Page.Gallery:
+				DrawGallery(ui);
+				break;
+			case Page.Preview:
+				DrawPreview(ui);
+				break;
+			case Page.Accessories:
+				DrawEditorHeader(ui, "accessories");
+				DrawAccessories(ui);
+				break;
+			case Page.Tail:
+				DrawEditorHeader(ui, "tail");
+				DrawTail(ui);
+				break;
+		}
+	}
+
+	private void DrawPreview(IModUiLayout ui)
+	{
 		ui.Row(row =>
 		{
-			row.Label(Caption("active", _current?.Name ?? Caption("original")));
-			row.Button("scan", Caption("rescan"), () => Scan(false));
-			row.Button("restore", Caption("restore"), Original);
+			row.Button("back", Caption("gallery"), ReturnToGallery);
+			row.Label(Caption("preview", _pick));
 		});
-		if (_names.Length == 0)
+		if (_candidate == null)
 		{
-			ui.Label(Caption(_notice == "unreadable" ? _notice : "empty"));
+			ui.Label(Caption(_loading != null ? "loading" : "invalid"));
 			return;
 		}
 		ui.Row(row =>
 		{
-			row.Preview(_preview, 100);
-			row.Dropdown("pick", Caption("preview"), _names, Math.Max(0, Array.IndexOf(_names, _pick)), i => Select(_names[i], false));
+			row.Preview(_preview.Pixels, _preview.Edge);
+			row.Label(Caption(_notice.Length != 0 ? _notice : "sharing"));
 		});
 		ui.Row(row =>
 		{
 			row.Button("apply", Caption("apply"), Apply);
-			row.Label(_loading != null ? Caption("loading") : _notice.Length != 0 ? Caption(_notice) : Caption("sharing"));
+			row.Button("accessories", Caption("accessories"), () => _page = Page.Accessories);
+			row.Button("tail", Caption("tail"), () => _page = Page.Tail);
 		});
 		ui.Label(Caption("privacy"));
-		if (_room.Pending > 0 || _room.Rejected > 0)
+	}
+
+	private void DrawEditorHeader(IModUiLayout ui, string title)
+	{
+		ui.Row(row =>
 		{
-			ui.Label(Caption("progress", _room.Pending, _room.Rejected));
-		}
-		if (_candidate == null)
+			row.Button("preview", Caption("back"), () => _page = Page.Preview);
+			row.Label(Caption(title) + "   " + _pick);
+		});
+		if (_page == Page.Accessories)
 		{
-			return;
-		}
-		ui.Dropdown("edit", Caption("details"), new[] { Caption("accessories"), Caption("tail") }, _editor, i => _editor = i);
-		if (_editor == 0)
-		{
-			DrawAccessories(ui);
+			ui.Row(row =>
+			{
+				row.Preview(_preview.Pixels, _preview.Edge);
+				row.Label(Caption("editHint"));
+			});
 		}
 		else
 		{
-			DrawTail(ui);
+			ui.Label(Caption("tailHint"));
 		}
 	}
 

@@ -18,6 +18,14 @@ public interface IModUiLayout
 	/// buffer until the image changes. The edge must be between 1 and 256 pixels.</summary>
 	void Preview(byte[] rgba, int edge);
 
+	/// <summary>Give an Online tab subpage its own scroll position. Call once before drawing
+	/// rows with a stable, nonempty name shared by all items in this view.</summary>
+	void ScrollPage(string id);
+
+	/// <summary>A labelled, selectable picture. For a null buffer the visible control requests
+	/// a preview. Keep that request idempotent. Only a press invokes the click handler.</summary>
+	void PreviewButton(string id, string text, byte[]? rgba, int edge, bool selected, Action clicked, Action requestPreview);
+
 	/// <summary>Display a line of text or a flexible label inside a row.</summary>
 	void Label(string text);
 

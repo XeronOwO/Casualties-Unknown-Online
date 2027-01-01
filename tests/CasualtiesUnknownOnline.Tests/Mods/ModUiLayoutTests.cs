@@ -59,6 +59,49 @@ public sealed class ModUiLayoutTests
 	}
 
 	[Fact]
+	public void VisiblePreviewsRequestPixelsWithoutSelectingOrChangingPages()
+	{
+		var registry = Registry();
+		var loads = 0;
+		var selected = 0;
+		var page = "gallery";
+		var pixels = new byte[16];
+		Assert.True(registry.RegisterOnlineTab("library", "example.title", ui =>
+		{
+			ui.ScrollPage(page);
+			ui.Row(row =>
+			{
+				row.PreviewButton("one", "First", null, 2, false, () => selected++, () => loads++);
+				row.PreviewButton("two", "Second", pixels, 2, true, () => selected++, () => loads++);
+			});
+		}));
+		var tab = Assert.Single(registry.Layouts);
+		var cards = Assert.Single(tab.Build(_actions)!).Elements;
+		Assert.Equal("gallery", tab.ScrollPage);
+		Assert.Equal(2, cards.Count);
+		Assert.Equal(OnlineUiElementKind.PreviewButton, cards[0].Kind);
+		Assert.True(cards[0].Width > 0);
+		Assert.Null(cards[0].PreviewRgba);
+		Assert.Same(pixels, cards[1].PreviewRgba);
+		Assert.True(cards[1].Selected);
+		Assert.Equal(0, loads);
+		Send(new OnlineUiIntent(OnlineUiIntentKind.PreviewRequested, cards[0].Id));
+		Send(new OnlineUiIntent(OnlineUiIntentKind.PreviewRequested, cards[1].Id));
+		Assert.Equal(1, loads);
+		Assert.Equal(0, selected);
+		Send(new OnlineUiIntent(OnlineUiIntentKind.ControlInvoked, cards[1].Id));
+		Assert.Equal(1, selected);
+		_actions.Clear();
+		page = "detail";
+		tab.Build(_actions);
+		Assert.Equal("detail", tab.ScrollPage);
+		Assert.Null(Build(ui => ui.PreviewButton("bad", "", pixels, 3, false, () => { }, () => { })));
+		Assert.Null(Build(ui => ui.PreviewButton("bad", "", null, 0, false, () => { }, () => { })));
+		Assert.Null(Build(ui => ui.ScrollPage(" ")));
+		Assert.Null(Build(ui => { ui.ScrollPage("gallery"); ui.ScrollPage("detail"); }));
+	}
+
+	[Fact]
 	public void RowsUseNativeElementsAndDoNotCallHandlersUntilInput()
 	{
 		var clicks = 0;

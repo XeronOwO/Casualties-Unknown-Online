@@ -18,4 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 public sealed record OnlineUiWindowModel(
 	string Title,
 	IReadOnlyList<OnlineUiElementModel> Tabs,
-	IReadOnlyList<OnlineUiRowModel> Rows);
+	IReadOnlyList<OnlineUiRowModel> Rows)
+{
+	public string ScrollPage { get; init; } = "";
+}

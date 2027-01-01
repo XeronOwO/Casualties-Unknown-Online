@@ -11,8 +11,22 @@ using Newtonsoft.Json;
 
 namespace SkinSyncMod;
 
-public sealed partial class SkinMod
+internal sealed partial class SkinWardrobe(IModContext context, SkinRoom room, SkinBodies bodies,
+	Action<string, Dictionary<string, byte[]>> install)
 {
+	private const string Tab = "wardrobe";
+	internal string? ActiveHash => _current?.Hash;
+
+	internal void Stop()
+	{
+		context.Ui.Unregister(Tab);
+		_current = null;
+		_candidate = null;
+		_loading = null;
+		_thumbnailRead = null;
+		ResetGallery();
+	}
+
 	private sealed class Stored
 	{
 		public string Active = "";
@@ -43,11 +57,10 @@ public sealed partial class SkinMod
 	private int _reading;
 	private bool _previewDirty;
 	private float _previewAt;
-	private static readonly byte[] Empty = new byte[100 * 100 * 4];
-	private byte[] _preview = Empty;
+	private SkinPicture _preview = SkinPicture.Empty;
 	private IModSetting<string> _local = null!;
 
-	private void Scan(bool initial)
+	internal void Scan(bool initial)
 	{
 		try
 		{
@@ -61,10 +74,10 @@ public sealed partial class SkinMod
 			return;
 		}
 
-		var prior = initial ? _stored.Active : _pick;
+		ResetGallery();
+		var prior = initial ? _stored.Active : _current?.Name ?? "";
 		var exists = _paths.ContainsKey(prior);
-		Select(exists ? prior : _names.FirstOrDefault() ?? "",
-			exists && prior == _stored.Active && !string.IsNullOrEmpty(prior));
+		Select(exists ? prior : "", exists);
 		if (!exists && prior.Length > 0)
 		{
 			_notice = "missing";
@@ -77,7 +90,7 @@ public sealed partial class SkinMod
 		_pick = name;
 		_commitWhenReady = commit;
 		_notice = "";
-		_preview = Empty;
+		_preview = SkinPicture.Empty;
 		SkinPreviewRenderer.ClearPreview();
 		_previewDirty = false;
 		_accessory = 0;
@@ -107,15 +120,20 @@ public sealed partial class SkinMod
 			Scan(false);
 			return;
 		}
-		var index = Array.IndexOf(_names, _pick);
+		_page = Page.Gallery;
+		var index = Array.IndexOf(_names, _pick.Length > 0 ? _pick : _current?.Name ?? "");
+		if (index < 0 && direction < 0)
+		{
+			index = 0;
+		}
 		Select(_names[(index + _names.Length + direction) % _names.Length], true);
 	}
 
-	private void PumpLibrary(float now)
+	internal void PumpLibrary(float now)
 	{
 		if (_open.Pressed)
 		{
-			_context.Ui.ToggleOnlineTab(Tab);
+			context.Ui.ToggleOnlineTab(Tab);
 		}
 		if (_rescan.Pressed)
 		{
@@ -143,18 +161,7 @@ public sealed partial class SkinMod
 				return;
 			}
 			_candidate = task.Result;
-			_draft = new SkinSyncSettings();
-			if (_stored.Edits.TryGetValue(_pick, out var edits))
-			{
-				try
-				{
-					_draft = SkinOptionsCodec.Decode(Convert.FromBase64String(edits));
-				}
-				catch (Exception e) when (e is FormatException or ArgumentException or IOException or InvalidDataException)
-				{
-					SkinDiagnostics.Warn("local adjustments");
-				}
-			}
+			_draft = SavedOptions(_pick);
 			_accessories = _candidate.Files.TryGetValue("accessories.json", out var json)
 				? AccessoryConfigLoader.Parse(Encoding.UTF8.GetString(json)) : [];
 			_draft.Accessories = _draft.Accessories.Where(pair => _accessories.Any(a => a.Id == pair.Key))
@@ -166,21 +173,50 @@ public sealed partial class SkinMod
 			}
 		}
 
-		if (_previewDirty && _candidate != null && now >= _previewAt && _pageSeen >= now - 0.2f)
+		if (_pageSeen < now - 0.2f)
+		{
+			return;
+		}
+		if (_page == Page.Gallery)
+		{
+			PumpGallery();
+			return;
+		}
+		if (_previewDirty && _candidate != null && now >= _previewAt)
 		{
 			_previewAt = now + 0.1f;
 			_previewDirty = false;
 			try
 			{
-				_preview = SkinPreviewRenderer.Preview(_candidate.Files, _draft) ?? Empty;
+				_preview = SkinPicture.Render(_candidate.Files, _draft);
+				if (_preview == SkinPicture.Empty)
+				{
+					_notice = "previewError";
+				}
 			}
 			catch (Exception)
 			{
-				_preview = Empty;
+				_preview = SkinPicture.Empty;
 				_notice = "previewError";
 				SkinDiagnostics.Warn("preview");
 			}
 		}
+	}
+
+	private SkinSyncSettings SavedOptions(string name)
+	{
+		if (_stored.Edits.TryGetValue(name, out var edits))
+		{
+			try
+			{
+				return SkinOptionsCodec.Decode(Convert.FromBase64String(edits));
+			}
+			catch (Exception e) when (e is FormatException or ArgumentException or IOException or InvalidDataException)
+			{
+				SkinDiagnostics.Warn("local adjustments");
+			}
+		}
+		return new SkinSyncSettings();
 	}
 
 	private void Apply()
@@ -195,9 +231,10 @@ public sealed partial class SkinMod
 		_stored.Active = _candidate.Name;
 		_stored.Edits[_candidate.Name] = Convert.ToBase64String(options);
 		_current = _candidate;
-		Install(_current.Hash, _current.Files);
-		_bodies.Display(0, _current.Hash, SkinOptionsCodec.Decode(options));
-		_room.Publish(_current.Data, options);
+		_thumbnails.Remove(_current.Name);
+		install(_current.Hash, _current.Files);
+		bodies.Display(0, _current.Hash, SkinOptionsCodec.Decode(options));
+		room.Publish(_current.Data, options);
 		_notice = _local.TrySet(JsonConvert.SerializeObject(_stored)) ? "applied" : "unsaved";
 	}
 
@@ -206,8 +243,8 @@ public sealed partial class SkinMod
 		_commitWhenReady = false;
 		_current = null;
 		_stored.Active = "";
-		_bodies.Display(0, null, null);
-		_room.Publish([], []);
+		bodies.Display(0, null, null);
+		room.Publish([], []);
 		_notice = _local.TrySet(JsonConvert.SerializeObject(_stored)) ? "restored" : "unsaved";
 	}
 }

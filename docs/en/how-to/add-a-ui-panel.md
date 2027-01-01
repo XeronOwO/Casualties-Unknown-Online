@@ -63,6 +63,15 @@ Register the title key in the mod’s language catalogues first. The tab uses
 1 to 256 pixels per side, with the bottom row first. Reuse the array between
 draws and replace it when pixels change. Avoid loading files in the draw callback.
 
+For visual choices, put several `PreviewButton(id, text, rgba, edge, selected,
+clicked, requestPreview)` controls in a row. The same pixel format and size
+limits apply. With a null buffer a visible button calls `requestPreview`.
+Queue the load once, even if the button leaves the screen and returns. Supply
+the image on a later draw. Only a press calls `clicked`. To preserve position
+when returning from a detail view, call `ScrollPage("gallery")` or
+`ScrollPage("detail")` once before drawing any rows. Use a stable key per view.
+Switching tabs clears those positions.
+
 `ToggleOnlineTab("outfit")` opens the tab or closes it if already active. Bind
 a shortcut only if it helps the task. The window, section and tab names share a
 namespace within one mod. Check the registration result, and call

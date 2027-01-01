@@ -72,4 +72,5 @@ public enum OnlineUiIntentKind
 	/// online-ui-paired-controls-and-page-scroll, S2).
 	/// </summary>
 	ControlCommitted,
+	PreviewRequested,
 }

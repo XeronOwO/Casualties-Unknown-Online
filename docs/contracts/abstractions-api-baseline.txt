@@ -724,7 +724,9 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Button(str
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Dropdown(string id, string label, IReadOnlyList<string> options, int index, Action<int> selected)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Label(string text)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Preview(byte[] rgba, int edge)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.PreviewButton(string id, string text, byte[]? rgba, int edge, bool selected, Action clicked, Action requestPreview)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Row(Action<IModUiLayout> draw)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.ScrollPage(string id)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Slider(string id, string label, float value, float minimum, float maximum, Action<float> changed)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.TextField(string id, string label, string value, Action<string> edited, int maxLength = 64)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Toggle(string id, string label, bool value, Action<bool> changed)|method|-> void

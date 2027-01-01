@@ -20,7 +20,7 @@ cannot drift away from the tree.
 | Block | Files | Status |
 |---|---|---|
 | `CasualtiesCraft` | 48 | read |
-| `SkinSync` | 66 | read |
+| `SkinSync` | 68 | read |
 | `CasualtiesUnknownOnline.Abstractions` | 183 | read |
 | `CasualtiesUnknownOnline.Application` | 1 | read |
 | `CasualtiesUnknownOnline.Application/Kernel` | 33 | read |

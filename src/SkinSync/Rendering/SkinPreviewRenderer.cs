@@ -43,6 +43,7 @@ public static class SkinPreviewRenderer
 		}
 		finally
 		{
+			ClearPreview();
 			SkinAssets.Remove(PreviewKey);
 			ResolvePartNameCache.Clear();
 		}

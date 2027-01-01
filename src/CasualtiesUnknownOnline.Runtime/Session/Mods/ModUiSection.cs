@@ -30,6 +30,7 @@ public sealed class ModUiSection
 	public string Id { get; }
 	public string Title { get; }
 
+	public string ScrollPage { get; private set; } = "";
 	public bool IsTab { get; internal init; }
 	public string TabKey => _prefix + "tab";
 	private bool _toggle;
@@ -57,6 +58,7 @@ public sealed class ModUiSection
 		try
 		{
 			builder.Draw(_draw);
+			ScrollPage = builder.ScrollPageId;
 			_reportedFailure = false;
 		}
 		catch (Exception error)

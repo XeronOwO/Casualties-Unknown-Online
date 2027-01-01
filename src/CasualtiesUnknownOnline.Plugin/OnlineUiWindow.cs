@@ -105,7 +105,10 @@ internal sealed class OnlineUiWindow
 				break;
 		}
 
-		return new OnlineUiWindowModel(ctx.T("window.title"), page.Tabs, page.Rows);
+		return new OnlineUiWindowModel(ctx.T("window.title"), page.Tabs, page.Rows)
+		{
+			ScrollPage = selected?.ScrollPage ?? "",
+		};
 	}
 
 	private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts, IReadOnlyList<ModUiSection> registered, ModUiSection? selected)

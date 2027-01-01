@@ -52,9 +52,12 @@ needs the same CUO build and matching synchronized mods.
 ## Wear a custom skin
 
 Put each unpacked skin in its own folder under `BepInEx/plugins/CustomSprites/`.
-In **Online → Skin Sync** (default **F10**), rescan with **F8**, choose a folder
-and preview accessories and tail settings. **Apply skin** wears the selected look.
-**Restore original** takes it off. Set shortcuts and local viewing preferences
+Open **Online → Skin Sync** (default **F10**). If you added files while playing,
+choose **Rescan skins** or press **F8**. Compare the pictures and click one for a
+larger private preview. You can adjust accessories or tail movement, then go
+back to the preview. Choose **Apply skin** to wear it. **Back to gallery**
+discards unapplied edits and returns to the same spot. The gallery marks the
+skin you are wearing. **Restore original** takes it off. Set shortcuts and local viewing preferences
 in **Settings → Mods → Skin Sync**. Showing original appearances on your screen
 does not remove your applied skin for teammates.
 

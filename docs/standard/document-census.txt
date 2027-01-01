@@ -246,6 +246,7 @@ docs/backlog/done/trader-session-consistency.md | keep | index | docs/backlog/RE
 docs/backlog/done/trader-shop-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-combat-replication.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-modifier-controls.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/seeded-world-generation.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/command-authorization-gateway.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/enemy-attack-delivery-recovery.md | keep | index | docs/backlog/README.md

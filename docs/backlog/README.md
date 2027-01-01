@@ -23,6 +23,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 - [Party readiness](todo/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.
 - [Session responsiveness](todo/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
+- [Seeded world generation](todo/seeded-world-generation.md) — **Medium** — Recreate the same world from a public seed while preserving native distributions.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
 ### Resolved

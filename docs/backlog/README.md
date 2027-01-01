@@ -2,7 +2,6 @@
 ## Workflow
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 ### In progress
-- [Turret self-destruct warning](in-progress/turret-warning-lifetime.md) — **High** — Stop the countdown sound when the turret is removed.
 ### Todo
 - [Bleeding reconciliation](todo/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
 - [Inventory event order](todo/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
@@ -43,6 +42,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Turret self-destruct warning](done/turret-warning-lifetime.md) — **High** — Stop the countdown sound when the turret is removed.
 - [Recursive crafting](done/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Trader state](done/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Playtest log review](done/playtest-log-review.md) — **High** — Classify warnings and errors on both peers and track overlooked defects.

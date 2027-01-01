@@ -25,18 +25,18 @@ CUO comes in two forms and they are installed the same way:
 - **The [single-file package](../reference/glossary.md)** embeds managed dependencies and debug symbols
   inside `CasualtiesUnknownOnline.dll`. Keep the native `steam_api64.dll` beside it for Steam to load from disk.
 
-The ZIP uses the plugin-folder form. It includes `CUO-install.txt` in English and
-`CUO-install.zh-CN.txt` in Simplified Chinese; both list that ZIP's optional extensions and the
-files to move out of `BepInEx/plugins/` to disable each one.
+The ZIPs use the plugin-folder form. The base and complete packages list their bundled mods
+in `CUO-install.txt` (English) and `CUO-install.zh-CN.txt` (Simplified Chinese).
 
 ## Install
 
 1. Close the game and back up existing mods and settings. On a clean Windows x64 install,
-   extract **Base-Full** beside `CasualtiesUnknown.exe`. Check that `BepInEx`, `winhttp.dll`,
+   extract **Base-Full** or **Complete** beside `CasualtiesUnknown.exe`. Check that `BepInEx`, `winhttp.dll`,
    `doorstop_config.ini` and `steam_appid.txt` are next to the executable.
    Use **Base-Plugins** instead if you already have BepInEx 5.4.23.4 x64 and
    `steam_appid.txt` containing `4576490`.
-2. Extract any matching add-ons into the same directory. **Addon-Pinyin** provides local
+2. **Complete** includes both add-ons. With a base package, extract any matching add-ons
+   you want into the same directory. **Addon-Pinyin** provides local
    [pinyin search](../reference/glossary.md) for Chinese names. **Addon-CasualtiesCraft**
    adds gameplay content and must be installed and enabled at the same version by everyone
    in a world that uses it.

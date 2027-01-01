@@ -90,16 +90,21 @@ if ($ReleaseZip) {
         $archive = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $zip).FullName)
         try {
             $layout = if ($archive.GetEntry('winhttp.dll')) { 'Full' } else { 'Plugins' }
-            $part = 'Standard'
-            foreach ($mod in $addons) {
-                if ($archive.GetEntry("BepInEx/plugins/CasualtiesUnknownOnline/$($mod.Assemblies[0])")) {
-                    $part = $mod.Addon
+            $root = 'BepInEx/plugins/CasualtiesUnknownOnline'
+            $parts = @(
+                if ($archive.GetEntry("$root/CasualtiesUnknownOnline.dll")) { 'Standard' }
+                foreach ($mod in $addons) {
+                    if ($archive.GetEntry("$root/$($mod.Assemblies[0])")) { $mod.Addon }
                 }
+            )
+            if (-not $parts.Count) { throw 'No CUO package found in ZIP.' }
+            $part = if ($parts.Count -gt 1) { 'Complete' } else { $parts[0] }
+            foreach ($component in $parts) {
+                if ($checked.ContainsKey($component)) { throw "Duplicate package: $component" }
+                $checked[$component] = $true
             }
-            if ($checked.ContainsKey($part)) { throw "Duplicate package: $part" }
             $package = Get-CuoPlayerPackage $Configuration $part $layout $GameDir
             Assert-CuoPlayerZip $archive $package
-            $checked[$part] = $true
         } finally {
             $archive.Dispose()
         }

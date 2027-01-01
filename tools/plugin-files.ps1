@@ -126,7 +126,8 @@ function Get-CuoBundledMods {
 
 function Get-CuoSelectedMods([string]$Edition, [switch]$Release) {
     Get-CuoBundledMods | Where-Object {
-        if ($_.PSObject.Properties['Addon']) {
+        if ($Release -and $Edition -eq 'Complete') { $_.Release }
+        elseif ($_.PSObject.Properties['Addon']) {
             $_.Release -and ($_.Addon -eq $Edition -or (-not $Release -and $Edition -eq 'All'))
         }
         elseif ($Release) { $Edition -eq 'Standard' -and $_.Release }

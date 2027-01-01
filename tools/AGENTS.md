@@ -56,10 +56,10 @@
   directory and cleans it on success or failure. Never use a pre-existing
   directory as scratch. Keep any evidence that needs review outside it.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
-  one base ZIP and separate Pinyin Search and CasualtiesCraft add-ons.
-  Select `-Edition Standard|Pinyin|CasualtiesCraft` for one archive or
-  `-Layout Plugins` to omit the loader and app ID from the base. Add-ons
-  include only their files and unique instructions. Ship matching portable PDBs
+  three ZIPs by default (base, Pinyin Search, CasualtiesCraft). Select
+  `-Edition Standard|Pinyin|CasualtiesCraft` for one part or `-Edition Complete`
+  for one ZIP with all three and the loader. `-Layout Plugins` omits the loader
+  and app ID from the base. Ship matching portable PDBs
   for every CUO assembly in Debug and Release, including bundled mods. Keep
   symbols inside the single-file build. After a build, check the file lists
   and matching symbol IDs with `./tools/test-plugin-files.ps1 -Configuration Release`.

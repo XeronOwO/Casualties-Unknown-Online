@@ -22,12 +22,12 @@ CUO 有两种形态，装法一样：
 - **插件文件夹**：主插件、依赖库和随包扩展都在同一目录。保留 CUO 各个 DLL 旁边的同名 PDB，方便从[异常日志](../reference/logs.md)定位到源码行。
 - **[单文件包](../reference/glossary.md)**：`CasualtiesUnknownOnline.dll` 内含托管依赖和调试符号。原生的 `steam_api64.dll` 仍放在旁边，供 Steam 从磁盘加载。
 
-ZIP 采用插件文件夹形式。包内分别提供英文 `CUO-install.txt` 和简体中文 `CUO-install.zh-CN.txt`，两份说明都会列出该包附带的可选扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。
+ZIP 采用插件文件夹形式。基础包和完整包都附有英文说明 `CUO-install.txt` 和简体中文说明 `CUO-install.zh-CN.txt`，其中列出了随包安装的模组。
 
 ## 安装
 
-1. 退出游戏，备份已有模组和配置。Windows x64 首次安装请将 **Base-Full** 解压到 `CasualtiesUnknown.exe` 所在目录。确认 `BepInEx`、`winhttp.dll`、`doorstop_config.ini` 和 `steam_appid.txt` 与游戏程序同级。若已装好 BepInEx 5.4.23.4 x64，且 `steam_appid.txt` 的内容为 `4576490`，可以改用 **Base-Plugins**。
-2. 按需将同一版本的扩展包解压到游戏目录。**Addon-Pinyin** 方便在本机用[拼音搜索](../reference/glossary.md)中文名称，其他玩家可以不装。**Addon-CasualtiesCraft** 会增加游戏内容，参与该世界的所有人都需要安装并启用相同版本。
+1. 退出游戏，备份已有模组和配置。Windows x64 首次安装请将 **Base-Full** 或 **Complete** 解压到 `CasualtiesUnknown.exe` 所在目录。确认 `BepInEx`、`winhttp.dll`、`doorstop_config.ini` 和 `steam_appid.txt` 与游戏程序同级。若已装好 BepInEx 5.4.23.4 x64，且 `steam_appid.txt` 的内容为 `4576490`，可以改用 **Base-Plugins**。
+2. **Complete** 已含两个扩展，无需另装。使用基础包时，可按需将同一版本的扩展包解压到游戏目录。**Addon-Pinyin** 方便在本机用[拼音搜索](../reference/glossary.md)中文名称，其他玩家可以不装。**Addon-CasualtiesCraft** 会增加游戏内容，参与该世界的所有人都需要安装并启用相同版本。
 3. 启动 Steam 和游戏。新装的模组默认启用。可以在**设置 → 模组**中切换启用状态，重启游戏后生效。在主菜单打开 CUO。
 
 更新时退出游戏，分别解压要更新的包，覆盖同名文件即可。保留已有配置和其他扩展。所有人使用同一版 CUO 和相同的同步模组。

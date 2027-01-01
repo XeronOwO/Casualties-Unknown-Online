@@ -1,0 +1,11 @@
+Close the game and back up your mods and settings.
+Extract this ZIP once into the folder containing CasualtiesUnknown.exe.
+It includes BepInEx 5.4.23.4 x64, steam_appid.txt, CUO, Pinyin Search and CasualtiesCraft.
+To update, overwrite matching files. Keep your settings and the PDB files beside their DLLs.
+
+Start Steam and the game. Newly installed mods start enabled. To change which mods load,
+open Settings > Mods and restart the game. Pinyin Search works locally.
+Everyone in a world that uses CasualtiesCraft needs the same version enabled.
+
+Open CUO on the main menu. The host creates a Steam lobby and starts or continues a run.
+Guests join using the lobby ID. Use the same CUO build and matching synchronized mods.

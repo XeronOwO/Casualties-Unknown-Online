@@ -47,7 +47,7 @@ docs/en/reference/mod-api.md | 609a95510193691841ab406634a31e860a8f1851 | docs/z
 docs/en/reference/modification-policy.md | 986533ce147c45fb178bca9d099c3ebf28f85ac5 | docs/zh/reference/modification-policy.md | b661d5072fe97e39c40e5501221aa36654b1860c
 docs/en/reference/protocol-messages.md | 4427bc4fb88f9e502d2a0f66623e3fd91c941181 | docs/zh/reference/protocol-messages.md | 80438aec4325720c140a9baea2441ccff87768bb
 docs/en/reference/README.md | df38ef4c1dde64db334501df2e8c7586d7035e26 | docs/zh/reference/README.md | 248bc6d30a2d3a8ed4157c1814b8552998b1553a
-docs/en/start/install-and-play.md | 750ebf975e76c0ca5b8c25f47b8358759eb9f090 | docs/zh/start/install-and-play.md | 0af277074d2e0683c17df818bcf02de4edf36c1f
+docs/en/start/install-and-play.md | c1b56cf0fa290e214fc075b70cabc8fc9445512f | docs/zh/start/install-and-play.md | 57afc76915465e10ca5b40dedccc834d3f913149
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
 docs/en/start/set-up-dev-environment.md | c5f5b430a49c68ab9c0239e399c507e5b1faf1b5 | docs/zh/start/set-up-dev-environment.md | b4b91b3503f9e5afb2bbe5590649b3e6338162cf
 docs/en/start/what-is-cuo.md | c5bdccdf4ad95881e4d80c271c9b879e981c9da8 | docs/zh/start/what-is-cuo.md | 1d223923e3f6a2845c143c2da38b4dced24d9115

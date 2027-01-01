@@ -5,7 +5,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]$Layout, [string]$BepInExDir) {
     $mods = @(Get-CuoSelectedMods $Edition -Release)
-    $addon = $Edition -ne 'Standard'
+    $complete = $Edition -eq 'Complete'
+    if ($complete -and $Layout -ne 'Full') { throw 'Complete requires -Layout Full.' }
+    $addon = $Edition -notin 'Standard', 'Complete'
     if ($addon) {
         if ($mods.Count -ne 1 -or $mods[0].Addon -ne $Edition) { throw "Unknown add-on: $Edition" }
         $Edition = $mods[0].Addon
@@ -63,25 +65,27 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         $text["CUO-$Edition-install.zh-CN.txt"] = ($noteZh -join "`r`n") + "`r`n"
         return [pscustomobject]@{ Sources = $sources; Text = $text; Plugins = $plugins }
     }
+    $editionLabel = if ($complete) { 'Complete' } else { 'Base' }
+    $instructions = if ($complete) { 'player-install-complete' } else { 'player-install' }
     $note = @(
-        "Casualties Unknown: Online | Base | $Layout | $version"
+        "Casualties Unknown: Online | $editionLabel | $Layout | $version"
         'Casualties Unknown 1.1.0 (Steam build 27388784), Windows x64'
         ''
-        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-install.txt') -Raw -Encoding UTF8).TrimEnd()
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot "$instructions.txt") -Raw -Encoding UTF8).TrimEnd()
         ''
         'Included mods'
         foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
     )
     $text['CUO-install.txt'] = ($note -join "`r`n") + "`r`n"
-    $editionZh = $labelsZh.editionStandard
+    $editionZh = if ($complete) { $labelsZh.editionComplete } else { $labelsZh.editionStandard }
     $layoutZh = if ($Layout -eq 'Full') { $labelsZh.layoutFull } else { $labelsZh.layoutPlugins }
     $noteZh = @(
         ($labelsZh.header -f $editionZh, $layoutZh, $version)
         $labelsZh.gameLine
         ''
-        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-install.zh-CN.txt') -Raw -Encoding UTF8).TrimEnd()
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot "$instructions.zh-CN.txt") -Raw -Encoding UTF8).TrimEnd()
         ''
-        $labelsZh.includedMods
+        if ($complete) { $labelsZh.completeMods } else { $labelsZh.includedMods }
         foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
     )
     $text['CUO-install.zh-CN.txt'] = ($noteZh -join "`r`n") + "`r`n"

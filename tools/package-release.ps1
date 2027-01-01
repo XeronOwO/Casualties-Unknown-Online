@@ -10,6 +10,7 @@ Full includes the loader and Steam app ID. Plugins requires both to be installed
 .PARAMETER Edition
 All builds one base and two separate add-ons. Standard builds the base only.
 Pinyin and CasualtiesCraft each produce only the named add-on.
+Complete combines the base, both add-ons and the loader in one Full ZIP.
 .PARAMETER OutputDir
 Destination directory. Existing ZIP files are never replaced.
 .PARAMETER Version
@@ -17,12 +18,14 @@ Optional filename label. The installed version always comes from the actual asse
 .EXAMPLE
 ./tools/package-release.ps1 -BepInExDir '<game-dir>' -OutputDir './artifacts/playtest'
 .EXAMPLE
+./tools/package-release.ps1 -BepInExDir '<game-dir>' -Edition Complete -OutputDir './artifacts/bundle'
+.EXAMPLE
 ./tools/package-release.ps1 -Layout Plugins -Edition Standard -OutputDir './artifacts/update'
 #>
 param(
     [string]$BepInExDir = $env:CUO_GAME_DIR,
     [ValidateSet('Full', 'Plugins')][string]$Layout = 'Full',
-    [ValidateSet('All', 'Standard', 'Pinyin', 'CasualtiesCraft')][string]$Edition = 'All',
+    [ValidateSet('All', 'Standard', 'Pinyin', 'CasualtiesCraft', 'Complete')][string]$Edition = 'All',
     [string]$OutputDir,
     [string]$Version
 )
@@ -36,14 +39,22 @@ if (-not $Version) { $Version = git -C $repo rev-parse --short HEAD }
 if (-not $Version -or $Version.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
     throw 'The version label must be valid as part of a file name.'
 }
+if ($Edition -eq 'Complete' -and $Layout -ne 'Full') { throw 'Complete requires -Layout Full.' }
+if ($Edition -eq 'Complete' -and -not $BepInExDir) { throw 'Complete requires -BepInExDir <game-dir>.' }
 if ($Layout -eq 'Full' -and $Edition -in 'All','Standard' -and -not $BepInExDir) {
     throw 'Specify -BepInExDir <game-dir> or use -Layout Plugins.'
 }
 $Layout = if ($Layout -eq 'Full') { 'Full' } else { 'Plugins' }
-$editions = 'Standard', 'Pinyin', 'CasualtiesCraft' | Where-Object { $Edition -eq 'All' -or $_ -eq $Edition }
+$editions = 'Standard', 'Pinyin', 'CasualtiesCraft', 'Complete' | Where-Object {
+    $_ -eq $Edition -or ($Edition -eq 'All' -and $_ -ne 'Complete')
+}
 $destinations = [ordered]@{}
 foreach ($variant in $editions) {
-    $part = if ($variant -eq 'Standard') { "Base-$Layout" } else { "Addon-$variant" }
+    $part = switch ($variant) {
+        'Standard' { "Base-$Layout" }
+        'Complete' { 'Complete' }
+        default { "Addon-$variant" }
+    }
     $zip = Join-Path $OutputDir "CUO-$Version-$part.zip"
     if (Test-Path -LiteralPath $zip) { throw "An archive already exists at $zip. Choose a new label or output directory." }
     $destinations.Add($variant, $zip)

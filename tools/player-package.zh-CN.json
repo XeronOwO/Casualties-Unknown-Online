@@ -1,5 +1,7 @@
 {
   "editionStandard": "基础包",
+  "editionComplete": "含拼音搜索和 CasualtiesCraft",
+  "completeMods": "随包安装的模组",
   "layoutAddon": "可选扩展",
   "addonInstall": "请先安装同一版本的 CUO 基础包。退出游戏，把本压缩包解压到 CasualtiesUnknown.exe 所在的文件夹。",
   "addonFiles": "请保留 DLL、同名 PDB 和随附的许可文件。扩展包不包含个人配置。",

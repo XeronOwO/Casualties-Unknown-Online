@@ -100,8 +100,36 @@ if ($BepInExDir) {
     . (Join-Path $PSScriptRoot 'scratch.ps1')
     Invoke-CuoScratch 'package-update' {
         param($dir)
+        $bundle = Join-Path $dir 'bundle'
+        & "$PSScriptRoot/package-release.ps1" -Edition Complete -BepInExDir $BepInExDir -OutputDir $bundle -Version test
+        $complete = Get-CuoRequiredFile $bundle 'CUO-test-Complete.zip'
+        if (@(Get-ChildItem -LiteralPath $bundle).Count -ne 1) { throw 'Expected exactly one complete ZIP.' }
+        $target = Join-Path $dir 'complete'
+        $managed = New-Item -ItemType Directory -Path "$target/CasualtiesUnknown_Data/Managed" -Force
+        Copy-Item -LiteralPath "$PSScriptRoot/../references/Assembly-CSharp.dll" -Destination $managed.FullName
+        [IO.Compression.ZipFile]::ExtractToDirectory($complete, $target)
+        & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
+        $pluginDir = Join-Path $target 'BepInEx/plugins/CasualtiesUnknownOnline'
+        $expected = $expectedParts.Standard + $expectedParts.Pinyin + $expectedParts.CasualtiesCraft
+        $files = @{}
+        foreach ($file in Get-ChildItem -LiteralPath $pluginDir -File) { $files.Add($file.Name, $file.FullName) }
+        Assert-Manifest $files $expected
+        foreach ($path in 'BepInEx/config', 'BepInEx/logs', 'CUO-CasualtiesCraft-install.txt', 'CUO-Pinyin-install.txt') {
+            if (Test-Path -LiteralPath (Join-Path $target $path)) { throw "Unexpected path in complete ZIP: $path" }
+        }
+        foreach ($path in 'winhttp.dll', 'steam_appid.txt', 'CUO-install.txt', 'CUO-install.zh-CN.txt') {
+            $null = Get-CuoRequiredFile $target $path
+        }
+        Write-Output 'PASS: one complete ZIP with loader, base, both add-ons, symbols and bilingual instructions'
         & "$PSScriptRoot/package-release.ps1" -BepInExDir $BepInExDir -OutputDir $dir -Version test
         $baseZip = Join-Path $dir 'CUO-test-Base-Full.zip'
+        if (@(Get-ChildItem -LiteralPath $dir -File).Count -ne 3) { throw 'Expected three separate ZIPs by default.' }
+        try {
+            & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip @($complete, $baseZip) 6>$null
+            throw 'Overlapping packages were accepted.'
+        } catch {
+            if ($_.Exception.Message -ne 'Duplicate package: Standard') { throw }
+        }
         foreach ($first in 'Pinyin', 'CasualtiesCraft') {
             $other = if ($first -eq 'Pinyin') { 'CasualtiesCraft' } else { 'Pinyin' }
             $target = Join-Path $dir $first
@@ -119,6 +147,9 @@ if ($BepInExDir) {
                 & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $installed 6>$null
                 if ([IO.File]::ReadAllText($settings) -ne 'preserve') { throw 'Configuration overwritten.' }
             }
+            [IO.Compression.ZipFile]::ExtractToDirectory($complete, $target, $true)
+            & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
+            if ([IO.File]::ReadAllText($settings) -ne 'preserve') { throw 'Complete update overwrote configuration.' }
             $dll = Join-Path $target 'BepInEx/plugins/CasualtiesUnknownOnline/CasualtiesCraft.dll'
             [IO.File]::WriteAllText($dll, 'corrupt')
             try {
@@ -128,13 +159,15 @@ if ($BepInExDir) {
                 if ($_.Exception.Message -notlike 'Content does not match *CasualtiesCraft.dll') { throw }
             }
             Remove-Item -LiteralPath $dll
-            try {
-                & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $installed 6>$null
-                throw 'Missing add-on accepted.'
-            } catch {
-                if ($_.Exception.Message -notlike 'Missing required file: *CasualtiesCraft.dll') { throw }
+            foreach ($packages in $installed, @($complete)) {
+                try {
+                    & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $packages 6>$null
+                    throw 'Missing add-on accepted.'
+                } catch {
+                    if ($_.Exception.Message -notlike 'Missing required file: *CasualtiesCraft.dll') { throw }
+                }
             }
-            Write-Output "PASS: base, $first, $other, base update, $first update, damaged and missing add-on detection"
+            Write-Output "PASS: base, $first, $other, base update, $first update, complete update, damaged and missing add-on detection"
         }
     }
 }

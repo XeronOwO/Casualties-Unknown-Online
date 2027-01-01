@@ -54,6 +54,29 @@ internal static class EnemyPatches
 		private static bool Prefix(SpiderHandler __instance) => CanCollide(__instance);
 	}
 
+	// The native getter falls back to the local body when no clone is in
+	// range. In flight that fallback must not restart pursuit or a lunge.
+	private static bool HasCrystalTarget(CrystalEnemy crystal)
+	{
+		if (!NoClipFlight.Active)
+		{
+			return true;
+		}
+
+		var target = PlayerCamera.main.body;
+		PatchBridge.EnemyCombat?.OnCrystalEnemyBodyResolved(crystal, ref target);
+		return !NoClipFlight.Owns(target);
+	}
+
+	[HarmonyPatch(typeof(CrystalEnemy), "get_close")]
+	internal static class CrystalInRangePatch
+	{
+		private static void Postfix(CrystalEnemy __instance, ref bool __result)
+		{
+			__result = __result && HasCrystalTarget(__instance);
+		}
+	}
+
 	[HarmonyPatch(typeof(CrystalEnemy), "Update")]
 	internal static class CrystalEnemyUpdatePatch
 	{
@@ -63,6 +86,7 @@ internal static class EnemyPatches
 	[HarmonyPatch(typeof(CrystalEnemy), "FixedUpdate")]
 	internal static class CrystalEnemyFixedUpdatePatch
 	{
-		private static bool Prefix(CrystalEnemy __instance) => __instance.GetComponentInParent<RemoteEnemyDriver>() == null;
+		private static bool Prefix(CrystalEnemy __instance) =>
+			__instance.GetComponentInParent<RemoteEnemyDriver>() == null && HasCrystalTarget(__instance);
 	}
 }

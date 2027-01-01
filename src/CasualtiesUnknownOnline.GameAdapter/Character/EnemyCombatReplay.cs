@@ -118,6 +118,11 @@ internal sealed class EnemyCombatReplay(
 	private void JudgeSpiderBite(BuildingEntity entity, NetworkEntityId enemyId, uint attackSeq)
 	{
 		var spider = entity.GetComponentInChildren<SpiderHandler>();
+		if (NoClipFlight.Active)
+		{
+			return;
+		}
+
 		var body = LocalBody();
 		if (spider == null || body == null) // Unity objects — ==
 		{
@@ -181,6 +186,11 @@ internal sealed class EnemyCombatReplay(
 	private void JudgeCrystalLunge(BuildingEntity entity, NetworkEntityId enemyId, uint attackSeq)
 	{
 		var crystal = entity.GetComponentInChildren<CrystalEnemy>();
+		if (NoClipFlight.Active)
+		{
+			return;
+		}
+
 		var body = LocalBody();
 		if (crystal == null || body == null) // Unity objects — ==
 		{

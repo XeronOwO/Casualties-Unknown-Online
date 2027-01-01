@@ -35,7 +35,8 @@ public static class PlayerStreamWireMapper
 				(entity.InWater ? 0x08u : 0u) |
 				(entity.Moving ? 0x10u : 0u) |
 				(entity.Exercising ? 0x20u : 0u) |
-				(entity.DrillRunning ? 0x40u : 0u),
+				(entity.DrillRunning ? 0x40u : 0u) |
+				(entity.NoClip ? 0x80u : 0u),
 			SwingSeq = entity.SwingSeq,
 			WorkoutType = entity.WorkoutType,
 			NapVariant = entity.NapVariant,
@@ -81,6 +82,7 @@ public static class PlayerStreamWireMapper
 			target.Moving = (wire.ExtendedFlags & 0x10u) != 0;
 			target.Exercising = (wire.ExtendedFlags & 0x20u) != 0;
 			target.DrillRunning = (wire.ExtendedFlags & 0x40u) != 0;
+			target.NoClip = (wire.ExtendedFlags & 0x80u) != 0;
 			target.SwingSeq = wire.SwingSeq;
 			target.WorkoutType = wire.WorkoutType;
 			target.NapVariant = wire.NapVariant;

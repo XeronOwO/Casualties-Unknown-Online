@@ -126,7 +126,8 @@ internal sealed class PlayerCombatSync(
 
 	public PlayerContact? Trace(ulong target, PlayerStrike strike)
 	{
-		if (renderer.HasLeftPlay(target) || !renderer.TryGetRemoteBody(target, out var body)
+		if (entities.GetRemotePlayer(target) is { NoClip: true }
+			|| renderer.HasLeftPlay(target) || !renderer.TryGetRemoteBody(target, out var body)
 			|| body == null || !body.gameObject.activeInHierarchy || !body.alive
 			|| !body.TryGetComponent<RemoteBodyDriver>(out var driver) || driver.BodyToken == 0)
 		{

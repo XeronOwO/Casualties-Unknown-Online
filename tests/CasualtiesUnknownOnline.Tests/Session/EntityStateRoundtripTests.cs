@@ -45,6 +45,7 @@ public class EntityStateRoundtripTests
 		(0x10u, e => e.Moving),
 		(0x20u, e => e.Exercising),
 		(0x40u, e => e.DrillRunning),
+		(0x80u, e => e.NoClip),
 	];
 
 	private static PlayerEntity NewEntity(bool isAttacking = false) =>
@@ -92,9 +93,9 @@ public class EntityStateRoundtripTests
 			or |= bit;
 		}
 
-		Assert.Equal(7, ExtendedFlagBits.Length);
-		Assert.Equal(7, ExtendedFlagBits.Select(b => b.Bit).Distinct().Count());
-		Assert.Equal(0x7Fu, or);
+		Assert.Equal(8, ExtendedFlagBits.Length);
+		Assert.Equal(8, ExtendedFlagBits.Select(b => b.Bit).Distinct().Count());
+		Assert.Equal(0xFFu, or);
 
 		foreach (var (bit, get) in ExtendedFlagBits)
 		{
@@ -114,6 +115,24 @@ public class EntityStateRoundtripTests
 
 			Assert.Equal(bit, entity.ToWirePlayerStreamState().ExtendedFlags);
 		}
+	}
+
+	[Fact]
+	public void FlightIsIndependentOfMovementAndKnockoutsAndClearsOnExit()
+	{
+		var viewer = NewEntity();
+		var owner = NewEntity();
+		owner.NoClip = true;
+		owner.Conscious = false;
+		owner.ToWirePlayerStreamState().ApplyTo(viewer);
+		Assert.True(viewer.NoClip);
+		Assert.False(viewer.Conscious);
+		Assert.False(viewer.DrillRunning);
+		owner.NoClip = false;
+		owner.DrillRunning = true;
+		owner.ToWirePlayerStreamState().ApplyTo(viewer);
+		Assert.False(viewer.NoClip);
+		Assert.True(viewer.DrillRunning);
 	}
 
 	[Fact]

@@ -68,7 +68,8 @@ internal static class BodyPatches
 		// conscious/alive carried rider does NOT skip: the carry relation owns
 		// its transform, not its simulation, so it keeps the whole native pass.
 		private static bool Prefix(Body __instance) =>
-			!CarriedBodySimulation.SkipsNativeSimulation(
+			!NoClipFlight.Owns(__instance)
+			&& !CarriedBodySimulation.SkipsNativeSimulation(
 				__instance.GetComponentInParent<RemoteBodyDriver>() != null,
 				CarriedBodyDriver.IsCarrying(__instance),
 				__instance.alive,
@@ -99,6 +100,44 @@ internal static class BodyPatches
 			HostVitalsPass.IsActive
 			|| CarriedBodySimulation.RunsLimbSimulation(
 				__instance.GetComponentInParent<RemoteBodyDriver>() != null);
+	}
+
+	[HarmonyPatch(typeof(Body), nameof(Body.TryStepUp))]
+	internal static class StepUp
+	{
+		private static bool Prefix(Body __instance) => !NoClipFlight.Owns(__instance);
+	}
+
+	[HarmonyPatch(typeof(Body), nameof(Body.StartClimbing))]
+	internal static class Climb
+	{
+		private static bool Prefix(Body __instance) => !NoClipFlight.Owns(__instance);
+	}
+
+	// Native explosions and gunfire apply hearing loss and knockout by
+	// distance, independently of contact with the body's colliders.
+	[HarmonyPatch(typeof(Body), nameof(Body.HasHearingProtection))]
+	internal static class FlightHearing
+	{
+		private static void Postfix(Body __instance, ref bool __result)
+		{
+			__result |= NoClipFlight.Owns(__instance);
+		}
+	}
+
+	[HarmonyPatch(typeof(PlayerCamera), "HandleAmbientSound")]
+	internal static class FlightWind
+	{
+		private static void Prefix(PlayerCamera __instance, ref float ___windvol)
+		{
+			// Attack recoil may arrive after Body.Update. The native wind loop
+			// reads rigidbody velocity even while simulation is disabled.
+			if (NoClipFlight.Active && __instance == PlayerCamera.main)
+			{
+				__instance.body.rb.velocity = Vector2.zero;
+				___windvol = 0f;
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(Body), "Attack")]
@@ -310,7 +349,7 @@ internal static class BodyPatches
 			// only being carried at. `grounded` stays false, which also keeps the
 			// native auto-stand (Body.cs:2364-2367) out of reach of a body whose
 			// velocity is the carrier's.
-			if (CarriedBodySimulation.CarrierOwnsGroundContact(
+			if (NoClipFlight.Owns(__instance) || CarriedBodySimulation.CarrierOwnsGroundContact(
 				CarriedBodyDriver.IsCarrying(__instance),
 				__instance.alive,
 				__instance.conscious))

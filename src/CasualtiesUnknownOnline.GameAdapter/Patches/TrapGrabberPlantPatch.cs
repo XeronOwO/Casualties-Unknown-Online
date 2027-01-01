@@ -1,5 +1,6 @@
-using UnityEngine;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -14,14 +15,32 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(GrabberPlant), "Update")]
 internal static class TrapGrabberPlantPatch
 {
-	private static void Prefix(GrabberPlant __instance, out bool __state) =>
-		__state = Traverse.Create(__instance).Field("grabBody").GetValue<Rigidbody2D>() != null;
-
-	private static void Postfix(GrabberPlant __instance, bool __state)
+	private static void Prefix(ref Rigidbody2D? ___grabBody, ref float ___grabbedTime,
+		out (bool Held, float? PreviousTime) __state)
 	{
-		if (__state || Traverse.Create(__instance).Field("grabBody").GetValue<Rigidbody2D>() == null)
+		__state = (___grabBody != null, null);
+		if (NoClipFlight.Active)
 		{
-			return; // not the no-grab → grab transition
+			// Keep native tendril animation and audio. Close only the local
+			// contact interval for this update, preserving its real cooldown.
+			__state.PreviousTime = ___grabbedTime;
+			___grabBody = null;
+			___grabbedTime = Time.time;
+		}
+	}
+
+	private static void Postfix(Rigidbody2D? ___grabBody, ref float ___grabbedTime,
+		(bool Held, float? PreviousTime) __state)
+	{
+		if (__state.PreviousTime is { } previous)
+		{
+			___grabbedTime = previous;
+			return;
+		}
+
+		if (__state.Held || ___grabBody == null)
+		{
+			return;
 		}
 
 		var playerCamera = PlayerCamera.main;

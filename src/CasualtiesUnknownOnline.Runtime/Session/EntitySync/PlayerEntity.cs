@@ -69,6 +69,9 @@ public sealed class PlayerEntity(ulong steamId, NetworkEntityId entityId, bool i
 	/// <summary>Whether the player can carry a teammate or choose to climb on or off.</summary>
 	public bool CanControlRide => Alive && Conscious && !Sleeping;
 
+	/// <summary>Current collision-free flight reported by the owner, used for enemy targeting.</summary>
+	public bool NoClip { get; set; }
+
 	/// <summary>True when the player is climbing (currentClimbable, Body.cs:470).</summary>
 	public bool Climbing { get; set; }
 

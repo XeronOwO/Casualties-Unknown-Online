@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
 
@@ -43,8 +44,13 @@ internal static class LaserDronePatches
 		private static void Prefix(LaserDroneScript __instance, out (int Theme, float Time)? __state)
 		{
 			__state = null;
+			if (__instance.open && NoClipFlight.Active && ResolveTarget(__instance) == null)
+			{
+				__instance.Close();
+			}
+
 			if (__instance.open && HostReady() && PlayerCamera.main is { } camera
-				&& ((Vector2)(camera.body.transform.position - __instance.transform.position)).sqrMagnitude > ShotRange * ShotRange)
+				&& (NoClipFlight.Active || ((Vector2)(camera.body.transform.position - __instance.transform.position)).sqrMagnitude > ShotRange * ShotRange))
 			{
 				__state = (camera.currentThreatTheme, camera.threatMusicTime);
 			}
@@ -71,6 +77,9 @@ internal static class LaserDronePatches
 	[HarmonyPatch(typeof(LaserDroneScript), "FixedUpdate")]
 	internal static class FixedUpdatePatch
 	{
+		private static bool Prefix(LaserDroneScript __instance) =>
+			!__instance.open || !NoClipFlight.Active || ResolveTarget(__instance) != null;
+
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
 			ReplaceBodyPosition(instructions, "FixedUpdate", expected: 1);
 	}
@@ -117,12 +126,17 @@ internal static class LaserDronePatches
 		&& WorldGeneration.world != null && !WorldGeneration.world.generatingWorld
 		&& PlayerCamera.main != null && PlayerCamera.main.body != null;
 
-	private static Vector3 TargetPosition(LaserDroneScript drone)
+	// A closed drone only tests distance. Keep an absent target outside
+	// both detection radii without pointing an open drone at a fake body.
+	private static Vector3 TargetPosition(LaserDroneScript drone) =>
+		ResolveTarget(drone) ?? drone.transform.position + Vector3.up * (ShotRange + 1f);
+
+	private static Vector3? ResolveTarget(LaserDroneScript drone)
 	{
 		var local = PlayerCamera.main.body.transform.position;
 		return HostReady() && PatchBridge.LaserDrone is { } port
 			? port.SelectLaserDroneTarget(drone.transform.position, local, ShotRange)
-			: local;
+			: NoClipFlight.Active ? null : local;
 	}
 
 	private static void SetBuildingHealth(BuildingEntity building, float health)

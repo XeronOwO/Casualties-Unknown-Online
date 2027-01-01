@@ -100,6 +100,7 @@ internal sealed class LocalBodyStatePublisher(
 		// The host clone's vitals-model inputs, read off the owner's own body (HostVitalsInputs owns
 		// the walk threshold, the workout flag and the climb state; the receiver is the host pass).
 		var vitals = HostVitalsInputs.FromBody(body);
+		entities.LocalPlayer.NoClip = NoClipFlight.Owns(body);
 		entities.LocalPlayer.SubjectIndex = body.charType;
 		entities.LocalPlayer.TrackBody(body.GetInstanceID(), body.alive);
 		entities.PublishLocalState(

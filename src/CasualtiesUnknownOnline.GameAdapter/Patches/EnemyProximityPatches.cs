@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
 
@@ -72,8 +73,11 @@ internal static class EnemyProximityPatches
 	[HarmonyPatch(typeof(XalorisScript), "OnWillRenderObject")]
 	internal static class XalorisTickPatch
 	{
-		private static void Prefix(XalorisScript __instance, out float __state) =>
+		private static bool Prefix(XalorisScript __instance, out float __state)
+		{
 			__state = Traverse.Create(__instance).Field("lastTime").GetValue<float>();
+			return !NoClipFlight.Active;
+		}
 
 		private static void Postfix(XalorisScript __instance, float __state)
 		{

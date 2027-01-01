@@ -182,6 +182,22 @@ Clearing the decoration reveals the original backdrop. Only the foreground
 participates in mining reports. Both planes share the layer's reliable
 `WorldBlockState` channel, reconnect table, save cut and restore path.
 
+## Noclip
+
+While flying, the native console moves the local body. Releasing movement
+holds that position even when the player loses consciousness. The root and
+limbs have no independent fall, impact velocity or wind loop. Recovery uses
+the body's usual ability to stand. Leaving flight restores contact at the
+current position, with limb simulation for a free ragdoll. An existing
+carrier retains control of a passenger.
+
+The player stream marks flight so that the host can leave that player out
+of enemy and turret targeting. An ordinary teammate remains a valid target
+even when the host flies. With no target, attacks must not fall back to the
+host. Local contact checks also exclude flying players from sonic blasts,
+grabbing plants, explosion impacts and the cargo insertion trigger. Flight
+does not heal wounds or prevent existing conditions from progressing.
+
 ## Refusals
 
 | Condition | The player reads |

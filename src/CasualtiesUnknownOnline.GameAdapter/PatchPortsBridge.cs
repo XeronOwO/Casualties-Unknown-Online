@@ -107,7 +107,7 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public object? OnCrystalLungeBegin(CrystalEnemy enemy) => domains.EnemyCombat.OnCrystalLungeBegin(enemy);
 	public void OnCrystalLungeEnd(object? state) => domains.EnemyCombat.OnCrystalLungeEnd(state);
 
-	public Vector3 SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
+	public Vector3? SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
 		domains.EnemyCombat.SelectTargetPosition(dronePosition, localPosition, range);
 	public (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>
 		domains.EnemyCombat.ResolveCeilingTurretAim(turret);

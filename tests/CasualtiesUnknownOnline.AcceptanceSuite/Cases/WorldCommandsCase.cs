@@ -67,6 +67,7 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 
 			await VerifyHeal(guest, host, "/heal", 1);
 			await VerifyHeal(host, guest, "/heal @a", 2);
+			await FlightAsync();
 			var who = await fixture.ReadAsync(guest, "console-registry", token);
 			var speaker = Text(who, "speaker");
 			var before = await Native("read");
@@ -157,6 +158,65 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 		await ThrowRestoredItem(releasedId);
 		await DrillGravity("native", 0f);
 		await DrillGravity("online", 1f);
+
+		async Task FlightAsync()
+		{
+			Task<JsonElement> Read(string url, string mode = "read") =>
+				fixture.ReadAsync(url, "noclip-flight", token, ("mode", mode));
+
+			await Command(host, "/noclip @a on", token);
+			try
+			{
+				foreach (var url in new[] { host, guest })
+				{
+					var role = url == host ? "host" : "member";
+					await UntilAsync(() => Read(url), state => Flag(state, "flying") && Flag(state, "remote")
+						&& Flag(state, "standing"), role + " pair in flight", token);
+					var hazards = await Read(url, "hazards");
+					var plant = await Read(url, "plant");
+					var targets = await Read(url, "targets");
+					context.Read(role + " flight targets", targets);
+					Require(targets.GetProperty("crystal").ValueKind == JsonValueKind.False
+						&& targets.GetProperty("drone").ValueKind == JsonValueKind.False, role + " targeted in flight");
+					context.Read(role + " flight hazards", hazards);
+					context.Read(role + " flight grab", plant);
+					Require(new[] { "heart", "turret", "cannon", "hit" }.All(key => hazards.GetProperty(key).ValueKind == JsonValueKind.False)
+						&& plant.GetProperty("snag").ValueKind == JsonValueKind.False, role + " triggered a hazard");
+
+					for (var pass = 0; pass < 2; pass++)
+					{
+						var collapse = await Read(url, "collapse");
+						Require(!Flag(collapse, "standing") && !Flag(collapse, "limbs"), role + " falling ragdoll");
+						var impulse = await Read(url, "impact");
+						var stable = await UntilAsync(() => Read(url), state => Int(state, "frame") > Int(impulse, "frame") + 3,
+							role + " after impulse", token);
+						context.Read(role + " suspended " + pass, stable);
+						Require(!Flag(stable, "simulated") && !Flag(stable, "limbs") && Flag(stable, "protectedEars")
+							&& Near(stable, "height", Number(collapse, "anchor"))
+							&& Near(stable, "torso", Number(collapse, "torso"))
+							&& Near(stable, "velocity", 0) && Near(stable, "last", 0) && Near(stable, "wind", 0),
+							role + " retained fall motion: " + stable);
+						await Command(host, "/heal @a", token);
+						await UntilAsync(() => Read(url), state => Flag(state, "standing") && Flag(state, "conscious"),
+							role + " recovery", token);
+					}
+				}
+			}
+			finally
+			{
+				using var reset = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+				await Command(host, "/noclip @a off", reset.Token);
+			}
+
+			foreach (var url in new[] { host, guest })
+			{
+				await UntilAsync(() => Read(url), s => !Flag(s, "flying") && !Flag(s, "remote") && Flag(s, "simulated"),
+					"normal physics and targeting", token);
+				var targets = await Read(url, "targets");
+				context.Read((url == host ? "host" : "member") + " normal targets", targets);
+				Require(Flag(targets, "crystal") && Flag(targets, "drone"), "missing targets after landing");
+			}
+		}
 
 		async Task DrillGravity(string route, float expected)
 		{

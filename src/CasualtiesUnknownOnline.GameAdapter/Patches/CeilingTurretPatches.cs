@@ -38,7 +38,7 @@ internal static class CeilingTurretPatches
 			// Run its native tracking from Update so every in-world target gets the same clock.
 			var camera = PlayerCamera.main;
 			var previousThreat = camera.threatMusicTime;
-			var nearby = IsNearBody(__instance.transform.position);
+			var nearby = !NoClipFlight.Active && IsNearBody(__instance.transform.position);
 			var previousAim = _hostAim;
 			_hostAim = aim;
 			try
@@ -60,7 +60,7 @@ internal static class CeilingTurretPatches
 	[HarmonyPatch(typeof(CeilingTurret), "OnWillRenderObject")]
 	internal static class RenderPatch
 	{
-		private static bool Prefix() => WorldReady() && (!Host || _hostAim.HasValue);
+		private static bool Prefix() => WorldReady() && (Host ? _hostAim.HasValue : !NoClipFlight.Active);
 
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
@@ -256,7 +256,7 @@ internal static class CeilingTurretPatches
 	}
 
 	private static bool SkipBody(List<Body> hit, Body body) =>
-		(IsReplay && body != PlayerCamera.main.body) || hit.Contains(body);
+		NoClipFlight.Owns(body) || (IsReplay && body != PlayerCamera.main.body) || hit.Contains(body);
 
 	private static void ReplaceCall(List<CodeInstruction> code, MethodInfo original, string replacement, int count = 1)
 	{

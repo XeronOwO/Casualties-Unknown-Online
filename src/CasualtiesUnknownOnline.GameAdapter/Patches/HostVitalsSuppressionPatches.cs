@@ -39,6 +39,14 @@ internal static class HostVitalsSuppressionPatches
 	internal static class BodyRagdollPatch
 	{
 		private static bool Prefix() => !HostVitalsPass.IsActive;
+
+		private static void Postfix(Body __instance)
+		{
+			if (NoClipFlight.Owns(__instance))
+			{
+				NoClipFlight.Freeze(__instance);
+			}
+		}
 	}
 
 	/// <summary>

@@ -234,7 +234,7 @@ docs/backlog/done/turret-warning-lifetime.md | keep | index | docs/backlog/READM
 docs/backlog/todo/laboratory-story-visuals.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/liquid-movement.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mini-barrel-generation.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/noclip-state-and-hazards.md | keep | index | docs/backlog/README.md
+docs/backlog/done/noclip-state-and-hazards.md | keep | index | docs/backlog/README.md
 docs/backlog/done/recursive-canteen.md | keep | index | docs/backlog/README.md
 docs/backlog/done/sleep-speed-consciousness.md | keep | index | docs/backlog/README.md
 docs/backlog/done/spectator-scene-bounds.md | keep | index | docs/backlog/README.md

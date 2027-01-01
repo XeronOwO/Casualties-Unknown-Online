@@ -85,10 +85,15 @@ internal sealed class EnemyCombatDirector(
 		}
 	}
 
-	internal Vector3 SelectTargetPosition(Vector3 origin, Vector3 fallback, float range)
+	internal Vector3? SelectTargetPosition(Vector3 origin, Vector3 fallback, float range)
 	{
 		var nearest = EnemyCombatPolicy.SelectNearest(_targets.Facts(), (origin.x, origin.y), range);
-		return nearest is { } target ? new Vector3(target.Position.X, target.Position.Y, fallback.z) : fallback;
+		if (nearest is { } target)
+		{
+			return new Vector3(target.Position.X, target.Position.Y, fallback.z);
+		}
+
+		return NoClipFlight.Active ? null : fallback;
 	}
 
 	internal (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>

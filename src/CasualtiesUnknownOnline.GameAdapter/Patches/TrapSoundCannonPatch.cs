@@ -5,6 +5,7 @@ using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Run;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
 
@@ -71,7 +72,20 @@ internal static class TrapSoundCannonPatch
 		return true;
 	}
 
-	private static void Prefix(bool ___spent, out bool __state) => __state = ___spent;
+	private static bool Prefix(bool ___spent, ref bool ___charging, ref float ___chargeTime, out bool __state)
+	{
+		__state = ___spent;
+		if (!NoClipFlight.Active)
+		{
+			return true;
+		}
+
+		// A shot targets the body on this client. Cancel its wind-up without
+		// consuming the shared trap or carrying a near-complete shot into landing.
+		___charging = false;
+		___chargeTime = 0f;
+		return false;
+	}
 
 	private static void Postfix(SoundCannon __instance, bool ___spent, bool __state)
 	{

@@ -230,6 +230,7 @@ internal static class BodyUpdatePatch
 	/// </summary>
 	private static void Postfix(Body __instance)
 	{
+		NoClipFlight.AfterBodyUpdate(__instance);
 		if (CarriedBodySimulation.SuppressesMovement(
 			CarriedBodyDriver.IsCarrying(__instance),
 			__instance.alive,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -11,6 +12,11 @@ internal static class ExplosionBodyEffect
 {
 	internal static void ApplyToLocalBodies(ExplosionParams param)
 	{
+		if (NoClipFlight.Active)
+		{
+			return;
+		}
+
 		if (PlayerCamera.main != null && PlayerCamera.main.body != null
 			&& Vector2.Distance(param.position, PlayerCamera.main.body.transform.position) < param.range * 2.5f
 			&& !PlayerCamera.main.body.HasHearingProtection())

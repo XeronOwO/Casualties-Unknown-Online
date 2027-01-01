@@ -60,12 +60,7 @@ internal sealed class LocalTravel : ILocalTravel
 					return false;
 				}
 
-				console.noClip = instruction.Enabled ?? !console.noClip;
-				console.noClipPos = body.transform.position;
-				body.rb.velocity = Vector2.zero;
-				body.lastTimeStepVelocity = Vector2.zero;
-				// Leaving flight mid-ride must not re-enable gravity before the rider is released.
-				body.rb.simulated = !console.noClip && !CarriedBodyDriver.IsCarrying(body);
+				NoClipFlight.Set(body, console, instruction.Enabled ?? !console.noClip);
 				return true;
 			case TravelAction.Unchipped:
 				world.SetUnchipped(instruction.Enabled!.Value);

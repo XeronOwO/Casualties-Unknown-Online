@@ -64,4 +64,17 @@ internal sealed class ModNetworkAdapter(ModChannel channel, ModManifest manifest
 		log.LogWarning("[Mods] {ModId} {Call} refused the value — {Reason}", manifest.Id, call, refusal);
 		return false;
 	}
+
+	public event Action<ulong, ModValue>? CosmeticReceived;
+
+	internal void ReceiveCosmetic(ulong origin, ModValue value) => CosmeticReceived?.Invoke(origin, value);
+
+	public void SendCosmetic(ulong recipient, ModValue value)
+	{
+		if (manifest.NetworkMode == NetworkMode.Cosmetic && CanSend()
+			&& TryEncode(nameof(SendCosmetic), value, out var encoded))
+		{
+			channel.SendCosmetic(manifest.Id, recipient, encoded);
+		}
+	}
 }

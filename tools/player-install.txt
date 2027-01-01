@@ -10,3 +10,10 @@ Keep matching PDBs beside their DLLs so logs can identify source lines.
 Start Steam and the game. To change which mods load, open Settings > Mods and restart after a change.
 Open CUO at the main menu. The host creates a Steam lobby and starts or continues a run.
 Guests join using the lobby ID. Use the same CUO build and matching synchronized mods.
+
+Each mod has its own folder under BepInEx/plugins/. When upgrading from the unified folder,
+back up the old CasualtiesUnknownOnline folder outside plugins before extracting the new
+base and your chosen add-ons. Keep BepInEx/config and CustomSprites.
+With Skin Sync installed, put local skins in BepInEx/plugins/CustomSprites/ and use Online >
+Skin Sync to preview and apply one. Only participants with the mod see custom appearances.
+Received skins stay in memory.

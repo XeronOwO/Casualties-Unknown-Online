@@ -40,6 +40,7 @@ context.Ui.Unregister("status");
 - **作用域**：`IModUi` 是每个模组独有的本地界面注册表。在 `Bind` 中登记 id、标题和绘制回调，CUO 在界面可见时每帧调用回调。模组无需引用 Unity 类型。
 - **不需要权限**：一个界面窗口本身碰不到网络、会话或游戏权威状态，所以任何网络模式都能用。要共享的界面状态仍然走 `IModNetwork`／`IModCommands`；窗口只是在本地把那份状态显示出来。
 - **独立浮窗**：`Register` 向回调传入 `IModUiWindow`，可调用 `Label`、`Button`（点击时返回 true）、`TextField`（返回编辑后的文本）和 `Separator`。
+- **独立联机页签（实验性）**。使用 `RegisterOnlineTab`、`ToggleOnlineTab` 和 `Preview` 构建[独立的任务页面](../how-to/add-a-ui-panel.md)。
 - **原生设置分区（实验性）**：用 `context.Ui.RegisterLayout(id, title, draw)` 注册分区，联机窗口会出现[「模组」页](../how-to/add-a-ui-panel.md)。`IModUiLayout` 提供 `Row`、`Label`、`Button`、`TextField`、`Toggle`、`Dropdown` 和 `Slider`。交互控件的 id 在分区内必须唯一，模组在输入回调中保存新值。
 - **规则**：id 或标题为空、绘制回调为 `null` 会被拒绝。浮窗和分区在同一模组内不能重名，均可通过 `WindowIds`、`IsRegistered`、`Unregister` 查询或注销。
 - **失败隔离**：绘制回调抛异常，会在窗口里显示一行错误并由插件记日志；它永远不会破坏界面帧。

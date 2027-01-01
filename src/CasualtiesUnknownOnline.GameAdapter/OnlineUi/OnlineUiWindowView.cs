@@ -194,8 +194,22 @@ internal sealed class OnlineUiWindowView
 		closeRect.anchoredPosition = new Vector2(-4f, 0f);
 		closeRect.sizeDelta = new Vector2(CloseWidth, CloseHeight);
 
-		var tabRow = OnlineUiSurfaceParts.CreateRect("Tabs", root.transform, typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-		DeclareBandHeight(tabRow, TabHeight);
+		var band = OnlineUiSurfaceParts.CreateRect("Tab viewport", root.transform, typeof(Image), typeof(RectMask2D), typeof(ScrollRect), typeof(LayoutElement));
+		DeclareBandHeight(band, TabHeight);
+		band.GetComponent<Image>().color = Color.clear;
+		var tabRow = OnlineUiSurfaceParts.CreateRect("Tabs", band, typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+		tabRow.anchorMin = Vector2.zero;
+		tabRow.anchorMax = Vector2.up;
+		tabRow.pivot = new Vector2(0f, 0.5f);
+		tabRow.sizeDelta = Vector2.zero;
+		tabRow.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+		var strip = band.GetComponent<ScrollRect>();
+		strip.viewport = band;
+		strip.content = tabRow;
+		strip.vertical = false;
+		strip.horizontal = true;
+		strip.movementType = ScrollRect.MovementType.Clamped;
+		strip.scrollSensitivity = 42f;
 		var tabs = tabRow.GetComponent<HorizontalLayoutGroup>();
 		tabs.spacing = LineSpacing;
 		tabs.childAlignment = TextAnchor.MiddleLeft;
@@ -381,6 +395,7 @@ internal sealed class OnlineUiWindowView
 		// The strip's views are reconciled BEFORE their widths are read, because what a tab asks for is its
 		// caption at the size it now draws at.
 		var tabsChanged = _views.Sync(_tabs, tabs, _tabRow);
+		var reveal = -1;
 		_structureDirty |= tabsChanged;
 
 		for (var index = 0; index < tabs.Count; index++)
@@ -392,6 +407,7 @@ internal sealed class OnlineUiWindowView
 				_activeTab = tabs[index].Id;
 				_scroll.StopMovement();
 				_content.anchoredPosition = Vector2.zero;
+				reveal = index;
 			}
 		}
 
@@ -412,6 +428,12 @@ internal sealed class OnlineUiWindowView
 		if (tabsChanged)
 		{
 			LayoutRebuilder.ForceRebuildLayoutImmediate(_tabRow);
+		}
+		if (reveal >= 0)
+		{
+			var offset = OnlineUiTabLayout.RevealOffset(widths, reveal, -_tabRow.anchoredPosition.x, TabStripWidth, LineSpacing);
+			_tabRow.parent.GetComponent<ScrollRect>().StopMovement();
+			_tabRow.anchoredPosition = new Vector2(-Mathf.Max(0f, offset), 0f);
 		}
 	}
 

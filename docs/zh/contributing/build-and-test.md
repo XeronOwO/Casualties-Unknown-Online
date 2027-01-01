@@ -93,8 +93,8 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 ```
 
 - 显式指定 `-GameDir`，先退出目标游戏实例。单独部署到沙盒时，部署和校验都加 `-Sandboxed`。
-  默认部署 Debug 基础版。要附带扩展，两条命令都加 `-Edition Pinyin`、`-Edition CasualtiesCraft` 或 `-Edition All`。测试 Release 时，两条命令都加 `-Configuration Release`。
-- 开发、验收和玩家 ZIP 都把插件、依赖和随附模组放在 `BepInEx/plugins/CasualtiesUnknownOnline/`。
+  默认部署 Debug 基础版。要附带扩展，两条命令都加 `-Edition Pinyin`、`-Edition CasualtiesCraft`、`-Edition SkinSync` 或 `-Edition All`。测试 Release 时，两条命令都加 `-Configuration Release`。
+- 开发、验收和玩家 ZIP 均按 `tools/bundled-mods.json` 放置文件。主插件和共享库位于 `BepInEx/plugins/CasualtiesUnknownOnline/`，各模组的 DLL、匹配的 PDB 和授权说明各自放在同级目录中。
   开发部署包含示例模组，`-Acceptance` 另带验收驱动，玩家 ZIP 不含这两项。从旧版开发布局升级时，先把旧目录中的同一模组移出插件目录，避免重复加载。
 - Debug 和 Release 都为每个 CUO 程序集生成同名的可移植 PDB。它们帮助[日志](../reference/logs.md)标出源码行，不会关闭 Release 优化。
   `verify-deploy.ps1` 核对 DLL 和 PDB 的哈希，成功时返回 `0` 并打印 `ProductVersion`。版本中的提交号后有 `-dirty`，表示构建时有未提交的改动。

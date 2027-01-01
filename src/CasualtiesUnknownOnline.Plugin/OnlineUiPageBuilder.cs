@@ -103,7 +103,10 @@ internal sealed class OnlineUiPageBuilder
 		foreach (var section in layouts)
 		{
 			var rows = section.Build(_actions);
-			Section($"{section.Title} ({section.ModId})");
+			if (!section.IsTab)
+			{
+				Section($"{section.Title} ({section.ModId})");
+			}
 			if (rows is null)
 			{
 				Status(T("mods.layout_error"), OnlineUiTheme.Error);

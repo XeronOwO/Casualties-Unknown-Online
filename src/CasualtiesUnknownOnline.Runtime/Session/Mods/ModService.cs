@@ -126,6 +126,8 @@ public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModC
 
 	public IReadOnlyList<ModUiSection> Layouts => _lifecycle.Layouts;
 
+	public ModUiSection? TakeTabToggle() => _lifecycle.TakeTabToggle();
+
 	public IReadOnlyList<ModContentRegistration> Entries => _lifecycle.Entries;
 
 	/// <summary>Test seam (InternalsVisibleTo): the loaded instances, in discovery order — the lifecycle tests assert on them.</summary>

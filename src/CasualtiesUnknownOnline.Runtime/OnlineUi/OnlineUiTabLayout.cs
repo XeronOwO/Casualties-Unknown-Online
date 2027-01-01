@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
@@ -87,5 +88,17 @@ public static class OnlineUiTabLayout
 		}
 
 		return widths;
+	}
+
+	/// <summary>Keep a visible tab stationary, or reveal just its clipped edge.</summary>
+	public static float RevealOffset(IReadOnlyList<float> widths, int selected, float current, float viewport, float gap)
+	{
+		var left = 0f;
+		for (var i = 0; i < selected; i++)
+		{
+			left += widths[i] + gap;
+		}
+		var start = Math.Min(left, left + widths[selected] - viewport);
+		return Math.Max(0, Math.Clamp(current, start, left));
 	}
 }

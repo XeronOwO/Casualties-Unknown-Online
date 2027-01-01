@@ -10,3 +10,9 @@ Addon-CasualtiesCraft 会增加游戏内容，参与该世界的所有人都需�
 启动 Steam 和游戏。要调整启用的模组，请在「设置 → 模组」中修改，然后重启游戏。
 在主菜单打开 CUO。主机创建 Steam 大厅后开局或继续游戏，其他人输入大厅 ID 加入。
 所有人使用同一版 CUO 和相同的同步模组。
+
+各模组在 BepInEx/plugins/ 下各占一个文件夹。首次从旧版升级时，请先将原有的
+CasualtiesUnknownOnline 文件夹备份到 plugins 目录外，再解压新版和要保留的扩展。
+请保留 BepInEx/config 和 CustomSprites。安装皮肤同步后，将自己的皮肤文件夹放在
+BepInEx/plugins/CustomSprites/ 下，在联机窗口的「皮肤同步」页预览并应用。
+只有启用该扩展的玩家会看到自定义外观，收到的皮肤仅在内存中保留。

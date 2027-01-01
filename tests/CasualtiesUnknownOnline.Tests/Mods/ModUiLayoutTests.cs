@@ -24,6 +24,40 @@ public sealed class ModUiLayoutTests
 
 	private void Send(OnlineUiIntent intent) => _actions[intent.ControlId](intent);
 
+	[Theory]
+	[InlineData(0, 120, 0)]
+	[InlineData(1, 20, 20)]
+	[InlineData(2, 0, 120)]
+	public void SelectingAnOverflowTabRevealsOnlyItsClippedEdge(int index, float previous, float expected)
+	{
+		Assert.Equal(expected, OnlineUiTabLayout.RevealOffset([100, 100, 100], index, previous, 200, 10));
+	}
+
+	[Fact]
+	public void OnlineTabsUseScopedKeysAndUnregisterWithTheirPreview()
+	{
+		var first = Registry();
+		var second = Registry("other");
+		var pixels = new byte[400];
+		Assert.True(first.RegisterOnlineTab("look", "example.title", page => page.Preview(pixels, 10)));
+		Assert.False(first.RegisterLayout("look", "Existing", _ => { }));
+		Assert.True(second.RegisterOnlineTab("look", "other.title", _ => { }));
+		var tab = Assert.Single(first.Layouts);
+		Assert.True(tab.IsTab);
+		Assert.NotEqual(tab.TabKey, Assert.Single(second.Layouts).TabKey);
+		Assert.True(first.ToggleOnlineTab("look"));
+		Assert.True(tab.TakeToggle());
+		Assert.False(tab.TakeToggle());
+		var preview = Assert.Single(Assert.Single(tab.Build(_actions)!).Elements);
+		Assert.Equal(OnlineUiElementKind.Preview, preview.Kind);
+		Assert.Same(pixels, preview.PreviewRgba);
+		Assert.Equal(10, preview.PreviewEdge);
+		Assert.True(first.Unregister("look"));
+		Assert.False(first.ToggleOnlineTab("look"));
+		Assert.Empty(tab.Build(_actions)!);
+		Assert.Null(Build(page => page.Preview(pixels, 11)));
+	}
+
 	[Fact]
 	public void RowsUseNativeElementsAndDoNotCallHandlersUntilInput()
 	{

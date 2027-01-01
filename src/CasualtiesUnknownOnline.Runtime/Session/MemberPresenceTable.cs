@@ -28,6 +28,7 @@ public sealed class MemberPresenceTable
 		public bool Handshaken; // protocol handshake completed
 		public bool InWorld; // in the world (menu/loading = false)
 		internal ulong VoiceLink;
+		internal HashSet<string> CosmeticChannels { get; } = new(StringComparer.Ordinal);
 		internal ulong JudgedLimbSequence;
 		internal ulong HealInstructionId;
 

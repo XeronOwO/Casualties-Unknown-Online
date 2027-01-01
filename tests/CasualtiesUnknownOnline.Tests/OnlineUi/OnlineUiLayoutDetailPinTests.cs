@@ -116,7 +116,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
 		{ nameof(ThePageStartsBelowTheTabStrip), "adapter/OnlineUiWindowView.cs", "shell.spacing = OnlineUiWindowLayout.TabGap;", "shell.spacing = 0f;", "bands stacked with no gap between them" },
-		{ nameof(ThePageStartsBelowTheTabStrip), "adapter/OnlineUiWindowView.cs", "DeclareBandHeight(tabRow, TabHeight);", "// the tab strip declares no height of its own", "a tab strip the engine cannot size" },
+		{ nameof(ThePageStartsBelowTheTabStrip), "adapter/OnlineUiWindowView.cs", "DeclareBandHeight(band, TabHeight);", "// the tab strip declares no height of its own", "a tab strip the engine cannot size" },
 		{ nameof(EveryControlOfAPageIsTheSameCompactHeight), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = height;", "_layout.preferredHeight = _rect.sizeDelta.y;", "a control that takes the game's own authored height" },
 		{ nameof(ALabelIsAsTallAsItsWrappedText), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = -1f;", "_layout.preferredHeight = _typography.Size + OnlineUiControlFactory.LabelHeightPadding;", "a label pinned to one line while its text wraps" },
 		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "ApplyRowRoomToText(_caption);", "// the label keeps the page's own edge", "a name that is a line of its own, starting at the page's edge while every row's label starts inside it" },
@@ -226,7 +226,9 @@ public sealed class OnlineUiLayoutDetailPinTests
 			&& flat.Contains("shell.spacing = OnlineUiWindowLayout.TabGap;", StringComparison.Ordinal)
 			&& flat.Contains("shell.childForceExpandHeight = false;", StringComparison.Ordinal)
 			&& flat.Contains("DeclareBandHeight(titleBar, TitleHeight);", StringComparison.Ordinal)
-			&& flat.Contains("DeclareBandHeight(tabRow, TabHeight);", StringComparison.Ordinal)
+			&& flat.Contains("DeclareBandHeight(band, TabHeight);", StringComparison.Ordinal)
+			&& flat.Contains("strip.content = tabRow;", StringComparison.Ordinal)
+			&& flat.Contains("strip.viewport = band;", StringComparison.Ordinal)
 			&& flat.Contains("scrollLayout.flexibleHeight = 1f;", StringComparison.Ordinal)
 			&& !flat.Contains("TitleHeight + TabHeight", StringComparison.Ordinal);
 	}

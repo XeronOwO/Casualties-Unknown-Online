@@ -30,6 +30,19 @@ public sealed class ModUiSection
 	public string Id { get; }
 	public string Title { get; }
 
+	public bool IsTab { get; internal init; }
+	public string TabKey => _prefix + "tab";
+	private bool _toggle;
+
+	internal void RequestToggle() => _toggle = true;
+
+	public bool TakeToggle()
+	{
+		var requested = _registered && _toggle;
+		_toggle = false;
+		return requested;
+	}
+
 	internal void Unregister() => _registered = false;
 
 	/// <summary>Publish the rows and their actions together. Null signals a failed section, not a failed page.</summary>

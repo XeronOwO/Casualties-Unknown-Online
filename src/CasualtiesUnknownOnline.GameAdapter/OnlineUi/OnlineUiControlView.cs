@@ -267,6 +267,10 @@ internal sealed class OnlineUiControlView
 		_applying = true;
 		try
 		{
+			if (element.Kind == OnlineUiElementKind.Preview)
+			{
+				_root.GetComponent<OnlineUiPreview>().Show(element.PreviewRgba!, element.PreviewEdge);
+			}
 			_fields.Apply(element, kindChanged);
 			if (_hoverText == null && !string.IsNullOrWhiteSpace(element.HoverText))
 			{
@@ -416,6 +420,10 @@ internal sealed class OnlineUiControlView
 		}
 
 		var height = _typography.IsPlayerMenu ? 31f : OnlineUiWindowLayout.ControlHeight;
+		if (element.Kind == OnlineUiElementKind.Preview)
+		{
+			height = element.Width;
+		}
 		if (!_layout.preferredHeight.Equals(height))
 		{
 			_layout.preferredHeight = height;

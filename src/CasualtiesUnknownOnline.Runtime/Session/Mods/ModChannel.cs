@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 
 /// <summary>
 /// The mod-message channel (NetMsg.ModMessage — Phase 4 Mod API). Report/定向
-/// semantics, star topology, NO auto-relay: a guest's SendToHost reaches the
+/// semantics, star topology, no automatic relay for ordinary messages: a guest's SendToHost reaches the
 /// host's copy of the mod only; directed/broadcast sends are host-only. Guard
 /// semantics are explicit per call: the wrong role is a no-op (a host mod
 /// "sending to host" is talking to itself locally; a guest has no peer
@@ -160,5 +160,75 @@ public sealed class ModChannel(ISessionControl session, PacketSender sender, ILo
 		_log.LogWarning("Mod {ModId} payload {Length} bytes exceeds the {Cap} cap (or is null) — refused.",
 			modId, payload?.Length ?? 0, MaxPayloadBytes);
 		return false;
+	}
+
+	internal void SendCosmetic(string modId, ulong target, byte[] payload)
+	{
+		if (!_session.SessionActive || target == 0 || target == _session.LocalSteamId
+			|| !_session.TryGetMember(target, out var member) || !CheckLength(modId, payload))
+		{
+			return;
+		}
+
+		var host = _session.Role == SessionRole.Host;
+		if (host && (!member.Handshaken || !member.CosmeticChannels.Contains(modId)))
+		{
+			return;
+		}
+
+		_sender.Send(host ? target : _session.HostSteamId, NetMsg.ModMessage, new ModMessageMsg
+		{
+			ModId = modId,
+			Payload = payload,
+			CosmeticTarget = target,
+			CosmeticOrigin = host ? _session.LocalSteamId : 0,
+		});
+	}
+
+	// Called after transport, size and rate checks. Forward the validated encoding
+	// once, without coupling an optional guest mod to a host installation.
+	internal bool TryDeliverCosmetic(ulong sender, ModMessageMsg frame, out ulong origin)
+	{
+		origin = 0;
+		if (!_session.SessionActive || !string.IsNullOrEmpty(frame.PacketId)
+			|| frame.CosmeticTarget == 0 || string.IsNullOrEmpty(frame.ModId)
+			|| !_session.TryGetMember(sender, out var source) || !source.Handshaken)
+		{
+			return false;
+		}
+
+		if (_session.Role == SessionRole.Host)
+		{
+			if (frame.CosmeticOrigin != 0 || frame.CosmeticTarget == sender
+				|| !source.CosmeticChannels.Contains(frame.ModId))
+			{
+				return false;
+			}
+
+			if (frame.CosmeticTarget == _session.LocalSteamId)
+			{
+				origin = sender;
+				return true;
+			}
+
+			if (_session.TryGetMember(frame.CosmeticTarget, out var recipient)
+				&& recipient.Handshaken && recipient.CosmeticChannels.Contains(frame.ModId))
+			{
+				_sender.Send(frame.CosmeticTarget, NetMsg.ModMessage, new ModMessageMsg
+				{
+					ModId = frame.ModId,
+					Payload = frame.Payload,
+					CosmeticTarget = frame.CosmeticTarget,
+					CosmeticOrigin = sender,
+				});
+			}
+
+			return false;
+		}
+
+		origin = frame.CosmeticOrigin;
+		return _session.Role == SessionRole.Guest && sender == _session.HostSteamId
+			&& frame.CosmeticTarget == _session.LocalSteamId && origin != 0
+			&& origin != _session.LocalSteamId && _session.TryGetMember(origin, out _);
 	}
 }

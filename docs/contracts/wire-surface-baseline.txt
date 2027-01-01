@@ -871,6 +871,8 @@ member|ModInfoMsg|6|string|single
 member|ModMessageMsg|1|string|single
 member|ModMessageMsg|2|bytes|single
 member|ModMessageMsg|3|string|single
+member|ModMessageMsg|4|uint64|single
+member|ModMessageMsg|5|uint64|single
 member|ModRuleValueMsg|1|string|single
 member|ModRuleValueMsg|2|string|single
 member|ModRuleValueMsg|3|string|single

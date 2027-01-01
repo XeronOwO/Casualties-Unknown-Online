@@ -39,6 +39,12 @@ var shared = settings.Toggle("TeamMarkers", true, () => "Allow team markers",
 
 判断是否接受标记时读取 `shared.Value`，在本机绘制时读取 `visible.Value`。自定义编辑器和内置控件共用校验与保存逻辑。大小达到上下限后，继续越界的请求会被拒绝。编辑器内的控件 ID 不能重复。`Row` 在空间不足时会自动换行，不能嵌套。绘制结束后不要再使用本次的布局对象。文件位置、语言切换与客机行为见[模组配置](../reference/mod-api-services.md#模组配置)。
 
+## 为独立任务添加联机页签
+
+选择外观这类有完整操作流程的功能，可以在绑定时调用 `context.Ui.RegisterOnlineTab("outfit", "example.outfit", draw)`。先在模组的语言目录中注册标题键。绘制回调使用 `IModUiLayout`，可调用 `Preview(rgba, edge)` 显示边长为 1 到 256 像素的正方形 RGBA32 图像，第一行对应图像底部。图像不变时复用数组，像素改变时换新数组。避免在绘制回调里读文件。
+
+`ToggleOnlineTab("outfit")` 可打开对应页签，已在该页时则关闭窗口。需要快捷入口时再绑定按键。同一个模组的浮窗、分区和页签共用一套 ID。检查注册结果，模组停止时调用 `Unregister("outfit")`。已有独立页签的操作无需再放一份到模组分区。
+
 ## 注册状态浮窗
 
 ```csharp

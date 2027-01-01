@@ -72,6 +72,22 @@ The tunnel is the *anonymous* form of the mod frame: one value per mod and one c
 that has more than one message type, or wants the host to fan a report out, declares packets instead —
 see [Declared packets](#declared-packets) below. Both forms ride the same frame and the same rate limit.
 
+## Optional cosmetic messages
+
+A `NetworkMode.Cosmetic` mod with `ModPermission.SendNetworkMessage` can call
+`context.Network.SendCosmetic(recipient, value)`. Subscribe to `CosmeticReceived`
+to receive the original member ID and the decoded `ModValue`. Unsubscribe on stop.
+Use a current member ID. Keep each encoded message within 64 KiB. The host checks
+membership and the channel declared at handshake, stamps the sender and forwards
+only to the intended participant. The host can do this without loading the mod.
+Normal mod messages and declared packets keep their existing routing.
+
+Treat data as untrusted and optional. Version it, bound work per frame and tolerate
+a missing recipient, dropped frames and late joins. Clear remote state on departure
+and session end. The host can see forwarded data. This channel does not promise
+confidentiality or grant authority to change gameplay. Skin Sync demonstrates
+revisioned announcements, missing-chunk requests and in-memory reuse.
+
 ## Declared packets
 
 `IModContext.Packets` (`IModPackets`, **experimental**) is the surface a mod with behaviour of its own

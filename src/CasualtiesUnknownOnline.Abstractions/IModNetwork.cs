@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// The mod message channel (NetMsg.ModMessage — the shared mod-message frame
 /// carries the sending mod's id + the sending mod's own value; the receiving
 /// side routes by id to the locally-loaded mod with that id, dropping unknown
-/// ids with a log). Semantics are report/定向, star topology, NO auto-relay: a
+/// ids with a log). Semantics are report/定向, star topology, no automatic relay for ordinary messages: a
 /// guest's SendToHost reaches the host's copy of the mod only; broadcasting is
 /// the host-side mod's explicit call.
 ///
@@ -44,4 +44,14 @@ public interface IModNetwork
 
 	/// <summary>A value from another member's copy of this mod (senderSteamId, value).</summary>
 	event Action<ulong, ModValue>? MessageReceived;
+
+	/// <summary>Send one bounded presentation value to a room member. Only for Cosmetic mods
+	/// with SendNetworkMessage. The host routes between matching participants even without a local copy.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	void SendCosmetic(ulong recipient, ModValue value);
+
+	/// <summary>Presentation data from the indicated member, with the origin verified by the host.
+	/// This stream never enters the host action, packet or ordinary message handlers.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	event Action<ulong, ModValue>? CosmeticReceived;
 }

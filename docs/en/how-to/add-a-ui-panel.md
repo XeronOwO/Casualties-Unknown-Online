@@ -54,6 +54,20 @@ cannot contain another row. Never retain the layout after the callback.
 See [mod configuration](../reference/mod-api-services.md#mod-configuration)
 for storage, language changes and guest behavior.
 
+## Give a task its own Online tab
+
+For a self-contained task such as choosing an outfit, call
+`context.Ui.RegisterOnlineTab("outfit", "example.outfit", draw)` during binding.
+Register the title key in the mod’s language catalogues first. The tab uses
+`IModUiLayout`, including `Preview(rgba, edge)` for a square RGBA32 image from
+1 to 256 pixels per side, with the bottom row first. Reuse the array between
+draws and replace it when pixels change. Avoid loading files in the draw callback.
+
+`ToggleOnlineTab("outfit")` opens the tab or closes it if already active. Bind
+a shortcut only if it helps the task. The window, section and tab names share a
+namespace within one mod. Check the registration result, and call
+`Unregister("outfit")` when the mod stops. A tab needs no duplicate section.
+
 ## Register a floating window
 
 ```csharp

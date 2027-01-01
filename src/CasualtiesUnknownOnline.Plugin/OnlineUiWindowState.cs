@@ -20,6 +20,7 @@ namespace CasualtiesUnknownOnline;
 internal sealed class OnlineUiWindowState
 {
 	internal bool Visible;
+	internal string? ModTab;
 
 	internal OnlineUiPage Page = OnlineUiPage.Home;
 

@@ -138,6 +138,8 @@ function Get-CuoSelectedMods([string]$Edition, [switch]$Release) {
 # Only manage files explicitly owned by CUO, never arbitrary DLLs or PDBs.
 function Get-CuoManagedNames([hashtable]$PluginFiles) {
     $PluginFiles.Keys
+    'CasualtiesUnknownOnline.BulkTransfer.Core.dll'
+    'CasualtiesUnknownOnline.BulkTransfer.Core.pdb'
     'CasualtiesUnknownOnline.Acceptance.dll'
     'CasualtiesUnknownOnline.Acceptance.pdb'
     foreach ($mod in Get-CuoBundledMods) {
@@ -149,7 +151,44 @@ function Get-CuoManagedNames([hashtable]$PluginFiles) {
     }
 }
 
-# Loose deployments and player ZIPs use the same flat plugin directory.
+# Keep leaf names for dependency and symbol checks. Each file has one destination.
+function Get-CuoPluginOwners {
+    $owners = @{}
+    foreach ($mod in Get-CuoBundledMods) {
+        if ($mod.Folder -notmatch '^[A-Za-z0-9_-]+$' -or $mod.Folder -in 'CustomSprites', 'CasualtiesUnknownOnline') {
+            throw "Invalid mod folder: $($mod.Folder)"
+        }
+        $files = @($mod.Assemblies)
+        $files += @($mod.Assemblies | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
+        if ($mod.PSObject.Properties['Dependencies']) { $files += $mod.Dependencies }
+        foreach ($name in $files) {
+            if ([IO.Path]::GetFileName($name) -ne $name) { throw "Invalid plugin file: $name" }
+            $owners.Add($name, $mod.Folder)
+        }
+    }
+    return $owners
+}
+
+function Get-CuoPluginPath([hashtable]$Owners, [string]$Name) {
+    if ($Owners.ContainsKey($Name)) { return "$($Owners[$Name])/$Name" }
+    return "CasualtiesUnknownOnline/$Name"
+}
+
+function Get-CuoInstalledFiles([string]$Root, [hashtable]$Owners) {
+    foreach ($folder in @('CasualtiesUnknownOnline') + @($Owners.Values | Sort-Object -Unique)) {
+        $path = Join-Path $Root $folder
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        if ((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Redirected plugin directory: $path"
+        }
+        foreach ($file in Get-ChildItem -LiteralPath $path -File) {
+            if ($folder -eq 'CasualtiesUnknownOnline' -or $Owners.ContainsKey($file.Name)) {
+                if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Redirected file: $file" }
+                $file
+            }
+        }
+    }
+}
 function Add-CuoModFiles([hashtable]$Files, [string]$Configuration, [object[]]$Mods) {
     foreach ($mod in $Mods) {
         $directory = Get-CuoProjectOutput $mod.Project $Configuration
@@ -166,6 +205,7 @@ function Add-CuoModFiles([hashtable]$Files, [string]$Configuration, [object[]]$M
 
 function Get-CuoInstallFiles([string]$Configuration, [object[]]$Mods, [switch]$Acceptance) {
     $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$Acceptance
+    Add-CuoAssembly $files (Get-CuoProjectOutput 'BulkTransfer.Core' $Configuration) 'CasualtiesUnknownOnline.BulkTransfer.Core.dll' -Symbols
     Add-CuoModFiles $files $Configuration $Mods
     $files.Add('LICENSE.txt', (Get-CuoRequiredFile (Split-Path -Parent $PSScriptRoot) 'LICENSE'))
     return $files

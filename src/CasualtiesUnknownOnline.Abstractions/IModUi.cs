@@ -32,6 +32,15 @@ public interface IModUi
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	bool RegisterLayout(string id, string title, Action<IModUiLayout> draw);
 
+	/// <summary>Register a dedicated Online page under this mod's id. Supply a title key from
+	/// the mod's language catalogue. Only the selected page is drawn.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	bool RegisterOnlineTab(string id, string titleKey, Action<IModUiLayout> draw);
+
+	/// <summary>Request a local page from a user action, such as a registered shortcut.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	bool ToggleOnlineTab(string id);
+
 	/// <summary>Remove a window or section by id. Returns false when no such id exists.</summary>
 	bool Unregister(string id);
 

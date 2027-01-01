@@ -22,6 +22,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 ### In progress
 ### Review
+- [Skin Sync](review/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 ### Todo
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.

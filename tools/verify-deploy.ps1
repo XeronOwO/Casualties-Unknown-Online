@@ -6,7 +6,7 @@ Verifies the installed CUO plugin against this configuration's deployment inputs
 
 .DESCRIPTION
 Checks DLLs and their CUO PDBs by name and SHA-256 against build output, or references/ for Steam.
-The optional acceptance channel and bundled mods use the same directory as the core.
+The acceptance driver stays with the core. Bundled mods use their own sibling directories.
 Run tools/deploy.ps1 first; copies from other projects, configurations or frameworks are not substitutes.
 
 .PARAMETER GameDir
@@ -16,7 +16,7 @@ Path to the game installation whose deployed plugin folder is verified.
 Build configuration to compare against. Default: Debug.
 
 .PARAMETER Edition
-Select Standard, Pinyin, CasualtiesCraft or All for a loose deployment.
+Select Standard, Pinyin, CasualtiesCraft, SkinSync or All for a loose deployment.
 
 .PARAMETER Packed
 Checks the packed plugin, its original module identity, every embedded managed dependency and the
@@ -39,7 +39,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$GameDir,
     [string]$Configuration = 'Debug',
-    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'All')][string]$Edition = 'Standard',
+    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync', 'All')][string]$Edition = 'Standard',
     [switch]$Packed,
     [switch]$Sandboxed,
     [string[]]$ReleaseZip
@@ -62,11 +62,18 @@ $null = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
 function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected, [switch]$AllowExtras) {
     $managed = Get-CuoManagedNames $Expected
-    $installed = Get-ChildItem -LiteralPath $Directory -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in $managed }
+    $pluginsRoot = Split-Path -Parent $Directory
+    $owners = Get-CuoPluginOwners
+    $installed = Get-CuoInstalledFiles $pluginsRoot $owners | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in $managed }
+    foreach ($file in $installed) {
+        if ($owners.ContainsKey($file.Name) -and ($file.Directory.Name -ne $owners[$file.Name] -or -not $Expected.ContainsKey($file.Name))) {
+            throw "Unexpected mod file: $($file.FullName)"
+        }
+    }
     $unexpected = @($installed | Where-Object { -not $Expected.ContainsKey($_.Name) })
     if ($unexpected.Count -and -not $AllowExtras) { throw "Unexpected files in ${Directory}: $($unexpected.Name -join ', ')" }
     foreach ($name in $Expected.Keys) {
-        $path = Get-CuoRequiredFile $Directory $name
+        $path = Get-CuoRequiredFile $pluginsRoot (Get-CuoPluginPath $owners $name)
         Assert-CuoStreamHash ([IO.File]::OpenRead($path)) $Expected[$name]
     }
     Write-Host "Verified $($Expected.Count) file(s) in $Directory"
@@ -77,12 +84,6 @@ Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
 $deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
 $pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
 $acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)
-foreach ($mod in Get-CuoBundledMods) {
-    foreach ($name in $mod.Assemblies) {
-        $old = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)\$name"
-        if (Test-Path -LiteralPath $old -PathType Leaf) { throw "Remove the duplicate from the previous split layout: $old" }
-    }
-}
 if ($ReleaseZip) {
     $addons = @(Get-CuoBundledMods | Where-Object { $_.PSObject.Properties['Addon'] })
     $checked = @{}
@@ -94,7 +95,7 @@ if ($ReleaseZip) {
             $parts = @(
                 if ($archive.GetEntry("$root/CasualtiesUnknownOnline.dll")) { 'Standard' }
                 foreach ($mod in $addons) {
-                    if ($archive.GetEntry("$root/$($mod.Assemblies[0])")) { $mod.Addon }
+                    if ($archive.GetEntry("BepInEx/plugins/$($mod.Folder)/$($mod.Assemblies[0])")) { $mod.Addon }
                 }
             )
             if (-not $parts.Count) { throw 'No CUO package found in ZIP.' }
@@ -112,7 +113,7 @@ if ($ReleaseZip) {
     }
     $plugins = Get-CuoInstallFiles $Configuration @(Get-CuoSelectedMods 'Standard' -Release) -Acceptance:$acceptance
     foreach ($mod in $addons) {
-        if ($checked.ContainsKey($mod.Addon) -or (Test-Path -LiteralPath (Join-Path $deployDir $mod.Assemblies[0]))) {
+        if ($checked.ContainsKey($mod.Addon) -or (Test-Path -LiteralPath (Join-Path $GameDir "BepInEx/plugins/$($mod.Folder)/$($mod.Assemblies[0])"))) {
             Add-CuoModFiles $plugins $Configuration @($mod)
         }
     }

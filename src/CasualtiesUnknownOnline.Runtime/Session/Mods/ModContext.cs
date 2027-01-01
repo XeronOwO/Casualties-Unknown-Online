@@ -175,4 +175,6 @@ internal sealed class ModContext(
 
 	/// <summary>Settle every pending command request at or past its deadline (the per-frame pump).</summary>
 	internal void PumpPendingCommands(long nowMs) => _commands.PumpPending(nowMs);
+
+	internal void ReceiveCosmetic(ulong origin, ModValue value) => _network.ReceiveCosmetic(origin, value);
 }

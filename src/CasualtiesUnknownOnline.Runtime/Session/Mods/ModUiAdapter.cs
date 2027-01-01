@@ -40,6 +40,29 @@ internal sealed class ModUiAdapter(ModManifest manifest, ILogger log) : IModUi
 		return true;
 	}
 
+	public bool RegisterOnlineTab(string id, string titleKey, Action<IModUiLayout> draw)
+	{
+		if (!CanRegister(id, titleKey, draw) || !titleKey.StartsWith(manifest.Id + ".", StringComparison.Ordinal))
+		{
+			return false;
+		}
+
+		_layouts.Add(new ModUiSection(manifest.Id, id, titleKey, ++_nextSection, draw, log) { IsTab = true });
+		return true;
+	}
+
+	public bool ToggleOnlineTab(string id)
+	{
+		var tab = _layouts.Find(section => section.IsTab && section.Id == id);
+		if (tab == null)
+		{
+			return false;
+		}
+
+		tab.RequestToggle();
+		return true;
+	}
+
 	private bool CanRegister(string id, string title, Delegate draw)
 	{
 		if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(title) || draw is null)

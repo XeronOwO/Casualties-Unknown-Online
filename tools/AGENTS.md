@@ -8,12 +8,11 @@
   Pass `-Sandboxed` to target an explicit Sandboxie shadow root, and use the
   same switch when verifying it. This targets loose builds only. With games running,
   deployment checks the selected box through Sandboxie rather than trusting its
-  executable path. Development, acceptance and player ZIPs share one flat
-  `BepInEx/plugins/CasualtiesUnknownOnline/` directory. Select modules through
-  `bundled-mods.json`; do not deploy a second copy into a sibling directory.
-  Deploy and verify with matching `-Edition Pinyin|CasualtiesCraft|All`
-  for add-ons and `-Configuration Release` to override Debug.
-  The normal launcher syncs that directory before boxed startup.
+  executable path. Keep core files in
+  `BepInEx/plugins/CasualtiesUnknownOnline/` and each mod in its sibling folder
+  from `bundled-mods.json`. Deploy and verify with matching
+  `-Edition Pinyin|CasualtiesCraft|SkinSync|All` for add-ons and
+  `-Configuration Release` to override Debug. The launcher syncs these folders.
   Dirty builds carry a `-dirty` revision marker. For live input use `-Acceptance`.
 - When a desktop game is in use, a boxed launch at the same virtual path
   can still see its plugins and preloaders. For offline IP checks use
@@ -56,9 +55,9 @@
   directory and cleans it on success or failure. Never use a pre-existing
   directory as scratch. Keep any evidence that needs review outside it.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
-  three ZIPs by default (base, Pinyin Search, CasualtiesCraft). Select
-  `-Edition Standard|Pinyin|CasualtiesCraft` for one part or `-Edition Complete`
-  for one ZIP with all three and the loader. `-Layout Plugins` omits the loader
+  four ZIPs by default (base, Pinyin Search, CasualtiesCraft, Skin Sync). Select
+  `-Edition Standard|Pinyin|CasualtiesCraft|SkinSync` for one part or `-Edition Complete`
+  for one ZIP with all four and the loader. `-Layout Plugins` omits the loader
   and app ID from the base. Ship matching portable PDBs
   for every CUO assembly in Debug and Release, including bundled mods. Keep
   symbols inside the single-file build. After a build, check the file lists

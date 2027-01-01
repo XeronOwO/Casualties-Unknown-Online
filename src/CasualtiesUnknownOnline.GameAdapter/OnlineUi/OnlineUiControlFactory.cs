@@ -155,6 +155,12 @@ internal static class OnlineUiControlFactory
 	/// </summary>
 	internal static Built Build(OnlineUiElementModel element, Transform parent, OnlineUiControlTypography typography)
 	{
+		if (element.Kind == OnlineUiElementKind.Preview)
+		{
+			var preview = OnlineUiSurfaceParts.CreateRect("Preview", parent, typeof(LayoutElement), typeof(OnlineUiPreview));
+			return new Built(preview.gameObject, preview.GetComponent<LayoutElement>(), UsedPrefab: false, MissedPrefab: false);
+		}
+
 		var prefabPath = element.Kind == OnlineUiElementKind.Label ? null : PrefabPathOf(element.Kind);
 		var prefab = prefabPath is { Length: > 0 } ? Resources.Load<GameObject>(prefabPath) : null;
 		var root = prefab != null

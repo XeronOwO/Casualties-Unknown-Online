@@ -20,7 +20,8 @@ $game = "C:\path\to\game"
 $steam = "C:\path\to\steam-libraries"
 $managed = "$game\CasualtiesUnknown_Data\Managed"
 $gameDlls = @(
-    'Assembly-CSharp.dll', 'UnityEngine.dll', 'Unity.TextMeshPro.dll', 'UnityEngine.UI.dll',
+    'Unity.RenderPipelines.Core.Runtime.dll', 'Unity.RenderPipelines.Universal.Runtime.dll',
+    'Newtonsoft.Json.dll', 'Assembly-CSharp.dll', 'UnityEngine.dll', 'Unity.TextMeshPro.dll', 'UnityEngine.UI.dll',
     'UnityEngine.AnimationModule.dll', 'UnityEngine.AudioModule.dll', 'UnityEngine.CoreModule.dll',
     'UnityEngine.ImageConversionModule.dll',
     'UnityEngine.GridModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.InputLegacyModule.dll',
@@ -47,7 +48,8 @@ Do not copy the whole Managed directory.
 - `netstandard.dll`: the SDK supplies the compile-time API, the game's Mono supplies the runtime.
 - `0Harmony.dll`: NuGet restores HarmonyX `2.9.0` for compilation and tests. In-game,
   only BepInEx 5 supplies it from `BepInEx/core`. Never deploy a second copy.
-- `Newtonsoft.Json.dll`: the behavioural tests use the signed NuGet package.
+
+Skin Sync compiles against the game’s Newtonsoft.Json and render pipeline assemblies. Only the test host uses the signed NuGet package.
 
 See [Build, test and deploy](../docs/en/contributing/build-and-test.md) for the commands.
 

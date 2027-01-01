@@ -38,7 +38,7 @@ function Assert-SymbolPair([string]$Dll, [string]$Pdb) {
 function Assert-Manifest([hashtable]$Files, [string[]]$Expected) {
     $difference = Compare-Object @($Files.Keys) $Expected
     if ($difference) { throw "Unexpected file set: $($difference.InputObject -join ', ')" }
-    foreach ($name in $Files.Keys | Where-Object { $_ -like 'CasualtiesUnknownOnline*.dll' -or $_ -eq 'CasualtiesCraft.dll' }) {
+    foreach ($name in $Files.Keys | Where-Object { $_ -like 'CasualtiesUnknownOnline*.dll' -or $_ -in 'CasualtiesCraft.dll','SkinSync.dll' }) {
         Assert-SymbolPair $Files[$name] $Files[[IO.Path]::ChangeExtension($name, '.pdb')]
     }
 }
@@ -47,16 +47,17 @@ $core = Get-CuoPluginFiles -Configuration $Configuration
 $base = @($core.Keys -like '*.dll') + 'LICENSE.txt' + 'Concentus.LICENSE.txt'
 $common = @(Get-CuoBundledMods | Where-Object { $_.Release -and $_.Deploy } |
     ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
-$base += $common
+$base += $common + 'CasualtiesUnknownOnline.BulkTransfer.Core.dll'
 $base += @($base -like 'CasualtiesUnknownOnline*.dll' | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
 $expectedParts = @{
     Standard = $base
     Pinyin = @('CasualtiesUnknownOnline.PinyinSearch.dll', 'CasualtiesUnknownOnline.PinyinSearch.pdb',
         'CasualtiesUnknownOnline.PinyinSearch.Core.dll', 'CasualtiesUnknownOnline.PinyinSearch.Core.pdb')
+    SkinSync = @('SkinSync.dll','SkinSync.pdb','SkinSync.LICENSE')
     CasualtiesCraft = @('CasualtiesCraft.dll', 'CasualtiesCraft.pdb', 'CasualtiesCraft.LICENSE')
 }
 $paths = @{}
-foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft') {
+foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync') {
     $player = Get-CuoPlayerPackage $Configuration $edition 'Plugins' ''
     $expected = $expectedParts[$edition]
     Assert-Manifest $player.Plugins $expected
@@ -66,7 +67,15 @@ foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft') {
         $paths[$path] = $edition
     }
     foreach ($name in $expected) {
-        if ($player.Sources["BepInEx/plugins/CasualtiesUnknownOnline/$name"] -ne $player.Plugins[$name]) {
+        $folder = switch -Regex ($name) {
+            '^CasualtiesCraft\.' { 'CasualtiesCraft' }
+            '^SkinSync\.' { 'SkinSync' }
+            '\.PinyinSearch\.' { 'PinyinSearch' }
+            '\.RecursiveCrafting\.' { 'RecursiveCrafting' }
+            '\.Music\.' { 'MusicShare' }
+            default { 'CasualtiesUnknownOnline' }
+        }
+        if ($player.Sources["BepInEx/plugins/$folder/$name"] -ne $player.Plugins[$name]) {
             throw "Unexpected plugin layout: $name"
         }
     }
@@ -77,10 +86,11 @@ foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft') {
     }
     Write-Output "PASS: $Configuration $edition player files and symbols"
 }
-foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft', 'All') {
+foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync', 'All') {
     $development = @(Get-CuoSelectedMods $edition)
     $expected = $base + 'CasualtiesUnknownOnline.ModExample.dll' + 'CasualtiesUnknownOnline.ModExample.pdb'
     if ($edition -in 'Pinyin', 'All') { $expected += $expectedParts.Pinyin }
+    if ($edition -in 'SkinSync', 'All') { $expected += $expectedParts.SkinSync }
     if ($edition -in 'CasualtiesCraft', 'All') { $expected += $expectedParts.CasualtiesCraft }
     Assert-Manifest (Get-CuoInstallFiles $Configuration $development) $expected
     $expected += 'CasualtiesUnknownOnline.Acceptance.dll', 'CasualtiesUnknownOnline.Acceptance.pdb'
@@ -109,21 +119,31 @@ if ($BepInExDir) {
         Copy-Item -LiteralPath "$PSScriptRoot/../references/Assembly-CSharp.dll" -Destination $managed.FullName
         [IO.Compression.ZipFile]::ExtractToDirectory($complete, $target)
         & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
-        $pluginDir = Join-Path $target 'BepInEx/plugins/CasualtiesUnknownOnline'
-        $expected = $expectedParts.Standard + $expectedParts.Pinyin + $expectedParts.CasualtiesCraft
+        $pluginDir = Join-Path $target 'BepInEx/plugins'
+        $expected = $expectedParts.Standard + $expectedParts.Pinyin + $expectedParts.CasualtiesCraft + $expectedParts.SkinSync
         $files = @{}
-        foreach ($file in Get-ChildItem -LiteralPath $pluginDir -File) { $files.Add($file.Name, $file.FullName) }
+        foreach ($file in Get-ChildItem -LiteralPath $pluginDir -File -Recurse) { $files.Add($file.Name, $file.FullName) }
         Assert-Manifest $files $expected
-        foreach ($path in 'BepInEx/config', 'BepInEx/logs', 'CUO-CasualtiesCraft-install.txt', 'CUO-Pinyin-install.txt') {
+        $old = Join-Path $pluginDir 'CasualtiesUnknownOnline/SkinSync.dll'
+        Copy-Item -LiteralPath $files['SkinSync.dll'] -Destination $old
+        try {
+            & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
+            throw 'A duplicate in the core folder was accepted.'
+        } catch {
+            if ($_.Exception.Message -notlike 'Unexpected mod file:*SkinSync.dll') { throw }
+        } finally {
+            Remove-Item -LiteralPath $old
+        }
+        foreach ($path in 'BepInEx/config', 'BepInEx/logs', 'CUO-CasualtiesCraft-install.txt', 'CUO-Pinyin-install.txt', 'CUO-SkinSync-install.txt') {
             if (Test-Path -LiteralPath (Join-Path $target $path)) { throw "Unexpected path in complete ZIP: $path" }
         }
         foreach ($path in 'winhttp.dll', 'steam_appid.txt', 'CUO-install.txt', 'CUO-install.zh-CN.txt') {
             $null = Get-CuoRequiredFile $target $path
         }
-        Write-Output 'PASS: one complete ZIP with loader, base, both add-ons, symbols and bilingual instructions'
+        Write-Output 'PASS: one complete ZIP with loader, base, all add-ons, symbols and bilingual instructions'
         & "$PSScriptRoot/package-release.ps1" -BepInExDir $BepInExDir -OutputDir $dir -Version test
         $baseZip = Join-Path $dir 'CUO-test-Base-Full.zip'
-        if (@(Get-ChildItem -LiteralPath $dir -File).Count -ne 3) { throw 'Expected three separate ZIPs by default.' }
+        if (@(Get-ChildItem -LiteralPath $dir -File).Count -ne 4) { throw 'Expected four separate ZIPs by default.' }
         try {
             & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip @($complete, $baseZip) 6>$null
             throw 'Overlapping packages were accepted.'
@@ -141,7 +161,7 @@ if ($BepInExDir) {
             $one = Join-Path $dir "CUO-test-Addon-$first.zip"
             $two = Join-Path $dir "CUO-test-Addon-$other.zip"
             $installed = @()
-            foreach ($zip in $baseZip, $one, $two, $baseZip, $one) {
+            foreach ($zip in $baseZip, $one, $two, (Join-Path $dir "CUO-test-Addon-SkinSync.zip"), $baseZip, $one) {
                 [IO.Compression.ZipFile]::ExtractToDirectory($zip, $target, $true)
                 if ($zip -notin $installed) { $installed += $zip }
                 & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $installed 6>$null
@@ -150,7 +170,7 @@ if ($BepInExDir) {
             [IO.Compression.ZipFile]::ExtractToDirectory($complete, $target, $true)
             & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
             if ([IO.File]::ReadAllText($settings) -ne 'preserve') { throw 'Complete update overwrote configuration.' }
-            $dll = Join-Path $target 'BepInEx/plugins/CasualtiesUnknownOnline/CasualtiesCraft.dll'
+            $dll = Join-Path $target 'BepInEx/plugins/CasualtiesCraft/CasualtiesCraft.dll'
             [IO.File]::WriteAllText($dll, 'corrupt')
             try {
                 & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $baseZip 6>$null

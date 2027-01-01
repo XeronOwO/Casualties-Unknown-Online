@@ -17,9 +17,9 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
     } else {
         $plugins = Get-CuoInstallFiles $Configuration $mods
     }
-    $base = 'BepInEx/plugins/CasualtiesUnknownOnline'
+    $owners = Get-CuoPluginOwners
     $sources = @{}
-    foreach ($name in $plugins.Keys) { $sources.Add("$base/$name", $plugins[$name]) }
+    foreach ($name in $plugins.Keys) { $sources.Add("BepInEx/plugins/$(Get-CuoPluginPath $owners $name)", $plugins[$name]) }
 
     $text = @{}
     if ($Layout -eq 'Full') {
@@ -49,8 +49,13 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
             'New mods start enabled. Change this in Settings > Mods, then restart the game.'
             if ($Edition -eq 'Pinyin') {
                 'Pinyin Search works locally. Other players can join without it.'
+            } elseif ($Edition -eq 'SkinSync') {
+                'Put local skin folders under BepInEx/plugins/CustomSprites/ and open Online > Skin Sync.'
+                'Only participants using this add-on see custom looks. Received skins are kept in memory only.'
+                'Based on SkinSync v1.2.14 by Bytechey and huanxin886. CUO port and modifications by Xeron.'
             } else {
                 'Everyone in a CasualtiesCraft world must install and enable the same version of the add-on.'
+                'CasualtiesCraft by Canyue-0437. CUO port and modifications by Xeron.'
             }
         )
         $noteZh = @(

@@ -8,9 +8,9 @@ The folder containing winhttp.dll and BepInEx/core. Only pinned loader files are
 .PARAMETER Layout
 Full includes the loader and Steam app ID. Plugins requires both to be installed already.
 .PARAMETER Edition
-All builds one base and two separate add-ons. Standard builds the base only.
-Pinyin and CasualtiesCraft each produce only the named add-on.
-Complete combines the base, both add-ons and the loader in one Full ZIP.
+All builds the base and three separate add-ons. Standard builds the base only.
+Pinyin, CasualtiesCraft and SkinSync each produce only the named add-on.
+Complete combines the base, all add-ons and the loader in one Full ZIP.
 .PARAMETER OutputDir
 Destination directory. Existing ZIP files are never replaced.
 .PARAMETER Version
@@ -25,7 +25,7 @@ Optional filename label. The installed version always comes from the actual asse
 param(
     [string]$BepInExDir = $env:CUO_GAME_DIR,
     [ValidateSet('Full', 'Plugins')][string]$Layout = 'Full',
-    [ValidateSet('All', 'Standard', 'Pinyin', 'CasualtiesCraft', 'Complete')][string]$Edition = 'All',
+    [ValidateSet('All', 'Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync', 'Complete')][string]$Edition = 'All',
     [string]$OutputDir,
     [string]$Version
 )
@@ -45,7 +45,7 @@ if ($Layout -eq 'Full' -and $Edition -in 'All','Standard' -and -not $BepInExDir)
     throw 'Specify -BepInExDir <game-dir> or use -Layout Plugins.'
 }
 $Layout = if ($Layout -eq 'Full') { 'Full' } else { 'Plugins' }
-$editions = 'Standard', 'Pinyin', 'CasualtiesCraft', 'Complete' | Where-Object {
+$editions = 'Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync', 'Complete' | Where-Object {
     $_ -eq $Edition -or ($Edition -eq 'All' -and $_ -ne 'Complete')
 }
 $destinations = [ordered]@{}

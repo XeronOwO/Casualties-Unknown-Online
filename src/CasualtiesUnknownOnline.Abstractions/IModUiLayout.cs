@@ -14,6 +14,10 @@ public interface IModUiLayout
 	/// <summary>Group controls on a wrapping line. Rows cannot nest. Other controls get their own line.</summary>
 	void Row(Action<IModUiLayout> draw);
 
+	/// <summary>Show a square pixel-art preview. Pass the same immutable, bottom-up RGBA32
+	/// buffer until the image changes. The edge must be between 1 and 256 pixels.</summary>
+	void Preview(byte[] rgba, int edge);
+
 	/// <summary>Display a line of text or a flexible label inside a row.</summary>
 	void Label(string text);
 

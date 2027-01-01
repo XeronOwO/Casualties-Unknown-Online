@@ -5,7 +5,8 @@ Builds the selected CUO plugins and deploys them into the game's BepInEx/plugins
 .DESCRIPTION
 Deploys the plugin's runtime DLLs and matching CUO PDBs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
 System.*) plus Steamworks.NET.dll and steam_api64.dll from references/ into
-<game>/BepInEx/plugins/CasualtiesUnknownOnline/. Checks the selected install for a running game or locked plugin DLLs.
+<game>/BepInEx/plugins/CasualtiesUnknownOnline/. Bundled mods use separate sibling directories.
+Checks the selected install for a running game or locked plugin DLLs.
 
 .PARAMETER GameDir
 Path to the game installation. If omitted, reads the CUO_GAME_DIR environment variable.
@@ -19,7 +20,7 @@ The normal deployment is unchanged when the switch is absent.
 Includes the separate driver for development input and automated acceptance.
 
 .PARAMETER Edition
-Standard deploys the development base. Select Pinyin, CasualtiesCraft or All to include add-ons.
+Standard deploys the development base. Select Pinyin, CasualtiesCraft, SkinSync or All to include add-ons.
 
 .PARAMETER Configuration
 Build and deploy Debug (default) or Release. Both include CUO symbols.
@@ -45,7 +46,7 @@ param(
     [switch]$Packed,
     # The input driver is a separate plug-in, not a dependency of the shipped mod.
     [switch]$Acceptance,
-    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'All')][string]$Edition = 'Standard',
+    [ValidateSet('Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync', 'All')][string]$Edition = 'Standard',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$Sandboxed
 )
@@ -113,7 +114,9 @@ function Test-FileLocked([string]$path) {
     }
 }
 $targetDir = Join-Path $GameDir "BepInEx\plugins\CasualtiesUnknownOnline"
-$locked = Get-ChildItem -LiteralPath $targetDir -File -ErrorAction SilentlyContinue |
+$pluginsRoot = Split-Path -Parent $targetDir
+$owners = Get-CuoPluginOwners
+$locked = Get-CuoInstalledFiles $pluginsRoot $owners |
     Where-Object { $_.Extension -in '.dll', '.pdb' -and (Test-FileLocked $_.FullName) }
 if ($locked) {
     Write-Error "Plugin files are locked: $($locked.Name -join ', '). The game (or a leftover instance) is holding them. Close it before deploying."
@@ -155,7 +158,9 @@ Assert-GameIdle
 New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
 foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
     try {
-        Copy-Item -LiteralPath $pluginFiles[$name] -Destination (Join-Path $targetDir $name) -Force
+        $destination = Join-Path $pluginsRoot (Get-CuoPluginPath $owners $name)
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force
+        Copy-Item -LiteralPath $pluginFiles[$name] -Destination $destination -Force
     } catch {
         Write-Error "Failed to deploy $name. Check for locked DLLs or a running game: $_"
         exit 1
@@ -164,11 +169,12 @@ foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
 }
 
 # Also remove the batch-only channel when returning to the standard install.
-$stale = Get-ChildItem -LiteralPath $targetDir -File | Where-Object {
-    $_.Name -in $managed -and -not $pluginFiles.ContainsKey($_.Name)
+$stale = Get-CuoInstalledFiles $pluginsRoot $owners | Where-Object {
+    $_.Name -in $managed -and (-not $pluginFiles.ContainsKey($_.Name) -or
+        $_.FullName -ne [IO.Path]::GetFullPath((Join-Path $pluginsRoot (Get-CuoPluginPath $owners $_.Name))))
 }
 foreach ($file in $stale) {
-    if ($Sandboxed -and $file.BaseName -ne 'CasualtiesUnknownOnline.Acceptance') {
+    if ($Sandboxed -and -not $owners.ContainsKey($file.Name) -and $file.BaseName -ne 'CasualtiesUnknownOnline.Acceptance') {
         Write-Host "  preserved additional sandbox file $($file.Name)"
     } else {
         Remove-Item -LiteralPath $file.FullName -Force

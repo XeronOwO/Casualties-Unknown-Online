@@ -79,6 +79,9 @@ public readonly record struct OnlineUiElementModel(
 	/// <summary>Optional explanation for a setting or action while the pointer rests on it.</summary>
 	public string? HoverText { get; init; }
 
+	public byte[]? PreviewRgba { get; init; }
+	public int PreviewEdge { get; init; }
+
 	/// <summary>Open a floating editor from this swatch. Other swatches stay direct choices.</summary>
 	public bool EditsColor { get; init; }
 

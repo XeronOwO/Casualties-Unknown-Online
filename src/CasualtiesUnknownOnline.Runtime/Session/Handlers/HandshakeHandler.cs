@@ -152,6 +152,15 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 
 		// A reconnect can reuse the previous connection's presence, including a voluntary exit.
 		member.CompletedWorldEntry = member.InWorld;
+		member.CosmeticChannels.Clear();
+		foreach (var mod in msg.Mods ?? [])
+		{
+			if (mod.NetworkMode == Abstractions.NetworkMode.Cosmetic
+				&& (mod.Permissions & Abstractions.ModPermission.SendNetworkMessage) != 0)
+			{
+				member.CosmeticChannels.Add(mod.Id);
+			}
+		}
 
 		// Build the ack on every admitted handshake. The pump can resend it until AckAck.
 		var hostColor = _steam.LocalPlayerColor;

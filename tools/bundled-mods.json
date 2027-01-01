@@ -31,10 +31,19 @@
     "Dependencies": ["CasualtiesCraft.LICENSE"]
   },
   {
+    "Project": "SkinSync",
+    "Folder": "SkinSync",
+    "Addon": "SkinSync",
+    "Deploy": false,
+    "Release": true,
+    "Assemblies": ["SkinSync.dll"],
+    "Dependencies": ["SkinSync.LICENSE"]
+  },
+  {
     "Project": "Music",
     "Folder": "MusicShare",
     "Deploy": true,
     "Release": true,
-    "Assemblies": ["CasualtiesUnknownOnline.Music.dll", "CasualtiesUnknownOnline.Music.Core.dll", "CasualtiesUnknownOnline.BulkTransfer.Core.dll"]
+    "Assemblies": ["CasualtiesUnknownOnline.Music.dll", "CasualtiesUnknownOnline.Music.Core.dll"]
   }
 ]

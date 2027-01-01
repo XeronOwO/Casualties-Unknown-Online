@@ -171,6 +171,15 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
 - An action taken from the window is host-validated where it acts on the session, exactly as the same action from a
   command would be.
 
+## Optional mod tabs
+
+A mod can register a dedicated tab for a complete local task. Tab order is stable
+while registered. A narrow tab strip scrolls horizontally. Opening a tab from its
+shortcut selects it directly and repeating the shortcut closes the window.
+Short settings sections stay on the shared Mods page. The Skin Sync tab keeps
+previewing separate from applying a look and automatically announces an applied
+look to other participating members. See the [skin workflow](../../en/start/install-and-play.md).
+
 ## Refusals
 
 | Condition | The player reads |

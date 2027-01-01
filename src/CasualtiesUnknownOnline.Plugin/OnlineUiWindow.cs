@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 
@@ -65,13 +67,19 @@ internal sealed class OnlineUiWindow
 		actions[OnlineUiControlIds.WindowClose] = _ => _state.Visible = false;
 
 		var page = new OnlineUiPageBuilder(ctx, actions);
-		var layouts = ctx.ModUi.Layouts;
-		if (layouts.Count == 0 && _state.Page == OnlineUiPage.Mods)
+		var registered = ctx.ModUi.Layouts;
+		var layouts = registered.Where(item => !item.IsTab).ToArray();
+		var selected = registered.FirstOrDefault(item => item.IsTab && item.TabKey == _state.ModTab);
+		if (selected is null)
+		{
+			_state.ModTab = null;
+		}
+		if (selected is null && layouts.Length == 0 && _state.Page == OnlineUiPage.Mods)
 		{
 			_state.Page = OnlineUiPage.Preferences;
 		}
 
-		BuildTabs(page, layouts.Count > 0);
+		BuildTabs(page, layouts.Length > 0, registered, selected);
 		switch (_state.Page)
 		{
 			case OnlineUiPage.Home:
@@ -93,14 +101,14 @@ internal sealed class OnlineUiWindow
 				OnlineUiPreferencesDrawer.Build(ctx, page);
 				break;
 			case OnlineUiPage.Mods:
-				page.ModSections(layouts);
+				page.ModSections(selected is null ? layouts : [selected]);
 				break;
 		}
 
 		return new OnlineUiWindowModel(ctx.T("window.title"), page.Tabs, page.Rows);
 	}
 
-	private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts)
+	private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts, IReadOnlyList<ModUiSection> registered, ModUiSection? selected)
 	{
 		BuildTab(page, OnlineUiPage.Home, "tab.home", page.T("tab.home"));
 		BuildTab(page, OnlineUiPage.Players, "tab.players", page.T("tab.players"));
@@ -112,8 +120,27 @@ internal sealed class OnlineUiWindow
 		{
 			BuildTab(page, OnlineUiPage.Mods, "tab.mods", page.T("tab.mods"));
 		}
+		foreach (var tab in registered)
+		{
+			if (tab.IsTab)
+			{
+				page.Tab(tab.TabKey, page.T(tab.Title), _state.Page == OnlineUiPage.Mods && selected == tab,
+					() => SelectTab(tab));
+			}
+		}
+	}
+
+	internal void SelectTab(ModUiSection tab)
+	{
+		_state.ModTab = tab.TabKey;
+		_state.Page = OnlineUiPage.Mods;
+		_state.Visible = true;
 	}
 
 	private void BuildTab(OnlineUiPageBuilder page, OnlineUiPage target, string id, string label) =>
-		page.Tab(id, label, _state.Page == target, () => _state.Page = target);
+		page.Tab(id, label, _state.Page == target && (target != OnlineUiPage.Mods || _state.ModTab is null), () =>
+		{
+			_state.ModTab = null;
+			_state.Page = target;
+		});
 }

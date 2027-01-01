@@ -15,4 +15,7 @@ public interface IModUiControl
 
 	/// <summary>Native sections in discovery and registration order. Not rendered as floating windows.</summary>
 	IReadOnlyList<ModUiSection> Layouts { get; }
+
+	/// <summary>Consume one pending shortcut without constructing a layout snapshot on idle frames.</summary>
+	ModUiSection? TakeTabToggle();
 }

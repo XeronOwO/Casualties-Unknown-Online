@@ -133,7 +133,7 @@ would need and MUST point at an existing ticket under `docs/backlog/`, so a gap 
 | `NetMsg.Handshake` | Request | `bound: the host's own handshake and protocol bookkeeping` | The protocol number is the compatibility boundary, and nothing in the payload can grant a member more than the host's own session state allows. |
 | `NetMsg.Ping` | Request | `n/a: a diagnostics echo` | The host echoes the ticks back; nothing durable is written. |
 | `NetMsg.Pong` | Request | `n/a: a diagnostics echo` | The answer to a ping; nothing durable is written. |
-| `NetMsg.ModMessage` | Fact | `n/a: the mod's own payload contract` | The framework routes the frame to the local mod with the carried id and drops an unknown one; the payload's meaning is a third-party contract the host cannot bound. |
+| `NetMsg.ModMessage` | Fact | `n/a: the mod's own payload contract` | Ordinary messages route to a local mod. For directed cosmetic values the host validates the handshaken source and recipient channels, size, rate and encoding, then stamps the source and forwards without needing the mod. The receiving mod validates its own content. |
 | `NetMsg.TraderSwing` | Presentation | `n/a: presentation only` | A one-shot animation replayed on the trader at the reported position; nothing durable. |
 
 ## Six worked examples

@@ -262,6 +262,17 @@ internal sealed class OnlineUiOverlay
 	internal OnlineUiSurfaceModels BuildSurfaces(OnlineUiContext ctx, bool nativeKeyboardOwned)
 	{
 		_actions.Clear();
+		if (ctx.ModUi.TakeTabToggle() is { } tab && !_commandOverlay.IsOpen && !nativeKeyboardOwned && !ctx.NativeTaskVisible)
+		{
+			if (_window.State.Visible && _window.State.Page == OnlineUiPage.Mods && _window.State.ModTab == tab.TabKey)
+			{
+				CloseWindow();
+			}
+			else
+			{
+				_window.SelectTab(tab);
+			}
+		}
 		var canShowAmbientHud = OnlineUiAmbientHudVisibility.CanShow(
 			ctx.Session.SessionActive,
 			ctx.Session.LocalInWorld,

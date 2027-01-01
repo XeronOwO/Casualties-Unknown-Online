@@ -41,4 +41,12 @@ public sealed class ModMessageMsg
 	/// </summary>
 	[ProtoMember(3)]
 	public string PacketId { get; set; } = string.Empty;
+
+	/// <summary>Directed cosmetic delivery only. Zero keeps normal message routing.</summary>
+	[ProtoMember(4)]
+	public ulong CosmeticTarget { get; set; }
+
+	/// <summary>The host stamps this id from the sending connection. Guests must leave it zero.</summary>
+	[ProtoMember(5)]
+	public ulong CosmeticOrigin { get; set; }
 }

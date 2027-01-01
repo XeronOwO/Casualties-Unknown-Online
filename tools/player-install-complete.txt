@@ -1,6 +1,6 @@
 Close the game and back up your mods and settings.
 Extract this ZIP once into the folder containing CasualtiesUnknown.exe.
-It includes BepInEx 5.4.23.4 x64, steam_appid.txt, CUO, Pinyin Search and CasualtiesCraft.
+It includes BepInEx 5.4.23.4 x64, steam_appid.txt, CUO, Pinyin Search, CasualtiesCraft and Skin Sync.
 To update, overwrite matching files. Keep your settings and the PDB files beside their DLLs.
 
 Start Steam and the game. Newly installed mods start enabled. To change which mods load,
@@ -9,3 +9,14 @@ Everyone in a world that uses CasualtiesCraft needs the same version enabled.
 
 Open CUO on the main menu. The host creates a Steam lobby and starts or continues a run.
 Guests join using the lobby ID. Use the same CUO build and matching synchronized mods.
+
+Each mod has its own folder under BepInEx/plugins/. When upgrading from the unified folder,
+back up the old CasualtiesUnknownOnline folder outside plugins before extracting the new
+base and your chosen add-ons. Keep BepInEx/config and CustomSprites.
+With Skin Sync installed, put local skins in BepInEx/plugins/CustomSprites/ and use Online >
+Skin Sync to preview and apply one. Only participants with the mod see custom appearances.
+Received skins stay in memory.
+
+Skin Sync is based on SkinSync v1.2.14 by Bytechey and huanxin886.
+CasualtiesCraft is by Canyue-0437. CUO ports and modifications by Xeron.
+The original MIT notices are included in each mod's folder.

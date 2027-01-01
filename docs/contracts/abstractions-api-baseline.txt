@@ -564,7 +564,9 @@ member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.X|property|-> float { get; }
 member|Advanced|CasualtiesUnknownOnline.Abstractions.IModNativeLocalPlayerState.Y|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModNetwork.Broadcast(ModValue value)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModNetwork.CosmeticReceived|event|-> Action<ulong, ModValue>?
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModNetwork.MessageReceived|event|-> Action<ulong, ModValue>?
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModNetwork.SendCosmetic(ulong recipient, ModValue value)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModNetwork.SendToHost(ModValue value)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModNetwork.SendToPeer(ulong steamId, ModValue value)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModPacketContext.IsHost|property|-> bool { get; }
@@ -714,11 +716,14 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModTreatments.TryReduc
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.IsRegistered(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.Register(string id, string title, Action<IModUiWindow> draw)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUi.RegisterLayout(string id, string title, Action<IModUiLayout> draw)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUi.RegisterOnlineTab(string id, string titleKey, Action<IModUiLayout> draw)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUi.ToggleOnlineTab(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.Unregister(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.WindowIds|property|-> IReadOnlyCollection<string> { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Button(string id, string text, Action clicked)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Dropdown(string id, string label, IReadOnlyList<string> options, int index, Action<int> selected)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Label(string text)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Preview(byte[] rgba, int edge)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Row(Action<IModUiLayout> draw)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Slider(string id, string label, float value, float minimum, float maximum, Action<float> changed)|method|-> void
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.TextField(string id, string label, string value, Action<string> edited, int maxLength = 64)|method|-> void

@@ -7,6 +7,7 @@
   <Project Path="src/CasualtiesUnknownOnline.GameAdapter/CasualtiesUnknownOnline.GameAdapter.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.Acceptance/CasualtiesUnknownOnline.Acceptance.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.Plugin/CasualtiesUnknownOnline.Plugin.csproj" />
+  <Project Path="src/SkinSync/SkinSync.csproj" />
   <Project Path="src/CasualtiesCraft/CasualtiesCraft.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.ModExample/CasualtiesUnknownOnline.ModExample.csproj" />
   <Project Path="src/CasualtiesUnknownOnline.PinyinSearch.Core/CasualtiesUnknownOnline.PinyinSearch.Core.csproj" />

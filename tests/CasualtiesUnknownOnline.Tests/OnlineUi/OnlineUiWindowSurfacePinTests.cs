@@ -197,7 +197,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	};
 
 	private static bool ResetsScrollOnSwitch(string source) => Flatten(source).Contains(
-		"if (tabs[index].Selected && _activeTab != tabs[index].Id) { _activeTab = tabs[index].Id; _scroll.StopMovement(); _content.anchoredPosition = Vector2.zero; }",
+		"if (tabs[index].Selected && _activeTab != tabs[index].Id) { _activeTab = tabs[index].Id; _scroll.StopMovement(); _content.anchoredPosition = Vector2.zero; reveal = index; }",
 		StringComparison.Ordinal);
 
 	/// <summary>The game's own row prefabs, one per kind, and the frame's art read from the same family — the

@@ -46,6 +46,21 @@ internal sealed class ModUiLayoutBuilder(string prefix, Action<Action<OnlineUiIn
 		}
 	}
 
+	public void Preview(byte[] rgba, int edge)
+	{
+		if (edge is < 1 or > 256 || rgba == null || rgba.Length != edge * edge * 4)
+		{
+			throw new ArgumentException("Expected a square RGBA32 preview of at most 256 pixels per side.");
+		}
+
+		Add(OnlineUiElementModel.Label("", width: 180f) with
+		{
+			Kind = OnlineUiElementKind.Preview,
+			PreviewRgba = rgba,
+			PreviewEdge = edge,
+		});
+	}
+
 	public void Row(Action<IModUiLayout> draw)
 	{
 		CheckDrawing();

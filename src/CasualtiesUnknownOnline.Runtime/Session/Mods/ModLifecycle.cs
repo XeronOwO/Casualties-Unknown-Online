@@ -88,6 +88,7 @@ internal sealed class ModLifecycle(
 	private readonly ModItemEffectStore _itemEffectStore = itemEffectStore;
 	private readonly ModResourceCompletionStore _resourceCompletionStages = resourceCompletionStages;
 	private readonly Dictionary<ulong, ModRateLimiter> _messageRateLimiters = [];
+	private readonly Dictionary<ulong, ModRateLimiter> _cosmeticRateLimiters = [];
 	private bool _discoveryStarted;
 	private bool _disposed;
 
@@ -158,6 +159,22 @@ internal sealed class ModLifecycle(
 
 	internal IReadOnlyList<ModUiWindow> Windows =>
 		[.. _catalog.Mods.SelectMany(m => m.Context.UiWindows)];
+
+	internal ModUiSection? TakeTabToggle()
+	{
+		for (var i = 0; i < _catalog.Mods.Count; ++i)
+		{
+			var layouts = _catalog.Mods[i].Context.UiLayouts;
+			for (var j = 0; j < layouts.Count; ++j)
+			{
+				if (layouts[j].TakeToggle())
+				{
+					return layouts[j];
+				}
+			}
+		}
+		return null;
+	}
 
 	internal IReadOnlyList<ModUiSection> Layouts =>
 		[.. _catalog.Mods.SelectMany(m => m.Context.UiLayouts)];
@@ -307,6 +324,8 @@ internal sealed class ModLifecycle(
 
 	public void ResetSessionState()
 	{
+		_messageRateLimiters.Clear();
+		_cosmeticRateLimiters.Clear();
 		configuration.Reset();
 		_commands.FailAllPending("session ended");
 		foreach (var mod in _catalog.Mods)
@@ -325,6 +344,8 @@ internal sealed class ModLifecycle(
 
 	private void OnMemberRemoved(ulong steamId)
 	{
+		_messageRateLimiters.Remove(steamId);
+		_cosmeticRateLimiters.Remove(steamId);
 		foreach (var mod in _catalog.Mods)
 		{
 			SafeRun(mod, "PlayerLeft", () => mod.Context.FirePlayerLeft(steamId));
@@ -333,11 +354,6 @@ internal sealed class ModLifecycle(
 
 	private void OnModMessageReceived(ulong sender, ModMessageMsg msg)
 	{
-		if (!TryConsumeModMessage(sender))
-		{
-			return;
-		}
-
 		var payload = msg.Payload;
 		if (payload is null || payload.Length > ModChannel.MaxPayloadBytes)
 		{
@@ -350,6 +366,36 @@ internal sealed class ModLifecycle(
 		{
 			_log.LogWarning("[Mods] message for {ModId} from {Sender} — neither this local peer nor a handshaken member, dropped.",
 				msg.ModId, sender);
+			return;
+		}
+
+		var cosmeticFrame = msg.CosmeticTarget != 0 || msg.CosmeticOrigin != 0;
+		var contributor = sender;
+		if (cosmeticFrame && _session.Role == SessionRole.Guest)
+		{
+			var roster = (ISessionControl)_session;
+			if (sender != roster.HostSteamId || !roster.TryGetMember(msg.CosmeticOrigin, out _))
+			{
+				return;
+			}
+			contributor = msg.CosmeticOrigin;
+		}
+
+		if (!TryConsumeModMessage(contributor, cosmeticFrame ? _cosmeticRateLimiters : _messageRateLimiters))
+		{
+			return;
+		}
+
+		if (cosmeticFrame)
+		{
+			if (ModValueCodec.TryDecode(payload, ModChannel.MaxPayloadBytes, out var presentation, out _)
+				&& _channel.TryDeliverCosmetic(sender, msg, out var origin)
+				&& _catalog.Find(msg.ModId) is { } cosmetic
+				&& cosmetic.Manifest.NetworkMode == NetworkMode.Cosmetic
+				&& ModPermissionGate.HasPermission(cosmetic.Manifest, ModPermission.SendNetworkMessage))
+			{
+				SafeRun(cosmetic, "CosmeticReceived", () => cosmetic.Context.ReceiveCosmetic(origin, presentation!));
+			}
 			return;
 		}
 
@@ -419,12 +465,12 @@ internal sealed class ModLifecycle(
 		sender == _session.LocalSteamId
 		|| (((ISessionControl)_session).TryGetMember(sender, out var member) && member.Handshaken);
 
-	private bool TryConsumeModMessage(ulong sender)
+	private bool TryConsumeModMessage(ulong sender, Dictionary<ulong, ModRateLimiter> limits)
 	{
-		if (!_messageRateLimiters.TryGetValue(sender, out var limiter))
+		if (!limits.TryGetValue(sender, out var limiter))
 		{
 			limiter = new ModRateLimiter(ModRateLimitPolicy.ModMessagesPerSecond, ModRateLimitPolicy.ModMessageBurst);
-			_messageRateLimiters[sender] = limiter;
+			limits[sender] = limiter;
 		}
 
 		if (limiter.TryConsume(_time.NowMs))

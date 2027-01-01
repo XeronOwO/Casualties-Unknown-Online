@@ -44,4 +44,5 @@ public enum OnlineUiElementKind
 	/// picker's swatch. With an id it is a control the player clicks to choose that colour; with no id it
 	/// is the plain preview of the colour the player carries now, which reports nothing.</summary>
 	ColorSwatch,
+	Preview,
 }

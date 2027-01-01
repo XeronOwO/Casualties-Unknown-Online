@@ -20,7 +20,7 @@ CUO is a BepInEx plugin. It does not replace the game's executable or its data f
 
 CUO comes in two forms and they are installed the same way:
 
-- **The plugin folder** contains the plugin, its dependencies and bundled extensions. Keep each CUO DLL
+- **Plugin folders** separate the CUO core and shared dependencies from each bundled mod. Keep each DLL
   with its matching PDB so [exception logs](../reference/logs.md) can show source lines.
 - **The [single-file package](../reference/glossary.md)** embeds managed dependencies and debug symbols
   inside `CasualtiesUnknownOnline.dll`. Keep the native `steam_api64.dll` beside it for Steam to load from disk.
@@ -35,16 +35,37 @@ in `CUO-install.txt` (English) and `CUO-install.zh-CN.txt` (Simplified Chinese).
    `doorstop_config.ini` and `steam_appid.txt` are next to the executable.
    Use **Base-Plugins** instead if you already have BepInEx 5.4.23.4 x64 and
    `steam_appid.txt` containing `4576490`.
-2. **Complete** includes both add-ons. With a base package, extract any matching add-ons
+2. **Complete** includes all three add-ons. With a base package, extract any matching add-ons
    you want into the same directory. **Addon-Pinyin** provides local
    [pinyin search](../reference/glossary.md) for Chinese names. **Addon-CasualtiesCraft**
    adds gameplay content and must be installed and enabled at the same version by everyone
-   in a world that uses it.
+   in a world that uses it. **Addon-SkinSync** lets players who use it see each other’s skins.
 3. Start Steam and the game. Newly installed mods start enabled. To change which ones load,
    open **Settings → Mods**, then restart the game. Open CUO at the main menu.
 
-To update, close the game and extract each package you use over its previous files.
-Keep your settings and other add-ons. Everyone needs the same CUO build and matching synchronized mods.
+When upgrading from the older combined folder, close the game and move the old
+`BepInEx/plugins/CasualtiesUnknownOnline/` outside `plugins` as a backup before
+extracting the new base and selected add-ons. Keep your configuration, skin library
+and other mods. Subsequent updates can overwrite the matching folders. Everyone
+needs the same CUO build and matching synchronized mods.
+
+## Wear a custom skin
+
+Put each unpacked skin in its own folder under `BepInEx/plugins/CustomSprites/`.
+In **Online → Skin Sync** (default **F10**), rescan with **F8**, choose a folder
+and preview accessories and tail settings. **Apply skin** wears the selected look.
+**Restore original** takes it off. Set shortcuts and local viewing preferences
+in **Settings → Mods → Skin Sync**. Showing original appearances on your screen
+does not remove your applied skin for teammates.
+
+Only wear a skin you have permission to share. Other participants running Skin Sync
+receive the rendering data automatically, including on late join. The host can relay
+it without installing the add-on. CUO keeps received skins in memory and releases
+them when no longer needed. A player can still capture what their client receives.
+Only your own selection and adjustments are saved in your local configuration.
+A skin can contain up to 256 resources and 2 MiB of render data, with a 512 KiB
+limit per file and a combined limit of 4,194,304 pixels. An unavailable skin leaves
+the character visible in their original appearance.
 
 ## Host a session
 

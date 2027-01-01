@@ -572,30 +572,70 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	/// <summary>Copy the active deployment into the box before BepInEx can discover a shadow assembly.</summary>
 	private void SyncPlugins((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		const string core = "CasualtiesUnknownOnline";
-		var desktop = Path.GetFullPath(Path.Combine(_options.GameDir, "BepInEx", "plugins", core));
-		var boxed = Path.GetFullPath(Path.Combine(client.Root, "BepInEx", "plugins", core));
+		var desktop = Path.GetFullPath(Path.Combine(_options.GameDir, "BepInEx", "plugins"));
+		var boxed = Path.GetFullPath(Path.Combine(client.Root, "BepInEx", "plugins"));
 		if (string.Equals(desktop, boxed, StringComparison.OrdinalIgnoreCase))
 		{
 			return;
 		}
 
-		var files = Directory.GetFiles(desktop);
-		Directory.CreateDirectory(boxed);
-		foreach (var source in files)
+		var count = SyncPluginFiles(desktop, boxed);
+		Log($"{client.Name} verified {count} plugin files against the desktop build");
+	}
+
+	internal static int SyncPluginFiles(string desktop, string boxed)
+	{
+		const string core = "CasualtiesUnknownOnline";
+		using var stream = typeof(ClientLauncher).Assembly.GetManifestResourceStream("bundled-mods.json")!;
+		using var manifest = JsonDocument.Parse(stream);
+		var paths = new List<string>();
+		foreach (var mod in manifest.RootElement.EnumerateArray())
 		{
-			var relative = Path.GetFileName(source);
+			var folder = mod.GetProperty("Folder").GetString()!;
+			var files = mod.GetProperty("Assemblies").EnumerateArray().SelectMany(value =>
+				new[] { value.GetString()!, Path.ChangeExtension(value.GetString()!, ".pdb") }).ToList();
+			if (mod.TryGetProperty("Dependencies", out var dependencies))
+			{
+				files.AddRange(dependencies.EnumerateArray().Select(value => value.GetString()!));
+			}
+
+			var enabled = File.Exists(Path.Combine(desktop, folder, files[0]));
+			foreach (var name in files)
+			{
+				var path = Path.Combine(folder, name);
+				if (File.Exists(Path.Combine(desktop, core, name)) || File.Exists(Path.Combine(boxed, core, name))
+					|| (!enabled && (File.Exists(Path.Combine(boxed, path)) || File.Exists(Path.Combine(desktop, path)))))
+				{
+					throw new IOException($"Stale plugin {name}. Deploy and verify both installations with the same edition.");
+				}
+				if (enabled)
+				{
+					paths.Add(path);
+				}
+			}
+		}
+
+		paths.AddRange(Directory.GetFiles(Path.Combine(desktop, core)).Select(file => Path.Combine(core, Path.GetFileName(file))));
+		foreach (var relative in paths)
+		{
+			var source = Path.Combine(desktop, relative);
 			var destination = Path.Combine(boxed, relative);
+			var directory = Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+			if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint)
+				|| (File.Exists(destination) && File.GetAttributes(destination).HasFlag(FileAttributes.ReparsePoint)))
+			{
+				throw new IOException($"Cannot sync a redirected plugin path {relative}.");
+			}
 			File.Copy(source, destination, overwrite: true);
 			using var original = File.OpenRead(source);
 			using var copy = File.OpenRead(destination);
 			if (!SHA256.HashData(original).AsSpan().SequenceEqual(SHA256.HashData(copy)))
 			{
-				throw new IOException($"{client.Name} plug-in hash mismatch for {relative}.");
+				throw new IOException($"Plugin hash mismatch for {relative}.");
 			}
 		}
 
-		Log($"{client.Name} verified {files.Length} files in {core} against the desktop build");
+		return paths.Count;
 	}
 
 	private void EnsureBoxSteam(string box)

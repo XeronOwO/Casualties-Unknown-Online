@@ -113,12 +113,13 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 
 - Pass `-GameDir` explicitly and close the target game instance first. To target a sandbox directly,
   add `-Sandboxed` to both commands. Both default to Debug and Standard. For optional add-ons,
-  pass `-Edition Pinyin`, `-Edition CasualtiesCraft` or `-Edition All` to both commands.
+  pass `-Edition Pinyin`, `-Edition CasualtiesCraft`, `-Edition SkinSync` or `-Edition All` to both commands.
   Use `-Configuration Release` on both for a Release build.
-- Development, acceptance and player ZIPs put the plugin, dependencies and bundled mods together in
-  `BepInEx/plugins/CasualtiesUnknownOnline/`. Development includes the example mod. `-Acceptance` adds
-  the driver. Player ZIPs include neither. When upgrading a split development install, move duplicate
-  mods from the old folders out of the plugin tree to avoid loading them twice.
+- Development, acceptance and player ZIPs use the folder map in `tools/bundled-mods.json`.
+  The core and shared libraries live in `BepInEx/plugins/CasualtiesUnknownOnline/`.
+  Each mod has a sibling directory with its own DLLs, matching PDBs and notices.
+  Development includes the example mod. `-Acceptance` adds the driver. Player ZIPs
+  include neither. Remove duplicate installations from the plugin tree before starting.
 - Debug and Release both produce a matching portable PDB for each CUO assembly. These give
   [logs](../reference/logs.md) source locations without disabling Release optimizations.
   `verify-deploy.ps1` checks DLL and PDB hashes, exits `0` on success and prints `ProductVersion`.

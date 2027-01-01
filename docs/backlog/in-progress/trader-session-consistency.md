@@ -1,6 +1,6 @@
 # Trader state
 
-- Status: Todo
+- Status: In progress
 - Priority: Critical
 - Playtest 2027-01-01 · Cases 1, 2, 3, 4, 18, 20, 21, 22, 23
 

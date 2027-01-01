@@ -4,10 +4,9 @@
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
 ### In progress
-- [Host stall](in-progress/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
+- [Trader state](in-progress/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 ### Review
 ### Todo
-- [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Trader storefront](todo/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 - [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
@@ -27,6 +26,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Encounter audio](todo/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
 - [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
+- [Session responsiveness](todo/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
 ### Resolved
@@ -44,6 +44,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Host stall](done/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 - [Skin Sync](done/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.
 - [Movement in restored worlds](done/restored-world-hitches.md) — **High** — Reduce stalls near dense item piles and skip duplicate terrain updates.

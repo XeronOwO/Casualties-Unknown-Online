@@ -248,6 +248,13 @@ internal sealed class GameBindings(BloodSession blood)
 			_display.Clear();
 			Charges.Clear();
 			Notes.Clear();
+			foreach (var table in Tables)
+			{
+				if (table != null)
+				{
+					table.Release(table.State.Patient);
+				}
+			}
 			Tables.Clear();
 			Bows.Clear();
 		}

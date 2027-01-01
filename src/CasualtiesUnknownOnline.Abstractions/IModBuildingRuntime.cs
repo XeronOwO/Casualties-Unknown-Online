@@ -18,6 +18,15 @@ namespace CasualtiesUnknownOnline.Abstractions;
 public interface IModBuildingRuntime
 {
 	/// <summary>
+	/// Reserve an in-world player for a stationary building interaction on this
+	/// peer. Requires WriteGameState. A carried player or carrier cannot start
+	/// an interaction on the host. Returns null on refusal. Dispose the handle
+	/// when the interaction ends. Replicate the occupancy with the building.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IDisposable? TryReserveOccupant(ulong steamId);
+
+	/// <summary>
 	/// Register the hook that runs once when the runtime template for a custom
 	/// building is created. The returned component type names are attached to
 	/// the inactive template before it is cached. Returns false for a null hook,

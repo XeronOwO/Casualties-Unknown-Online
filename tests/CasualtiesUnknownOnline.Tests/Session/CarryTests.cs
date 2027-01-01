@@ -3,9 +3,10 @@ using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.PlayerInteractionTestSession;
@@ -20,6 +21,46 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CarryTests
 {
+	[Theory]
+	[InlineData(HostId)]
+	[InlineData(GuestId)]
+	public void OccupiedPlayerCannotEnterEitherSideOfARideEvenFromAStaleGuestMenu(ulong patient)
+	{
+		var (host, guest, received) = CreateSession();
+		using var hostNode = host;
+		using var guestNode = guest;
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var store = host.Services.GetRequiredService<ModBuildingRuntimeStore>();
+		var interaction = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		var local = host.Services.GetRequiredService<IPlayerInteractionControl>();
+		using var held = store.Reserve("table", patient);
+		Assert.NotNull(held);
+		Assert.Null(store.Reserve("other", patient));
+		interaction.SendPiggybackRequest(HostId);
+		interaction.SendCarryOnBackRequest(HostId);
+		local.SendPiggybackRequest(GuestId);
+		local.SendCarryOnBackRequest(GuestId);
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: false));
+		interaction.SendCarryStartRequest(HostId);
+		Assert.Empty(CarryStates(received));
+		Assert.False(local.TryGetCarrier(HostId, out _));
+		Assert.False(local.TryGetCarrier(GuestId, out _));
+
+		store.Release("other", patient);
+		Assert.True(store.IsOccupied(patient));
+		store.Release("table", patient);
+		using var second = store.Reserve("table", patient);
+		Assert.NotNull(second);
+		held.Dispose();
+		interaction.SendCarryStartRequest(HostId);
+		Assert.Empty(CarryStates(received));
+		second.Dispose();
+		interaction.SendCarryStartRequest(HostId);
+		Assert.Equal(GuestId, Assert.Single(CarryStates(received)).CarrierSteamId);
+	}
+
 	[Fact]
 	public void Guest_StartsCarryingUnconsciousHost_RecordsKernelCarryAndUpdatesMirrors()
 	{

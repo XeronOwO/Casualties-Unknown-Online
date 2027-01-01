@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;
@@ -15,6 +16,9 @@ internal static class CueInputPatch
 		Patch(harmony, typeof(ConsoleScript), "Update"), // native free-camera arrow keys
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.OnlineUiHost"), "HotkeyPressed"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.OnlineUi.NativeKeybinds"), "Read"),
+		// During chip surgery the native movement lock returns before the inventory binding.
+		Patch(harmony, AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name == "CasualtiesCraft")
+			?.GetType("CasualtiesCraft.SurgeryPose+InventoryBinding"), "Postfix"),
 		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.Patches.PlayerCameraDragGiveOpenPatch"), "Prefix"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragUseCueTracker"), "Update"),

@@ -1514,6 +1514,7 @@ internal static class CaseRegistry
 		new CommandGiveCase(),
 		new LayerModifiersCase(),
 		new CraftCommandsCase(),
+		new ChipOperationCase(),
 		new DirectGestureCase(),
 		new LocationPingCase(),
 		new DirectCadenceCase(),

@@ -18,6 +18,55 @@ public sealed class ModBuildingRuntimeStore(ILogger<ModBuildingRuntimeStore> log
 	public const int MaxBuildingIdLength = 128;
 	public const int MaxHooksPerMod = 1024;
 
+	private readonly Dictionary<ulong, Occupancy> _occupants = [];
+
+	internal bool IsOccupied(ulong player) => _occupants.ContainsKey(player);
+
+	internal IDisposable? Reserve(string owner, ulong player)
+	{
+		if (player == 0 || IsOccupied(player))
+		{
+			return null;
+		}
+		var handle = new Occupancy(this, owner, player);
+		_occupants.Add(player, handle);
+		return handle;
+	}
+
+	internal void Release(string owner, ulong? player = null)
+	{
+		if (player is { } id)
+		{
+			if (_occupants.TryGetValue(id, out var occupant) && occupant.Owner == owner)
+			{
+				occupant.Dispose();
+			}
+			return;
+		}
+
+		foreach (var handle in new List<Occupancy>(_occupants.Values))
+		{
+			if (handle.Owner == owner)
+			{
+				handle.Dispose();
+			}
+		}
+	}
+
+	private sealed class Occupancy(ModBuildingRuntimeStore store, string mod, ulong player) : IDisposable
+	{
+		internal string Owner => mod;
+
+		public void Dispose()
+		{
+			if (store._occupants.TryGetValue(player, out var current) && current == this)
+			{
+				store._occupants.Remove(player);
+			}
+		}
+	}
+
+
 	private readonly ILogger _log = log;
 	private readonly Dictionary<string, Dictionary<string, Func<ModBuildingPrefabRequest, IReadOnlyList<string>?>>> _prefabHooks =
 		[with(StringComparer.Ordinal)];

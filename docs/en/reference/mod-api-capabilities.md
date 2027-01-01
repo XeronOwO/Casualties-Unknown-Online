@@ -19,6 +19,12 @@ Use this map to choose a CUO contract before reaching for game internals. It sep
 
 CUO already supplies the host-authoritative command, typed packet, content, item-action, building-hook, status and curated native-operation surfaces described above. `IModWorldState` adds host-owned values to the active world's archive cut, while `IModWorldItemData` keys values by CUO's existing item instance id. Keep these distinct from `IModState`, which survives independently of a particular world. None of these stores automatically replicates values to guests.
 
+## Stationary building interactions
+
+A Mod with `WriteGameState` can call `context.BuildingRuntime.TryReserveOccupant(steamId)` on the host before starting a stationary interaction. A null result means the player is unavailable. The host refuses a reservation for either participant in a carry. A reservation prevents that player from carrying or riding another player.
+
+Replicate the occupied player with the building state and acquire a local handle on each peer so the menus reflect that state. Dispose the handle when the player leaves the building, when the interaction ends or when the building disappears. Keep handles out of saves and packets. This API is experimental.
+
 ## Current persistence boundary
 
 World and item values use bounded `ModValue` entries and the Mod's positive schema version. The host captures them with the regular world archive cut; each row is restored independently so a malformed Mod value cannot discard the kernel checkpoint or another row. Values become available through the Mod context after the world is selected. Writes are included in the next successful cut, not saved immediately. World and item values share a 1024-value-per-Mod limit; world `Keys` and `Count` exclude item values.

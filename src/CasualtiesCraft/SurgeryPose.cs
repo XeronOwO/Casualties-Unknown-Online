@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CasualtiesCraft;
 
-/// <summary>Hold only the local patient. The ordinary character stream carries limb positions to observers.</summary>
+/// <summary>Lock input only for the local patient. Both views use the table pose while it is occupied.</summary>
 internal sealed class SurgeryPose
 {
 	private readonly Body _body;
@@ -21,7 +21,7 @@ internal sealed class SurgeryPose
 	internal SurgeryPose(Body body, OperatingTable table)
 	{
 		_body = body;
-		_point = table.transform.position + new Vector3(table.State.Right ? 0.5f : -0.5f, 2.1f, 0);
+		_point = table.PatientPosition;
 		var camera = PlayerCamera.main;
 		_input = camera.blockItemUsage;
 		_movement = body.forceNoMovement;
@@ -38,11 +38,18 @@ internal sealed class SurgeryPose
 		{
 			camera.ToggleWoundView(false);
 		}
+		LieDown(body, table);
+		_patient = body;
+		Hold();
+	}
+
+	internal static void LieDown(Body body, OperatingTable table)
+	{
 		if (body.isRight == table.State.Right)
 		{
 			body.SwitchDir();
 		}
-		body.transform.position = _point;
+		body.transform.position = table.PatientPosition;
 		body.bodyAnimator.Play("ExperimentLayDown", 0, 0.999f);
 		body.armsAnimator.Play("ArmsLayDown", 0, 0.999f);
 		body.bodyAnimator.Update(0.001f);
@@ -57,8 +64,6 @@ internal sealed class SurgeryPose
 			limb.transform.localPosition = (Vector2)body.bodyAnimator.transform.InverseTransformPoint(source.position) * body.heightMultiplier;
 			limb.transform.eulerAngles = new Vector3(0, 0, source.eulerAngles.z * (body.isRight ? 1 : -1));
 		}
-		_patient = body;
-		Hold();
 	}
 
 	internal static bool Bound(Body body) => _patient != null && body == _patient;
@@ -117,7 +122,7 @@ internal sealed class SurgeryPose
 	{
 		private static IEnumerable<MethodBase> TargetMethods()
 		{
-			foreach (var name in new[] { "HandleVisuals", nameof(Body.UseItem), nameof(Body.UseItemInHand),
+			foreach (var name in new[] { nameof(Body.UseItem), nameof(Body.UseItemInHand),
 				nameof(Body.Ragdoll), nameof(Body.Stand) })
 			{
 				yield return AccessTools.Method(typeof(Body), name);
@@ -127,12 +132,53 @@ internal sealed class SurgeryPose
 		private static bool Prefix(Body __instance) => !Bound(__instance);
 	}
 
+	[HarmonyPatch(typeof(Body), "HandleVisuals")]
+	private static class TableVisuals
+	{
+		private static bool Prefix(Body __instance)
+		{
+			if (Bound(__instance))
+			{
+				return false;
+			}
+			if (GameBindings.Active is { Game: { } game } mod && mod.Context.Session.SessionActive)
+			{
+				foreach (var table in game.Tables)
+				{
+					if (table != null && table.ShowPatient(mod, __instance))
+					{
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+	}
+
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.HandleInput))]
+	private static class InventoryBinding
+	{
+		// Native input checks woundview before forceNoMovement, but reaches
+		// toggleinventory only after that early return. Leave locomotion locked.
+		private static void Postfix(PlayerCamera __instance, bool __runOriginal)
+		{
+			if (__runOriginal && Bound(__instance.body) && __instance.body.forceNoMovement
+				&& !PauseHandler.paused && !(ConsoleScript.instance && ConsoleScript.instance.active)
+				&& !__instance.itemCustomizer.activeSelf && !__instance.craftingPanel.activeSelf
+				&& !__instance.tradeMenu.activeSelf && !MinigameBase.main.currentMinigame
+				&& Input.GetKeyDown(KeyBinds.GetBind("toggleinventory")))
+			{
+				__instance.radialOpen = !__instance.radialOpen;
+			}
+		}
+	}
+
 	[HarmonyPatch]
 	private static class HoldControls
 	{
 		private static IEnumerable<MethodBase> TargetMethods()
 		{
-			foreach (var name in new[] { "HandleDragging", nameof(PlayerCamera.ToggleWoundView), nameof(PlayerCamera.OpenCraftScreen) })
+			foreach (var name in new[] { "TryPickupFromWorld", nameof(PlayerCamera.OpenCraftScreen) })
 			{
 				yield return AccessTools.Method(typeof(PlayerCamera), name);
 			}

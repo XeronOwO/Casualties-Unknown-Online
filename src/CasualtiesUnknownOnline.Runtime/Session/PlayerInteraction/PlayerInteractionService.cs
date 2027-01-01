@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using System;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
@@ -110,6 +111,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		IItemControl items,
 		IEntitySyncControl entities,
 		IHostRules hostRules,
+		ModBuildingRuntimeStore buildings,
 		IPlayerInteractionVisibility visibility,
 		ILimbUseSemantics limbUseSemantics,
 		IConsumeSemantics consumeSemantics,
@@ -155,6 +157,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 			visibility,
 			kernelAuthority,
 			hostRules,
+			buildings,
 			log);
 		_carryKernelProjection = new PlayerKernelCarryProjection(
 			kernelAuthority,
@@ -211,6 +214,8 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 
 	public void FireTransferReceived(PlayerInventoryTransferMsg msg) =>
 		_take.FireTransferReceived(msg);
+
+	public bool CarryBlockedByBuilding(ulong targetSteamId) => _carry.BlockedByBuilding(_session.LocalSteamId, targetSteamId);
 
 	public void SendCarryStartRequest(ulong targetSteamId) =>
 		_carry.SendCarryStartRequest(targetSteamId);

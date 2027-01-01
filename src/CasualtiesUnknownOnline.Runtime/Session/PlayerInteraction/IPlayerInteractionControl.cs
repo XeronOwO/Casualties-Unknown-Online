@@ -102,6 +102,9 @@ public interface IPlayerInteractionControl
 	/// <summary>Host only: a carry-stop request arrived (from the wire or the host's own UI).</summary>
 	void HandleCarryStopRequest(ulong sender, PlayerCarryStopRequestMsg msg);
 
+	/// <summary>Either participant is occupied by a stationary building interaction.</summary>
+	bool CarryBlockedByBuilding(ulong targetSteamId);
+
 	/// <summary>An authoritative carry relation changed — the Game Adapter sets/clears the local carried-body driver; the UI refreshes buttons.</summary>
 	event Action<PlayerCarryStateMsg>? CarryStateChanged;
 

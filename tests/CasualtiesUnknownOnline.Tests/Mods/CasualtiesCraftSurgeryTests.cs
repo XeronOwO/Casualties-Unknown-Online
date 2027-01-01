@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -135,6 +137,33 @@ public sealed class CasualtiesCraftSurgeryTests
 		restored.Tick(600);
 		Assert.True(restored.Dismantle(out var dirty));
 		Assert.Equal(0, dirty);
+	}
+
+	[Fact]
+	public void AStationaryOperationAndACarryAreMutuallyExclusiveForEitherPlayer()
+	{
+		var pair = TestNode.CreatePair(HostId, GuestId, LobbyId, CasualtiesCraftTests.Install);
+		using var host = pair.Host;
+		using var guest = pair.Guest;
+		var runtime = Mod(host).Context.BuildingRuntime;
+		Assert.Null(runtime.TryReserveOccupant(GuestId));
+		MarkInWorld(host);
+		MarkInWorld(guest);
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var control = host.Services.GetRequiredService<IPlayerInteractionControl>();
+		var handle = runtime.TryReserveOccupant(GuestId);
+		Assert.NotNull(handle);
+		Assert.Null(runtime.TryReserveOccupant(GuestId));
+		Assert.True(control.CarryBlockedByBuilding(GuestId));
+		handle.Dispose();
+		Assert.False(control.CarryBlockedByBuilding(GuestId));
+		control.SendPiggybackRequest(GuestId);
+		Assert.True(control.TryGetCarrier(HostId, out var carrier));
+		Assert.Equal(GuestId, carrier);
+		Assert.Null(runtime.TryReserveOccupant(GuestId));
+		Assert.Null(runtime.TryReserveOccupant(HostId));
 	}
 
 	[Fact]

@@ -65,8 +65,10 @@ public static class OnlineUiMemberProjection
 			var isLocalCarried = playerInteraction?.TryGetCarrier(localSteamId, out _) == true;
 			var isAlreadyCarried = playerInteraction?.TryGetCarrier(memberId, out _) == true;
 			var isCarryingSomeone = playerInteraction?.TryGetCarried(memberId, out _) == true;
+			var blocked = playerInteraction?.CarryBlockedByBuilding(memberId) == true;
 
 			var canCarry = !isLocal
+				&& !blocked
 				&& member is { InWorld: true }
 				&& localInWorld
 				&& canSee
@@ -78,6 +80,7 @@ public static class OnlineUiMemberProjection
 				&& !hasExistingCarry;
 
 			var canPiggyback = !isLocal
+				&& !blocked
 				&& member is { InWorld: true }
 				&& localInWorld
 				&& canSee

@@ -68,7 +68,7 @@ internal sealed class ModContext(
 	private readonly IModData _data = dataStore.CreateDataAdapter(manifest, sessionService);
 	private readonly IModStatusRuntime _statusRuntime = statusStore.CreateStatusAdapter(manifest, sessionService);
 	private readonly IModMoodleRuntime _moodleRuntime = new ModStatusMoodleRuntimeAdapter(statusStore, manifest, frameworkLog);
-	private readonly IModBuildingRuntime _buildingRuntime = new ModBuildingRuntimeAdapter(buildingRuntime, manifest, frameworkLog);
+	private readonly ModBuildingRuntimeAdapter _buildingRuntime = new(buildingRuntime, sessionService, runFacts, manifest, frameworkLog);
 	private ModStatusTransport? _statusTransport;
 	private readonly ModUiAdapter _ui = new(manifest, frameworkLog);
 	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog, ownerAssembly);
@@ -160,11 +160,19 @@ internal sealed class ModContext(
 	// lifecycle fires through these.
 	internal void FireSessionActivated() => SessionActivated?.Invoke();
 
-	internal void FireSessionEnded() => SessionEnded?.Invoke();
+	internal void FireSessionEnded()
+	{
+		_buildingRuntime.Release();
+		SessionEnded?.Invoke();
+	}
 
 	internal void FirePlayerJoined(ulong steamId) => PlayerJoined?.Invoke(steamId);
 
-	internal void FirePlayerLeft(ulong steamId) => PlayerLeft?.Invoke(steamId);
+	internal void FirePlayerLeft(ulong steamId)
+	{
+		_buildingRuntime.Release(steamId);
+		PlayerLeft?.Invoke(steamId);
+	}
 
 	internal void FireMessageReceived(ulong sender, ModValue value) => _network.FireMessageReceived(sender, value);
 

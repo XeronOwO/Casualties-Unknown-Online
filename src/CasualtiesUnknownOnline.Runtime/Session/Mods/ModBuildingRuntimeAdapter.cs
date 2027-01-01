@@ -1,6 +1,7 @@
-using System;
 using System.Collections.Generic;
+using System;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -15,9 +16,35 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// </summary>
 internal sealed class ModBuildingRuntimeAdapter(
 	ModBuildingRuntimeStore store,
+	ISessionControl session,
+	ItemKernelAuthority kernel,
 	ModManifest manifest,
 	ILogger log) : IModBuildingRuntime
 {
+	public IDisposable? TryReserveOccupant(ulong steamId)
+	{
+		if (!ModPermissionGate.Try(log, manifest, ModPermission.WriteGameState)
+			|| !session.SessionActive || steamId == 0
+			|| !(steamId == session.LocalSteamId ? session.LocalInWorld : session.IsRemoteInWorld(steamId)))
+		{
+			return null;
+		}
+
+		if (session.Role == SessionRole.Host && kernel.QueryPlayers() is { } players)
+		{
+			foreach (var player in players.Players)
+			{
+				if (player.SteamId == steamId && (player.CarriedBySteamId is > 0 || player.CarrierOfSteamId is > 0))
+				{
+					return null;
+				}
+			}
+		}
+		return store.Reserve(manifest.Id, steamId);
+	}
+
+	internal void Release(ulong? player = null) => store.Release(manifest.Id, player);
+
 	public bool TryRegisterPrefabHook(string buildingId, Func<ModBuildingPrefabRequest, IReadOnlyList<string>?> hook)
 	{
 		if (hook is null)

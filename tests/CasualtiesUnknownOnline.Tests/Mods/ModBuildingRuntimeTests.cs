@@ -26,6 +26,17 @@ public class ModBuildingRuntimeTests
 			.LoadedMods.Single(m => m is TestDataMod)).Context!.BuildingRuntime;
 
 	[Fact]
+	public void BuildingHooksAloneDoNotGrantControlOverPlayers()
+	{
+		var pair = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using var host = pair.Host;
+		using var guest = pair.Guest;
+		Session.PlayerInteractionTestSession.MarkInWorld(host);
+		Session.PlayerInteractionTestSession.MarkInWorld(guest);
+		Assert.Null(BuildingsOf(host).TryReserveOccupant(GuestId));
+	}
+
+	[Fact]
 	public void Register_Has_Unregister_HappyPath()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

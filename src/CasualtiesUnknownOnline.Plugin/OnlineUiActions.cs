@@ -88,7 +88,7 @@ internal sealed class OnlineUiActions(
 
 	public bool CarryRemoteFromUi(ulong targetSteamId)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || _playerInteraction.CarryBlockedByBuilding(targetSteamId))
 		{
 			return false;
 		}
@@ -99,7 +99,7 @@ internal sealed class OnlineUiActions(
 
 	public bool PiggybackRemoteFromUi(ulong targetSteamId)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || _playerInteraction.CarryBlockedByBuilding(targetSteamId))
 		{
 			return false;
 		}
@@ -110,7 +110,7 @@ internal sealed class OnlineUiActions(
 
 	public bool CarryOnBackRemoteFromUi(ulong targetSteamId)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || _playerInteraction.CarryBlockedByBuilding(targetSteamId))
 		{
 			return false;
 		}

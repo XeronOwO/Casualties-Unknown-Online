@@ -188,6 +188,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.PrefabHoo
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.PrefabHookCount|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryRegisterInstanceHook(string buildingId, Func<ModBuildingInstanceRequest, IReadOnlyList<string>?> hook)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryRegisterPrefabHook(string buildingId, Func<ModBuildingPrefabRequest, IReadOnlyList<string>?> hook)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryReserveOccupant(ulong steamId)|method|-> IDisposable?
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryUnregisterInstanceHook(string buildingId)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingRuntime.TryUnregisterPrefabHook(string buildingId)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModBuildingVisual.Solid|property|-> bool { get; }

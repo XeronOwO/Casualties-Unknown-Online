@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Abstractions;
 using UnityEngine;
 
@@ -13,8 +14,90 @@ internal sealed class OperatingTable : MonoBehaviour
 	private float _reservedAt;
 	private bool _started;
 	private GameObject? _lamp;
+	private IDisposable? _occupancy;
+	private Body? _observerBody;
+	private bool _observerArms;
+	private bool _observerTorso;
+
+	internal Vector3 PatientPosition => transform.position + new Vector3(State.Right ? 0.5f : -0.5f, 2.1f, 0);
 	internal float SecondsOccupied => Time.realtimeSinceStartup - _reservedAt;
-	internal void Reserved() => _reservedAt = Time.realtimeSinceStartup;
+	internal bool Reserve(CasualtiesCraftMod mod, ulong actor)
+	{
+		if (!State.Reserve(actor))
+		{
+			return false;
+		}
+		_occupancy = mod.Context.BuildingRuntime.TryReserveOccupant(actor);
+		if (_occupancy == null)
+		{
+			State.Release(actor);
+			return false;
+		}
+		_started = false;
+		_reservedAt = Time.realtimeSinceStartup;
+		return true;
+	}
+
+	internal bool Release(ulong actor)
+	{
+		if (!State.Release(actor))
+		{
+			return false;
+		}
+		ReleasePresentation();
+		return true;
+	}
+
+	private void ReleasePresentation()
+	{
+		_started = false;
+		_occupancy?.Dispose();
+		_occupancy = null;
+		if (_observerBody != null)
+		{
+			_observerBody.bodyAnimator.enabled = _observerTorso;
+			_observerBody.armsAnimator.enabled = _observerArms;
+			if (_observerBody.standing && _observerBody.alive && !_observerBody.sleeping)
+			{
+				_observerBody.bodyAnimator.Play("Grounded");
+				_observerBody.armsAnimator.Play("Grounded");
+			}
+		}
+		_observerBody = null;
+	}
+
+	// Only the owner simulates the procedure. A clone uses the same authored
+	// pose without changing its health, sleeping, carry or ragdoll state.
+	internal bool ShowPatient(CasualtiesCraftMod mod, Body body)
+	{
+		if (State.Patient == 0 || State.Patient == mod.Context.Session.LocalSteamId || !Active)
+		{
+			return false;
+		}
+		if (_observerBody != body)
+		{
+			if (!mod.Context.NativeApi.TryGetPlayerBodyOwner(body.GetInstanceID(), out var owner) || owner != State.Patient)
+			{
+				return false;
+			}
+			_observerBody = body;
+			_observerArms = body.armsAnimator.enabled;
+			_observerTorso = body.bodyAnimator.enabled;
+			SurgeryPose.LieDown(body, this);
+			body.armsAnimator.enabled = false;
+			body.bodyAnimator.enabled = false;
+		}
+		return true;
+	}
+
+	private void LateUpdate()
+	{
+		if (_observerBody != null && Active && State.Patient != 0)
+		{
+			_observerBody.transform.position = PatientPosition;
+		}
+	}
+
 	internal TableState State { get; } = new();
 	internal string? Key { get; private set; }
 	internal bool Active => _building != null && _building.health > 0 && !State.Removed;
@@ -37,6 +120,7 @@ internal sealed class OperatingTable : MonoBehaviour
 
 	private void OnDestroy()
 	{
+		ReleasePresentation();
 		var mod = GameBindings.Active;
 		mod?.Game?.Tables.Remove(this);
 		mod?.Buildings.Forget(_building);
@@ -47,6 +131,7 @@ internal sealed class OperatingTable : MonoBehaviour
 		if (!Active || GameBindings.Active is not { } mod || WorldGeneration.world == null
 			|| !WorldGeneration.world.worldExists || WorldGeneration.world.generatingWorld || !mod.Context.Session.SessionActive)
 		{
+			Release(State.Patient);
 			return;
 		}
 		var host = mod.Context.Session.IsHost;
@@ -80,7 +165,7 @@ internal sealed class OperatingTable : MonoBehaviour
 		}
 		else if (host && SecondsOccupied > 120)
 		{
-			State.Release(State.Patient);
+			Release(State.Patient);
 			mod.Tables.Publish(this);
 		}
 		else if (!_started && State.Patient == mod.Context.Session.LocalSteamId)
@@ -116,8 +201,12 @@ internal sealed class OperatingTable : MonoBehaviour
 		{
 			if (previous != patient)
 			{
-				_started = false;
-				Reserved();
+				ReleasePresentation();
+				_reservedAt = Time.realtimeSinceStartup;
+			}
+			if (patient != 0)
+			{
+				_occupancy ??= mod.Context.BuildingRuntime.TryReserveOccupant(patient);
 			}
 			_ready = true;
 			Refresh(mod);

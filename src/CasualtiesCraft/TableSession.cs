@@ -48,7 +48,7 @@ internal sealed class TableSession
 		{
 			foreach (var table in game.Tables)
 			{
-				if (table != null && table.State.Release(member))
+				if (table != null && table.Release(member))
 				{
 					Publish(table);
 				}
@@ -216,10 +216,10 @@ internal sealed class TableSession
 			{
 				_mod.Journal.Complete(actor);
 			}
-			table.State.Release(actor);
+			table.Release(actor);
 			Publish(table);
 		}
-		else if (action == "read" || action == "leave" && table.State.Release(actor))
+		else if (action == "read" || action == "leave" && table.Release(actor))
 		{
 			Publish(table);
 		}
@@ -231,9 +231,8 @@ internal sealed class TableSession
 				table.Dismantle(condition);
 			}
 			else if (action == "operate" && (local || CraftScene.Holding(_context, actor, SurgeryActions.Kit))
-				&& table.State.Reserve(actor))
+				&& table.Reserve(_mod, actor))
 			{
-				table.Reserved();
 				Publish(table);
 			}
 		}

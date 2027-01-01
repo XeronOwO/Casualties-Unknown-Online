@@ -183,6 +183,15 @@ with pieces remaining sends a separate leave request. See the [two-client contro
 The wound view shows the patient's wounds and the item being applied, with the game's own minigame for a bandage or
 splint and the game's own sounds; the patient sees their own body react to the treatment.
 
+## Chip surgery
+
+A patient can toggle the native personal medical view and inventory throughout
+a Casualties Craft chip operation. The table retains control of movement and
+tool use. Its host reservation excludes both ends of a carry. Observers use
+the occupied table to pose the corresponding body until the operation ends,
+even after an interrupted visit to the same table. Other players keep their
+own controls.
+
 ## Records
 
 `../../architecture/surfaces.md` (medical view row), decisions 184 and 246. Accepted:

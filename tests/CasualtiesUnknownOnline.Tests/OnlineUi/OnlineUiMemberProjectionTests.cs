@@ -310,6 +310,24 @@ public sealed class OnlineUiMemberProjectionTests
 		Assert.False(rows[1].CanCarry);
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void BuildingOccupancyPreventsMountingAndRescue(bool conscious)
+	{
+		var rows = Build(
+			[Local, Remote],
+			[Presence(Remote, handshaken: true, inWorld: true)],
+			new FakeInteraction { Occupied = true },
+			canAdmin: false,
+			localInWorld: true,
+			getVitals: _ => RemoteVitalsSnapshot.From(new CharacterHealthMsg { Alive = true, Conscious = conscious }));
+
+		Assert.False(rows[1].CanPiggyback);
+		Assert.False(rows[1].CanCarryOnBack);
+		Assert.False(rows[1].CanCarry);
+	}
+
 	[Fact]
 	public void ConsciousAliveRemoteCanPiggybackWhenLocalInWorld()
 	{
@@ -839,6 +857,9 @@ public sealed class OnlineUiMemberProjectionTests
 			add { }
 			remove { }
 		}
+
+		internal bool Occupied { get; init; }
+		public bool CarryBlockedByBuilding(ulong targetSteamId) => Occupied;
 
 		public void SendCarryStartRequest(ulong targetSteamId)
 		{

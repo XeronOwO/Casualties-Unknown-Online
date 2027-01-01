@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
@@ -28,6 +29,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 	private readonly IPlayerInteractionVisibility _visibility;
 	private readonly ItemKernelAuthority _kernelAuthority;
 	private readonly IHostRules _hostRules;
+	private readonly ModBuildingRuntimeStore _buildings;
 	private readonly ILogger _log;
 
 	/// <summary>Host-owned carry table: carried SteamId → carrier SteamId.</summary>
@@ -46,6 +48,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		IPlayerInteractionVisibility visibility,
 		ItemKernelAuthority kernelAuthority,
 		IHostRules hostRules,
+		ModBuildingRuntimeStore buildings,
 		ILogger log)
 	{
 		_session = session;
@@ -54,6 +57,7 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		_visibility = visibility;
 		_kernelAuthority = kernelAuthority;
 		_hostRules = hostRules;
+		_buildings = buildings;
 		_log = log;
 
 		_session.SessionEnded += ResetSessionState;
@@ -73,9 +77,17 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 	public void SendCarryOnBackRequest(ulong targetSteamId) =>
 		SendStartRequest(targetSteamId, piggyback: true, requesterIsCarrier: true);
 
+	internal bool BlockedByBuilding(ulong actor, ulong target) =>
+		_buildings.IsOccupied(actor) || _buildings.IsOccupied(target);
+
 	private void SendStartRequest(ulong targetSteamId, bool piggyback, bool requesterIsCarrier)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
+		{
+			return;
+		}
+
+		if (BlockedByBuilding(_session.LocalSteamId, targetSteamId))
 		{
 			return;
 		}
@@ -151,6 +163,12 @@ internal sealed class PlayerCarryService : IDisposable, ISessionReset
 		if (!_characters.IsInWorld(carrier) || !_characters.IsInWorld(carried))
 		{
 			_log.LogWarning("[Carry] refused: {Carrier} or {Carried} is not in-world.", carrier, carried);
+			return;
+		}
+
+		if (BlockedByBuilding(carrier, carried))
+		{
+			_log.LogInformation("[Carry] refused: a player is using a stationary building.");
 			return;
 		}
 

@@ -3,7 +3,6 @@
 ### In progress
 ### Todo
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
-- [Chip surgery](todo/craft-chip-operation.md) — **High** — Keep patient controls available and synchronize the operating pose.
 - [Spectator view](todo/spectator-scene-bounds.md) — **High** — Respect camera bounds and clear stale radiation overlays.
 - [Mini barrels](todo/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
@@ -33,6 +32,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Chip surgery](done/craft-chip-operation.md) — **High** — Keep patient controls available and synchronize the operating pose.
 - [Sleep acceleration](done/sleep-speed-consciousness.md) — **High** — Let hosts choose when time speeds up or disable it.
 - [Casualties Craft commands](done/craft-command-contract.md) — **High** — Expose readable command names and consistent player arguments.
 - [World modifiers](done/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.

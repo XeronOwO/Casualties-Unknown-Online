@@ -2,7 +2,6 @@
 ## Workflow
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 ### In progress
-- [Trader state](in-progress/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 ### Review
 ### Todo
 - [Bleeding reconciliation](todo/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
@@ -45,6 +44,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Trader state](done/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Playtest log review](done/playtest-log-review.md) — **High** — Classify warnings and errors on both peers and track overlooked defects.
 - [Trader storefront](done/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 - [Host stall](done/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.

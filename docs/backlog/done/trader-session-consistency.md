@@ -1,6 +1,6 @@
 # Trader state
 
-- Status: In progress
+- Status: Done
 - Priority: Critical
 - Playtest 2027-01-01 · Cases 1, 2, 3, 4, 18, 20, 21, 22, 23
 
@@ -85,7 +85,7 @@ Track list geometry and final-row input in the [storefront ticket](../done/trade
 
 ## Reopened during storefront verification
 
-- [ ] **23, bargaining.** On `165ad2b3d` the guest clicked Haggle and
+- [x] **23, bargaining.** On `165ad2b3d` the guest clicked Haggle and
   briefly saw 126.08 reputation. The host evaluated the same click at
   124.09, which replaced the guest's result. The guest runs the native
   roll and the host rolls again. Check disagreement in sign, the resulting
@@ -107,3 +107,49 @@ bite site on the character's own body, preserving the prosthetic discount.
 A delayed result must not affect a replacement character. Include
 refused hugs and movement requests in this check because the existing
 guest path also decides those locally before asking the host.
+
+### Follow-up evidence
+
+On Release Acceptance `75532fdbd` the host install and the guest copy
+matched all 61 delivered files. Use two isolated direct-IP clients with
+Casualties Craft and the Paradise preset. Open one Experiment merchant
+on both and click the guest's native Haggle button through virtual input.
+
+- Ten clicks produced ten decisions. Both displays moved from 104.005
+  to 88.747 and agreed at each step. Three losses and four wins preceded
+  three final attempts without a skill reward. Guest intelligence
+  experience rose from 420 to 432.5, exactly four native awards of 3.125.
+  Host experience stayed at 420. Neither button accepted an eleventh
+  attempt. Both peers displayed all 16 correctly priced items.
+- A temporary Milky refusal sent no request. At a staged reputation
+  of 140, two guest hugs produced one bonus and one ordinary reply.
+  Reputation reached 145 and the guest gained 2.5 mood once.
+- At a Dune merchant the guest took one bite for eight credit and 22.20
+  reputation. One limb bled. The host had no wound. Staging prosthetic
+  eligibility for the selection yielded two more credit and 10.83
+  reputation. With every site excluded or lifetime credit set to 60,
+  another attempt left credit, reputation and muscle health intact
+  apart from natural recovery. These probes changed eligibility flags
+  only for the call. They do not exercise surgical installation.
+- A move request at 65 left the merchant in place at 62. At 110 it
+  moved from x 337 to 341.5 on both clients and ended at 109. The
+  guest's move button disappeared. Reopening on the host showed the
+  same ten offers, reputation, credit and lifetime total.
+- Buy the seven-credit medication with ten available. Only the guest
+  gained a bottle. Both showed three remaining, nine offers and 116
+  reputation. A 25-credit cutter then cost two reputation on both,
+  left the balance and stock unchanged and delivered no cutter.
+
+The guest received 18 interaction receipts before the two purchases.
+Both logs contained the expected Steam startup errors for isolated
+direct IP and no trade exceptions. UI names and prices followed the
+local language. The existing speech channel sends the selected line
+verbatim, so the Chinese guest saw the English host's merchant dialogue.
+
+Five regression cases failed before the change. Release built with
+zero warnings and errors. The solution run passed 8,938 of 8,939
+functional checks and 1,012 of 1,014 normative checks. Split the large
+test class, shortened the coverage row and removed a redundant qualifier.
+All three checks then passed in the 247 and 28 focused reruns. Solution
+format verification passed. Simulated retries covered duplicate
+requests and separate actors.

@@ -26,7 +26,7 @@ target, tooltips and selection order. Resizing should keep the list at
 the current end and preserve a usable purchase target. Check both a
 long list containing add-on items and a different merchant.
 
-The inventory exception in [trader state](../in-progress/trader-session-consistency.md)
+The inventory exception in [trader state](../done/trader-session-consistency.md)
 aborts before the stock height is set. On `8c3f23563` the guest
 scrolled through 11 offers, bought the final bag and saw the new last
 row. Both stocks fell to ten. The native height calculation works once
@@ -62,8 +62,8 @@ current offers using `trade-drive` in panel mode. Scroll with
   A four-by-three check exposed a low inventory heading. On
   `ae5bc6f03` the heading stayed centred above the weight display
   at the ring's scale and the native return offset was preserved.
-  The two random bargaining outcomes are tracked in the reopened
-  [state ticket](../in-progress/trader-session-consistency.md).
+  The duplicate bargaining rolls were resolved in the
+  [state ticket](../done/trader-session-consistency.md).
 - **25.** An incomplete product template explained the placeholder fruit.
   With the game and CUO languages both set to Chinese on the guest, both
   quiver rows used their localized names. A separate first-contact race

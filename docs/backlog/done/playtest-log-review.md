@@ -56,9 +56,9 @@ buying (17) and switching category (1). The 30 guest paths were opening
 (14), threatening (5) and applying received stock (11). The latter escaped
 through direct-IP dispatch. They are distinct from connection stalls.
 The [storefront](../done/trader-shop-layout.md) and
-[trader state](../in-progress/trader-session-consistency.md) records cover the
+[trader state](../done/trader-session-consistency.md) records cover the
 reproduction, item lookup correction and actual two-client checks.
-Bargaining agreement remains open separately. Preserve full exception
+The follow-up also verified bargaining agreement. Preserve full exception
 stacks during the optional [line ending cleanup](../todo/session-responsiveness.md).
 
 ## All warnings

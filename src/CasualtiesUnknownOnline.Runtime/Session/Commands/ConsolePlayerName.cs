@@ -37,9 +37,9 @@ internal readonly record struct ConsolePlayerName(string? Name, string FallbackK
 	{
 		var index = key switch
 		{
-			"native.applied" or "native.sent" => 1,
-			"heal.answer.reset_applied" or "heal.answer.sent" or "heal.answer.sent_dead" or "heal.answer.refused_for"
-				or "kill.answer.applied" or "kill.answer.sent" or "kill.answer.refused_for"
+			"native.applied" or "command.owner_failed" or "command.owner_timeout" => 1,
+			"heal.answer.reset_applied" or "heal.answer.refused_for"
+				or "kill.answer.applied" or "kill.answer.refused_for"
 				or "give.answer.refused_malformed" or "give.answer.refused_target_not_in_world"
 				or "give.answer.refused_no_snapshot" or "give.answer.refused_target_dead"
 				or "spectator.answer.watching" or "admin.answer.already_op" or "admin.answer.not_connected"
@@ -56,6 +56,25 @@ internal readonly record struct ConsolePlayerName(string? Name, string FallbackK
 		string[] display = [.. args];
 		display[index] = player.Label(null);
 		args = display;
+		if (key == "heal.answer.reset_applied" && display.Length == 4)
+		{
+			return lookup =>
+			{
+				var details = display[1] == "1" ? " " + lookup("heal.answer.clause_revived") : "";
+				if (display[2] != "0")
+				{
+					details += " " + string.Format(CultureInfo.InvariantCulture, lookup("heal.answer.clause_limbs_restored"), display[2]);
+				}
+
+				if (display[3] == "1")
+				{
+					details += " " + lookup("heal.answer.clause_hollow_cleared");
+				}
+
+				return [player.Render(lookup), details];
+			};
+		}
+
 		if (player.Name is not null)
 		{
 			return null;

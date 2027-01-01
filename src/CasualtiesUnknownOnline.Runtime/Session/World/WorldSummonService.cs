@@ -48,6 +48,7 @@ public sealed class WorldSummonService(
 	IMemberCommandRules memberRules,
 	ItemKernelAuthority kernelAuthority,
 	ILocalizationService localization,
+	CommandRelayHub relay,
 	ILogger<WorldSummonService> log) : IWorldSummonControl
 {
 	/// <summary>Where this side's world/layer generation comes from — the same kernel run baseline every stamped world report carries.</summary>
@@ -329,6 +330,11 @@ public sealed class WorldSummonService(
 	/// </summary>
 	private void SendAnswer(ulong requester, WorldSummonRequestMsg request, SummonResult result)
 	{
+		if (result.Applied)
+		{
+			relay.Feedback.Observe(requester, result.Answer, result.Parts);
+		}
+
 		_sender.Send(requester, NetMsg.WorldSummonResult, new WorldSummonResultMsg
 		{
 			PrefabId = request.PrefabId,

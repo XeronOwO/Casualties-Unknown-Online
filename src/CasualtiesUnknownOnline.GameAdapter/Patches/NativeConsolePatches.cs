@@ -83,20 +83,7 @@ internal static class NativeConsolePatches
 	[HarmonyPatch(typeof(ConsoleScript), "LogToConsole")]
 	internal static class Output
 	{
-		private static bool Prefix(ref string text)
-		{
-			if (CallContext.Current == CallContext.Origin.NativeGameplayCommand)
-			{
-				return false;
-			}
-
-			if (CallContext.Current == CallContext.Origin.NativeConsoleUtility && !string.IsNullOrWhiteSpace(text))
-			{
-				text = PatchBridge.ConsoleInput?.FormatNativeReply(text) ?? text;
-			}
-
-			return true;
-		}
+		private static bool Prefix() => CallContext.Current != CallContext.Origin.NativeGameplayCommand;
 	}
 
 	// ExecuteCommand, key binds and repeated commands all converge here.

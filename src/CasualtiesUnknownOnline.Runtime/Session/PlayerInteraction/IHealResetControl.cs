@@ -5,27 +5,16 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
-/// <summary>
-/// The console <c>/heal</c> verb's control surface: one invocation from the local console, the
-/// host's judgement of an arrived member request, the target client's application of the host's
-/// instruction, and the two answers each side prints where the operator (or the target) reads.
-/// </summary>
+/// <summary>Coordinates body commands. Remote changes are announced after the owner confirms the operation.</summary>
 public interface IHealResetControl
 {
-	/// <summary>
-	/// THIS client's body was reset by a host instruction — the target's own console reads what
-	/// happened (a member's reset arrives from the host, never from its own command).
-	/// </summary>
-	event Action<HealResetNotice>? Applied;
-
 	/// <summary>The host's answer to this member's request arrived — the console prints it.</summary>
 	event Action<HealResetResultMsg>? Answered;
 
 	/// <summary>
 	/// One invocation of a body verb on this client — <c>/heal</c> (<see cref="BodyOperation.Heal"/>)
 	/// or <c>/kill</c> (<see cref="BodyOperation.Kill"/>). The host applies the operation to its own
-	/// body and instructs the member targets, returning the answer line; a member sends the request
-	/// and returns null, because its answer arrives later through <see cref="Answered"/>.
+	/// body and instructs the member targets. Pending work returns a silent answer until the host has a result.
 	/// </summary>
 	ConsoleAnswer Apply(IReadOnlyList<ulong> targetSteamIds, BodyOperation operation);
 

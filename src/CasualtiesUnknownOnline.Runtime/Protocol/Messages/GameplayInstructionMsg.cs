@@ -18,4 +18,7 @@ public sealed class GameplayInstructionMsg
 
 	[ProtoMember(4)]
 	public ulong Issuer { get; set; }
+
+	[ProtoMember(5)]
+	public ulong ReceiptId { get; set; }
 }

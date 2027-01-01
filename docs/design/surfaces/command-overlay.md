@@ -41,6 +41,9 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - A separate 64-entry input history supports ordinary recall and command-only recall. Only selected built-in
   commands survive restart in `BepInEx/config/CasualtiesUnknownOnline.command-history.txt`. Ordinary chat,
   mod commands and history queries are not saved. Entries are text, never executed on load.
+- A shared command result uses the success color for its issuer. Other players see the same
+  localized result in muted text, prefixed by the issuer's display name. This applies to the
+  history and its transient notices. The target gets no second notification.
 - Private lines have a direction and a peer label. `/msg`, `/tell` and `/w` show the recipient above the
   message as it is written. Private text never enters input recall, even on a failed send.
 - while open, the overlay captures the keys it needs (Escape, Enter, Tab, history keys) so the game does not act on them.

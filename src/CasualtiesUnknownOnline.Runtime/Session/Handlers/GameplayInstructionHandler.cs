@@ -23,7 +23,13 @@ internal sealed class GameplayInstructionHandler(ILogger<GameplayInstructionHand
 			return;
 		}
 
-		if (game?.TryApply(msg.Name, msg.Arguments) != true)
+		var applied = game?.TryApply(msg.Name, msg.Arguments) == true;
+		if (msg.ReceiptId != 0)
+		{
+			ctx.Session.SendTo(sender, NetMsg.CommandApplied, new CommandAppliedMsg { ReceiptId = msg.ReceiptId, Applied = applied });
+		}
+
+		if (!applied)
 		{
 			log.LogWarning("Could not apply {Action} on this client in layer {Layer}.", msg.Name, current.LayerIndex);
 		}

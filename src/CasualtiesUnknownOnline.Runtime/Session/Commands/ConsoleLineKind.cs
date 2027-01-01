@@ -10,4 +10,5 @@ public enum ConsoleLineKind
 	Success,
 	Error,
 	Private,
+	Observed,
 }

@@ -21,6 +21,7 @@ internal sealed class NativeGameplayCommands(
 	IEntitySyncControl entities,
 	IWorldControl world,
 	PacketSender sender,
+	CommandReceipts receipts,
 	IHostRules rules,
 	CheatPermissions grants,
 	IWorldSummonControl summon,
@@ -206,25 +207,13 @@ internal sealed class NativeGameplayCommands(
 			return ConsoleAnswer.Refused("Only the speaker can use /talk without a cheat grant.", "native.owner");
 		}
 
-		var completed = 0;
-		foreach (var id in selected)
-		{
-			var local = id == session.LocalSteamId;
-			if (!(local ? game!.TryApply(command, values) : Send(id, requester, generation, command, values)))
-			{
-				continue;
-			}
-
-			completed++;
-			if (selected.Count == 1)
-			{
-				var player = id.ToString(CultureInfo.InvariantCulture);
-				return local ? ConsoleAnswer.Ok($"Applied /{command}.", "native.applied", command, player)
-					: ConsoleAnswer.Ok($"Sent /{command}.", "native.sent", command, player);
-			}
-		}
-
-		return Count(command, completed, selected.Count);
+		var result = selected.Count == 1
+			? ConsoleAnswer.Ok($"Applied /{command}.", "native.applied", command, selected.First().ToString(CultureInfo.InvariantCulture))
+			: Count(command, selected.Count, selected.Count);
+		return receipts.Run(requester, command, generation, selected, result,
+			(targetId, id) => targetId == session.LocalSteamId
+				? game!.TryApply(command, values)
+				: Send(targetId, requester, generation, command, values, id));
 	}
 
 	private ConsoleAnswer WorldAction(string command, ulong requester, IReadOnlyList<CommandSelectorResolver.Target> players,
@@ -352,35 +341,27 @@ internal sealed class NativeGameplayCommands(
 			return Failed(command);
 		}
 
-		var count = 1;
-		var applied = 1;
-		foreach (var member in CommandMemberTargets.Peers(session).Where(p => p.InWorld))
-		{
-			count++;
-			if (Send(member.SteamId, issuer, generation, command, args))
-			{
-				applied++;
-			}
-		}
-
-		return Count(command, applied, count);
+		var targets = CommandMemberTargets.Peers(session).Where(p => p.InWorld).Select(p => p.SteamId).Prepend(session.LocalSteamId).ToArray();
+		return receipts.Run(issuer, command, generation, targets, Count(command, targets.Length, targets.Length),
+			(target, id) => target == session.LocalSteamId || Send(target, issuer, generation, command, args, id));
 	}
 
-	private bool Send(ulong target, ulong issuer, WorldGenerationMsg generation, string command, string[] args) =>
+	private bool Send(ulong target, ulong issuer, WorldGenerationMsg generation, string command, string[] args, ulong receiptId) =>
 		sender.TrySend(target, NetMsg.GameplayInstruction, new GameplayInstructionMsg
 		{
 			Generation = generation,
 			Name = command,
 			Arguments = [.. args],
 			Issuer = issuer,
+			ReceiptId = receiptId,
 		});
 
 	private ConsoleAnswer Apply(string name, string[] args) => game?.TryApply(name, args) == true
 		? ConsoleAnswer.Ok($"Applied /{name}.", "travel.applied", name) : Failed(name);
 
 	private static ConsoleAnswer Count(string name, int success, int total) => success == total
-		? ConsoleAnswer.Ok($"Issued /{name} for {total} targets.", "travel.group_issued", name, total.ToString(CultureInfo.InvariantCulture))
-		: success == 0 ? Failed(name) : ConsoleAnswer.Refused($"Issued /{name} for {success}/{total} targets.", "native.partial",
+		? ConsoleAnswer.Ok($"Applied /{name} for {total} targets.", "travel.group_issued", name, total.ToString(CultureInfo.InvariantCulture))
+		: success == 0 ? Failed(name) : ConsoleAnswer.Refused($"Applied /{name} for {success}/{total} targets.", "native.partial",
 			name, success.ToString(CultureInfo.InvariantCulture), total.ToString(CultureInfo.InvariantCulture));
 
 	private static ConsoleAnswer Failed(string name) => ConsoleAnswer.Refused($"Could not apply /{name}.", "native.failed", name);

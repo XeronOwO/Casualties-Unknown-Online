@@ -109,7 +109,8 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		return result is { } reading && Text(reading, "ok") == bool.TrueString ? reading : throw new AssertionException(recipe + " failed " + result);
 	}
 
-	internal static async Task<JsonElement> UntilAsync(Func<Task<JsonElement>> read, Func<JsonElement, bool> match, string label, CancellationToken token)
+	internal static async Task<JsonElement> UntilAsync(Func<Task<JsonElement>> read, Func<JsonElement, bool> match, string label,
+		CancellationToken token, int timeoutSeconds = 12)
 	{
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(300));
 		var clock = Stopwatch.StartNew();
@@ -121,7 +122,7 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 			{
 				return last;
 			}
-		} while (clock.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token));
+		} while (clock.Elapsed < TimeSpan.FromSeconds(timeoutSeconds) && await timer.WaitForNextTickAsync(token));
 		throw new AssertionException(label + " did not settle " + last);
 	}
 

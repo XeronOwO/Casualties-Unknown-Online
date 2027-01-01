@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -63,7 +64,7 @@ public class CommandConsoleHealResetTests
 		Assert.True(console.TryExecute("/heal \"true\""));
 		Assert.Equal(1, reset.Resets);
 		Assert.False(reset.KeepMissingLimbs);
-		Assert.Equal("heal.answer.sent", console.Lines[^1].Key);
+		Assert.DoesNotContain(console.Lines, line => line.Kind == ConsoleLineKind.Success);
 	}
 
 	[Fact]
@@ -78,15 +79,17 @@ public class CommandConsoleHealResetTests
 		Assert.True(console.TryExecute("/heal @a"));
 		Assert.Equal(2, reset.Resets);
 		var applied = Assert.Single(console.Lines, line => line.Key == "heal.answer.reset_applied");
-		var sent = Assert.Single(console.Lines, line => line.Key == "heal.answer.sent");
-		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Key == "heal.notice.applied");
+		SendApplied(guest, host, reset.LastInstructionId!.Value);
+		var second = console.Lines[^1];
+		var observed = guest.Services.GetRequiredService<ICommandControl>().Lines.Where(line => line.Kind == ConsoleLineKind.Observed).ToArray();
+		Assert.Equal(2, observed.Length);
 		host.Steam.Personas[HostId] = "Later";
 		((ISessionControl)host.Session).GetOrCreateMember(GuestId).DisplayName = "Other";
 		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
-		Assert.Equal("小满：已为 小满 完成治疗。", applied.Render(Chinese(applied.Key!), Chinese));
-		Assert.Equal("小满：已向 安 {1} 发送治疗指令。", sent.Render(Chinese(sent.Key!), Chinese));
-		Assert.Equal("小满: 已向 安 {1} 发送治疗指令。", sent.Render(Chinese(sent.Key!)));
-		Assert.Equal("小满 已为你完成治疗。", notice.Render(Chinese(notice.Key!), Chinese));
+		Assert.Equal("已为 小满 完成治疗。", applied.Render(Chinese(applied.Key!), Chinese));
+		Assert.Equal("已为 安 {1} 完成治疗。", second.Render(Chinese(second.Key!), Chinese));
+		Assert.Equal("小满：已为 小满 完成治疗。", observed[0].Render(Chinese(observed[0].Key!), Chinese));
+		Assert.Equal("小满：已为 player-2001 完成治疗。", observed[1].Render(Chinese(observed[1].Key!), Chinese));
 	}
 
 	[Fact]
@@ -113,25 +116,33 @@ public class CommandConsoleHealResetTests
 
 		var answer = Run(host, "/heal @p[distance=1..]");
 
-		Assert.Equal("player-1001: Sent the heal command to player-2001.", answer);
+		Assert.DoesNotContain("heal command", answer);
 		Assert.Equal(1, reset.Resets);
-		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Key == "heal.notice.applied");
-		Assert.Contains("player-1001 fully healed you.", notice.Text);
+		SendApplied(guest, host, reset.LastInstructionId!.Value);
+		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Kind == ConsoleLineKind.Observed);
+		Assert.Equal("player-1001: Fully healed player-2001.", notice.Text);
 		var reader = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" }));
-		Assert.Contains("player-1001 已为你完成治疗。", notice.Render(reader.T(notice.Key!), reader.T));
+		Assert.Equal("player-1001：已为 player-2001 完成治疗。", notice.Render(reader.T(notice.Key!), reader.T));
 	}
 
 	[Fact]
 	public void Host_HealsADeadMember_NamesTheReviveInTheAnswer()
 	{
-		var (host, _, _) = CreateHealSession();
+		var (host, guest, reset) = CreateHealSession();
 		var dead = Snapshot(GuestId, conscious: false);
 		dead.Health!.Alive = false;
 		Characters(host).SaveCharacterData(GuestId, dead);
 
 		var answer = Run(host, "/heal @p[distance=1..]");
 
-		Assert.Contains("They will revive when it takes effect", answer);
+		Assert.DoesNotContain("revive", answer);
+		var state = HealState();
+		state.Revived = true;
+		state.RestoredLimbs = 2;
+		state.HollowCleared = true;
+		SendApplied(guest, host, reset.LastInstructionId!.Value, state);
+		var result = Assert.Single(host.Services.GetRequiredService<ICommandControl>().Lines, l => l.Kind == ConsoleLineKind.Success);
+		Assert.Equal("Fully healed player-2001. The player was revived. 2 severed limb(s) restored. The hollow is cleared.", result.Text);
 	}
 
 	[Fact]
@@ -142,7 +153,7 @@ public class CommandConsoleHealResetTests
 
 		var answer = Run(host, "/heal @p[distance=1..]");
 
-		Assert.StartsWith("player-1001: Sent the heal command to player-2001.", answer);
+		Assert.DoesNotContain("Sent", answer);
 		Assert.Equal(1, reset.Resets);
 	}
 
@@ -186,7 +197,7 @@ public class CommandConsoleHealResetTests
 		var answer = host.Services.GetRequiredService<IHealResetControl>().Apply([HostId, GuestId, GuestId], BodyOperation.Heal).Text;
 
 		Assert.Contains("Reset 1001: full heal applied.", answer);
-		Assert.Contains("Reset 2001: sent to that player's own client", answer);
+		Assert.DoesNotContain("2001", answer);
 		Assert.Equal(2, reset.Resets);
 	}
 
@@ -194,7 +205,7 @@ public class CommandConsoleHealResetTests
 	[InlineData(LocalBodyResetOutcome.RefusalReason.NoBody, "玩家尚未进入世界或仍在加载中。")]
 	[InlineData(LocalBodyResetOutcome.RefusalReason.RestorePending, "角色数据正在恢复，请在读档完成后重试。")]
 	[InlineData(LocalBodyResetOutcome.RefusalReason.NoScene, "当前没有可执行治疗的游戏场景。")]
-	public void Host_Heals_WhenTheTargetsOwnClientCannotApply_StillSendsAndTheTargetReadsTheRefusal(
+	public void OnlyTheIssuerReadsWhyTheTargetCouldNotApplyTheHeal(
 		LocalBodyResetOutcome.RefusalReason reason, string expected)
 	{
 		var (host, guest, reset) = CreateHealSession();
@@ -203,11 +214,12 @@ public class CommandConsoleHealResetTests
 
 		var answer = Run(host, "/heal @p[distance=1..]");
 
-		Assert.StartsWith("player-1001: Sent the heal command to player-2001.", answer);
-		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Key == "heal.notice.refused");
-		Assert.Contains("did not take effect", notice.Text);
+		Assert.DoesNotContain("Sent", answer);
+		Assert.DoesNotContain(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Kind == ConsoleLineKind.Observed);
 		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
-		Assert.Equal("未能应用 player-1001 发起的治疗。" + expected, notice.Render(Chinese(notice.Key!), Chinese));
+		var notice = host.Services.GetRequiredService<ICommandControl>().Lines[^1];
+		Assert.Equal(ConsoleLineKind.Error, notice.Kind);
+		Assert.Equal(expected, notice.Render(Chinese(notice.Key!), Chinese));
 
 		Run(host, "/heal @s");
 		Assert.Contains(host.Services.GetRequiredService<ICommandControl>().Lines,
@@ -249,7 +261,7 @@ public class CommandConsoleHealResetTests
 
 		var answer = Run(host, "/heal");
 
-		Assert.Equal("player-1001: Fully healed player-1001.", answer);
+		Assert.Equal("Fully healed player-1001.", answer);
 		Assert.Equal(1, reset.Resets);
 	}
 
@@ -279,7 +291,7 @@ public class CommandConsoleHealResetTests
 
 		Assert.Equal(1, kill.Kills);
 		Assert.Equal(0, reset.Resets);
-		Assert.Equal("player-1001: Killed player-1001.", answer);
+		Assert.Equal("Killed player-1001.", answer);
 	}
 
 	/// <summary>
@@ -296,7 +308,7 @@ public class CommandConsoleHealResetTests
 
 		var answer = Run(host, "/kill @p[distance=1..]");
 
-		Assert.Equal("player-1001: Sent the kill command to player-2001.", answer);
+		Assert.Equal("Killed player-2001.", answer);
 		Assert.Equal(1, kill.Kills);
 		Assert.Equal(0, reset.Resets);
 		Assert.DoesNotContain(guest.Services.GetRequiredService<ICommandControl>().Lines,
@@ -311,6 +323,8 @@ public class CommandConsoleHealResetTests
 		using var world = ItemSimWorld.Create(services => services.Replace(ServiceDescriptor.Singleton<ILocalBodyReset>(reset)));
 		MarkInWorld(world.Host);
 		world.SetInWorld(world.G1, true);
+		world.SetInWorld(world.G2, true);
+		var watcher = world.G2.Services.GetRequiredService<ICommandControl>();
 		SeedMember(world.Host, conscious: true);
 		var view = world.G2.Services.GetRequiredService<RemoteCharacterPresentationStore>();
 		var before = Snapshot(GuestId, true, new CharacterItemMsg { ItemId = "cloth", InstanceId = 81 });
@@ -324,6 +338,9 @@ public class CommandConsoleHealResetTests
 		world.Driver.Tick(33);
 		Assert.Equal(0, world.ReceivedCount(world.G1, NetMsg.LimbStateEvent));
 		Assert.Equal(1, world.ReceivedCount(world.G2, NetMsg.LimbStateEvent));
+		Assert.Equal(1, world.ReceivedCount(world.G2, NetMsg.CommandFeedback));
+		var result = Assert.Single(watcher.Lines, line => line.Kind == ConsoleLineKind.Observed);
+		Assert.Equal("heal.answer.reset_applied", result.Key);
 		Assert.True(view.TryGet(GuestId, out var shown));
 		Assert.Equal(100f, shown.Health!.BloodVolume);
 		Assert.Equal(53f, previous.Health!.BloodVolume);
@@ -375,7 +392,7 @@ public class CommandConsoleHealResetTests
 		before.Limbs.Add(new CharacterLimbMsg { Index = 0, BleedAmount = 0.7f });
 		var revisionBefore = before.LocalRevision;
 
-		Assert.StartsWith("player-1001: Sent the heal command to player-2001.", Run(host, "/heal @p[distance=1..]"));
+		Assert.DoesNotContain("Sent", Run(host, "/heal @p[distance=1..]"));
 		Assert.NotNull(reset.LastInstructionId);
 		SendApplied(guest, host, reset.LastInstructionId!.Value);
 
@@ -610,7 +627,7 @@ public class CommandConsoleHealResetTests
 		],
 	};
 
-	private static void SendApplied(TestNode guest, TestNode host, ulong instructionId, HealResetAppliedMsg? state = null, ulong? owner = null)
+	internal static void SendApplied(TestNode guest, TestNode host, ulong instructionId, HealResetAppliedMsg? state = null, ulong? owner = null)
 	{
 		state ??= HealState();
 		state.OwnerSteamId = owner ?? GuestId;

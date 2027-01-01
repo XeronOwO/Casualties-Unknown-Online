@@ -105,7 +105,9 @@ internal sealed class ConsoleCommandRelay(
 
 		try
 		{
-			return answer(requester, [route.Alias ?? name, .. arguments]);
+			var result = answer(requester, [route.Alias ?? name, .. arguments]);
+			hub.Feedback.Observe(requester, command, result);
+			return result;
 		}
 		catch (Exception exception)
 		{

@@ -39,7 +39,7 @@ public class CommandConsoleMemberHealResetTests
 
 		var answer = Run(guest, "/heal @a[id=1001]");
 
-		Assert.Equal("player-2001: Fully healed player-1001.", answer);
+		Assert.Equal("Fully healed player-1001.", answer);
 		Assert.Equal(1, reset.Resets);
 	}
 
@@ -54,9 +54,19 @@ public class CommandConsoleMemberHealResetTests
 		Assert.True(console.TryExecute("/heal @s"));
 
 		Assert.Equal(1, reset.Resets);
-		var newLines = console.Lines.Skip(before).Select(line => line.Text).ToArray();
-		Assert.Contains(newLines, text => text.StartsWith("player-2001 fully healed you.", StringComparison.Ordinal));
-		Assert.Contains(newLines, text => text.StartsWith("player-2001: Sent the heal command to player-2001.", StringComparison.Ordinal));
+		Assert.DoesNotContain(console.Lines.Skip(before), line => line.Kind == ConsoleLineKind.Success);
+		var observer = host.Services.GetRequiredService<ICommandControl>();
+		var at = observer.Lines.Count;
+		CommandConsoleHealResetTests.SendApplied(guest, host, reset.LastInstructionId!.Value);
+		var result = Assert.Single(console.Lines.Skip(before), line => line.Kind == ConsoleLineKind.Success);
+		Assert.Equal("Fully healed player-2001.", result.Text);
+		var seen = Assert.Single(observer.Lines.Skip(at));
+		Assert.Equal("player-2001: " + result.Text, seen.Text);
+		Assert.NotEqual(result.Kind, seen.Kind);
+		Assert.Equal(result.Key, seen.Key);
+		CommandConsoleHealResetTests.SendApplied(guest, host, reset.LastInstructionId!.Value);
+		Assert.Single(console.Lines.Skip(before), line => line.Kind == ConsoleLineKind.Success);
+		Assert.Single(observer.Lines.Skip(at));
 	}
 
 	[Fact]
@@ -69,7 +79,8 @@ public class CommandConsoleMemberHealResetTests
 		Assert.True(console.TryExecute("/heal"));
 
 		Assert.Equal(1, reset.Resets);
-		Assert.Contains(console.Lines, line => line.Text.StartsWith("player-2001 fully healed you.", StringComparison.Ordinal));
+		CommandConsoleHealResetTests.SendApplied(guest, host, reset.LastInstructionId!.Value);
+		Assert.Single(console.Lines, line => line.Text == "Fully healed player-2001.");
 		Assert.Equal(0, RequestsToHost(host).Count);
 	}
 

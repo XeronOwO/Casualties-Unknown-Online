@@ -37,13 +37,13 @@ public class ModCommandSyntaxTests
 		Assert.True(native.ShouldRunNativeLocalCommand(name, false));
 		Assert.False(native.ShouldRunNativeLocalCommand(name, true));
 		Assert.True(console.TryExecute("/" + name));
-		Assert.Equal("player-1001: mod reply", console.Lines[^1].Text);
+		Assert.Equal("mod reply", console.Lines[^1].Text);
 	}
 
 	[Theory]
 	[InlineData(CommandScope.Local)]
 	[InlineData(CommandScope.HostRelayed)]
-	public void FrameworkAttributesOnlySuccessfulRepliesWithoutAnyCommandSpecificFormatting(CommandScope scope)
+	public void TheIssuingConsoleNeverAddsASpeakerToModReplies(CommandScope scope)
 	{
 		var (host, guest) = CommandConsoleTestSession.CreateSession();
 		_ = host.Services.GetRequiredService<ICommandControl>();
@@ -59,14 +59,14 @@ public class ModCommandSyntaxTests
 		Assert.True(Commands(host).Register(definition));
 		Assert.True(Commands(guest).Register(definition));
 		Assert.True(console.TryExecute("/canswer plain"));
-		Assert.Equal("player-2001: raw {1}", console.Lines[^1].Text);
+		Assert.Equal("raw {1}", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/canswer unknown"));
-		Assert.Equal("player-2001: fallback", console.Lines[^1].Text);
+		Assert.Equal("fallback", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/canswer parts"));
 		foreach (var line in console.Lines.TakeLast(2))
 		{
 			string Chinese(string key) => Runtime.Localization.LocalizationCatalog.Chinese[key];
-			Assert.Equal("player-2001：" + Chinese(line.Key!), line.Render(Chinese(line.Key!), Chinese));
+			Assert.Equal(Chinese(line.Key!), line.Render(Chinese(line.Key!), Chinese));
 			Assert.Equal(line.Text, line.Render("{100}"));
 		}
 
@@ -235,9 +235,9 @@ public class ModCommandSyntaxTests
 		Assert.Contains(completion.Suggest("/copen select @"), suggestion => suggestion.Text == "@s");
 		Assert.Equal("console.hint.usage", completion.GetHint("/copen color purple")!.Key);
 		Assert.True(console.TryExecute("/copen color purple"));
-		Assert.Equal("player-1001: color|purple", console.Lines[^1].Text);
+		Assert.Equal("color|purple", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/cping one two"));
-		Assert.Equal("player-1001: console:one two", console.Lines[^1].Text);
+		Assert.Equal("console:one two", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -263,7 +263,7 @@ public class ModCommandSyntaxTests
 		Assert.True(console.TryExecute("/cst surplus"));
 		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
 		Assert.True(console.TryExecute("/cst"));
-		Assert.Equal("player-1001: ran", console.Lines[^1].Text);
+		Assert.Equal("ran", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -287,7 +287,7 @@ public class ModCommandSyntaxTests
 		const string body = "hello   \"abc\" \\path   ";
 		editor.SetInput("/cnote set \"two words\"   " + body);
 		Assert.True(editor.Submit());
-		Assert.Equal("player-2001: stored", console.Lines[^1].Text);
+		Assert.Equal("stored", console.Lines[^1].Text);
 		Assert.Equal(GuestId, Assert.Single(calls).RequesterSteamId);
 		Assert.Equal(["set", "two words", body], calls[0].Arguments);
 

@@ -116,13 +116,14 @@ public sealed class NativeStructureCommandsTests
 		Assert.Equal("casualties_unknown:steelbridge", call.Id);
 		Assert.Equal(46, call.X);
 		Assert.Equal(47, call.Y);
-		Assert.Equal($"player-{GuestId}: Placed structure 'casualties_unknown:steelbridge' at (46,47).",
+		Assert.Equal($"Placed structure 'casualties_unknown:steelbridge' at (46,47).",
 			guest.Services.GetRequiredService<ICommandControl>().Lines[^1].Text);
 		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:steelbridge", 46, 47, HostId),
 			Assert.Single(host.Services.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities()!.PlacedNativeStructures));
 		Assert.Equal(new PlacedNativeStructureFact("casualties_unknown:steelbridge", 46, 47, HostId),
 			Assert.Single(guest.Services.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities()!.PlacedNativeStructures));
-		Assert.Single(host.Services.GetRequiredService<ICommandControl>().Lines);
+		var observer = Assert.Single(host.Services.GetRequiredService<ICommandControl>().Lines, line => line.Kind == ConsoleLineKind.Observed);
+		Assert.Equal("player-2001: " + guest.Services.GetRequiredService<ICommandControl>().Lines[^1].Text, observer.Text);
 	}
 
 	[Fact]

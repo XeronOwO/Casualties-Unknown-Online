@@ -271,6 +271,7 @@ internal sealed class CommandConsoleOverlay
 		var color = kind switch
 		{
 			ConsoleLineKind.Success => OnlineUiTheme.Positive,
+			ConsoleLineKind.Observed => OnlineUiTheme.Muted,
 			ConsoleLineKind.Error => OnlineUiTheme.Error,
 			ConsoleLineKind.Private => OnlineUiTheme.Accent,
 			_ => OnlineUiTheme.Text,

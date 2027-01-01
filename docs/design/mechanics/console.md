@@ -99,11 +99,24 @@ the same CUO registry, so an alias cannot shadow a hidden host-only name or a ch
 
 ## Command replies
 
-Handlers return the result and any targets. The console adds the issuing player’s name once to every
-successful reply, including raw text, localized parts, mod commands and replies delivered later by the host.
-It snapshots the display name on receipt and renders the reader’s chat separator. An actor and a target may
-be different people. Chat, refusals, silent results and system events keep their own handling. The native
-console mirror uses the same rendered line. A later change of language re-renders keyed history.
+A command handler describes the outcome and any targets. The issuer reads that result directly.
+For a shared action the host sends the same result to other players in the world. Each observer
+sees a quieter line with the issuer's name and their own language's chat separator. The console
+captures the name at delivery. Keyed history can be read again in another language. A target
+gets one copy even when they issued the command themselves.
+
+The framework routes successful world and body commands, host rule changes and host-relayed
+cheat commands from mods. Help, private chat, local tools, personal views, state inspections,
+administration and errors retain their own audiences. A silent result adds no line. Native
+utilities keep their local output and the native console mirrors the reader's rendered CUO result.
+
+A successful send only starts an instruction. For an owner's heal, the host waits for a
+matching, validated body report. A kill or refusal carries no replacement snapshot. Travel
+and native actions use a receipt for the current run, layer and selected owners. All owners
+must confirm before a group success. Partial execution names successful targets and reports
+failures privately. A missing confirmation leaves the outcome uncertain. The host never
+replays a command just to obtain a receipt.
+
 The first native cheat can disable achievements. CUO displays that warning as a system notice
 so applying an instruction on another player cannot open their editor or add a synthetic command to recall.
 

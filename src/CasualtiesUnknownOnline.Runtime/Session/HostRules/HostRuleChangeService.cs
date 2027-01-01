@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -40,6 +41,7 @@ internal sealed class HostRuleChangeService(
 	IMemberCommandRules memberRules,
 	PacketSender sender,
 	ILocalizationService localization,
+	CommandRelayHub relay,
 	ILogger<HostRuleChangeService> log) : IHostRuleChangeControl
 {
 	private readonly ISessionControl _session = session;
@@ -190,7 +192,9 @@ internal sealed class HostRuleChangeService(
 	/// Send the answer to the requester. The APPLIED case is logged where the write happened;
 	/// this is only the transport, so the same sentence is not logged twice.
 	/// </summary>
-	private void SendAnswer(ulong requester, ConsoleAnswer outcome) =>
+	private void SendAnswer(ulong requester, ConsoleAnswer outcome)
+	{
+		relay.Feedback.Observe(requester, outcome);
 		_sender.Send(requester, NetMsg.HostRuleChangeResult, new HostRuleChangeResultMsg
 		{
 			Applied = outcome.Kind == ConsoleAnswerKind.Success,
@@ -198,4 +202,5 @@ internal sealed class HostRuleChangeService(
 			// The answer as catalogue keys: the member's console renders them in the member's own language.
 			Parts = [new ConsoleAnswerPartMsg { Key = outcome.Key!, Args = [.. outcome.Args ?? []] }],
 		});
+	}
 }

@@ -16,6 +16,7 @@ public class HostToGuestInteractionDirectionTests(DirectionProbe probe) : IClass
 	public static TheoryData<NetMsg> HostToGuestInteractionMessages => new()
 	{
 		NetMsg.ModCommandResult,
+		NetMsg.CommandFeedback,
 		NetMsg.RemoteInventoryIntent,
 		NetMsg.PlayerPlacementQuery,
 		NetMsg.TraderRecruitResult,

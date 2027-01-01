@@ -58,24 +58,8 @@ internal sealed class BodyVerbAnswers(ILocalizationService localization, ILogger
 		};
 	}
 
-	/// <summary>The parenthetical facts a successful reset reports, each as its own catalogue part so both languages own them.</summary>
-	internal void AddResetClauses(List<ConsoleAnswerPartMsg> parts, LocalBodyResetOutcome outcome)
-	{
-		if (outcome.WasDead)
-		{
-			parts.Add(AnswerPart("heal.answer.clause_revived"));
-		}
-
-		if (outcome.RestoredLimbs > 0)
-		{
-			parts.Add(AnswerPart("heal.answer.clause_limbs_restored", Argument(outcome.RestoredLimbs)));
-		}
-
-		if (outcome.HollowCleared)
-		{
-			parts.Add(AnswerPart("heal.answer.clause_hollow_cleared"));
-		}
-	}
+	internal static string[] ResetArguments(ulong target, LocalBodyResetOutcome outcome) =>
+		[Argument(target), outcome.WasDead ? "1" : "0", Argument(outcome.RestoredLimbs), outcome.HollowCleared ? "1" : "0"];
 
 	internal static string ResetRefusalKey(LocalBodyResetOutcome outcome) => outcome.Refusal switch
 	{
@@ -112,49 +96,12 @@ internal sealed class BodyVerbAnswers(ILocalizationService localization, ILogger
 		return FormattableString.Invariant($"Reset {target}: full heal applied{Clauses(clauses)}");
 	}
 
-	/// <summary>The host instructed a member's own client to reset, naming whether that body was dead when the instruction left.</summary>
-	internal static string SentToMember(ulong target, bool wasDead) =>
-		FormattableString.Invariant($"Reset {target}: sent to that player's own client, which applies the full reset and re-reports the state")
-		+ (wasDead ? " — it was dead, so it revives." : ".");
-
-	/// <summary>The host instructed a member's own client to kill; a kill instruction must not read as a reset instruction.</summary>
-	internal static string SentKillToMember(ulong target) =>
-		FormattableString.Invariant($"Sent the kill instruction to {target}; its own client applies it and reports the body back.");
-
 	/// <summary>The host killed its own body: the native write's before-value, or the ground when there was nothing to kill.</summary>
 	internal static string Killed(ulong target, LocalBodyKillOutcome outcome) =>
 		outcome.Applied
 			? FormattableString.Invariant($"Killed {target}: brain health {outcome.BrainHealthBefore:0.#} -> 0.")
 			: RefusedFor(target, outcome.Refusal ?? "the body could not be killed.");
 
-	/// <summary>The target's own console, after the host's reset instruction landed on this client.</summary>
-	internal static string Notice(ulong operatorSteamId, LocalBodyResetOutcome outcome)
-	{
-		if (!outcome.Applied)
-		{
-			return FormattableString.Invariant($"A full reset from {operatorSteamId} could not be applied here: {LocalizationCatalog.English[ResetRefusalKey(outcome)]}");
-		}
-
-		var clauses = new List<string>(3);
-		if (outcome.WasDead)
-		{
-			clauses.Add("revived from death");
-		}
-
-		if (outcome.RestoredLimbs > 0)
-		{
-			clauses.Add(FormattableString.Invariant($"{outcome.RestoredLimbs} severed limb(s) restored"));
-		}
-
-		if (outcome.HollowCleared)
-		{
-			clauses.Add("hollow cleared");
-		}
-
-		return FormattableString.Invariant($"{operatorSteamId} fully reset your state{Clauses(clauses)}");
-	}
-
-	/// <summary>One target's refusal, in the sentence every answer part builds on.</summary>
 	internal static string RefusedFor(ulong target, string reason) =>
 		FormattableString.Invariant($"Refused for {target}: {reason}");
 

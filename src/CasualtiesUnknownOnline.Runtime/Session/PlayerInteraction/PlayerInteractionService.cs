@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -126,6 +127,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		IMemberCommandRules memberCommandRules,
 		IItemContainerFit itemContainerFit,
 
+		CommandRelayHub relay,
 		ILogger<PlayerInteractionService> log,
 		IRemotePlacementResolver? placementResolver = null)
 	{
@@ -139,7 +141,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		var givenReturn = new GivenItemReturnService(session, access, kernelAuthority, settlement);
 		_placement = new RemotePlacementService(session, sender, _take, givenReturn, placementResolver, time, log, access, kernelAuthority);
 		session.SessionEnded += ResetSessionState;
-		_give = new PlayerItemGiveService(session, sender, _take, itemCreation, itemStateLanguage, memberCommandRules, localization, log);
+		_give = new PlayerItemGiveService(session, sender, _take, itemCreation, itemStateLanguage, memberCommandRules, localization, relay, log);
 		_itemUse = new PlayerItemUseService(session, sender, access, items, hostRules, visibility, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, kernelAuthority, resultAuthority, notices, localization, log,
 			new FleshRebuilderSettlement(kernelAuthority, characterStore, session), medicalOperations);
 		_itemUse.BindToSession(); // the admitted-eat table is session-scoped

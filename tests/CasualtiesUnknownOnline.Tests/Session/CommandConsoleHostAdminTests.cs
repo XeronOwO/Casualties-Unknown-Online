@@ -111,7 +111,7 @@ public class CommandConsoleHostAdminTests
 
 		Assert.True(console.TryExecute($"/kick {GuestId}"));
 		Assert.DoesNotContain(host.Session.Members, m => m.SteamId == GuestId);
-		Assert.Equal("player-1001: Kicked member River.", console.Lines[^1].Text);
+		Assert.Equal("Kicked member River.", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -123,7 +123,7 @@ public class CommandConsoleHostAdminTests
 
 		Assert.True(console.TryExecute($"/ban {GuestId}"));
 		Assert.True(hostBan.IsBanned(GuestId));
-		Assert.Equal("player-1001: Banned member player-2001.", console.Lines[^1].Text);
+		Assert.Equal("Banned member player-2001.", console.Lines[^1].Text);
 
 		Assert.True(console.TryExecute($"/unban {GuestId}"));
 		Assert.False(hostBan.IsBanned(GuestId));

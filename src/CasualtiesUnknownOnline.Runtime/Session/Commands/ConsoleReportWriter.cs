@@ -48,7 +48,6 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 		interaction.GiveAnswered += OnGiveAnswered;
 		summon.Answered += OnSummonAnswered;
 		heal.Answered += OnHealResetAnswered;
-		heal.Applied += OnHealResetApplied;
 		rules.Answered += OnGameRuleAnswered;
 
 		_detach = () =>
@@ -61,7 +60,6 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 			interaction.GiveAnswered -= OnGiveAnswered;
 			summon.Answered -= OnSummonAnswered;
 			heal.Answered -= OnHealResetAnswered;
-			heal.Applied -= OnHealResetApplied;
 			rules.Answered -= OnGameRuleAnswered;
 		};
 	}
@@ -73,22 +71,33 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 		_detach = null;
 	}
 
+	internal void OnFeedback(CommandFeedbackMsg result)
+	{
+		var observer = result.Actor != session.LocalSteamId;
+		var kind = observer ? ConsoleLineKind.Observed : result.Refused ? ConsoleLineKind.Error : ConsoleLineKind.Success;
+		AddAnswerParts(result.Parts, result.Text, kind, observer ? ConsolePlayerName.Capture(session, result.Actor) : null);
+	}
+
 	/// <summary>
 	/// A host answer that carries catalogue PARTS: each part is one line, rendered by THIS client's catalogue, so the member reads the answer in the member's
 	/// language (the answer half of the localization rule). An answer with no parts — a shape the producing side has not converted yet — falls back to the text
 	/// the host sent, which is why the text field stays.
 	/// </summary>
-	private void AddAnswerParts(IReadOnlyList<ConsoleAnswerPartMsg>? parts, string fallback, ConsoleLineKind kind)
+	private void AddAnswerParts(IReadOnlyList<ConsoleAnswerPartMsg>? parts, string fallback, ConsoleLineKind kind, ConsolePlayerName? actor = null)
 	{
 		if (parts is not { Count: > 0 })
 		{
-			lines.AddReply(null, fallback, kind);
+			if (!string.IsNullOrWhiteSpace(fallback))
+			{
+				lines.PrintReply(null, fallback, kind, [], actor);
+			}
+
 			return;
 		}
 
 		foreach (var part in parts)
 		{
-			lines.AddReply(part.Key, fallback, kind, [.. part.Args]);
+			lines.PrintReply(part.Key, fallback, kind, [.. part.Args], actor);
 		}
 	}
 
@@ -229,40 +238,6 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionContro
 	/// <summary>The host's answer to this member's <c>/gamerule</c> — the value the host's entry holds.</summary>
 	private void OnGameRuleAnswered(HostRuleChangeResultMsg msg) =>
 		AddAnswerParts(msg.Parts, msg.Answer, msg.Applied ? ConsoleLineKind.Success : ConsoleLineKind.Error);
-
-	/// <summary>
-	/// The host reset THIS client's body. A member's reset is never its own command's return — the host instructs, this client applies — so this notice is the only
-	/// line on the player's screen that says what happened; an incomplete reset is announced as an error.
-	/// </summary>
-	private void OnHealResetApplied(HealResetNotice notice)
-	{
-		var actor = ConsolePlayerName.Capture(session, notice.OperatorSteamId);
-		var result = notice.Outcome;
-		if (!result.Applied)
-		{
-			lines.AddKeyedLine("heal.notice.refused", notice.Text, ConsoleLineKind.Error,
-				lookup => [actor.Render(lookup), lookup(BodyVerbAnswers.ResetRefusalKey(result))]);
-			return;
-		}
-
-		lines.AddKeyedLine("heal.notice.applied", notice.Text, ConsoleLineKind.Success, lookup =>
-		{
-			var details = new List<string>();
-			if (result.WasDead)
-			{
-				details.Add(lookup("heal.notice.revived"));
-			}
-			if (result.RestoredLimbs > 0)
-			{
-				details.Add(string.Format(CultureInfo.InvariantCulture, lookup("heal.answer.clause_limbs_restored"), result.RestoredLimbs));
-			}
-			if (result.HollowCleared)
-			{
-				details.Add(lookup("heal.answer.clause_hollow_cleared"));
-			}
-			return [actor.Render(lookup), details.Count == 0 ? "" : " " + string.Join(" ", details)];
-		});
-	}
 
 	private void OnStartingSuppliesReported(StartingSupplyGrantReport report) =>
 		lines.AddKeyedLine(

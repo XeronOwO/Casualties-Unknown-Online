@@ -19,7 +19,13 @@ internal sealed class TravelInstructionHandler(ILogger<TravelInstructionHandler>
 			return;
 		}
 
-		if (travel?.Apply(msg) != true)
+		var applied = travel?.Apply(msg) == true;
+		if (msg.ReceiptId != 0)
+		{
+			ctx.Session.SendTo(sender, NetMsg.CommandApplied, new CommandAppliedMsg { ReceiptId = msg.ReceiptId, Applied = applied });
+		}
+
+		if (!applied)
 		{
 			log.LogWarning("Could not apply {Action} to the local body in layer {Layer}.", msg.Action, current.LayerIndex);
 		}

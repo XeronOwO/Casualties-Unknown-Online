@@ -42,6 +42,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private readonly IPlayerInteractionControl _playerInteraction;
 	private readonly ITimeSource _time;
 	private readonly ILogger<CommandConsoleService> _log;
+	private readonly CommandFeedback _feedback;
 	private readonly ConsoleCommandRelay _consoleRelay;
 	private readonly ConsoleReportWriter _reports;
 	private readonly IResourceLocationCatalog _resourceLocations;
@@ -111,9 +112,11 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_history = history;
 		_activity = activity;
 		_session = session;
+		_feedback = relayHub.Feedback;
 		_consoleRelay = new ConsoleCommandRelay(relayHub, commandRegistry, this, RefuseCheatFor, log);
 		_resourceLocations = resourceLocations;
 		_reports = new ConsoleReportWriter(this, session);
+		_feedback.Received += _reports.OnFeedback;
 		relayHub.RunOnHost = _consoleRelay.AnswerOnHost;
 		relayHub.Arrived = (_, outcome) => _consoleRelay.Print(outcome);
 		_playerInteraction = playerInteraction;
@@ -220,6 +223,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_chat.MessageReceived -= OnChatLine;
 		_chat.PrivateSendFailed -= OnPrivateSendFailed;
 		_session.SessionEnded -= ResetSessionState;
+		_feedback.Received -= _reports.OnFeedback;
 		_reports.Detach();
 	}
 
@@ -279,6 +283,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			// The handler says what its answer IS: a refusal prints in the error colour, so a verb that answers
 			// "unknown rule" or "not permitted" reads as one instead of as a completed action.
 			var answer = command.Answer(tokens);
+			_feedback.Observe(_session.LocalSteamId, command, answer);
 			if (answer.HasText)
 			{
 				// An answer that names its catalogue key is printed in the client's own language; one that does not keeps its
@@ -503,28 +508,23 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		AddKeyedLine("console.session_ended", "Session ended.", ConsoleLineKind.Info);
 	}
 
-	public void AddReply(string? key, string text, ConsoleLineKind kind, params string[] args)
+	public void AddReply(string? key, string text, ConsoleLineKind kind, params string[] args) =>
+		PrintReply(key, text, kind, args, null);
+
+	public void PrintReply(string? key, string text, ConsoleLineKind kind, string[] args, ConsolePlayerName? actor)
 	{
-		var issuer = ReplyIssuer(kind);
 		if (key is null)
 		{
-			var line = new ConsoleLine(kind, text, _time.UtcNowTicks) { Issuer = issuer };
+			var line = new ConsoleLine(kind, text, _time.UtcNowTicks) { Issuer = actor };
 			Append(line with { Text = line.Attribute(text, Lookup) });
 			return;
 		}
 
-		AppendKeyed(key, text, kind, true, args, issuer: issuer);
+		AppendKeyed(key, text, kind, true, args, issuer: actor);
 	}
-
-	// Both local results and host replies terminate at the requesting player's console.
-	private ConsolePlayerName? ReplyIssuer(ConsoleLineKind kind) =>
-		kind == ConsoleLineKind.Success && _session.LocalSteamId != 0 ? ConsolePlayerName.Capture(_session, _session.LocalSteamId) : null;
 
 	internal void ShowAchievementWarning() =>
 		AddKeyedLine("cheat.achievements_disabled", "Cheats disabled achievements until you restart the game.", ConsoleLineKind.Info);
-
-	internal string FormatNativeReply(string text) =>
-		new ConsoleLine(ConsoleLineKind.Success, text, _time.UtcNowTicks) { Issuer = ReplyIssuer(ConsoleLineKind.Success) }.Attribute(text, Lookup);
 
 	private string Lookup(string term) => _localization?.T(term) ??
 		(LocalizationCatalog.English.TryGetValue(term, out var value) ? value : term);

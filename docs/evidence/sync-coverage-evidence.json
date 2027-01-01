@@ -13519,7 +13519,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/ConsoleReportWriter.cs",
 
-      "quote": "heal.Applied += OnHealResetApplied;"
+      "quote": "internal void OnFeedback(CommandFeedbackMsg result)"
 
     },
 
@@ -13543,7 +13543,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
 
-      "quote": "_healResetReports.Report(new HealResetAppliedMsg"
+      "quote": "_healResetReports.Report(result);"
 
     },
 
@@ -13993,7 +13993,7 @@
       "cluster": "inline",
       "row": "I15",
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/TravelInstructionHandler.cs",
-      "quote": "travel?.Apply(msg) != true"
+      "quote": "var applied = travel?.Apply(msg) == true;"
     }
   ]
 

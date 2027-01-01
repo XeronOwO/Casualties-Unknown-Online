@@ -157,8 +157,8 @@ internal sealed class ChipCommandCase(bool subjects = false) : AcceptanceCase
 		{
 			var result = await UntilAsync(() => Registry(url, token), s => Text(s, "key") == "travel.chip." + action, action, token);
 			var name = Text(result, "speaker");
-			Require(name.Length > 1 && Text(result, "last").StartsWith(name, StringComparison.Ordinal), "missing issuer " + result);
-			context.Note(action + " attributed to the issuer");
+			Require(name.Length > 1 && !Text(result, "last").StartsWith(name, StringComparison.Ordinal), "unexpected issuer " + result);
+			context.Note(action + " returned directly to the issuer");
 		}
 
 		async Task Compare(string label, bool local, bool remote)

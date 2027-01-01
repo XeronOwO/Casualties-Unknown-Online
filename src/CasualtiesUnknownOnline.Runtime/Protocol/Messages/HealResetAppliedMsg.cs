@@ -40,4 +40,20 @@ public sealed class HealResetAppliedMsg
 	/// <summary>Every limb's full post-reset state — the reset rebuilds the whole limb set, never a delta.</summary>
 	[ProtoMember(4)]
 	public List<CharacterLimbMsg> Limbs { get; set; } = [];
+
+	// A failed operation or a kill confirms only the instruction. It never replaces the limb snapshot.
+	[ProtoMember(5)]
+	public bool Killed { get; set; }
+
+	[ProtoMember(6)]
+	public int Refusal { get; set; }
+
+	[ProtoMember(7)]
+	public bool Revived { get; set; }
+
+	[ProtoMember(8)]
+	public int RestoredLimbs { get; set; }
+
+	[ProtoMember(9)]
+	public bool HollowCleared { get; set; }
 }

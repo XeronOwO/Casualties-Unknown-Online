@@ -18,6 +18,9 @@ public sealed class TravelInstructionMsg
 	[ProtoMember(4)]
 	public bool? Enabled { get; set; }
 
+	[ProtoMember(5)]
+	public ulong ReceiptId { get; set; }
+
 	public bool IsValid => Action switch
 	{
 		TravelAction.Teleport => Position is { } p && float.IsFinite(p.X) && float.IsFinite(p.Y) && !Enabled.HasValue,

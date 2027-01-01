@@ -175,13 +175,15 @@ internal sealed class CharacterDataSync(
 		}
 	}
 
-	internal void ReportHealReset(Body body, ulong? instructionId)
+	internal void ReportHealReset(Body body, HealResetAppliedMsg? result)
 	{
 		var health = CaptureHealth(body);
 		var limbs = CaptureLimbs(body);
-		if (instructionId is { } id)
+		if (result is not null)
 		{
-			_healResetReports.Report(new HealResetAppliedMsg { InstructionId = id, Health = health, Limbs = [.. limbs] });
+			result.Health = health;
+			result.Limbs = [.. limbs];
+			_healResetReports.Report(result);
 		}
 		else if (_session.Role == SessionRole.Host)
 		{

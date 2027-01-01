@@ -9,6 +9,7 @@ using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -65,6 +66,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 	/// </summary>
 	internal const int InstructionTimeoutMs = 30_000;
 
+	private readonly CommandRelayHub _relay;
 	private readonly ISessionControl _session;
 	private readonly PacketSender _sender;
 	private readonly ICharacterDataControl _characters;
@@ -92,8 +94,11 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		IMemberCommandRules memberRules,
 		ITimeSource time,
 		ILocalizationService localization,
+		CommandRelayHub relay,
 		ILogger<PlayerHealResetService> log)
 	{
+		_relay = relay;
+		_relay.Expiring += PruneExpired;
 		_session = session;
 		_sender = sender;
 		_characters = characters;
@@ -101,16 +106,16 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		_memberRules = memberRules;
 		_time = time;
 		_answers = new BodyVerbAnswers(localization, log);
-		_applier = new BodyVerbApplier(sender, _access, localReset, localKill, _answers, log);
+		_applier = new BodyVerbApplier(sender, localReset, localKill, _answers, log);
 		_log = log;
 		session.SessionEnded += ResetSessionState;
 		session.MemberRemoved += ForgetInstruction;
 	}
 
-	private readonly record struct PendingReset(ulong InstructionId, long IssuedMs);
-
-	/// <inheritdoc />
-	public event Action<HealResetNotice>? Applied;
+	private readonly record struct PendingReset(ulong InstructionId, long IssuedMs, ulong Actor, BodyOperation Operation)
+	{
+		internal string Verb => Operation == BodyOperation.Kill ? "kill" : "heal";
+	}
 
 	/// <inheritdoc />
 	public event Action<HealResetResultMsg>? Answered;
@@ -126,7 +131,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 				operation == BodyOperation.Kill ? "kill" : "heal");
 		}
 
-		if (operation == BodyOperation.None)
+		if (operation is not (BodyOperation.Heal or BodyOperation.HealWithoutReattachment or BodyOperation.Kill))
 		{
 			return ConsoleAnswer.Refused("Refused: the invocation names no body operation.", "cheat.refused.no_operation");
 		}
@@ -141,6 +146,11 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		}
 
 		var result = Execute(_session.LocalSteamId, targetSteamIds, operation);
+		if (result.Parts.Count == 0)
+		{
+			return ConsoleAnswer.Silent;
+		}
+
 		var parts = new List<ConsoleAnswerPart>(result.Parts.Count);
 		foreach (var part in result.Parts)
 		{
@@ -182,7 +192,23 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			return;
 		}
 
+		if (msg.Operation is not (BodyOperation.Heal or BodyOperation.HealWithoutReattachment or BodyOperation.Kill))
+		{
+			RefuseRequest(sender, msg, _answers.Refused(_answers.AnswerLine("cheat.refused.no_operation")));
+			return;
+		}
+
 		var outcome = Execute(sender, msg.TargetSteamIds, msg.Operation);
+		if (outcome.Parts.Count == 0)
+		{
+			return;
+		}
+
+		if (outcome.Applied)
+		{
+			_relay.Feedback.Observe(sender, outcome.Answer, outcome.Parts);
+		}
+
 		_sender.Send(sender, NetMsg.HealResetResult, new HealResetResultMsg
 		{
 			Applied = outcome.Applied,
@@ -200,10 +226,17 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			return;
 		}
 
-		var notice = _applier.ApplyInstruction(msg);
-		if (notice is { } applied)
+		var reset = _applier.ApplyInstruction(msg, out var killed);
+		// Successful heals report their authoritative health and limb state via the retrying character path.
+		if (reset is not { Applied: true })
 		{
-			Applied?.Invoke(applied);
+			_sender.Send(sender, NetMsg.HealResetApplied, new HealResetAppliedMsg
+			{
+				OwnerSteamId = _session.LocalSteamId,
+				InstructionId = msg.InstructionId,
+				Killed = killed,
+				Refusal = killed ? 0 : Math.Max(1, (int)(reset?.Refusal ?? LocalBodyResetOutcome.RefusalReason.NoBody)),
+			});
 		}
 	}
 
@@ -244,6 +277,38 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			return;
 		}
 
+		if (msg.Refusal != 0 || msg.Killed)
+		{
+			if (msg.Health is not null || msg.Limbs.Count != 0 || (msg.Killed && (pending.Operation != BodyOperation.Kill || msg.Refusal != 0)))
+			{
+				return;
+			}
+
+			_pending.Remove(sender);
+			var target = BodyVerbAnswers.Argument(sender);
+			if (msg.Killed)
+			{
+				_relay.Feedback.Complete(pending.Actor, ConsoleAnswer.Ok("Killed the player.", "kill.answer.applied", target));
+			}
+			else if (pending.Operation == BodyOperation.Kill)
+			{
+				_relay.Feedback.Complete(pending.Actor, ConsoleAnswer.Refused("Could not kill the player.", "kill.answer.refused_for", target));
+			}
+			else
+			{
+				var reason = BodyVerbAnswers.ResetRefusalKey(LocalBodyResetOutcome.Refused((LocalBodyResetOutcome.RefusalReason)msg.Refusal));
+				_relay.Feedback.Complete(pending.Actor, ConsoleAnswer.Refused("Could not heal the player.",
+					[new ConsoleAnswerPart("heal.answer.refused_for", target), new ConsoleAnswerPart(reason)]));
+			}
+
+			return;
+		}
+
+		if (pending.Operation == BodyOperation.Kill)
+		{
+			return;
+		}
+
 		if (!_characters.ApplyHealResetEvent(msg))
 		{
 			_log.LogWarning("[HealReset] refused {Sender}'s reset result for instruction {InstructionId}; the previous snapshot stands and the instruction stays outstanding until it expires.",
@@ -266,6 +331,9 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		};
 		_session.BroadcastExcept(sender, NetMsg.LimbStateEvent, body);
 		_characters.FireLimbStateEventReceived(sender, body);
+		var outcome = LocalBodyResetOutcome.AppliedNow(msg.Revived, Math.Clamp(msg.RestoredLimbs, 0, msg.Limbs.Count), msg.HollowCleared);
+		_relay.Feedback.Complete(pending.Actor, ConsoleAnswer.Ok(BodyVerbAnswers.Applied(sender, outcome),
+			"heal.answer.reset_applied", BodyVerbAnswers.ResetArguments(sender, outcome)));
 
 		_log.LogInformation("[HealReset] {Sender} applied the reset for instruction {InstructionId}.",
 			sender, msg.InstructionId);
@@ -341,18 +409,32 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			// The instruction id is the host's ticket for the applied event: the target echoes it, and
 			// the write is accepted only while this is the outstanding instruction for that body.
 			var instructionId = ++_nextInstructionId;
+			// A loopback transport can return an acknowledgement before TrySend returns.
+			_pending.TryGetValue(target, out var previous);
+			_pending[target] = new PendingReset(instructionId, nowMs, actor, operation);
 			var instructed = _applier.InstructMember(actor, target, operation, instructionId);
-			applied &= instructed.Ok;
+			if (instructed.Ok)
+			{
+				if (previous.InstructionId != 0)
+				{
+					Unconfirmed(target, previous);
+				}
+
+				continue;
+			}
+
+			if (previous.InstructionId != 0)
+			{
+				_pending[target] = previous;
+			}
+			else
+			{
+				_pending.Remove(target);
+			}
+
+			applied = false;
 			parts.Add(instructed.Line);
 			keyedParts.AddRange(instructed.Parts);
-			if (instructed.Ok && operation is BodyOperation.Heal or BodyOperation.HealWithoutReattachment)
-			{
-				_pending[target] = new PendingReset(instructionId, nowMs);
-			}
-			else if (instructed.Ok)
-			{
-				ForgetInstruction(target);
-			}
 		}
 
 		return (applied, string.Join(" ", parts), keyedParts);
@@ -388,7 +470,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		foreach (var target in expired)
 		{
 			var instructionId = _pending[target].InstructionId;
-			_pending.Remove(target);
+			ForgetInstruction(target);
 			_log.LogInformation("[HealReset] instruction {InstructionId} to {Target} expired without an applied result.",
 				instructionId, target);
 		}
@@ -404,10 +486,21 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		}
 	}
 
-	private void ForgetInstruction(ulong owner) => _pending.Remove(owner);
+	private void ForgetInstruction(ulong owner)
+	{
+		if (_pending.Remove(owner, out var pending))
+		{
+			Unconfirmed(owner, pending);
+		}
+	}
+
+	private void Unconfirmed(ulong target, PendingReset pending) =>
+		_relay.Feedback.Complete(pending.Actor, ConsoleAnswer.Refused("No confirmation from the player.",
+			"command.owner_timeout", pending.Verb, BodyVerbAnswers.Argument(target)));
 
 	public void Dispose()
 	{
+		_relay.Expiring -= PruneExpired;
 		_session.MemberRemoved -= ForgetInstruction;
 		_session.SessionEnded -= ResetSessionState;
 	}

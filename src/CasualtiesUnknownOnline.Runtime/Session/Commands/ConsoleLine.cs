@@ -49,8 +49,8 @@ public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long Created
 
 		try
 		{
-			var args = lookup is not null && LocalizedArgs is not null
-				? LocalizedArgs(lookup)
+			var args = LocalizedArgs is not null && (lookup is not null || Key == "heal.answer.reset_applied")
+				? LocalizedArgs(lookup ?? (key => Localization.LocalizationCatalog.English[key]))
 				: Args is null ? [] : [.. Args];
 			return Attribute(string.Format(CultureInfo.InvariantCulture, template, args), lookup);
 		}

@@ -47,6 +47,8 @@
 		return System.Text.Json.JsonSerializer.Serialize(new {ok=!planning,error="no-clear-landing-area",x,y,clear=false,blocker});
 	}
 	if (mode == "stage") {
+		// Start the native-input check with the CUO editor closed, including after an overlay inspection.
+		editor.Close();
 		var found = false;
 		// At the top of the layer the camera is clamped a long way below the landing pod.
 		// Check both actual pointer locations inside the visible area, away from the console.

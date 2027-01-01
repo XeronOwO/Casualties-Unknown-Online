@@ -69,7 +69,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		Require(Boolean(known, "ok"), "the console did not answer its own help: " + Raw(known));
 		Require(Boolean(known, "accepted"), "the console refused its own help command: " + Raw(known));
 		Require(Count(known, "lines") > Count(unknown, "lines"), "the help command wrote nothing into the console's buffer: " + Raw(known));
-		AssertIssuer(StringValue(known, "last"), registry);
+		AssertOwnReply(StringValue(known, "last"), registry);
 		var examples = registry!.Value.GetProperty("examples");
 		var expected = names.Count(name => name is "examplehost" or "exampleecho" or "exampleweight" or "exampledress" or "machineuse");
 		Require(examples.GetArrayLength() == expected && examples.EnumerateArray().All(text =>
@@ -321,11 +321,11 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		}
 	}
 
-	private static void AssertIssuer(string text, JsonElement? registry)
+	private static void AssertOwnReply(string text, JsonElement? registry)
 	{
 		var speaker = StringValue(registry, "speaker");
-		Require(speaker.Length > 1 && text.StartsWith(speaker, StringComparison.Ordinal)
-			&& !text.StartsWith(speaker + speaker, StringComparison.Ordinal), "missing or repeated command issuer " + text);
+		Require(speaker.Length > 1 && text.Length > 0 && !text.StartsWith(speaker, StringComparison.Ordinal),
+			"unexpected speaker on the issuing console " + text);
 	}
 
 	private static async Task CheckNativeGrantAsync(CaseContext context, CancellationToken token)
@@ -357,7 +357,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 
 			var slash = await context.MemberRecipeAsync("console-run", token, ("line", "/help tp"));
 			Require(StringValue(slash, "key") == "console.help.command", "member slash help refused: " + Raw(slash));
-			AssertIssuer(StringValue(slash, "last"), before);
+			AssertOwnReply(StringValue(slash, "last"), before);
 			Require(Boolean(await NativeAsync("toggle", token), "active"), "member native console did not open");
 			var native = await NativeAsync("help tp", token);
 			context.Read("granted member native help", native);
@@ -369,7 +369,8 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			var local = await NativeAsync("log CUO_local_check", token);
 			context.Read("native local command attribution", local);
 			var label = StringValue(before, "speaker");
-			Require(StringValue(local, "nativeLastLog").EndsWith(label + "CUO_local_check", StringComparison.Ordinal)
+			Require(StringValue(local, "nativeLastLog").EndsWith("CUO_local_check", StringComparison.Ordinal)
+				&& !StringValue(local, "nativeLastLog").Contains(label, StringComparison.Ordinal)
 				&& Count(local, "lineDelta") == 0, "local log was duplicated or attributed incorrectly " + Raw(local));
 
 			var initialDigest = StringValue(initial, "configDigest");

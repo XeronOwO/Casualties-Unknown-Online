@@ -28,7 +28,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// </summary>
 internal sealed class BodyVerbApplier(
 	PacketSender sender,
-	PlayerCharacterAccess access,
 	ILocalBodyReset localReset,
 	ILocalBodyKill localKill,
 	BodyVerbAnswers answers,
@@ -59,8 +58,7 @@ internal sealed class BodyVerbApplier(
 		var parts = new List<ConsoleAnswerPartMsg>(4);
 		if (outcome.Applied)
 		{
-			parts.Add(answers.AnswerPart("heal.answer.reset_applied", BodyVerbAnswers.Argument(target)));
-			answers.AddResetClauses(parts, outcome);
+			parts.Add(answers.AnswerPart("heal.answer.reset_applied", BodyVerbAnswers.ResetArguments(target, outcome)));
 		}
 		else
 		{
@@ -77,7 +75,6 @@ internal sealed class BodyVerbApplier(
 	/// </summary>
 	internal Applied InstructMember(ulong actor, ulong target, BodyOperation operation, ulong instructionId)
 	{
-		var wasDead = access.GetCharacterData(target)?.Health is { Alive: false };
 		if (!sender.TrySend(target, NetMsg.HealResetInstruction, new HealResetInstructionMsg
 		{
 			OperatorSteamId = actor,
@@ -98,26 +95,19 @@ internal sealed class BodyVerbApplier(
 				]);
 		}
 
-		log.LogInformation("[HealReset] {Actor} instructed {Target} to reset its own body (instruction {InstructionId}, wasDead={WasDead}).",
-			actor, target, instructionId, wasDead);
-		// The answer names the operation that was actually sent: a kill instruction must not read as a reset instruction.
-		return operation == BodyOperation.Kill
-			? new Applied(true, BodyVerbAnswers.SentKillToMember(target), [answers.AnswerPart("kill.answer.sent", BodyVerbAnswers.Argument(target))])
-			: new Applied(
-				true,
-				BodyVerbAnswers.SentToMember(target, wasDead),
-				[answers.AnswerPart(wasDead ? "heal.answer.sent_dead" : "heal.answer.sent", BodyVerbAnswers.Argument(target))]);
+		log.LogInformation("[HealReset] {Actor} instructed {Target} to apply {Operation} (instruction {InstructionId}).",
+			actor, target, operation, instructionId);
+		return new Applied(true, string.Empty, []);
 	}
 
-	/// <summary>
-	/// THIS client's own body, by the host's instruction. A reset answers with the notice the target's console prints;
-	/// a kill writes the body and reports through the ordinary character snapshot, so it produces no notice.
-	/// </summary>
-	internal HealResetNotice? ApplyInstruction(HealResetInstructionMsg msg)
+	/// <summary>The host confirms the result. Local application produces no independent console line.</summary>
+	internal LocalBodyResetOutcome? ApplyInstruction(HealResetInstructionMsg msg, out bool killedBody)
 	{
+		killedBody = false;
 		if (msg.Operation == BodyOperation.Kill)
 		{
 			var killed = localKill.Kill();
+			killedBody = killed.Applied;
 			if (killed.Applied)
 			{
 				log.LogInformation("[Kill] the host's instruction from {Operator} (instruction {InstructionId}) killed this body: brain health {Before:0.#} -> 0.",
@@ -133,7 +123,6 @@ internal sealed class BodyVerbApplier(
 		}
 
 		var outcome = localReset.Reset(msg.InstructionId, msg.Operation == BodyOperation.HealWithoutReattachment);
-		var text = BodyVerbAnswers.Notice(msg.OperatorSteamId, outcome);
 		if (outcome.Applied)
 		{
 			log.LogInformation("[HealReset] the host's instruction from {Operator} (instruction {InstructionId}) reset this body: wasDead={WasDead}, restoredLimbs={Limbs}, hollowCleared={Hollow}.",
@@ -145,6 +134,6 @@ internal sealed class BodyVerbApplier(
 				msg.OperatorSteamId, msg.InstructionId, outcome.Refusal);
 		}
 
-		return new HealResetNotice(msg.OperatorSteamId, outcome, text);
+		return outcome;
 	}
 }

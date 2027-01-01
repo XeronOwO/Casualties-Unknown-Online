@@ -50,6 +50,7 @@ internal static class ConsoleComposition
 		services.AddSingleton<ILocalBodyKill>(new UnavailableLocalBodyKill());
 		services.AddSingleton<ILocalVoluntaryWake>(new UnavailableLocalVoluntaryWake());
 		services.AddSingleton<CommandRelayHub>();
+		services.AddSingleton<CommandReceipts>();
 		// The verb groups, registered as themselves. The console asks for
 		// IEnumerable<IConsoleCommandGroup> and runs its attribute scan once per element, so this block
 		// is the ONLY place a new family is announced — the console carries no list.

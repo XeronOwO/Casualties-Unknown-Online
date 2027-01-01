@@ -242,7 +242,6 @@ public class PatchBridgePortShapeGateTests
 		("INativeConsolePatchPort", AdapterDir + "INativeConsolePatchPort.cs", false,
 		[
 			"ShowCommandHint",
-			"FormatNativeReply",
 			"ShowAchievementWarning",
 			"ShouldRunNativeLocalCommand",
 			"RouteConsoleCommand",

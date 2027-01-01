@@ -72,9 +72,6 @@ public sealed class NativeConsoleInput
 
 	internal void ShowAchievementWarning() => _service?.ShowAchievementWarning();
 
-	// A local utility writes only to the native buffer. It still uses the console's reply formatter.
-	internal string FormatNativeReply(string text) => _service?.FormatNativeReply(text) ?? text;
-
 	public bool Execute(string[] args)
 	{
 		if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))

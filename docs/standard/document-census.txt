@@ -223,7 +223,7 @@ docs/backlog/done/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/done/skin-sync.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/cargo-layer-lifetime.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/carry-and-member-actions.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/command-result-audience.md | keep | index | docs/backlog/README.md
+docs/backlog/done/command-result-audience.md | keep | index | docs/backlog/README.md
 docs/backlog/done/command-targets-and-give.md | keep | index | docs/backlog/README.md
 docs/backlog/done/console-completion-and-usage.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/craft-artwork-scale.md | keep | index | docs/backlog/README.md

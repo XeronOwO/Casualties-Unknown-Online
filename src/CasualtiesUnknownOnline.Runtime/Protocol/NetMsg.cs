@@ -520,4 +520,6 @@ public enum NetMsg : byte
 	PlayerStrike = 178, // instant contact from attacker via host to struck body
 	VoiceFrame = 179, // transient room speech, including the main menu
 	VoiceMember = 180, // reliable room roster before world entry
+	CommandFeedback = 181, // host-confirmed result for a reader without a direct response
+	CommandApplied = 182, // owner confirms a specific travel or gameplay instruction
 }

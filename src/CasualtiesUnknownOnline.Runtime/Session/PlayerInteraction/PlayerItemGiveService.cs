@@ -51,6 +51,7 @@ internal sealed class PlayerItemGiveService(
 	IItemStateLanguage language,
 	IMemberCommandRules memberRules,
 	ILocalizationService localization,
+	CommandRelayHub relay,
 	ILogger log)
 {
 	private readonly ISessionControl _session = session;
@@ -424,6 +425,11 @@ internal sealed class PlayerItemGiveService(
 	/// </summary>
 	private void SendAnswer(ulong requester, PlayerInventoryGiveRequestMsg request, GiveOutcome outcome)
 	{
+		if (outcome.Applied)
+		{
+			relay.Feedback.Observe(requester, outcome.Answer, outcome.Parts);
+		}
+
 		_sender.Send(requester, NetMsg.PlayerInventoryGiveResult, new PlayerInventoryGiveResultMsg
 		{
 			TargetSteamId = request.TargetSteamId,

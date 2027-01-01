@@ -15,8 +15,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// other half's slot through it. A request id is allocated here, so a member can have several relayed commands in flight and each answer finds its way back
 /// to the line that asked for it.
 /// </remarks>
-public sealed class CommandRelayHub(ITimeSource time)
+public sealed class CommandRelayHub(ITimeSource time, ISessionControl session)
 {
+	internal CommandFeedback Feedback { get; } = new(session);
+	internal event Action<long>? Expiring;
+
 	internal readonly record struct Route(string ModId, string Name, string? Alias = null);
 
 	private readonly Dictionary<uint, (Route Route, long DeadlineMs)> _pending = [];
@@ -86,6 +89,7 @@ public sealed class CommandRelayHub(ITimeSource time)
 
 	internal void Expire(long nowMs)
 	{
+		Expiring?.Invoke(nowMs);
 		List<uint>? expired = null;
 		foreach (var entry in _pending)
 		{

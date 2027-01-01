@@ -128,6 +128,8 @@ id|LoadingParty=177
 id|PlayerStrike=178
 id|VoiceFrame=179
 id|VoiceMember=180
+id|CommandFeedback=181
+id|CommandApplied=182
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -154,6 +156,8 @@ msg|CharacterSkillsMsg
 msg|CharacterSoundMsg
 msg|ChatMsg
 msg|CheatPermissionsMsg
+msg|CommandAppliedMsg
+msg|CommandFeedbackMsg
 msg|ComponentFieldMsg
 msg|ComponentStateMsg
 msg|ConsoleAnswerPartMsg
@@ -528,6 +532,12 @@ member|CharacterSoundMsg|8|float|single
 member|ChatMsg|1|uint64|single
 member|ChatMsg|2|string|single
 member|CheatPermissionsMsg|1|uint64|repeated
+member|CommandAppliedMsg|1|uint64|single
+member|CommandAppliedMsg|2|bool|single
+member|CommandFeedbackMsg|1|uint64|single
+member|CommandFeedbackMsg|2|string|single
+member|CommandFeedbackMsg|3|ConsoleAnswerPartMsg|repeated
+member|CommandFeedbackMsg|4|bool|single
 member|ComponentFieldMsg|1|string|single
 member|ComponentFieldMsg|2|int32|single
 member|ComponentFieldMsg|3|float|single
@@ -643,6 +653,7 @@ member|GameplayInstructionMsg|1|WorldGenerationMsg|single
 member|GameplayInstructionMsg|2|string|single
 member|GameplayInstructionMsg|3|string|repeated
 member|GameplayInstructionMsg|4|uint64|single
+member|GameplayInstructionMsg|5|uint64|single
 member|GeyserStateEntryMsg|1|NetVector2Msg|single
 member|GeyserStateEntryMsg|2|uint32|single
 member|GeyserStateSnapshotMsg|1|GeyserStateEntryMsg|repeated
@@ -677,6 +688,11 @@ member|HealResetAppliedMsg|1|uint64|single
 member|HealResetAppliedMsg|2|uint64|single
 member|HealResetAppliedMsg|3|CharacterHealthMsg|single
 member|HealResetAppliedMsg|4|CharacterLimbMsg|repeated
+member|HealResetAppliedMsg|5|bool|single
+member|HealResetAppliedMsg|6|int32|single
+member|HealResetAppliedMsg|7|bool|single
+member|HealResetAppliedMsg|8|int32|single
+member|HealResetAppliedMsg|9|bool|single
 member|HealResetInstructionMsg|1|uint64|single
 member|HealResetInstructionMsg|2|uint64|single
 member|HealResetInstructionMsg|3|BodyOperation|single
@@ -1183,6 +1199,7 @@ member|TravelInstructionMsg|1|WorldGenerationMsg|single
 member|TravelInstructionMsg|2|TravelAction|single
 member|TravelInstructionMsg|3|NetVector2Msg|single
 member|TravelInstructionMsg|4|bool|single
+member|TravelInstructionMsg|5|uint64|single
 member|TutorialClawStateMsg|1|uint32|single
 member|TutorialClawStateMsg|2|float|single
 member|TutorialClawStateMsg|3|float|single

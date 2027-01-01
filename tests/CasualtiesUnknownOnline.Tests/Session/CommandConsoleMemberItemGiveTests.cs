@@ -100,7 +100,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"player-2001: Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
 		var landed = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 		Assert.Equal(ItemLocationKind.Carried, Kernel(host).FindItem(item.InstanceId)!.Value.Location.Kind);

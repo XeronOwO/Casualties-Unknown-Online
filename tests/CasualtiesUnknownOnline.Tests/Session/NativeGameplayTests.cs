@@ -49,7 +49,6 @@ public sealed class NativeGameplayTests
 		var (_, guest, _) = Pair();
 		var native = new NativeConsoleInput();
 		native.Bind(Console(guest));
-		Assert.Equal($"player-{GuestId}: a local log", native.FormatNativeReply("a local log"));
 		native.ShowAchievementWarning();
 		var warning = Console(guest).Lines[^1];
 		Assert.Equal(ConsoleLineKind.Info, warning.Kind);
@@ -111,7 +110,8 @@ public sealed class NativeGameplayTests
 		Assert.True(native.Execute(command.Split(' ')));
 		Assert.Equal([command], Port(guest).Actions);
 		Assert.Empty(Port(host).Actions);
-		Assert.StartsWith($"player-{GuestId}: ", Console(guest).Lines[^1].Text);
+		Assert.Null(Console(guest).Lines[^1].Issuer);
+		Assert.Equal(ConsoleLineKind.Success, Console(guest).Lines[^1].Kind);
 	}
 
 	[Fact]
@@ -120,7 +120,7 @@ public sealed class NativeGameplayTests
 		var (host, guest, _) = Pair();
 		Assert.True(Console(guest).TryExecute($"/xp player-{HostId} str 10"));
 		Assert.Equal(["addxp str 10"], Port(host).Actions);
-		Assert.Equal($"player-{GuestId}: Applied /addxp to player-{HostId}.", Console(guest).Lines[^1].Text);
+		Assert.Equal($"Applied /addxp to player-{HostId}.", Console(guest).Lines[^1].Text);
 		Assert.True(Console(host).TryExecute("/coagulate @a"));
 		Assert.Equal(["addxp str 10", "coagulate"], Port(host).Actions);
 		Assert.Equal(["coagulate"], Port(guest).Actions);
@@ -178,6 +178,9 @@ public sealed class NativeGameplayTests
 		Assert.Empty(Port(host).Actions);
 		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", []));
 		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", ["key"]));
+		var before = Console(guest).Lines.Count;
+		Assert.True(Console(host).TryExecute("/nukeplayerprefs private-key --confirm"));
+		Assert.Equal(before, Console(guest).Lines.Count);
 	}
 
 	[Fact]

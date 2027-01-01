@@ -65,25 +65,28 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 					s => Flag(s, "canGive"), "member permission", token);
 			}
 
+			await VerifyHeal(guest, host, "/heal", 1);
+			await VerifyHeal(host, guest, "/heal @a", 2);
 			var who = await fixture.ReadAsync(guest, "console-registry", token);
 			var speaker = Text(who, "speaker");
 			var before = await Native("read");
+			Require(!Flag(before, "opened") && !Flag(before, "active"), "XP check requires both editors closed at the start");
 			var hostBefore = await fixture.ReadAsync(host, "native-console-route", token, ("line", "read"));
 			await Native("addxp str 1");
 			var result = await UntilAsync(() => Native("read"),
-				s => Text(s, "lastKey") == "native.sent" && Number(s, "strengthXp") > Number(before, "strengthXp"), "guest owner XP", token);
+				s => Text(s, "lastKey") == "native.applied" && Number(s, "strengthXp") > Number(before, "strengthXp"), "guest owner XP", token);
 			var hostAfter = await fixture.ReadAsync(host, "native-console-route", token, ("line", "read"));
 			context.Read("native member XP before", before);
-			context.Read("native member XP and attributed result", result);
+			context.Read("native member XP and direct result", result);
 			Require(!Flag(result, "active") && !Flag(result, "opened")
 				&& Int(result, "historyCount") == Int(before, "historyCount") + 1
 				&& Number(hostBefore, "strengthXp") == Number(hostAfter, "strengthXp")
-				&& speaker.Length > 1 && Text(result, "lastLine").StartsWith(speaker, StringComparison.Ordinal),
+				&& speaker.Length > 1 && !Text(result, "lastLine").StartsWith(speaker, StringComparison.Ordinal),
 				"native XP changed the wrong player, input focus, history or issuer");
 			await Command(guest, "/coagulate", token);
 			context.Read("member slash coagulate", await UntilAsync(() => Native("read"),
-				s => Text(s, "lastKey") == "native.sent" && Text(s, "lastLine").Contains("/coagulate", StringComparison.Ordinal)
-					&& Text(s, "lastLine").StartsWith(speaker, StringComparison.Ordinal), "member owner reply", token));
+				s => Text(s, "lastKey") == "native.applied" && Text(s, "lastLine").Contains("/coagulate", StringComparison.Ordinal)
+					&& !Text(s, "lastLine").StartsWith(speaker, StringComparison.Ordinal), "member owner reply", token));
 
 			await Toggle(guest, true);
 			await Tab("first", first, "/fillbg " + first);
@@ -167,6 +170,25 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 					&& Number(row, "initial") == expected && Number(row, "inHand") == expected
 					&& Number(row, "after") == expected && (!Flag(row, "thrown") || Number(row, "speed") > 0)),
 				route + " drill pickup, drop or throw did not preserve the creation physics " + check);
+		}
+
+		async Task VerifyHeal(string issuer, string observer, string command, int targetCount)
+		{
+			Task<JsonElement> Read(string url) => fixture.ReadAsync(url, "console-registry", token);
+			var initial = await Read(issuer);
+			var received = await Read(observer);
+			Require(Flag(await Command(issuer, command, token), "accepted"), command + " was refused");
+			var own = await UntilAsync(() => Read(issuer), row => Int(row, "heals") >= Int(initial, "heals") + targetCount, "issuer confirmation", token);
+			var seen = await UntilAsync(() => Read(observer), row => Int(row, "heals") >= Int(received, "heals") + targetCount, "observer confirmation", token);
+			context.Read(command + " issuer", own);
+			context.Read(command + " observer", seen);
+			var actor = Text(own, "actor");
+			Require(Int(own, "heals") == Int(initial, "heals") + targetCount && Int(seen, "heals") == Int(received, "heals") + targetCount
+				&& Text(own, "healKind") == "Success" && Text(seen, "healKind") == "Observed" && actor.Length > 0
+				&& !Text(own, "healText").StartsWith(Text(own, "speaker"), StringComparison.Ordinal)
+				&& Text(seen, "healText").StartsWith(actor, StringComparison.Ordinal)
+				&& (Text(own, "language") != Text(seen, "language") || Text(seen, "healText").EndsWith(Text(own, "healText"), StringComparison.Ordinal)),
+				"missing, duplicate or incorrectly attributed result for " + command);
 		}
 
 		Task<JsonElement> Sample(string url, string mode, CancellationToken ct) =>
@@ -299,7 +321,9 @@ internal sealed class WorldCommandsCase : AcceptanceCase
 			foreach (var url in new[] { host, guest })
 			{
 				var label = stage + (url == host ? " host" : " member") + " settled items";
-				context.Read(label, await UntilAsync(() => Pool(url), Match, label, token));
+				// Continue wakes the saved rigid bodies. A rolling item can take longer to stop
+				// than a fresh drop. Keep the same identity, speed, gravity and height checks.
+				context.Read(label, await UntilAsync(() => Pool(url), Match, label, token, timeoutSeconds: stage == "restored" ? 40 : 12));
 			}
 		}
 

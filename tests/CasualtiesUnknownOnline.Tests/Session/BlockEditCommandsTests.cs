@@ -96,7 +96,7 @@ public sealed class BlockEditCommandsTests
 		var answer = Control(guest).Lines[^1];
 		Assert.Equal("edit.changed", answer.Key);
 		Assert.Equal(["fillbg", "9"], answer.Args);
-		Assert.Equal($"player-{GuestId}: Changed 9 cells with /fillbg.", answer.Text);
+		Assert.Equal($"Changed 9 cells with /fillbg.", answer.Text);
 		Assert.All(received, cell => Assert.True(cell.Background && cell.Block == 43));
 		Assert.Equal(43, Map(host).Read(48, 49, true));
 		Assert.Equal(43, Map(host).Read(50, 51, true));

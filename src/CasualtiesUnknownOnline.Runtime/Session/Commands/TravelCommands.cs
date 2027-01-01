@@ -16,6 +16,7 @@ internal sealed class TravelCommands(
 	IEntitySyncControl entities,
 	IWorldControl world,
 	PacketSender sender,
+	CommandReceipts receipts,
 	ILocalTravel? travel = null,
 	IWorldCommandView? view = null) : IHostConsoleGroup
 {
@@ -156,52 +157,34 @@ internal sealed class TravelCommands(
 		}
 
 		var action = command == "noclip" ? TravelAction.NoClip : TravelAction.Unchipped;
-		var successes = 0;
-		ConsoleAnswer? singleResult = null;
-		foreach (var target in targets)
+		var count = targets.Count.ToString(CultureInfo.InvariantCulture);
+		var result = targets.Count == 1
+			? ConsoleAnswer.Ok($"Applied /{command}.", "native.applied", command, targets[0].SteamId.ToString(CultureInfo.InvariantCulture))
+			: ConsoleAnswer.Ok($"Applied /{command} to {count} players.", "travel.group_issued", command, count);
+		if (action == TravelAction.Unchipped)
 		{
-			var result = Apply(target.SteamId, new TravelInstructionMsg
+			if (targets.Count == 1 && targets[0].IsExecutor)
+			{
+				result = enabled == true
+					? ConsoleAnswer.Ok("Removed own chip.", "travel.chip.remove_self")
+					: ConsoleAnswer.Ok("Restored own chip.", "travel.chip.restore_self");
+			}
+			else
+			{
+				result = enabled == true
+					? ConsoleAnswer.Ok($"Removed chips from {count} players.", "travel.chip.remove", count)
+					: ConsoleAnswer.Ok($"Restored chips for {count} players.", "travel.chip.restore", count);
+			}
+		}
+
+		return receipts.Run(requester, command, generation, targets.Select(target => target.SteamId), result,
+			(target, id) => Apply(target, new TravelInstructionMsg
 			{
 				Generation = generation,
 				Action = action,
 				Enabled = enabled,
-			}, command);
-			if (targets.Count == 1)
-			{
-				singleResult = result;
-			}
-
-			if (result.Kind == ConsoleAnswerKind.Success)
-			{
-				successes++;
-			}
-		}
-
-		if (action == TravelAction.Unchipped && successes == targets.Count)
-		{
-			if (targets.Count == 1 && targets[0].IsExecutor)
-			{
-				return enabled == true
-					? ConsoleAnswer.Ok("Requested removal of their own chip.", "travel.chip.remove_self")
-					: ConsoleAnswer.Ok("Requested restoration of their own chip.", "travel.chip.restore_self");
-			}
-
-			var count = successes.ToString(CultureInfo.InvariantCulture);
-			return enabled == true
-				? ConsoleAnswer.Ok($"Requested chip removal for {count} selected player(s).", "travel.chip.remove", count)
-				: ConsoleAnswer.Ok($"Requested chip restoration for {count} selected player(s).", "travel.chip.restore", count);
-		}
-
-		if (targets.Count == 1)
-		{
-			return singleResult ?? Unavailable();
-		}
-
-		return successes == targets.Count
-			? ConsoleAnswer.Ok($"Issued /{command} for {successes} selected player(s).", "travel.group_issued",
-				command, successes.ToString(CultureInfo.InvariantCulture))
-			: ConsoleAnswer.Refused($"Issued /{command} for {successes} of {targets.Count} selected player(s).", "travel.group_partial",
-				command, successes.ToString(CultureInfo.InvariantCulture), targets.Count.ToString(CultureInfo.InvariantCulture));
+				ReceiptId = id,
+			}));
 	}
 
 	private static bool TryNoClipState(string value, out bool enabled)
@@ -250,7 +233,7 @@ internal sealed class TravelCommands(
 			return Unavailable();
 		}
 
-		var moves = new List<(ulong Target, NetVector2 Point)>(sources.Count);
+		var moves = new Dictionary<ulong, NetVector2>(sources.Count);
 		foreach (var source in sources)
 		{
 			NetVector2 destination;
@@ -275,28 +258,18 @@ internal sealed class TravelCommands(
 				return ConsoleAnswer.Refused("Position outside this layer.", "travel.outside");
 			}
 
-			moves.Add((source.SteamId, destination));
+			moves.Add(source.SteamId, destination);
 		}
 
-		var successes = 0;
-		foreach (var move in moves)
-		{
-			var result = Apply(move.Target, new TravelInstructionMsg
+		return receipts.Run(requester, "tp", generation, moves.Keys,
+			ConsoleAnswer.Ok($"Teleported {moves.Count} selected player(s).", "travel.group", moves.Count.ToString(CultureInfo.InvariantCulture)),
+			(target, id) => Apply(target, new TravelInstructionMsg
 			{
 				Generation = generation,
 				Action = TravelAction.Teleport,
-				Position = move.Point.ToNetVector2Msg(),
-			}, "tp");
-			if (result.Kind == ConsoleAnswerKind.Success)
-			{
-				successes++;
-			}
-		}
-
-		return successes == sources.Count
-			? ConsoleAnswer.Ok($"Teleported {successes} selected player(s).", "travel.group", successes.ToString(CultureInfo.InvariantCulture))
-			: ConsoleAnswer.Refused($"Teleport reached {successes} of {sources.Count} selected player(s).", "travel.partial",
-				successes.ToString(CultureInfo.InvariantCulture), sources.Count.ToString(CultureInfo.InvariantCulture));
+				Position = moves[target].ToNetVector2Msg(),
+				ReceiptId = id,
+			}));
 	}
 
 	private static ConsoleAnswer? ResolveMany(string input, IReadOnlyList<CommandSelectorResolver.Target> players,
@@ -342,20 +315,8 @@ internal sealed class TravelCommands(
 
 	private static bool IsCoordinate(string token) => WorldCoordinates.TryAxis(token, 0, out _);
 
-	private ConsoleAnswer Apply(ulong target, TravelInstructionMsg msg, string verb)
-	{
-		if (!msg.IsValid)
-		{
-			return Unavailable();
-		}
-
-		if (target == session.LocalSteamId)
-		{
-			return travel?.Apply(msg) == true ? ConsoleAnswer.Ok($"Applied /{verb}.", "travel.applied", verb) : Unavailable();
-		}
-
-		return sender.TrySend(target, NetMsg.TravelInstruction, msg) ? ConsoleAnswer.Ok($"Sent /{verb} to the player.", "travel.sent", verb) : Unavailable();
-	}
+	private bool Apply(ulong target, TravelInstructionMsg msg) =>
+		msg.IsValid && (target == session.LocalSteamId ? travel?.Apply(msg) == true : sender.TrySend(target, NetMsg.TravelInstruction, msg));
 
 	private static ConsoleAnswer Unavailable() => ConsoleAnswer.Refused("This player or world is not ready.", "travel.unavailable");
 

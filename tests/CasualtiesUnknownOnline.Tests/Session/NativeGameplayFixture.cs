@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -33,6 +34,8 @@ internal static class NativeGameplayFixture
 		public NetVector2 CategoryDropPoint(NetVector2 center) => center;
 		public int? MagazineCapacity(string prefab) => null;
 		public int PlushieCount => 2;
+		public string ModifierTitle(int index) => index == 10 ? "Solar-struck" : "Effect";
+		public LayerModifierChange? PlanModifier(int index, bool enabled, ulong revision) => new(index, enabled, revision);
 		internal NetVector2? Pointer { get; set; }
 		public int LayerIndex => 0;
 		public bool DebugKeyAvailable => true;

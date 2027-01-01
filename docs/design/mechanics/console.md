@@ -25,8 +25,8 @@ keep their native entry if a mod registers the same word for slash input. The ga
 The local console and presentation commands listed below also remain native because they only affect the local console,
 settings, clipboard, file browser, audio or view. `/clear` clears both output buffers while keeping native input history.
 CUO handles gameplay commands before a delegate can run. The host checks member grants, expands selectors
-from the requester's body and sends only supported owner and layer actions for the current generation. A
-remote send is reported as sent. Local progress deletion has no network route. The game's `CheckForCheats` only disables achievements and displays a warning, while
+from the requester's body and addresses the owners of supported actions in the current generation.
+Owner commands wait for confirmation. Shared layer effects follow the host's committed decision. Local progress deletion has no network route. The game's `CheckForCheats` only disables achievements and displays a warning, while
 `CheckForWorld` only requires a loaded player body. Neither check is a multiplayer permission. The actual CUO role,
 cheat and host checks come from the CUO command selected below.
 
@@ -58,7 +58,7 @@ warns and disables achievements. `W` means it calls `CheckForWorld`, which refus
 | `copylog` (ConsoleScript.cs:801) | Copies the local native console log to the clipboard. | Native local utility. |
 | `clear` (ConsoleScript.cs:806) | Clears native output. | CUO `/clear` empties the CUO buffer and native output. Command recall remains. |
 | `addxp` (ConsoleScript.cs:811) | Adds experience to a skill on the local character. `C`, `W`. | CUO cheat, default self. Grant experience on the selected owner. Also accepts `xp` and `experience`. |
-| `applylayermodifier` (ConsoleScript.cs:845) | Applies a modifier to the local world. `C`, `W`. | Apply the checked modifier on the host and members in this generation. |
+| `applylayermodifier` (ConsoleScript.cs:845) | Applies a modifier to the local world. `C`, `W`. | Use `/applylayermodifier <index> [true|false]`. Omission enables the modifier. The host commits each change for the current layer. |
 | `loglocale` (ConsoleScript.cs:857) | Reads a locale entry to the native log. | Native local utility. |
 | `nukeplayerprefs` (ConsoleScript.cs:901) | Deletes one or all local PlayerPrefs. `C`. | Local cheat only. Require an explicit key or `*` and `--confirm` before calling the native action. Never relay deletion of local progress. |
 | `openfolder` (ConsoleScript.cs:916) | Opens a local saves, locale or music folder. | Native local utility. |
@@ -96,6 +96,20 @@ The CUO aliases are `?` for `/help`, `list` for `/players`, `tell` and `w` for `
 `/noclip`, `xp` and `experience` for `/addxp`, and `skilayer` for `/skiplayer`. Those are CUO aliases, not fixed native commands. A native custom alias runs
 only when the game marks it custom and its name remains in the native settings list. Its expanded lines are checked by
 the same CUO registry, so an alias cannot shadow a hidden host-only name or a cheat-gated command.
+
+## Layer modifiers
+
+Choose the native number from the named suggestions. For example, `/applylayermodifier 10 false` ends a solar flare.
+The result appears in the console. The ordinary native alert below the centre of play describes a change in the world.
+Repeated choices leave the effect intact and preserve the chip state each player had before the flare.
+
+The host keeps the generation draw and records changes separately. Temperature, wet or dry placement and mood each
+have one effective choice. Fog can coexist with rain. Gravity and ore generation use a shared random seed. For a flood,
+the host records only newly wetted cells. Each peer keeps any solid block or different liquid already occupying them.
+The resulting fluid continues to move. The host distributes creatures, barrels and medicine through runtime replication.
+Disabling a modifier stops its ongoing effect. It does not recall existing objects, restore mined terrain, reverse a
+mood change or roll back fluid flow. A player entering the layer receives the current choices without another spawn,
+mood reward or notice. The next layer starts with its own draw.
 
 ## Command replies
 

@@ -42,6 +42,18 @@ public sealed class RunDecisionService
 		return _kernel.TryExecuteHostCommand(command, actor, "layer modifier", out _, out _) ? draw : null;
 	}
 
+	internal bool ChangeModifier(WorldReportGeneration generation, LayerModifierChange change)
+	{
+		if (generation != Generation || _session.Role != SessionRole.Host)
+		{
+			return false;
+		}
+		var actor = _session.LocalSteamId;
+		var command = new ChangeLayerModifierCommand(_kernel.NextOperationId(), new ActorId(actor), _kernel.CurrentRunEpoch,
+			generation.LayerIndex, change);
+		return _kernel.TryExecuteHostCommand(command, actor, "change layer modifier", out _, out _);
+	}
+
 	internal void RequestMissingDecision()
 	{
 		var next = _kernel.CurrentGlobalRevision + 1;

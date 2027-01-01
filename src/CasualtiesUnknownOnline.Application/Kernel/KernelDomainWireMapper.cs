@@ -39,6 +39,16 @@ public static class KernelDomainWireMapper
 			MercenaryActivator = run.MercenaryActivator,
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
 			SkySample = run.SkySample,
+			ModifierChanges = [.. run.ModifierChanges.Select(c => new WireLayerModifierChange
+			{
+				Index = c.Index,
+				Enabled = c.Enabled,
+				Revision = c.Revision,
+				Seed = c.Seed,
+				Width = c.Water?.Width ?? 0,
+				Height = c.Water?.Height ?? 0,
+				AddedWater = c.Water?.Added,
+			})],
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -70,6 +80,8 @@ public static class KernelDomainWireMapper
 		{
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
 			SkySample = run.SkySample,
+			ModifierChanges = [.. run.ModifierChanges.Select(c => new LayerModifierChange(c.Index, c.Enabled, c.Revision, c.Seed,
+				c.AddedWater is null ? null : new LayerFlood(c.Width, c.Height, c.AddedWater)))],
 		};
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>

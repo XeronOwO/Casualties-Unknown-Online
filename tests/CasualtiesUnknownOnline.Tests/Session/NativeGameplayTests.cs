@@ -153,7 +153,7 @@ public sealed class NativeGameplayTests
 			Assert.DoesNotContain(console.Suggest("/help " + name[..4]), row => row.Text.Equals(name, StringComparison.OrdinalIgnoreCase));
 			Assert.True(console.TryExecute("/help " + name));
 			Assert.Equal("console.command.unknown", console.Lines[^1].Key);
-			Assert.False(NativeGameplayPolicy.ValidInstruction(name.ToLowerInvariant(), []));
+			Assert.False(NativeGameplayPolicy.ValidOwnerAction(name.ToLowerInvariant(), []));
 			Assert.Equal(0, NativeGameplayPolicy.PositionIndex(name.ToLowerInvariant()));
 			Assert.Empty(console.Suggest("/" + name + " "));
 			Assert.Empty(Port(peer).Actions);
@@ -176,8 +176,8 @@ public sealed class NativeGameplayTests
 		Assert.True(Console(guest).TryExecute("/nukeplayerprefs * --confirm"));
 		Assert.Equal(["nukeplayerprefs key", "nukeplayerprefs"], Port(guest).Actions);
 		Assert.Empty(Port(host).Actions);
-		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", []));
-		Assert.False(NativeGameplayPolicy.ValidInstruction("nukeplayerprefs", ["key"]));
+		Assert.False(NativeGameplayPolicy.ValidOwnerAction("nukeplayerprefs", []));
+		Assert.False(NativeGameplayPolicy.ValidOwnerAction("nukeplayerprefs", ["key"]));
 		var before = Console(guest).Lines.Count;
 		Assert.True(Console(host).TryExecute("/nukeplayerprefs private-key --confirm"));
 		Assert.Equal(before, Console(guest).Lines.Count);
@@ -240,9 +240,30 @@ public sealed class NativeGameplayTests
 		Assert.True(Console(guest).TryExecute("/floodfill cursor 4"));
 		Assert.False(Console(guest).TryExecute("/spawncharacter 2 cursor"));
 		Assert.Equal("console.command.unknown", Console(guest).Lines[^1].Key);
-		Assert.True(Console(guest).TryExecute("/applylayermodifier 1"));
-		Assert.Equal(["explode 2.25,-5.0 1-2", "floodfill 2.25,-5.0 4", "applylayermodifier 1"], Port(host).Actions);
-		Assert.Equal(["applylayermodifier 1"], Port(guest).Actions);
+		Assert.Equal(["explode 2.25,-5.0 1-2", "floodfill 2.25,-5.0 4"], Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+	}
+
+	[Fact]
+	public void LayerChangeSupportsOffAndRejectsInvalidStatesWithoutSendingNativeInstructions()
+	{
+		var (host, guest, _) = Pair();
+		var console = (CommandConsoleService)Console(guest);
+		Assert.Contains(console.Suggest("/applylayermodifier 1"), row => row.Text == "10" && row.DisplayText!.Contains("Solar"));
+		Assert.Contains(console.Suggest("/applylayermodifier 10 "), row => row.Text == "false");
+		foreach (var invalid in new[] { "-1", "19", "10 bad", "10 true false" })
+		{
+			Assert.True(console.TryExecute("/applylayermodifier " + invalid));
+			Assert.Equal("native.invalid", console.Lines[^1].Key);
+		}
+		foreach (var suffix in new[] { "10", "10 true", "10 false", "10 false" })
+		{
+			Assert.True(console.TryExecute("/applylayermodifier " + suffix));
+			Assert.Equal(suffix.EndsWith("false", StringComparison.Ordinal) ? "native.modifier_off" : "native.modifier_on",
+				console.Lines[^1].Key);
+		}
+		Assert.Empty(Port(guest).Actions);
+		Assert.Empty(Port(host).Actions);
 	}
 
 	[Fact]
@@ -254,6 +275,10 @@ public sealed class NativeGameplayTests
 		Deliver();
 		msg.Generation = WorldGenerationReports.StampOf(host);
 		network.Deliver(GuestId, HostId, NetPacket.Encode(NetMsg.GameplayInstruction, msg));
+		msg.Name = "applylayermodifier";
+		msg.Arguments = ["5"];
+		Deliver();
+		msg.Arguments = [];
 		msg.Name = "saveandquit";
 		Deliver();
 		msg.Name = "spawncharacter";

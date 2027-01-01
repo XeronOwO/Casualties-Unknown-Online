@@ -80,4 +80,7 @@ public sealed class WireRunState
 	/// <summary>The run's wall-hole sky and rain sample, independent of later terrain draws.</summary>
 	[ProtoMember(18)]
 	public uint SkySample { get; set; }
+
+	[ProtoMember(19)]
+	public List<WireLayerModifierChange> ModifierChanges { get; set; } = [];
 }

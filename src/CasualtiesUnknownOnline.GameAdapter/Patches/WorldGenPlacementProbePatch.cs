@@ -29,12 +29,18 @@ internal static class WorldGenPlacementProbePatch
 	{
 		root.TryGetComponent<BuildingEntity>(out var entity);
 		root.TryGetComponent<Item>(out var item);
-		MarkDistributedComponents(entity, item);
+		MarkDistributedComponents(entity, item, WorldGenRandomIsolation.IsActive);
 	}
 
 	// A modifier can place both buildings and loose items. Start can run after generation ends.
-	private static void MarkDistributedComponents(BuildingEntity? entity, Item? item)
+	private static void MarkDistributedComponents(BuildingEntity? entity, Item? item, bool generating)
 	{
+		// A live layer command also uses DistributeEntities. Those copies need normal runtime identities.
+		if (!generating)
+		{
+			return;
+		}
+
 		if (entity is { animal: false })
 		{
 			GeneratedComponents.Add(entity, Generated);

@@ -57,6 +57,10 @@ internal sealed class FrameTick(
 		{
 			var restoring = domains.CharacterDataSync.RestorePending;
 			domains.Run.Update();
+			if (domains.Run.IsInWorld && !domains.CharacterDataSync.RestorePending)
+			{
+				domains.LiveLayerModifiers.Update();
+			}
 			if (restoring && !domains.CharacterDataSync.RestorePending && domains.Run.LocalBody != null)
 			{
 				domains.Story.OnCharacterRestored(domains.Run.LocalBody);

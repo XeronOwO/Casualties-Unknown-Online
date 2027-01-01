@@ -47,7 +47,18 @@ public sealed class GeneratedItemPlacementTests
 		Assert.True(WasDistributed(item));
 	}
 
+	[Fact]
+	public void LiveModifier_SendsBothRadiationSourcesAndMedicineThroughRuntimeReplication()
+	{
+		var barrel = New<BuildingEntity>();
+		var medicine = New<Item>();
+		Mark(barrel, medicine, generating: false);
+		Assert.False(WasDistributed(barrel));
+		Assert.False(WasDistributed(medicine));
+	}
+
 	private static T New<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
-	private static void Mark(BuildingEntity? entity, Item? item) => Probe.GetMethod("MarkDistributedComponents", Static)!.Invoke(null, [entity, item]);
+	private static void Mark(BuildingEntity? entity, Item? item, bool generating = true) =>
+		Probe.GetMethod("MarkDistributedComponents", Static)!.Invoke(null, [entity, item, generating]);
 	private static bool WasDistributed(object component) => (bool)Probe.GetMethod("WasDistributedByGeneration", Static)!.Invoke(null, [component])!;
 }

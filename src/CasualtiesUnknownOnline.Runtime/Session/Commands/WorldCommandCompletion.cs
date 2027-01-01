@@ -1,5 +1,7 @@
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
@@ -129,6 +131,30 @@ internal sealed class WorldCommandCompletion(
 		if (NativeGameplayPolicy.PositionIndex(name) == index)
 		{
 			return Words(["cursor", "player", "random"]);
+		}
+
+		if (name == "applylayermodifier")
+		{
+			if (index == 2)
+			{
+				return Words(["true", "false"]);
+			}
+			if (index != 1 || gameplay is null)
+			{
+				return [];
+			}
+			var suggestions = new List<CommandSuggestion>();
+			for (var i = 0; i < LayerModifierChange.Count; i++)
+			{
+				var id = i.ToString(CultureInfo.InvariantCulture);
+				var title = gameplay.ModifierTitle(i);
+				if (id.StartsWith(current.CompletionValue, StringComparison.Ordinal)
+					|| title.Contains(current.CompletionValue, StringComparison.OrdinalIgnoreCase))
+				{
+					suggestions.Add(new CommandSuggestion(id) { DisplayText = $"{id}  {title}" });
+				}
+			}
+			return suggestions;
 		}
 
 		if (index == 1 && name == "timescale")

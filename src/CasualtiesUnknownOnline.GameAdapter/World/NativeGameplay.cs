@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -51,6 +52,52 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 	}
 
 	public int PlushieCount => Resources.Load<GameObject>("plushie")?.GetComponent<PlushScript>()?.possibleSprites.Length ?? 0;
+
+	public string ModifierTitle(int index) => Locale.GetOther("layermodifier" + index.ToString(CultureInfo.InvariantCulture));
+
+	public LayerModifierChange? PlanModifier(int index, bool enabled, ulong revision)
+	{
+		if (!LocalTravel.Ready || WorldGeneration.world.generatingWorld || (uint)index >= LayerModifier.availableModifiers.Length)
+		{
+			return null;
+		}
+
+		try
+		{
+			var world = WorldGeneration.world;
+			if (enabled && index == 5)
+			{
+				if (world.biomeDepth == 8 || FluidManager.main == null)
+				{
+					return null;
+				}
+
+				// Let the native placement algorithm choose pools once. Keep the live grid untouched until commit.
+				var manager = FluidManager.main;
+				var original = manager.fluid;
+				try
+				{
+					manager.fluid = (byte[,])original.Clone();
+					world.PlaceLiquids(25f, 1, 600);
+					return new(index, true, revision, Water: LayerFlood.Capture(original, manager.fluid));
+				}
+				finally
+				{
+					manager.fluid = original;
+				}
+			}
+			if (enabled && index == 6 && PlayerCamera.main.body.charType == 2)
+			{
+				return null;
+			}
+			return new(index, enabled, revision, enabled && index is 11 or 18 ? Random.Range(1, int.MaxValue) : 0);
+		}
+		catch (Exception ex)
+		{
+			log.LogError(ex, "Could not prepare layer modifier {Index}.", index);
+			return null;
+		}
+	}
 
 	public bool TryApply(string name, IReadOnlyList<string> arguments)
 	{
@@ -109,8 +156,6 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 			case "explode":
 			case "floodfill":
 				return true;
-			case "applylayermodifier":
-				return int.TryParse(args[0], out var index) && (uint)index < LayerModifier.availableModifiers.Length;
 			case "locate":
 				return ConsoleScript.FindObjectsWithName(args[0]).Count > 0;
 			case "setbodyfield":

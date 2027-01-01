@@ -41,6 +41,10 @@ public sealed record RunState(
 	/// <summary>One sample from the initial generation state, retained across layer changes.</summary>
 	public uint SkySample { get; init; }
 
+	public IReadOnlyList<LayerModifierChange> ModifierChanges { get; init; } = [];
+
+	public ulong ModifierRevision => ModifierChanges.Count == 0 ? 0 : ModifierChanges[^1].Revision;
+
 	public bool IsTutorial => BiomeOverride == 1;
 
 	/// <summary>The scanner can start the route after chip placement. Only a descent promotes it to generation input.</summary>
@@ -50,6 +54,7 @@ public sealed record RunState(
 		&& !(RunSettings?.Any(s => (s.Key is "unchipped" or "endless") && s.BoolValue) ?? false);
 
 	internal bool HasValidDecisions => (Modifier is null || Modifier.Fits(this))
+		&& ModifierChanges is not null && LayerModifierChange.Valid(ModifierChanges)
 		&& (!MercenaryActivator.HasValue || MayActivateMercenary)
 		&& Ending is RunEnding.None or RunEnding.SurfaceBreach or RunEnding.Merc
 		&& MercenaryEndingPlayers is not null

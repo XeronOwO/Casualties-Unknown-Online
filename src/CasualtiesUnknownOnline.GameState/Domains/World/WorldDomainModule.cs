@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.GameState.Domains.World;
 internal sealed class WorldDomainModule : IDomainModule
 {
 	public bool CanHandle(GameCommand command) => command is StartRunCommand or AdvanceLayerCommand or DecideRunEndingCommand
-		or DecideLayerModifierCommand or ActivateMercenaryRunCommand;
+		or DecideLayerModifierCommand or ChangeLayerModifierCommand or ActivateMercenaryRunCommand;
 
 	public bool CanReduce(GameEvent @event) => @event is RunEvent;
 
@@ -26,6 +26,7 @@ internal sealed class WorldDomainModule : IDomainModule
 			AdvanceLayerCommand advance => DecideAdvanceLayer(advance, state),
 			DecideRunEndingCommand ending => DecideEnding(ending, state, context),
 			DecideLayerModifierCommand draw => DecideModifier(draw, state, context),
+			ChangeLayerModifierCommand update => ChangeModifier(update, state, context),
 			ActivateMercenaryRunCommand merc => ActivateMercenary(merc, state, context),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown world command {command.GetType().Name}"),
 		};
@@ -133,8 +134,30 @@ internal sealed class WorldDomainModule : IDomainModule
 			IsMercRun = state.Run.MercenaryActive || command.Run.IsMercRun,
 			MercenaryActivator = null,
 			Modifier = null,
+			ModifierChanges = [],
 		};
 		return DomainDecision.Accept(new RunAdvancedEvent(run));
+	}
+
+	private static DomainDecision ChangeModifier(ChangeLayerModifierCommand command, KernelReadModel state, CommandContext context)
+	{
+		if (command.Actor != context.Actor)
+		{
+			return DomainDecision.Reject(RejectionReason.NotAuthorized, "only the host may change a layer effect");
+		}
+		var change = command.Change;
+		if (state.Run is not { } run || command.LayerIndex != run.LayerIndex || change.Revision != run.ModifierRevision + 1
+			|| change.Enabled == LayerModifierChange.Active(run, change.Index))
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "modifier decision no longer applies to this layer");
+		}
+		var remaining = run.ModifierChanges.Where(c => LayerModifierChange.Group(c.Index) != LayerModifierChange.Group(change.Index));
+		var next = run with { ModifierChanges = [.. remaining, change] };
+		if (!next.HasValidDecisions)
+		{
+			return DomainDecision.Reject(RejectionReason.InvariantViolation, "invalid layer modifier change");
+		}
+		return DomainDecision.Accept(new LayerModifierDecidedEvent(next));
 	}
 
 	private static DomainDecision DecideModifier(DecideLayerModifierCommand command, KernelReadModel state, CommandContext context)

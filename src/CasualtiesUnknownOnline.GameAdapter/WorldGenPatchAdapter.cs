@@ -41,6 +41,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.Run.OnWorldGenerate();
+		domains.LiveLayerModifiers.Reset();
 		domains.FluidSync.ResetLayer();
 		domains.ItemPositionFollow.ResetTargets("layer changed");
 		domains.ItemPositionAuthority.ResetSessionState();

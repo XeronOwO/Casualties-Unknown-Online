@@ -16,7 +16,7 @@ internal sealed class GameplayInstructionHandler(ILogger<GameplayInstructionHand
 			|| sender != ctx.Session.HostSteamId || msg.Issuer == 0
 			|| (msg.Issuer != sender && msg.Issuer != ctx.Session.LocalSteamId
 				&& (!ctx.Session.TryGetMember(msg.Issuer, out var issuer) || !issuer.Handshaken || !issuer.InWorld))
-			|| !NativeGameplayPolicy.ValidInstruction(msg.Name, msg.Arguments)
+			|| !NativeGameplayPolicy.ValidOwnerAction(msg.Name, msg.Arguments)
 			|| ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } stamp
 			|| stamp.RunEpoch != current.RunEpoch || stamp.LayerIndex != current.LayerIndex)
 		{

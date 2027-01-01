@@ -144,6 +144,7 @@ internal sealed class GameAdapterDomains
 	internal readonly TrapLayoutScanner TrapLayoutScanner;
 	internal readonly TrapLayoutApplication TrapLayoutApplication;
 	internal readonly LayerModifierSync LayerModifierSync;
+	internal readonly LiveLayerModifiers LiveLayerModifiers;
 	internal readonly ItemIdAllocator ItemIds;
 	internal readonly CarriedInventoryReporter CarriedInventoryReporter;
 	internal readonly ItemKernelAuthority ItemKernel;
@@ -397,6 +398,7 @@ internal sealed class GameAdapterDomains
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
+		LiveLayerModifiers = new(session, world.Decisions, localization, loggerFactory.CreateLogger<LiveLayerModifiers>());
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, time, loggerFactory.CreateLogger<EnemySyncCoordinator>());

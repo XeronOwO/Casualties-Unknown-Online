@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 
@@ -13,4 +14,6 @@ internal interface INativeGameplay
 	IReadOnlyList<string> ArgumentWords(string name, int index);
 	int? MagazineCapacity(string prefab);
 	int PlushieCount { get; }
+	string ModifierTitle(int index);
+	LayerModifierChange? PlanModifier(int index, bool enabled, ulong revision);
 }

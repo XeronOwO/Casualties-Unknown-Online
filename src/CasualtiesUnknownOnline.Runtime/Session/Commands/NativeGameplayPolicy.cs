@@ -103,11 +103,4 @@ internal static class NativeGameplayPolicy
 			_ => false,
 		};
 	}
-
-	internal static bool ValidInstruction(string name, IReadOnlyList<string> args) =>
-		ModCommandPolicy.AreArgumentsValid(args) && name switch
-		{
-			"applylayermodifier" => args.Count == 1 && Index(args[0]),
-			_ => ValidOwnerAction(name, args),
-		};
 }

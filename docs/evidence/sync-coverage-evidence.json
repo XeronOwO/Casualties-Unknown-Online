@@ -13951,7 +13951,7 @@
       "cluster": "inline",
       "row": "I15",
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/GameplayInstructionHandler.cs",
-      "quote": "NativeGameplayPolicy.ValidInstruction(msg.Name, msg.Arguments)"
+      "quote": "NativeGameplayPolicy.ValidOwnerAction(msg.Name, msg.Arguments)"
     },
     {
       "cluster": "inline",

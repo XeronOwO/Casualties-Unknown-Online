@@ -80,6 +80,8 @@ internal sealed class GameAdapterSessionBinding(
 		kernel.CheckpointRestored += OnCheckpointRestored;
 		kernel.BatchCommitted += UpdateCloneInventory;
 		kernel.BatchApplied += UpdateCloneInventory;
+		kernel.BatchCommitted += domains.LiveLayerModifiers.OnBatch;
+		kernel.BatchApplied += domains.LiveLayerModifiers.OnBatch;
 		domains.PlayerInteraction.UseReceived += playerInteraction.OnPlayerItemUseReceived; // cross-player consumable use: consume/update the user's item and/or apply the target's post-use state
 		domains.PlayerInteraction.UseRefused += playerInteraction.OnPlayerItemUseRefused; // the operator's gesture was refused: ring the game's own deny sound
 		domains.PlayerInteraction.RemoteInventoryIntentReceived += remoteInventoryApply.Apply; // native intents replay on the owner's real local body
@@ -150,6 +152,9 @@ internal sealed class GameAdapterSessionBinding(
 		kernel.CheckpointRestored -= OnCheckpointRestored;
 		kernel.BatchCommitted -= UpdateCloneInventory;
 		kernel.BatchApplied -= UpdateCloneInventory;
+		kernel.BatchCommitted -= domains.LiveLayerModifiers.OnBatch;
+		kernel.BatchApplied -= domains.LiveLayerModifiers.OnBatch;
+		domains.LiveLayerModifiers.Reset();
 		domains.PlayerInteraction.UseReceived -= playerInteraction.OnPlayerItemUseReceived;
 		domains.PlayerInteraction.UseRefused -= playerInteraction.OnPlayerItemUseRefused;
 		domains.PlayerInteraction.RemoteInventoryIntentReceived -= remoteInventoryApply.Apply;

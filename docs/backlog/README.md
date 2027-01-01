@@ -2,7 +2,6 @@
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
 ### Todo
-- [World modifiers](todo/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.
 - [Casualties Craft commands](todo/craft-command-contract.md) — **High** — Expose readable command names and consistent player arguments.
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Chip surgery](todo/craft-chip-operation.md) — **High** — Keep patient controls available and synchronize the operating pose.
@@ -36,6 +35,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [World modifiers](done/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.
 - [Command feedback](done/command-result-audience.md) — **High** — Deliver one result per reader with clear attribution for observers.
 - [Console editing](done/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
 - [Command targets](done/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.

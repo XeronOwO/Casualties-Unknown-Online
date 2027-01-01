@@ -1507,6 +1507,7 @@ internal static class CaseRegistry
 		new CrystalShatterCase(),
 		new GiveItemCase(),
 		new CommandGiveCase(),
+		new LayerModifiersCase(),
 		new DirectGestureCase(),
 		new LocationPingCase(),
 		new DirectCadenceCase(),

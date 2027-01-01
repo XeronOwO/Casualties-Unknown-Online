@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -87,8 +88,8 @@ internal sealed class NativeGameplayCommands(
 		"/timescale <1|5|20>")]
 	private ConsoleAnswer TimeScale(IReadOnlyList<string> args) => AnswerOnHost("timescale", session.LocalSteamId, args);
 
-	[ConsoleCommand("applylayermodifier", "Activate a layer modifier.", CommandPermission.Cheat,
-		"/applylayermodifier <index>")]
+	[ConsoleCommand("applylayermodifier", "Turn a layer modifier on or off. Omit the switch to enable it.", CommandPermission.Cheat,
+		"/applylayermodifier <index> [true|false]")]
 	private ConsoleAnswer ApplyLayerModifier(IReadOnlyList<string> args) => AnswerOnHost("applylayermodifier", session.LocalSteamId, args);
 
 	[ConsoleCommand("spawn", "Spawn an item or entity.", CommandPermission.Cheat,
@@ -162,8 +163,7 @@ internal sealed class NativeGameplayCommands(
 
 		if (command == "applylayermodifier")
 		{
-			return args.Count == 2 && NativeGameplayPolicy.Index(args[1])
-				? Layer(command, requester, generation, [args[1]]) : Invalid(command);
+			return Layer(command, args);
 		}
 
 		return PlayerAction(command, requester, players, generation, args);
@@ -334,16 +334,28 @@ internal sealed class NativeGameplayCommands(
 		return condition == 1f ? "" : "{Condition:" + WorldCoordinates.Exact(condition) + "}";
 	}
 
-	private ConsoleAnswer Layer(string command, ulong issuer, WorldGenerationMsg generation, string[] args)
+	private ConsoleAnswer Layer(string command, IReadOnlyList<string> args)
 	{
-		if (!game!.TryApply(command, args))
+		var enabled = true;
+		if (args.Count is < 2 or > 3 || !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+			|| (uint)index >= LayerModifierChange.Count || (args.Count == 3 && !bool.TryParse(args[2], out enabled)))
+		{
+			return Invalid(command);
+		}
+		var decisions = world.Decisions;
+		if (decisions.Generation is not { } generation || decisions.Run is not { } run)
+		{
+			return Unavailable();
+		}
+		if (LayerModifierChange.Active(run, index) != enabled
+			&& (game!.PlanModifier(index, enabled, run.ModifierRevision + 1) is not { } change
+				|| !decisions.ChangeModifier(generation, change)))
 		{
 			return Failed(command);
 		}
-
-		var targets = CommandMemberTargets.Peers(session).Where(p => p.InWorld).Select(p => p.SteamId).Prepend(session.LocalSteamId).ToArray();
-		return receipts.Run(issuer, command, generation, targets, Count(command, targets.Length, targets.Length),
-			(target, id) => target == session.LocalSteamId || Send(target, issuer, generation, command, args, id));
+		var id = index.ToString(CultureInfo.InvariantCulture);
+		return enabled ? ConsoleAnswer.Ok($"Layer modifier {id} is on.", "native.modifier_on", id)
+			: ConsoleAnswer.Ok($"Layer modifier {id} is off.", "native.modifier_off", id);
 	}
 
 	private bool Send(ulong target, ulong issuer, WorldGenerationMsg generation, string command, string[] args, ulong receiptId) =>

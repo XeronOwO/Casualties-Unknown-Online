@@ -12,6 +12,8 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal static class HarmonyTraverse
 {
+	private static readonly AccessTools.FieldRef<WorldGeneration, ushort[,]> WorldBlocks =
+		AccessTools.FieldRefAccess<WorldGeneration, ushort[,]>("worldBlocks");
 	private static readonly AccessTools.FieldRef<WorldGeneration, bool> InstantiatingWorld =
 		AccessTools.FieldRefAccess<WorldGeneration, bool>("instantiatingWorld");
 	private static readonly AccessTools.FieldRef<WorldGeneration, bool> DoingRegen =
@@ -138,11 +140,7 @@ internal static class HarmonyTraverse
 	}
 
 	/// <summary>The world block table (private field, WorldGeneration.cs:4088).</summary>
-	public static ushort[,]? ReadWorldBlocks(WorldGeneration world)
-	{
-		var field = Traverse.Create(world).Field("worldBlocks");
-		return field.FieldExists() ? field.GetValue<ushort[,]>() : null;
-	}
+	public static ushort[,]? ReadWorldBlocks(WorldGeneration world) => WorldBlocks(world);
 
 	/// <summary>The world-generation loading screen (WorldGeneration.cs:4168) — kept visible while the start gate holds a guest, so the wait reads as "still loading" instead of a black screen.</summary>
 	public static GameObject? ReadLoadingObject()

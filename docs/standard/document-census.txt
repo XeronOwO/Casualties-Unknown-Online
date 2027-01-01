@@ -237,7 +237,7 @@ docs/backlog/todo/noclip-state-and-hazards.md | keep | index | docs/backlog/READ
 docs/backlog/todo/recursive-canteen.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/sleep-speed-consciousness.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/spectator-scene-bounds.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/stall-during-shared-play.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/stall-during-shared-play.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/trader-session-consistency.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/trader-shop-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/world-combat-replication.md | keep | index | docs/backlog/README.md

@@ -4,9 +4,9 @@
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
 ### In progress
+- [Host stall](in-progress/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 ### Review
 ### Todo
-- [Host stall](todo/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 - [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Trader storefront](todo/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 - [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.

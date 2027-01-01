@@ -11,14 +11,8 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Trade hooks — thin adapters, zero cross-call state (user rule). The
-/// interaction Postfixes report a locally-executed action (the game method ran
-/// in full); the coordinator (TradeStateSync) splits host-broadcast vs
-/// guest-report. The guest-side no-ops keep the trader's stock and death drops
-/// host-authoritative: the acting side's stock generation would roll its own
-/// (Start runs in the frame gap, outside the isolated generation stream) and a
-/// duplicate death drop would double the loot (the host's drop is synced by
-/// the item domain).
+/// Host clicks run natively. Guests request shared decisions before applying
+/// personal effects. The host generates stock and publishes death drops.
 /// </summary>
 internal static class TraderPatches
 {
@@ -257,11 +251,40 @@ internal static class TraderPatches
 		private readonly record struct GiveItemState(string ItemId, ulong ItemInstanceId, int CreditBefore, bool TakenByTheRemoteDragWindow);
 	}
 
+	// Native host clicks already make one decision. A guest asks for the
+	// decision before spending a bite or receiving skill or mood changes.
+	private static bool RunLocally(TraderScript trader, TraderActionKind action)
+	{
+		if (PatchBridge.Impl is not { IsSessionActive: true } bridge)
+		{
+			return true;
+		}
+		var camera = PlayerCamera.main;
+		if (!TraderAccess.CanReach(camera, trader))
+		{
+			return false;
+		}
+
+		var body = camera.body;
+		if ((action == TraderActionKind.Hug && (body.charType == 2 || (body.charType == 1 && body.happiness > -50f)))
+			|| (action == TraderActionKind.Haggle && (trader.haggleAmount >= 10f || (body.charType == 2 && trader.character != 2)))
+			|| (action == TraderActionKind.MoveTo && (!trader.farEnoughToMove || trader.didMove)))
+		{
+			camera.PlayUISound(PlayerCamera.UISoundType.Deny, 1f);
+			return false;
+		}
+		if (bridge.IsHostMode)
+		{
+			return true;
+		}
+		bridge.OnTraderActionReported(trader, action, "", 0, 0);
+		return false;
+	}
+
 	[HarmonyPatch(typeof(TraderScript), "TryHaggle")]
 	internal static class TryHagglePatch
 	{
-		private static bool Prefix(TraderScript __instance) =>
-			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+		private static bool Prefix(TraderScript __instance) => RunLocally(__instance, TraderActionKind.Haggle);
 
 		private static void Postfix(TraderScript __instance, bool __runOriginal)
 		{
@@ -311,8 +334,7 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "TryHug")]
 	internal static class TryHugPatch
 	{
-		private static bool Prefix(TraderScript __instance) =>
-			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+		private static bool Prefix(TraderScript __instance) => RunLocally(__instance, TraderActionKind.Hug);
 
 		private static void Postfix(TraderScript __instance, bool __runOriginal)
 		{
@@ -326,8 +348,7 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "AskToMove")]
 	internal static class AskToMovePatch
 	{
-		private static bool Prefix(TraderScript __instance) =>
-			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+		private static bool Prefix(TraderScript __instance) => RunLocally(__instance, TraderActionKind.MoveTo);
 
 		private static void Postfix(TraderScript __instance, bool __runOriginal)
 		{

@@ -1,13 +1,9 @@
 namespace CasualtiesUnknownOnline.Runtime.Protocol;
 
 /// <summary>
-/// Player → trader interaction kinds (the trader's UI buttons, PlayerCamera.cs:
-/// 2584-2638). Values start at 1 — protobuf omits zero, and Kind is never
-/// "unset". The trader's state is host-authoritative: the acting side runs the
-/// full local method (immediate player-side feedback) and reports; the host
-/// executes the trader-side state change (TradeExecutor) and broadcasts the
-/// authoritative state; every side applies the broadcast (a full overwrite,
-/// which also rolls back a rejected concurrent purchase).
+/// Player interactions with the trader. A guest requests shared decisions from the host. Only
+/// the actor receives the matching receipt for personal effects. Every
+/// customer sees the resulting stock, credit and reputation.
 /// </summary>
 public enum TraderActionKind : byte
 {

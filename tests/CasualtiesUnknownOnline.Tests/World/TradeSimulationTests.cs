@@ -76,7 +76,7 @@ public class TradeSimulationTests
 		{
 			lock (received)
 			{
-				(msg.PurchaseId == Guid.Empty ? received : receipts).Add(msg);
+				(msg.RequestId == Guid.Empty ? received : receipts).Add(msg);
 			}
 		};
 
@@ -91,7 +91,7 @@ public class TradeSimulationTests
 
 	private static void Report(SimSession session, TraderActionMsg msg)
 	{
-		session.Trader.PreparePurchase(msg);
+		session.Trader.PrepareRequest(msg);
 		session.Guest.Services.GetRequiredService<IWorldControl>().SendTraderAction(msg);
 	}
 
@@ -192,6 +192,30 @@ public class TradeSimulationTests
 	}
 
 	[Theory]
+	[InlineData(TraderActionKind.Haggle)]
+	[InlineData(TraderActionKind.Hug)]
+	[InlineData(TraderActionKind.MoveTo)]
+	public void ARepeatedInteractionHasOneStateChangeAndTheSamePrivateReply(TraderActionKind kind)
+	{
+		var s = CreateTradeSession();
+		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
+		var attempt = new TraderActionMsg { Action = kind, Position = Pos() };
+		Report(s, attempt);
+		Report(s, attempt);
+		driver.TickUntil(() => s.Receipts.Count == 2 || s.ReceivedCount() > 1, maxMs: 1000);
+
+		Assert.Single(s.Received);
+		Assert.Equal(2, s.Receipts.Count);
+		Assert.NotEqual(Guid.Empty, attempt.RequestId);
+		Assert.NotEqual(TraderReaction.None, s.Receipts[0].Reaction);
+		Assert.All(s.Receipts, reply =>
+		{
+			Assert.Equal(attempt.RequestId, reply.RequestId);
+			Assert.Equal(s.Receipts[0].Reaction, reply.Reaction);
+		});
+	}
+
+	[Theory]
 	[InlineData(TraderActionKind.PurchaseDeclined, "bandage")]
 	[InlineData(TraderActionKind.Purchase, "rifle")]
 	public void ReplayedInsufficientCreditAttemptCostsExactlyTwoReputation(TraderActionKind kind, string itemId)
@@ -210,7 +234,7 @@ public class TradeSimulationTests
 		Assert.Equal(before.Items.Count, state.Items.Length);
 		Assert.All(s.Receipts, reply =>
 		{
-			Assert.Equal(attempt.PurchaseId, reply.PurchaseId);
+			Assert.Equal(attempt.RequestId, reply.RequestId);
 			Assert.Equal(0UL, reply.PurchasedItemId);
 		});
 	}
@@ -227,7 +251,7 @@ public class TradeSimulationTests
 		driver.TickUntil(() => s.ReceivedCount() == 1 && s.Receipts.Count == 1, maxMs: 1000);
 
 		Assert.Equal(0, s.Received[0].RejectedAction);
-		Assert.Equal(purchase.PurchaseId, s.Receipts[0].PurchaseId);
+		Assert.Equal(purchase.RequestId, s.Receipts[0].RequestId);
 		Assert.Equal((byte)TraderActionKind.Purchase, s.Receipts[0].RejectedAction);
 		Assert.Equal(0UL, s.Receipts[0].PurchasedItemId);
 		AssertConverged(s.Received[0], s.Trader.ToStateMsg());
@@ -250,7 +274,7 @@ public class TradeSimulationTests
 		Assert.NotEqual(0UL, itemId);
 		Assert.All(s.Receipts, receipt =>
 		{
-			Assert.Equal(purchase.PurchaseId, receipt.PurchaseId);
+			Assert.Equal(purchase.RequestId, receipt.RequestId);
 			Assert.Equal(0, receipt.RejectedAction);
 			Assert.Equal(itemId, receipt.PurchasedItemId);
 		});

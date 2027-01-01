@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -39,7 +40,7 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 	}
 
 	/// <summary>Publish the purchased item before replying, so delivery survives a lost connection.</summary>
-	internal TradePurchaseReceipts.Delivery? ExecutePurchase(TraderScript trader, TraderItemMsg offer, int quotedPrice, bool declinedByBuyer)
+	internal TradeReceipts.Delivery? ExecutePurchase(TraderScript trader, TraderItemMsg offer, int quotedPrice, bool declinedByBuyer)
 	{
 		var stock = trader.items;
 		if (stock is null)
@@ -95,7 +96,7 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 		}
 
 		Write(trader, result);
-		return new TradePurchaseReceipts.Delivery(id, before.FreeAmount == 0);
+		return new TradeReceipts.Delivery(id, before.FreeAmount == 0);
 	}
 
 	/// <summary>
@@ -192,16 +193,44 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 	/// <summary>Drop the session's give receipts (the session ended — the next one has its own trader states and fresh item rows).</summary>
 	internal void ResetSessionState() => _giveJudge.ResetSessionState();
 
-	/// <summary>TryHaggle (TraderScript.cs:220-265): the reputation roll and the
-	/// cannibal's bite credit — the player-side effects (exp, the bitten limb)
-	/// already happened on the acting side.</summary>
-	internal void ExecuteHaggle(TraderScript trader)
+	/// <summary>Resolve the shared change once. The trader speaks on the host, including for a remote visitor.</summary>
+	internal static TraderReaction Interact(TraderScript trader, TraderActionMsg request)
 	{
+		if (!TraderAccess.Available(trader) || (request.Action == TraderActionKind.MoveTo && !trader.farEnoughToMove))
+		{
+			return TraderReaction.None;
+		}
+
 		var state = Read(trader);
-		Write(trader, TradeStockMachine.Haggle(state,
-			Random.Range(-25f, 25f),
-			Random.Range(20f, 28f),
-			Random.Range(6, 11)));
+		var roll = 0f;
+		var biteCredit = 0;
+		if (request.Action == TraderActionKind.Haggle)
+		{
+			if (state.Character == 2)
+			{
+				roll = Random.Range(20f, 28f);
+				biteCredit = Random.Range(6, 11);
+			}
+			else
+			{
+				roll = Random.Range(-25f, 25f);
+			}
+		}
+		var (result, reaction) = TradeStockMachine.Interact(state, request, roll, biteCredit);
+		if (reaction == TraderReaction.None)
+		{
+			return reaction;
+		}
+		Write(trader, result);
+		if (reaction == TraderReaction.Moved)
+		{
+			Traverse.Create(trader).Field("desiredPos").SetValue(new Vector2((trader.MoveRange.min + trader.MoveRange.max) * 0.5f, trader.transform.position.y));
+		}
+		if (trader.hostile)
+		{
+			trader.GetComponent<BuildingEntity>().cantHit = false;
+		}
+		return reaction;
 	}
 
 	/// <summary>Threaten (TraderScript.cs:517-545): reputation cut, then the
@@ -226,29 +255,6 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 		var line = trader.hostile ? "tradercombat" : result.FreeAmount > state.FreeAmount ? "traderthreatensuccess" : "traderwarning";
 		trader.talker.Talk(Locale.GetCharacter(line, trader.character), null, false, false);
 		return true;
-	}
-
-	/// <summary>TryHug (TraderScript.cs:448-481): the reputation gate and the
-	/// one-shot hug effects (the pushed ragdoll already happened on the acting
-	/// side).</summary>
-	internal void ExecuteHug(TraderScript trader, bool dirty)
-	{
-		var state = Read(trader);
-		Write(trader, TradeStockMachine.Hug(state, dirty));
-	}
-
-	/// <summary>AskToMove (TraderScript.cs:89-104): the reputation gate and the
-	/// move flag — the destination is deterministic (the move range's midpoint,
-	/// TraderScript.cs:99-103), computed here against the trader's own range.</summary>
-	internal void ExecuteMoveTo(TraderScript trader)
-	{
-		var state = Read(trader);
-		var result = TradeStockMachine.MoveTo(state);
-		Write(trader, result);
-		if (result.DidMove)
-		{
-			Traverse.Create(trader).Field("desiredPos").SetValue(new Vector2((trader.MoveRange.min + trader.MoveRange.max) * 0.5f, trader.transform.position.y));
-		}
 	}
 
 	internal static TradeStockState Read(TraderScript trader)

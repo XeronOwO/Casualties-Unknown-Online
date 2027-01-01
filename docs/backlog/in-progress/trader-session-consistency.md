@@ -94,3 +94,16 @@ Track list geometry and final-row input in the [storefront ticket](../done/trade
   A shared change needs one outcome and the corresponding personal
   effects once, on the acting body. Check other similarly split actions.
   Preserve the settlement and hostility checks above.
+
+### Interaction decision
+
+One click has one shared outcome. The player keeps using the existing
+buttons. The host rolls the price change and chooses the reaction.
+The acting client alone receives the corresponding skill, mood, push
+or bite once. A refusal has no bodily cost. A repeated request reuses
+its receipt. Two different players can still act on the same merchant.
+Keep the native eligibility tests and one-time rules. Choose a possible
+bite site on the character's own body, preserving the prosthetic discount.
+A delayed result must not affect a replacement character. Include
+refused hugs and movement requests in this check because the existing
+guest path also decides those locally before asking the host.

@@ -227,6 +227,11 @@ per-object list.
   rows for consumed lockables are satisfied by their absence.
 - A container's contents are the item's own state; a replicated item must carry them.
 - The host generates stock from the registry and sends its authoritative stock and trade state to guests.
+- A guest who bargains, hugs a trader or asks one to move waits for the host's decision.
+  Stock, speech and reputation reflect that single decision. A private receipt ties any skill reward,
+  mood change, push or bite to the acting body. The actor chooses an eligible limb before the request
+  and reports whether it is prosthetic. The host applies the corresponding multiplier to both the
+  reputation gain and the credit. Repeating a request retrieves the same receipt.
 
 ## Not covered here
 

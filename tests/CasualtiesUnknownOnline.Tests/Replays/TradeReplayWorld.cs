@@ -139,7 +139,7 @@ internal sealed class TradeReplayWorld : IDisposable
 		{
 			lock (world._received)
 			{
-				if (msg.PurchaseId == Guid.Empty)
+				if (msg.RequestId == Guid.Empty)
 				{
 					world._received.Add(msg);
 				}
@@ -156,7 +156,7 @@ internal sealed class TradeReplayWorld : IDisposable
 	/// <summary>One locally-executed trader interaction reported over the wire.</summary>
 	internal void Report(TestNode guest, TraderActionMsg msg)
 	{
-		Trader.PreparePurchase(msg);
+		Trader.PrepareRequest(msg);
 		guest.Services.GetRequiredService<IWorldControl>().SendTraderAction(msg);
 	}
 

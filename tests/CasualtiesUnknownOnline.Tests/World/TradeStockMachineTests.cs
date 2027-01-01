@@ -4,13 +4,7 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.World;
 
-/// <summary>
-/// The host trader-state machine (TradeStockMachine): the trader-side lines of
-/// the game's interaction methods (TraderScript.cs), reproduced as pure state
-/// transitions — random values are explicit inputs, the acting side's
-/// player-side effects are already done and never replayed. Every acceptance /
-/// rejection / penalty branch is locked here.
-/// </summary>
+/// <summary>Shared merchant state for native stock, prices and one-time interactions.</summary>
 public class TradeStockMachineTests
 {
 	internal static TradeStockState NewStock() => new()

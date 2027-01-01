@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// <summary>
 /// A trader's authoritative state arrived (the host computed it — an
 /// interaction, the world-entry snapshot, or the 5 s fallback) — the guest
-/// applies the stock and trader fields. A buyer-only receipt completes the
-/// purchase identified in that frame.
+/// applies the stock and trader fields. A private receipt completes the
+/// identified action on its original character.
 /// </summary>
 [PacketHandler(NetMsg.TraderState, NetMessageDirection.HostToGuest)]
 public sealed class TraderStateHandler(ILogger<TraderStateHandler> log)
@@ -24,9 +24,9 @@ public sealed class TraderStateHandler(ILogger<TraderStateHandler> log)
 	protected override void Handle(ulong sender, TraderStateMsg msg, IWorldHandlerContext ctx)
 	{
 		ctx.World.FireTraderStateReceived(msg);
-		if (msg.PurchaseId != Guid.Empty)
+		if (msg.RequestId != Guid.Empty)
 		{
-			_log.LogInformation("[Trade] purchase receipt {Purchase} accepted={Accepted}.", msg.PurchaseId, msg.RejectedAction == 0);
+			_log.LogInformation("[Trade] receipt {Request} accepted={Accepted} reaction={Reaction}.", msg.RequestId, msg.RejectedAction == 0, msg.Reaction);
 			return;
 		}
 		if (ShouldLog(sender, ctx.World.CurrentGeneration, msg, Environment.TickCount, out var suppressed))

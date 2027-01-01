@@ -1,19 +1,13 @@
 using System;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The trade actions' state transitions (PURE — no Unity, every random is an
-/// explicit input): the host executes the trader-side change of a guest's
-/// interaction by reproducing only the trader-state lines of the game method
-/// (TraderScript.cs — each cited below); the player-side effects (exp, bitten
-/// limbs, the pushed ragdoll, the bought item landing in the acting side's
-/// inventory) already happened on the acting side and are NOT replayed. The
-/// GameAdapter's TradeExecutor maps TraderScript ↔ <see cref="TradeStockState"/>,
-/// draws the random values and feeds them in — this machine is what the tests
-/// lock.
+/// Host decisions over the shared merchant. Random draws are explicit
+/// inputs. Only the requester applies the returned personal outcome.
 /// </summary>
 internal static class TradeStockMachine
 {
@@ -170,11 +164,68 @@ internal static class TradeStockMachine
 		});
 	}
 
-	/// <summary>TryHaggle (TraderScript.cs:220-265): the reputation roll and the
-	/// cannibal's bite credit — the player-side effects (exp, the bitten limb)
-	/// already happened on the acting side.</summary>
+	/// <summary>Resolve one request against current stock, including the actor's private consequence.</summary>
+	internal static (TradeStockState State, TraderReaction Reaction) Interact(TradeStockState state,
+		TraderActionMsg request, float roll = 0f, int biteCredit = 0)
+	{
+		if (!CanTrade(state.BuildHealth, state.Hostility))
+		{
+			return (state, TraderReaction.None);
+		}
+
+		var flags = request.PlayerFlags;
+		switch (request.Action)
+		{
+			case TraderActionKind.Haggle:
+				if (state.HaggleAmount >= 10f || (state.Character != 2 && (flags & TraderActionMsg.FlagDune) != 0))
+				{
+					return (state, TraderReaction.None);
+				}
+				if (state.Character == 2)
+				{
+					if (state.TotalValueGiven >= MaxValueGiven)
+					{
+						return (state, TraderReaction.NoReply);
+					}
+					if ((flags & TraderActionMsg.FlagBiteSite) == 0)
+					{
+						return (state, TraderReaction.None);
+					}
+					var factor = (flags & TraderActionMsg.FlagProstheticSite) == 0 ? 1f : 0.4f;
+					return (Haggle(state, 0, roll * factor, (int)Math.Round(biteCredit * factor)), TraderReaction.Bite);
+				}
+
+				var result = Haggle(state, roll, 0, 0);
+				return (result, result.HaggleAmount >= 8 ? TraderReaction.NoReply
+					: roll > 0 ? TraderReaction.BargainWon : TraderReaction.BargainLost);
+			case TraderActionKind.Hug:
+				if ((flags & TraderActionMsg.FlagDune) != 0)
+				{
+					return (state, TraderReaction.None);
+				}
+				var dirty = (flags & TraderActionMsg.FlagDirty) != 0;
+				var hug = Hug(state, dirty);
+				if (dirty || state.Reputation < state.MinHugReputation)
+				{
+					return (hug, state.DidHug ? TraderReaction.HugRefused : TraderReaction.HugPush);
+				}
+				return (hug, state.DidHug || state.Character == 2 ? TraderReaction.HugAccepted : TraderReaction.HugBonus);
+			case TraderActionKind.MoveTo when !state.DidMove:
+				var move = MoveTo(state);
+				return (move, move.DidMove ? TraderReaction.Moved : TraderReaction.Stayed);
+			default:
+				return (state, TraderReaction.None);
+		}
+	}
+
+	/// <summary>Native reputation and credit changes for an eligible bargain or bite.</summary>
 	internal static TradeStockState Haggle(TradeStockState s, float repRoll, float repRoll2, int biteRoll)
 	{
+		if (!CanTrade(s.BuildHealth, s.Hostility) || s.HaggleAmount >= 10f)
+		{
+			return s;
+		}
+
 		if (s.Character != 2)
 		{
 			return s with
@@ -232,9 +283,7 @@ internal static class TradeStockMachine
 		return state;
 	}
 
-	/// <summary>TryHug (TraderScript.cs:448-481): the reputation gate and the
-	/// one-shot hug effects (the pushed ragdoll already happened on the acting
-	/// side).</summary>
+	/// <summary>The first hug changes reputation. Further hugs can still receive a reply.</summary>
 	internal static TradeStockState Hug(TradeStockState s, bool dirty)
 	{
 		var state = s;

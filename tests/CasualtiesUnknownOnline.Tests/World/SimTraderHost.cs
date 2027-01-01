@@ -37,7 +37,7 @@ internal sealed class SimTraderHost
 	private readonly Dictionary<ulong, int> _values = [];
 
 	private readonly TradeGiveJudge _giveJudge = new();
-	private readonly TradePurchaseReceipts _purchaseReceipts = new();
+	private readonly TradeReceipts _receipts = new();
 	private ulong _lastProductId;
 
 	internal SimTraderHost(TradeStockState initial, int seed)
@@ -107,9 +107,9 @@ internal sealed class SimTraderHost
 	/// the transport sender the give's ownership check reads.</summary>
 	internal (TraderStateMsg? State, TraderStateMsg? Receipt) ApplyReport(ulong sender, TraderActionMsg msg)
 	{
-		if (msg.Action is TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined)
+		if (TradeReceipts.RequiresReceipt(msg.Action))
 		{
-			return _purchaseReceipts.Resolve(sender, msg, offer => ExecutePurchase(offer, msg.Action)) is { } outcome
+			return _receipts.Resolve(sender, msg, offer => ExecutePurchase(offer, msg.Action), () => Interact(msg)) is { } outcome
 				? (outcome.FirstReport ? ToStateMsg() : null, outcome.Receipt)
 				: (null, null);
 		}
@@ -120,14 +120,26 @@ internal sealed class SimTraderHost
 		return (state, null);
 	}
 
-	internal void PreparePurchase(TraderActionMsg msg)
+	internal void PrepareRequest(TraderActionMsg msg)
 	{
-		if (msg.Action is TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined && msg.PurchaseId == Guid.Empty)
+		if (TradeReceipts.RequiresReceipt(msg.Action) && msg.RequestId == Guid.Empty)
 		{
-			msg.PurchaseId = Guid.NewGuid();
+			msg.RequestId = Guid.NewGuid();
+			if (msg.Action is not (TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined))
+			{
+				return;
+			}
 			msg.PurchaseOffer ??= State.Items.FirstOrDefault(item => item.Id == msg.ItemId);
 			msg.ItemValue = msg.PurchaseOffer?.Value ?? 0;
 		}
+	}
+
+	private TraderReaction Interact(TraderActionMsg request)
+	{
+		var roll = request.Action == TraderActionKind.Haggle ? Range(-25f, 25f) : 0f;
+		var result = TradeStockMachine.Interact(State, request, roll);
+		State = result.State;
+		return result.Reaction;
 	}
 
 	private byte Execute(ulong sender, TraderActionMsg msg)
@@ -140,14 +152,9 @@ internal sealed class SimTraderHost
 				msg.ReputationOffset, msg.ReputationScale, msg.ReputationPostOffset,
 				msg.PlayerFlags, BandageValue),
 			TraderActionKind.GiveItem => ExecuteGive(sender, msg, out rejected),
-			TraderActionKind.Haggle => TradeStockMachine.Haggle(State,
-				Range(-25f, 25f), Range(20f, 28f), Range(6, 11)), // the shell's three draws
 			TraderActionKind.Threaten => TradeStockMachine.Threaten(State,
 				(msg.PlayerFlags & TraderActionMsg.FlagHasGun) != 0,
 				(float)_random.NextDouble(), Range(2, 4)), // Random.value + Random.Range(2, 4)
-			TraderActionKind.Hug => TradeStockMachine.Hug(State,
-				(msg.PlayerFlags & TraderActionMsg.FlagDirty) != 0),
-			TraderActionKind.MoveTo => TradeStockMachine.MoveTo(State),
 			_ => State,
 		};
 		return rejected;
@@ -157,7 +164,7 @@ internal sealed class SimTraderHost
 	/// price (here: the entry's value — a deterministic game-side query both sides
 	/// derive the same), then the machine. False = the stock was already consumed
 	/// (rejected — RejectedAction rides the broadcast).</summary>
-	private TradePurchaseReceipts.Delivery? ExecutePurchase(TraderItemMsg offer, TraderActionKind action)
+	private TradeReceipts.Delivery? ExecutePurchase(TraderItemMsg offer, TraderActionKind action)
 	{
 		var index = State.Items.FindIndex(item => item.Id == offer.Id && item.Value == offer.Value
 			&& item.Preference == offer.Preference && item.Bought == offer.Bought);
@@ -170,7 +177,7 @@ internal sealed class SimTraderHost
 		var price = State.Items[index].Value; // the fixture's deterministic stand-in for the trader's ItemPrice
 		var (accepted, result) = TradeStockMachine.TryPurchase(State, index, price, action == TraderActionKind.PurchaseDeclined);
 		State = result;
-		return accepted ? new TradePurchaseReceipts.Delivery(++_lastProductId, reward) : null;
+		return accepted ? new TradeReceipts.Delivery(++_lastProductId, reward) : null;
 	}
 
 	private TradeStockState ExecuteGive(ulong sender, TraderActionMsg msg, out byte rejected)

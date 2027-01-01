@@ -4,8 +4,8 @@ using ProtoBuf;
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 /// <summary>
-/// A reliable guest-to-host trader interaction. A purchase requests a sale
-/// and delivery. Other actions report the locally executed game interaction.
+/// A reliable guest-to-host trader interaction. A nonempty request ID
+/// links the shared decision to a private reply for the acting character.
 /// The host broadcasts the resulting trader state in <see cref="TraderStateMsg"/>.
 /// </summary>
 [ProtoContract]
@@ -71,14 +71,15 @@ public sealed class TraderActionMsg
 	/// body: bit0 Bleeding (MeetPlayer's bandage stock entry,
 	/// totalBleedSpeed &gt; 0.001), bit1 HasGun (MeetPlayer's hostility bump and
 	/// Threaten's success lerp), bit2 Dirty (TryHug's failure gate,
-	/// dirtyness &gt; 50), bit3 Dune (the acting character’s threat multiplier).
+	/// dirtyness &gt; 50), bit3 Dune (character restrictions and threats),
+	/// bit4 a present bite site, bit5 a prosthetic at that site.
 	/// </summary>
 	[ProtoMember(8)]
 	public byte PlayerFlags { get; set; }
 
-	/// <summary>Purchase: identifies one request before the host creates an item.</summary>
+	/// <summary>One purchase, bargain, hug or request to move, including retries.</summary>
 	[ProtoMember(10)]
-	public Guid PurchaseId { get; set; }
+	public Guid RequestId { get; set; }
 
 	/// <summary>Purchase: the listing the buyer selected. The host matches it against its own stock.</summary>
 	[ProtoMember(11)]
@@ -95,4 +96,9 @@ public sealed class TraderActionMsg
 	public const byte FlagDirty = 4;
 
 	public const byte FlagDune = 8;
+
+	/// <summary>The acting body selected a present limb before requesting a Dune bite.</summary>
+	public const byte FlagBiteSite = 16;
+
+	public const byte FlagProstheticSite = 32;
 }

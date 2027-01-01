@@ -1160,6 +1160,7 @@ member|TraderStateMsg|15|uint64|single
 member|TraderStateMsg|16|bool|single
 member|TraderStateMsg|17|NetVector2Msg|single
 member|TraderStateMsg|18|NetVector2Msg|single
+member|TraderStateMsg|19|TraderReaction|single
 member|TraderSwingMsg|1|NetVector2Msg|single
 member|TraderSwingMsg|2|NetVector2Msg|single
 member|TraderSwingMsg|3|string|single
@@ -1388,6 +1389,17 @@ enum|TraderActionKind|Threaten=5
 enum|TraderActionKind|Hug=6
 enum|TraderActionKind|MoveTo=7
 enum|TraderActionKind|PurchaseDeclined=8
+enum|TraderReaction|None=0
+enum|TraderReaction|BargainWon=1
+enum|TraderReaction|BargainLost=2
+enum|TraderReaction|NoReply=3
+enum|TraderReaction|Bite=4
+enum|TraderReaction|HugBonus=5
+enum|TraderReaction|HugPush=6
+enum|TraderReaction|HugAccepted=7
+enum|TraderReaction|HugRefused=8
+enum|TraderReaction|Moved=9
+enum|TraderReaction|Stayed=10
 enum|TravelAction|None=0
 enum|TravelAction|Teleport=1
 enum|TravelAction|NoClip=2

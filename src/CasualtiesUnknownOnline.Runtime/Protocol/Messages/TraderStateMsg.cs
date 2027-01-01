@@ -13,8 +13,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// adaptive governor may lower (a new layer's traders, a missed broadcast);
 /// the fallback stays reliable so an older full-state frame cannot arrive
 /// after a newer interaction result. The generated position stays stable when
-/// the trader moves. A nonempty <see cref="PurchaseId"/> identifies a separate,
-/// buyer-only receipt carried on the same ordered channel as the full state.
+/// the trader moves. A nonempty <see cref="RequestId"/> identifies a separate,
+/// requester-only receipt carried on the same ordered channel as the full state.
 /// </summary>
 [ProtoContract]
 public sealed class TraderStateMsg
@@ -60,9 +60,9 @@ public sealed class TraderStateMsg
 	[ProtoMember(13)]
 	public TraderItemMsg[] Items { get; set; } = [];
 
-	/// <summary>A nonempty ID makes this frame a purchase receipt with no stock state to apply.</summary>
+	/// <summary>A nonempty ID makes this frame a private receipt with no stock state to apply.</summary>
 	[ProtoMember(14)]
-	public Guid PurchaseId { get; set; }
+	public Guid RequestId { get; set; }
 
 	/// <summary>The already published world item for an accepted purchase.</summary>
 	[ProtoMember(15)]
@@ -79,4 +79,8 @@ public sealed class TraderStateMsg
 	/// <summary>Host's current native movement destination.</summary>
 	[ProtoMember(18)]
 	public NetVector2Msg? MoveTarget { get; set; }
+
+	/// <summary>The actor applies personal effects once, independently of stock snapshots.</summary>
+	[ProtoMember(19)]
+	public TraderReaction Reaction { get; set; }
 }

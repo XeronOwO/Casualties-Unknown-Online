@@ -1,6 +1,11 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -27,6 +32,31 @@ internal static class TrapTurretPatch
 	[HarmonyPatch(typeof(TurretScript), "Update")]
 	internal static class SelfDestructPatch
 	{
+		// Sound.Play parents its one-shot source to follow. The countdown must end
+		// with this turret, including when a remote hit removes it before detonation.
+		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var play = AccessTools.Method(typeof(Sound), nameof(Sound.Play),
+				[typeof(string), typeof(Vector2), typeof(bool), typeof(bool), typeof(Transform),
+					typeof(float), typeof(float), typeof(bool), typeof(bool)]);
+			var countdown = code.Single(op => op.opcode == OpCodes.Ldstr && op.operand is "turretcount");
+			var start = code.IndexOf(countdown);
+			var call = code.FindIndex(start, op => op.Calls(play));
+			// The remaining arguments after follow are volume, pitch, noReverb and ignoreMixer.
+			var follow = call - 5;
+			if (follow <= start || code[follow].opcode != OpCodes.Ldnull
+				|| code.FindLastIndex(call, op => op.opcode == OpCodes.Ldstr) != start)
+			{
+				throw new InvalidOperationException("Unexpected turret countdown sound arguments.");
+			}
+
+			code[follow].opcode = OpCodes.Ldarg_0;
+			var transform = AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform));
+			code.Insert(follow + 1, new CodeInstruction(OpCodes.Call, transform));
+			return code;
+		}
+
 		private static void Prefix(TurretScript __instance, out float __state) =>
 			__state = Traverse.Create(__instance).Field("explodeCount").GetValue<float>();
 

@@ -15,6 +15,10 @@ the host's, and every other client holds them as projections.
 
 ## Rules and states
 
+- Each damaged turret owns its spatial countdown sound. The sound ends with that turret
+  on every client, including after a remote hit or a layer change. Other turrets, shots,
+  target acquisition sounds and actual detonations keep their normal playback.
+
 - **Targeting and contact are separate.** In build `27388784`, `SpiderHandler.cs:65-104` subtracts
   `Time.deltaTime` before `if (this.moveTime <= 0f)` and uses one overlap for both chase and retreat.
   The [host decision](../../backlog/done/enemy-combat-order-policy-kernel.md) keeps "the native local result

@@ -230,7 +230,7 @@ docs/backlog/todo/craft-artwork-scale.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/craft-chip-operation.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/craft-command-contract.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/encounter-audio.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/turret-warning-lifetime.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/turret-warning-lifetime.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/laboratory-story-visuals.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/liquid-movement.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/mini-barrel-generation.md | keep | index | docs/backlog/README.md

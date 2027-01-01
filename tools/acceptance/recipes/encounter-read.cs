@@ -1,7 +1,7 @@
 // recipe: encounter-read
 // args: x=n y=n
 // serves: locate native hazards and read the nearest instance of each kind, without changing their state.
-// returns: ok, bodyX, bodyY, hearingLoss, internalBleeding, traps
+// returns: ok, bodyX, bodyY, hearingLoss, internalBleeding, traps, countdowns
 ((System.Func<string>)(() => {
     var at = new UnityEngine.Vector2((float){{n:x}}, (float){{n:y}});
     var body = PlayerCamera.main.body;
@@ -52,6 +52,15 @@
             spent = cannon && fields.Field("spent").GetValue<bool>(),
             activated = nearest is BearTrap && fields.Field("activated").GetValue<bool>() });
     }
+    // Look at the sources independently so an orphan is visible even after the last turret is gone.
+    var countdowns = new System.Collections.Generic.List<object>();
+    foreach (var source in UnityEngine.Object.FindObjectsOfType<UnityEngine.AudioSource>()) {
+        if (!source.clip || source.clip.name != "turretcount") { continue; }
+        var owner = source.transform.parent;
+        var point = source.transform.position;
+        countdowns.Add(new { point.x, point.y, source.isPlaying, source.spatialBlend,
+            sourceId = source.GetInstanceID(), attached = owner && owner.GetComponent<TurretScript>() != null });
+    }
     return System.Text.Json.JsonSerializer.Serialize(new { ok = true, bodyX = body.transform.position.x,
-        bodyY = body.transform.position.y, body.hearingLoss, body.internalBleeding, traps });
+        bodyY = body.transform.position.y, body.hearingLoss, body.internalBleeding, traps, countdowns });
 }))()

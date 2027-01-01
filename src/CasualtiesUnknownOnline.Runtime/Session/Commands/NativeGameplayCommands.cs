@@ -315,7 +315,7 @@ internal sealed class NativeGameplayCommands(
 			var x = command == "plushies" ? origin.X + (i - count * 0.5f) * 3.5f : origin.X;
 			var state = item ? SpawnState(command, id, i, condition) : "";
 			var answer = pickup != 0 && item
-				? interaction.GiveItem(pickup, id, -1, state)
+				? interaction.GiveItem(pickup, id, 1, state)
 				: summon.Summon(id, kind, new WorldSummonPosition(null, x, origin.Y), state);
 			if (answer.Kind == ConsoleAnswerKind.Refusal)
 			{

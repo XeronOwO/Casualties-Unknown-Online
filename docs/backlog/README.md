@@ -2,7 +2,6 @@
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
 ### Todo
-- [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
 - [Console editing](todo/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
 - [Command feedback](todo/command-result-audience.md) — **High** — Deliver one result per reader with clear attribution for observers.
 - [World modifiers](todo/world-modifier-controls.md) — **High** — Make modifier changes reversible and place notices in the lower screen area.
@@ -39,6 +38,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Command targets](done/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
 - [Spent hazards in checkpoints](done/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 - [Inventory event order](done/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [Bleeding reconciliation](done/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.

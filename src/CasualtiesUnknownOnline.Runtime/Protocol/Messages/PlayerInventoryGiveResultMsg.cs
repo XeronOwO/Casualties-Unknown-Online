@@ -28,12 +28,12 @@ public sealed class PlayerInventoryGiveResultMsg
 	[ProtoMember(2)]
 	public string DefinitionId { get; set; } = string.Empty;
 
-	/// <summary>The created item's instance id, or 0 when nothing was created.</summary>
+	/// <summary>First delivered instance, or zero when none was created. Each transfer carries its own identity.</summary>
 	[ProtoMember(3)]
 	public ulong ItemInstanceId { get; set; }
 
 	/// <summary>
-	/// The body slot or the container's own slot the item landed on, or -1 when nothing is carried: a refusal,
+	/// The body slot or the container's own slot the first item landed on, or -1 when nothing is carried: a refusal,
 	/// and the ladder's drop rung (an applied give whose item went to the world instead of the body). The
 	/// operator-facing sentence is <see cref="Answer"/>; this field is the machine shape of the same fact.
 	/// </summary>

@@ -235,7 +235,7 @@ public class ItemStateCompletionTests
 
 		var afterTheId = completion.Suggest("/give @p waterbottle ");
 		Assert.DoesNotContain(afterTheId, candidate => candidate.Text == "{");
-		Assert.Contains(afterTheId, candidate => candidate.Text == "slot");
+		Assert.Empty(afterTheId);
 	}
 
 	[Fact]

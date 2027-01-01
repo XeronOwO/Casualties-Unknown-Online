@@ -15,11 +15,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// Character-data domain: the session-scoped save/restore (host stores the
-/// guests' 1 Hz snapshots per SteamID; a reconnect or a death → re-enter cycle
-/// gets the saved state back) and the remote clones' inventory rendering
-/// source (the latest snapshot per SteamID). No reentry guards of its own —
-/// nothing here mutates game items in a way that fires the item hooks.
+/// Store and restore each character's session snapshots. The latest report supplies
+/// the inventory rendered on remote bodies and the state used when a player rejoins.
 /// </summary>
 internal sealed class CharacterDataSync(
 	ISessionControl session,
@@ -375,6 +372,8 @@ internal sealed class CharacterDataSync(
 	}
 
 	internal void PublishPeriodic(Body? localBody) => Publish(localBody, immediate: false);
+
+	internal void QueueGrantReport() => _cadence.RequestInventoryReport();
 
 	internal void ReportInventoryChanged(Body? localBody) => Publish(localBody, immediate: true);
 

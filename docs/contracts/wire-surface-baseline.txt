@@ -367,6 +367,7 @@ member|CharacterDataMsg|12|WorldGenerationMsg|single
 member|CharacterDataMsg|13|int32|single
 member|CharacterDataMsg|14|int32|single
 member|CharacterDataMsg|15|bool|single
+member|CharacterDataMsg|16|int32|repeated
 member|CharacterFavouriteMarkMsg|1|uint64|single
 member|CharacterFavouriteMarkMsg|2|uint64|single
 member|CharacterFavouriteMarkMsg|3|string|single

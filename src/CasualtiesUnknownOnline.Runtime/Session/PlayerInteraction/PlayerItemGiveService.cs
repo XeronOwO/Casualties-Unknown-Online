@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 /// <summary>
-/// The console <c>/give</c> verb's mechanics: create ONE item for a player's carried
+/// The console <c>/give</c> verb creates each requested copy for a player's carried
 /// inventory, its state already set, and hand it to the custody path a cross-player transfer
 /// already takes (<see cref="PlayerInventoryTakeService.DeliverCreatedItem"/>).
 ///
@@ -134,7 +134,7 @@ internal sealed class PlayerItemGiveService(
 	/// the answer line; a member sends the request and returns null, because its answer
 	/// arrives later through <see cref="Answered"/>.
 	/// </summary>
-	public ConsoleAnswer Give(ulong targetSteamId, string definitionId, int slot, string stateText)
+	public ConsoleAnswer Give(ulong targetSteamId, string definitionId, int count, string stateText)
 	{
 		if (!_session.SessionActive)
 		{
@@ -150,17 +150,17 @@ internal sealed class PlayerItemGiveService(
 			{
 				TargetSteamId = targetSteamId,
 				DefinitionId = definitionId,
-				SlotIndex = slot,
+				Count = count,
 				State = stateText,
 			});
-			_log.LogInformation("[Give] {Actor} requested {Definition} for {Target} (slot {Slot}, state {State}) from the host.",
-				_session.LocalSteamId, definitionId, targetSteamId, slot, stateText.Length == 0 ? "(the definition's own)" : stateText);
+			_log.LogInformation("[Give] {Actor} requested {Definition} for {Target} (count {Count}, state {State}) from the host.",
+				_session.LocalSteamId, definitionId, targetSteamId, count, stateText.Length == 0 ? "(the definition's own)" : stateText);
 			return ConsoleAnswer.Silent;
 		}
 
 		// The outcome's PARTS are the answer: each is a catalogue key plus its arguments, so the operator's own console renders them in the operator's
 		// language (the created item's sentence and, for a refusal, the ground the creation port named).
-		var outcome = Apply(_session.LocalSteamId, targetSteamId, definitionId, slot, stateText);
+		var outcome = Apply(_session.LocalSteamId, targetSteamId, definitionId, count, stateText);
 		var parts = new List<ConsoleAnswerPart>(outcome.Parts.Count);
 		foreach (var part in outcome.Parts)
 		{
@@ -204,7 +204,7 @@ internal sealed class PlayerItemGiveService(
 			return;
 		}
 
-		SendAnswer(sender, msg, Apply(sender, msg.TargetSteamId, msg.DefinitionId, msg.SlotIndex, msg.State));
+		SendAnswer(sender, msg, Apply(sender, msg.TargetSteamId, msg.DefinitionId, msg.Count, msg.State));
 	}
 
 	/// <summary>
@@ -213,8 +213,13 @@ internal sealed class PlayerItemGiveService(
 	/// binds it BEFORE an id exists), then let the custody path place it. A state that does
 	/// not bind refuses the whole give — nothing is delivered.
 	/// </summary>
-	private GiveOutcome Apply(ulong actor, ulong targetSteamId, string definitionId, int slot, string stateText)
+	private GiveOutcome Apply(ulong actor, ulong targetSteamId, string definitionId, int count, string stateText)
 	{
+		if (count is < 1 or > ItemGiveParser.MaxCount)
+		{
+			return RefuseByRule("give.answer.invalid_count", $"invalid item count {count}",
+				ItemGiveParser.MaxCount.ToString(CultureInfo.InvariantCulture));
+		}
 		if (!ItemStateText.TryParse(stateText, out var state, out var canonical, out var parseError))
 		{
 			_log.LogWarning("[Give] {Actor} -> {Target} refused: {Reason}", actor, targetSteamId, parseError!.Text);
@@ -248,6 +253,54 @@ internal sealed class PlayerItemGiveService(
 				targetSteamId.ToString(CultureInfo.InvariantCulture));
 		}
 
+		var dropped = 0;
+		var first = default(GiveOutcome);
+		for (var i = 0; i < count; i++)
+		{
+			var outcome = GiveOne(actor, targetSteamId, definitionId, state, canonical, out var onGround);
+			if (count == 1 || (i == 0 && !outcome.Applied))
+			{
+				return outcome;
+			}
+			if (i == 0)
+			{
+				first = outcome;
+			}
+			if (!outcome.Applied)
+			{
+				return Summary(i, outcome);
+			}
+			if (onGround)
+			{
+				dropped++;
+			}
+		}
+		return Summary(count, null);
+
+		GiveOutcome Summary(int delivered, GiveOutcome? failure)
+		{
+			var parts = new List<ConsoleAnswerPartMsg>
+			{
+				AnswerPart("give.answer.quantity", definitionId, delivered.ToString(CultureInfo.InvariantCulture),
+					targetSteamId.ToString(CultureInfo.InvariantCulture), dropped.ToString(CultureInfo.InvariantCulture)),
+			};
+			if (first.Parts.Count > 1)
+			{
+				parts.Add(first.Parts[1]);
+			}
+			if (failure.HasValue)
+			{
+				parts.AddRange(failure.Value.Parts);
+			}
+			return new GiveOutcome(true, $"Gave {delivered} × {definitionId} to {targetSteamId}, dropped {dropped}.",
+				first.ItemInstanceId, first.SlotIndex, parts);
+		}
+	}
+
+	private GiveOutcome GiveOne(ulong actor, ulong targetSteamId, string definitionId, SnbtCompound? state,
+		string canonical, out bool onGround)
+	{
+		onGround = false;
 		if (!_creation.TryCreate(definitionId, state, out var item, out var createRefusal) || item is null)
 		{
 			// The port's contract names the ground; the fallback exists so a broken
@@ -257,7 +310,8 @@ internal sealed class PlayerItemGiveService(
 			return RefuseUnconverted(reason, createRefusal);
 		}
 
-		var delivery = _take.DeliverCreatedItem(targetSteamId, item, slot);
+		var delivery = _take.DeliverCreatedItem(targetSteamId, item);
+		onGround = delivery.Destination == PlayerInventoryDestination.Drop;
 		if (!delivery.Delivered)
 		{
 			var reason = delivery.Refusal ?? $"the item could not be delivered to {targetSteamId}.";

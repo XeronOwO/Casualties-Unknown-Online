@@ -162,6 +162,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 				_reconciliation.Observe(steamId, previous, msg, _log);
 			}
 
+			CharacterInventoryFilter.PreservePendingGrants(previous, msg, steamId, _kernelAuthority.FindItem);
 			PaidProstheticFitting.PreserveUnpaidAttachment(previous, msg);
 			ContinuousVitals.Preserve(previous, msg);
 			RebuilderReports.PreserveSnapshot(steamId, new KernelWorldGenerationSource(_kernelAuthority).Current, previous, msg);

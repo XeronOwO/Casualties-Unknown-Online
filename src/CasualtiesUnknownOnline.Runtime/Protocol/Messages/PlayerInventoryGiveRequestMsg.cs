@@ -25,7 +25,7 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 [ProtoContract]
 public sealed class PlayerInventoryGiveRequestMsg
 {
-	/// <summary>The ONE body that receives the item (a selector that named several was refused at the member's console).</summary>
+	/// <summary>One distinct recipient from the resolved selection.</summary>
 	[ProtoMember(1)]
 	public ulong TargetSteamId { get; set; }
 
@@ -33,9 +33,9 @@ public sealed class PlayerInventoryGiveRequestMsg
 	[ProtoMember(2)]
 	public string DefinitionId { get; set; } = string.Empty;
 
-	/// <summary>The destination body slot, or -1 for the first free slot.</summary>
+	/// <summary>The number of independent items to deliver to this recipient.</summary>
 	[ProtoMember(3)]
-	public int SlotIndex { get; set; } = -1;
+	public int Count { get; set; }
 
 	/// <summary>The state attached to the item id, in the canonical SNBT form; empty when the definition's own capture is the state.</summary>
 	[ProtoMember(4)]

@@ -824,7 +824,7 @@ public sealed class OnlineUiMemberProjectionTests
 			remove { }
 		}
 
-		public ConsoleAnswer GiveItem(ulong targetSteamId, string definitionId, int slot, string stateText) => ConsoleAnswer.Silent;
+		public ConsoleAnswer GiveItem(ulong targetSteamId, string definitionId, int count, string stateText) => ConsoleAnswer.Silent;
 
 		public void HandleGiveRequest(ulong sender, PlayerInventoryGiveRequestMsg msg)
 		{

@@ -131,7 +131,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 
 			_domains.Log.LogWarning("[PlayerInteraction] {ItemId} (id {InstanceId}) not placed into container {ParentId} ({Why}) — falling back to a slot.",
 				item.ItemId, item.InstanceId, parentItemId, why);
-			return FallBackToSlot(body, item, why, suppressUnplacedEnd);
+			return FallBackToSlot(body, item, why);
 		}
 
 		var restored = ItemStateCodec.RestoreContent(parent!, container, item);
@@ -174,8 +174,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 			return LocalPlacement.InSlot(placedSlot, refusal);
 		}
 
-		DiscardUnplaceableItem(item, materialized, suppressUnplacedEnd);
-		return LocalPlacement.NotPlaced("nothing on this client's body accepted the item");
+		return LocalPlacement.NotPlaced("nothing on this client's body accepted the item") with { Unplaced = materialized };
 	}
 
 	/// <summary>
@@ -227,7 +226,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	}
 
 	/// <summary>Automatic deliveries prefer the named slot and can use another free one.</summary>
-	internal LocalPlacement AddCarriedItemToLocalBody(Body body, CharacterItemMsg item, bool suppressUnplacedEnd = false)
+	internal LocalPlacement AddCarriedItemToLocalBody(Body body, CharacterItemMsg item)
 	{
 		if (ItemStateCodec.MaterializeItem(item, body.transform.position) is not { } created)
 		{
@@ -239,17 +238,16 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 			return LocalPlacement.InSlot(placedSlot);
 		}
 
-		DiscardUnplaceableItem(item, created, suppressUnplacedEnd);
-		return LocalPlacement.NotPlaced("nothing on this client's body accepted the item");
+		return LocalPlacement.NotPlaced("nothing on this client's body accepted the item") with { Unplaced = created };
 	}
 
 	/// <summary>
 	/// The container is not on this body at all, so nothing was materialized: place the item in a slot instead, and
 	/// keep the container's own sentence as the reason the place differs from the one this client answered.
 	/// </summary>
-	private LocalPlacement FallBackToSlot(Body body, CharacterItemMsg item, string reason, bool suppressUnplacedEnd)
+	private LocalPlacement FallBackToSlot(Body body, CharacterItemMsg item, string reason)
 	{
-		var placed = AddCarriedItemToLocalBody(body, item, suppressUnplacedEnd);
+		var placed = AddCarriedItemToLocalBody(body, item);
 		return placed.Applied ? placed with { Reason = reason } : placed;
 	}
 
@@ -270,7 +268,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	/// end report stands. A world drop is not the answer for either: the id is already a carried row on the host,
 	/// so a spawn report for it is refused by the kernel as a conflict.
 	/// </summary>
-	private void DiscardUnplaceableItem(CharacterItemMsg item, Item placed, bool suppressUnplacedEnd)
+	internal void DiscardUnplaceableItem(CharacterItemMsg item, Item placed, bool suppressUnplacedEnd)
 	{
 		_domains.Log.LogWarning(
 			suppressUnplacedEnd

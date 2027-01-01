@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
@@ -12,42 +11,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// Its own type because these rules change for reasons the take ladder does not (a slot rule, an ordering, a substitution policy), and because the give path and
 /// the take path must agree about them: both callers ask the same resolver instead of each carrying a copy.
 /// </remarks>
-internal sealed class ItemDestinationResolver(ILogger log)
+internal static class ItemDestinationResolver
 {
-	/// <summary>A created item prefers the requested slot and can use another free one.</summary>
-	internal int ResolveDestinationSlot(CharacterDataMsg target, ulong recipient, int requestedSlot, string logTag = "[Take]")
-	{
-		var count = target.SlotCount > 0 ? target.SlotCount : 3;
-		var occupied = false;
-		foreach (var item in target.Items)
-		{
-			if (item.SlotIndex == requestedSlot)
-			{
-				occupied = true;
-				break;
-			}
-		}
-
-		if (requestedSlot >= 0 && requestedSlot < count && !occupied)
-		{
-			return requestedSlot;
-		}
-
-		var fallback = PlayerCharacterAccess.FirstEmptySlot(target);
-		if (requestedSlot >= 0 && fallback >= 0)
-		{
-			log.LogInformation(
-				"{Tag} destination slot {Slot} is not free for {To}; using slot {Fallback} instead.",
-				logTag,
-				requestedSlot,
-				recipient,
-				fallback);
-		}
-
-		return fallback;
-	}
-
-	/// <summary>Only a direct slot occupant can be displaced. A child shares its bag's slot number.</summary>
 	internal static bool MatchesSlot(CharacterDataMsg target, int slot, ulong occupantId)
 	{
 		var count = target.SlotCount > 0 ? target.SlotCount : 3;

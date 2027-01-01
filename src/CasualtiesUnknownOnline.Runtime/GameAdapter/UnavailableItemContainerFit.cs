@@ -11,6 +11,9 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 public sealed class UnavailableItemContainerFit : IItemContainerFit
 {
 	/// <inheritdoc />
+	public bool RequiresHand(string definitionId) => false;
+
+	/// <inheritdoc />
 	public bool TryFindContainer(IReadOnlyList<CharacterItemMsg> candidates, CharacterItemMsg item, out ulong containerId)
 	{
 		containerId = 0;

@@ -178,7 +178,7 @@ internal sealed class CommandConsoleCompletion(
 				: stateSuggestions;
 		}
 
-		// …and so does an argument whose legal words come from the parser the verb reads (a summon position, a give slot).
+		// …and so does an argument whose legal words come from the parser the verb reads (a summon position).
 		if (_argumentWords.TrySuggest(command.Name, tokens, current, out var wordSuggestions))
 		{
 			return wordSuggestions;
@@ -346,6 +346,8 @@ internal sealed class CommandConsoleCompletion(
 		// word the list just hid, so the authority filter applies to it too.
 		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix, language),
 		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && _session.Role != SessionRole.Host => [],
+		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && (prefix.Length == 0 || prefix[0] == '@') =>
+			selectors.Suggest(prefix),
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
 		CommandArgumentKind.Selector => selectors.Suggest(prefix),

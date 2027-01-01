@@ -14,6 +14,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal readonly record struct LocalPlacement(bool Applied, int Slot, ulong ContainerInstanceId, string Reason)
 {
+	/// <summary>The same materialized object is available for overflow if every live slot refused it.</summary>
+	internal Item? Unplaced { get; init; }
+
 	/// <summary>The item is in a body slot; <paramref name="reason"/> names why it is not the answered place when it is not.</summary>
 	internal static LocalPlacement InSlot(int slot, string reason = "") => new(true, slot, 0, reason);
 

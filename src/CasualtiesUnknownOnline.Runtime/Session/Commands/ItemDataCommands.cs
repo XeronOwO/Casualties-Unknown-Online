@@ -138,14 +138,6 @@ internal sealed class ItemDataCommands(
 			return ConsoleAnswer.Refused(refusal);
 		}
 
-		if (owners.Count > 1)
-		{
-			_log.LogWarning("[Command] /data get slot {Slot} refused: the selector '{Selector}' matched {Count} bodies ({Owners}).",
-				query.Slot, query.Selector, owners.Count, string.Join(", ", owners));
-			var names = _targets.Owners(owners);
-			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies ({names}). Select one player.", "data.target.many", owners.Count.ToString(CultureInfo.InvariantCulture), names);
-		}
-
 		var builder = new StringBuilder();
 		var empty = new List<ulong>();
 		var listed = 0;
@@ -165,7 +157,7 @@ internal sealed class ItemDataCommands(
 			}
 
 			listed += resolved ? 1 : 0;
-			Append(builder, rendered);
+			Append(builder, owners.Count > 1 ? _targets.Name(owner) + " · " + rendered : rendered);
 		}
 
 		if (empty.Count > 0)

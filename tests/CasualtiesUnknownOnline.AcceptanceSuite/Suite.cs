@@ -1506,6 +1506,7 @@ internal static class CaseRegistry
 		new FlareCase(),
 		new CrystalShatterCase(),
 		new GiveItemCase(),
+		new CommandGiveCase(),
 		new DirectGestureCase(),
 		new LocationPingCase(),
 		new DirectCadenceCase(),

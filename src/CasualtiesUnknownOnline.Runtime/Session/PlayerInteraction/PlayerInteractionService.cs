@@ -47,8 +47,8 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		remove => _take.TransferReceived -= value;
 	}
 
-	public ConsoleAnswer GiveItem(ulong targetSteamId, string definitionId, int slot, string stateText) =>
-		_give.Give(targetSteamId, definitionId, slot, stateText);
+	public ConsoleAnswer GiveItem(ulong targetSteamId, string definitionId, int count, string stateText) =>
+		_give.Give(targetSteamId, definitionId, count, stateText);
 
 	public void HandleGiveRequest(ulong sender, PlayerInventoryGiveRequestMsg msg) =>
 		_give.HandleRequest(sender, msg);

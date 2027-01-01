@@ -61,7 +61,6 @@ internal static class CommandSuggestionHintText
 			"random" => ctx.T("console.suggest.summon.random"),
 			_ => null,
 		},
-		CommandSuggestionHint.BodySlot => ctx.T("console.suggest.body_slot"),
 		CommandSuggestionHint.GamemodeValue => suggestion.Text switch
 		{
 			"survivor" => ctx.T("console.suggest.gamemode_survivor"),

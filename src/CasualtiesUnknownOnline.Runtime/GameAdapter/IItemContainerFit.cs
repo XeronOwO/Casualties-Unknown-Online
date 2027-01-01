@@ -23,6 +23,9 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public interface IItemContainerFit
 {
+	/// <summary>True if only hand slots can hold the item outside a container.</summary>
+	bool RequiresHand(string definitionId);
+
 	/// <summary>
 	/// The instance id of the FIRST candidate whose own container rules can hold <paramref name="item"/>,
 	/// or 0 when none can. A candidate that is not a container, or whose definition this build cannot read,

@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -24,6 +26,7 @@ internal sealed class PlayerStatsCommands(
 	ISessionControl session,
 	ILocalizationService language,
 	CharacterDataStore characterData,
+	IEntitySyncControl entities,
 	ILocalCharacterCapture localCapture) : IConsoleCommandGroup
 {
 	private readonly ISessionControl _session = session;
@@ -32,10 +35,10 @@ internal sealed class PlayerStatsCommands(
 
 	private static IReadOnlyList<CommandSyntax> StatsSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId).Optional())];
 
-	[ConsoleCommand("deaths", "How many times a character has died in this run (your own, or another player's on the host).", CommandPermission.Anyone, "/deaths [<playerId|displayName>]", Syntax = nameof(StatsSyntax))]
+	[ConsoleCommand("deaths", "Check your death count. The host can also check several players.", CommandPermission.Anyone, "/deaths [<players>]", Syntax = nameof(StatsSyntax))]
 	internal ConsoleAnswer Deaths(IReadOnlyList<string> args)
 	{
-		if (args.Count < 2)
+		if (args.Count < 2 || args[1] == "@s")
 		{
 			var own = _localCapture.CaptureLocal()?.Deaths ?? 0;
 			return ConsoleAnswer.Ok(
@@ -51,13 +54,33 @@ internal sealed class PlayerStatsCommands(
 				"console.answer.deaths.host_only");
 		}
 
+		if (args[1].StartsWith("@", StringComparison.Ordinal))
+		{
+			var targets = CommandPlayerTargets.Resolve(_session, entities, args[1], out _);
+			if (targets.Count == 0)
+			{
+				return ConsoleAnswer.Refused($"No player matches {args[1]}.", "selector.answer.no_match", args[1]);
+			}
+			return CommandPlayerTargets.ApplyEach(targets, Read);
+		}
+
 		if (CommandMemberTargets.Resolve(_session, args[1], out var steamId) is { } refusal)
 		{
 			return refusal;
 		}
 
+		return Read(steamId);
+	}
+
+	private ConsoleAnswer Read(ulong steamId)
+	{
 		var displayName = ConsolePlayerName.Capture(_session, steamId).Label(language);
-		if (!_characterData.TryGetDeaths(steamId, out var deaths))
+		var deaths = 0;
+		if (steamId == _session.LocalSteamId)
+		{
+			deaths = _localCapture.CaptureLocal()?.Deaths ?? 0;
+		}
+		else if (!_characterData.TryGetDeaths(steamId, out deaths))
 		{
 			return ConsoleAnswer.Refused(
 				$"{displayName} has not reported a character yet.",

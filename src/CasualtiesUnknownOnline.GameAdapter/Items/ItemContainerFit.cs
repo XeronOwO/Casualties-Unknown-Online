@@ -36,6 +36,9 @@ internal sealed class ItemContainerFit(ILogger<ItemContainerFit> log) : IItemCon
 	private readonly ILogger<ItemContainerFit> _log = log;
 
 	/// <inheritdoc />
+	public bool RequiresHand(string definitionId) => TryStats(definitionId, out var stats) && stats.onlyHoldInHands;
+
+	/// <inheritdoc />
 	public bool TryFindContainer(IReadOnlyList<CharacterItemMsg> candidates, CharacterItemMsg item, out ulong containerId)
 	{
 		containerId = 0;

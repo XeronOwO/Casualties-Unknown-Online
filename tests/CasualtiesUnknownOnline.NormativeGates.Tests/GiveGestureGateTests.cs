@@ -57,7 +57,10 @@ public class GiveGestureGateTests
 		// returned item that finds no place has nothing behind it and must keep its end report).
 		var patches = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/Patches/ItemPatches.cs");
 		Assert.Contains("GetComponent<UnplacedGiveItemOrigin>() != null", patches, StringComparison.Ordinal);
-		Assert.Contains("_placement.AddCarriedItemToLocalBody(body, item, msg.ExactDestination)", source, StringComparison.Ordinal);
+		Assert.Contains("_placement.AddCarriedItemToLocalBody(body, item)", source, StringComparison.Ordinal);
+		Assert.Contains("_placement.DiscardUnplaceableItem(item, unplaced, msg.ExactDestination)", source, StringComparison.Ordinal);
+		Assert.True(OrderHolds(source, "msg.FromSteamId == 0 && !msg.ExactDestination", "overflow = unplaced"));
+		Assert.True(OrderHolds(source, "overflow = unplaced", "domains.ItemWorldSync.OnItemDropped(overflow)"));
 		Assert.Contains("_placement.AddCarriedItemToLocalContainer(body, item, msg.TargetParentItemId, msg.ExactDestination, msg.SuppressContainerSound)", source, StringComparison.Ordinal);
 
 		// The port must also be INJECTED by the one production construction, and the flag must be carried by

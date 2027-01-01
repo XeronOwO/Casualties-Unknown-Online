@@ -13,6 +13,9 @@ internal sealed class CharacterReportCadence
 	private int? _lastPeriodicMs;
 	private bool _immediatePending;
 
+	/// <summary>Coalesce changes made during one delivery pass into the next frame capture.</summary>
+	internal void RequestInventoryReport() => _immediatePending = true;
+
 	internal Kind Take(int nowMs, bool immediate, bool inventoryPending)
 	{
 		_immediatePending |= immediate;

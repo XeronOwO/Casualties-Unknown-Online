@@ -147,7 +147,7 @@ public class ItemCompletionFlowTests
 		Assert.Equal(give, summon);
 		Assert.Equal(give + "{Liquids:", Assert.Single(completion.Suggest("/give @s " + give + "{Li")).Text);
 		Assert.Equal("{Liquids:", Assert.Single(completion.Suggest("/summon item " + summon + " player {Li")).Text);
-		Assert.Equal("slot", Assert.Single(completion.Suggest("/give @s " + give + " ")).Text);
+		Assert.Empty(completion.Suggest("/give @s " + give + " "));
 		Assert.Contains(completion.Suggest("/summon item " + summon + " "), candidate => candidate.Text == "player");
 		Assert.Empty(completion.Suggest("/give @s unknown:waterbottle{Li"));
 		Assert.Empty(completion.Suggest("/summon item unknown:waterbottle {Li"));

@@ -132,6 +132,10 @@ public sealed class CharacterDataMsg
 	[ProtoMember(15)]
 	public bool? HasCargo { get; set; }
 
+	/// <summary>Body slot indices marked as hands by this character's native rig.</summary>
+	[ProtoMember(16)]
+	public List<int> HandSlots { get; set; } = [];
+
 	/// <summary>
 	/// LOCAL-ONLY mutation counter, never serialized (no <c>ProtoMember</c>): the host's stored
 	/// snapshot is mutated in place by the event appliers (a bite, a limb latch, an injury), and a
@@ -141,4 +145,7 @@ public sealed class CharacterDataMsg
 	/// so no wire meaning is implied.
 	/// </summary>
 	internal int LocalRevision { get; set; }
+
+	/// <summary>Host-only. A grant leaves this set when the recipient reports it or custody changes.</summary>
+	internal HashSet<ulong>? PendingGrants { get; set; }
 }

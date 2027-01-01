@@ -13099,7 +13099,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInventoryTakeService.cs",
 
-      "quote": "internal ItemDelivery DeliverCreatedItem(ulong to, CharacterItemMsg item, int requestedSlot = -1)"
+      "quote": "internal ItemDelivery DeliverCreatedItem(ulong to, CharacterItemMsg item)"
 
     },
 

@@ -44,6 +44,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private readonly ILogger<CommandConsoleService> _log;
 	private readonly ConsoleCommandRelay _consoleRelay;
 	private readonly ConsoleReportWriter _reports;
+	private readonly IResourceLocationCatalog _resourceLocations;
 	private readonly CheatPermissions _cheatRoster;
 	private readonly CheatVerbGate _cheatVerbs;
 	private readonly IHostRules _hostRuleValues;
@@ -111,6 +112,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_activity = activity;
 		_session = session;
 		_consoleRelay = new ConsoleCommandRelay(relayHub, commandRegistry, this, RefuseCheatFor, log);
+		_resourceLocations = resourceLocations;
 		_reports = new ConsoleReportWriter(this, session);
 		relayHub.RunOnHost = _consoleRelay.AnswerOnHost;
 		relayHub.Arrived = (_, outcome) => _consoleRelay.Print(outcome);
@@ -543,6 +545,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args,
 		ConsoleLineArguments? arguments = null, ConsolePlayerName? issuer = null)
 	{
+		args = ItemGiveCommands.LocalizeResult(_resourceLocations, key, args);
 		arguments ??= ConsolePlayerName.Bind(_session, key, ref args);
 		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args) { LocalizedArgs = arguments, Issuer = issuer };
 		line = line with { Text = line.Attribute(text, Lookup) };

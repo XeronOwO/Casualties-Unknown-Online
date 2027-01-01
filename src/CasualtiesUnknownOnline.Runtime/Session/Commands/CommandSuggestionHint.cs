@@ -47,9 +47,6 @@ public enum CommandSuggestionHint
 	/// <summary>A position the summon command accepts.</summary>
 	SummonPosition,
 
-	/// <summary>A body slot index to put the item in.</summary>
-	BodySlot,
-
 	/// <summary>A value the gamemode command accepts.</summary>
 	GamemodeValue,
 

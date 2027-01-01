@@ -464,7 +464,6 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.session_ended",
 		"console.suggest.banned_steamid",
 		"console.suggest.banned_steamid_hex",
-		"console.suggest.body_slot",
 		"console.suggest.data.append",
 		"console.suggest.data.cursor",
 		"console.suggest.data.get",

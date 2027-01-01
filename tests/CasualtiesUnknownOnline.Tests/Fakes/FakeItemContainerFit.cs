@@ -18,6 +18,11 @@ internal sealed class FakeItemContainerFit : IItemContainerFit
 	/// <summary>The one container this fixture says can hold the item; 0 means none can, so the ladder falls to its drop rung.</summary>
 	internal ulong Fits { get; set; }
 
+	internal bool HandsOnly { get; set; }
+
+	/// <inheritdoc />
+	public bool RequiresHand(string definitionId) => HandsOnly;
+
 	/// <inheritdoc />
 	public bool TryFindContainer(IReadOnlyList<CharacterItemMsg> candidates, CharacterItemMsg item, out ulong containerId)
 	{

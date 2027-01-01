@@ -42,7 +42,6 @@ internal sealed class PlayerInventoryTakeService(
 	private readonly PlayerInteractionResultAuthority _resultAuthority = resultAuthority;
 	private readonly IItemContainerFit _containerFit = containerFit;
 	private readonly ILogger _log = log;
-	private readonly ItemDestinationResolver _destinations = new(log);
 
 	/// <summary>An authoritative cross-player inventory transfer arrived — the Game Adapter applies the body mutation.</summary>
 	public event Action<PlayerInventoryTransferMsg>? TransferReceived;
@@ -318,7 +317,7 @@ internal sealed class PlayerInventoryTakeService(
 		return null;
 	}
 
-	internal ItemDelivery DeliverCreatedItem(ulong to, CharacterItemMsg item, int requestedSlot = -1)
+	internal ItemDelivery DeliverCreatedItem(ulong to, CharacterItemMsg item)
 	{
 		// The caller has already run CheckCreatedItemTarget and rendered a keyed refusal for anything it names; the only
 		// guard that stays here is the one this method's own contract needs (a real item and a real target).
@@ -334,13 +333,13 @@ internal sealed class PlayerInventoryTakeService(
 		}
 		var newTarget = PlayerCharacterAccess.CloneCharacter(target);
 
-		// Rung 1: a free slot on the body (the named one when the operator's preference is usable).
-		var slot = _destinations.ResolveDestinationSlot(target, to, requestedSlot, "[Give]");
+		// Native pickup refuses hand-only tools in ordinary slots even with forced pickup.
+		var slot = PlayerCharacterAccess.FirstEmptySlot(target, _containerFit.RequiresHand(item.ItemId));
 		if (slot >= 0)
 		{
 			item.SlotIndex = slot;
 			newTarget.Items.Add(item);
-			return Carry(to, newTarget, item, PlayerInventoryDestination.BodySlot, slot, 0, null, requestedSlot);
+			return Carry(to, newTarget, item, PlayerInventoryDestination.BodySlot, slot, 0, null);
 		}
 
 		// Rungs 2 and 3: a container the body carries, then one it wears. The candidates are top-level
@@ -361,7 +360,7 @@ internal sealed class PlayerInventoryTakeService(
 
 			item.SlotIndex = container.SlotIndex; // a container child carries its PARENT's slot
 			container.Contents.Add(item);
-			return Carry(to, newTarget, item, PlayerInventoryDestination.Container, container.SlotIndex, containerId, container.ItemId, requestedSlot);
+			return Carry(to, newTarget, item, PlayerInventoryDestination.Container, container.SlotIndex, containerId, container.ItemId);
 		}
 
 		return Drop(to, item);
@@ -394,9 +393,12 @@ internal sealed class PlayerInventoryTakeService(
 		PlayerInventoryDestination destination,
 		int slot,
 		ulong containerId,
-		string? containerDefinitionId,
-		int requestedSlot)
+		string? containerDefinitionId)
 	{
+		if (to != _session.LocalSteamId)
+		{
+			(newTarget.PendingGrants ??= []).Add(item.InstanceId);
+		}
 		_characters.SaveCharacterData(to, newTarget);
 
 		var ledger = PlayerCharacterAccess.CloneItem(item);
@@ -419,8 +421,8 @@ internal sealed class PlayerInventoryTakeService(
 		}
 
 		_log.LogInformation(
-			"[Give] {To} receives created {ItemId} (id {InstanceId}) {Where} (requested slot {Requested}).",
-			to, item.ItemId, item.InstanceId, ItemDestinationResolver.Describe(destination, slot, containerId), requestedSlot);
+			"[Give] {To} receives created {ItemId} (id {InstanceId}) {Where}.",
+			to, item.ItemId, item.InstanceId, ItemDestinationResolver.Describe(destination, slot, containerId));
 		PublishTransfer(new PlayerInventoryTransferMsg
 		{
 			FromSteamId = 0,

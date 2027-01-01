@@ -48,6 +48,7 @@ public class CommandConsoleMemberItemGiveTests
 		guest.Services.GetRequiredService<PacketSender>().Send(host.SteamId, NetMsg.PlayerInventoryGiveRequest, new PlayerInventoryGiveRequestMsg
 		{
 			DefinitionId = "bandage",
+			Count = 1,
 			TargetSteamId = GuestId,
 			State = "{Condition:}",
 		});
@@ -62,6 +63,33 @@ public class CommandConsoleMemberItemGiveTests
 		Assert.Equal("The state is not SNBT: at 12, expected a value.", line.Text);
 		Assert.Equal("SNBT 第 12 个字符处缺少值。", line.Render(reader.T(line.Key!), reader.T));
 		Assert.Empty(creation.Attempts);
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	[InlineData(129)]
+	[InlineData(int.MaxValue)]
+	public void HostRejectsInvalidWireCountsBeforeCreatingAnything(int count)
+	{
+		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
+		var console = guest.Services.GetRequiredService<ICommandControl>();
+		guest.Services.GetRequiredService<PacketSender>().Send(host.SteamId, NetMsg.PlayerInventoryGiveRequest,
+			new PlayerInventoryGiveRequestMsg { TargetSteamId = GuestId, DefinitionId = "bandage", Count = count });
+		host.Update();
+		guest.Update();
+		Assert.Empty(creation.Attempts);
+		Assert.Equal("give.answer.invalid_count", console.Lines[^1].Key);
+	}
+
+	[Fact]
+	public void MemberCanGiveTheSameQuantityToBothPlayers()
+	{
+		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
+		Run(guest, "/give @a bandage 2");
+		Assert.Equal(4, creation.Created.Select(item => item.InstanceId).Distinct().Count());
+		Assert.Equal(2, Characters(host).GetHostCharacterData()!.Items.Count);
+		Assert.Equal(2, Characters(host).GetSavedCharacter(GuestId)!.Items.Count);
 	}
 
 	[Fact]

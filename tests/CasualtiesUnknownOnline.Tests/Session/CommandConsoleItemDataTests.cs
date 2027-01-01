@@ -507,28 +507,18 @@ public class CommandConsoleItemDataTests
 		Assert.Contains("/data", Run(host, "/help"));
 	}
 
-	/// <summary>
-	/// A selector may name several bodies, but a verb that names ONE item needs one
-	/// body to name it on: the verdict is taken at execution, on the resolved set,
-	/// and answered by name (user ruling 2026-10-14) — the grammar stays as wide as
-	/// the selector vocabulary. Three members are needed to see it; the selector is narrowed with a distance filter so the
-	/// executor's own body is out of the match (`@a` itself names everyone, the sender included — ticket
-	/// `selectors-exclude-the-executor`).
-	/// </summary>
 	[Fact]
-	public void Get_ForASlotWithASelectorMatchingSeveralBodies_IsRefusedByName()
+	public void Get_ReportsEveryMatchingSlotIncludingEmptyOnes()
 	{
 		var (host, _) = CreateSession();
 		SeedHostEntities(host, GuestId, 5f);
 		AddSecondRemote(host);
 		SeedCarried(host, GuestId, GuestsBandage, "bandage", slot: 0);
-
 		var answer = Run(host, "/data get @a[distance=1..] slot 0");
+		Assert.Contains("bandage", answer);
+		Assert.Contains("slot 0", answer);
+		Assert.DoesNotContain("matched 2 bodies", answer);
 
-		Assert.Contains("matched 2 bodies", answer);
-		Assert.Contains("[limit=1]", answer);
-
-		// The advice in that answer is itself checkable: one member's slot reads normally.
 		var narrowed = Run(host, "/data get @a[distance=1..,limit=1] slot 0");
 		Assert.DoesNotContain("matched", narrowed);
 		Assert.Contains("slot 0", narrowed);

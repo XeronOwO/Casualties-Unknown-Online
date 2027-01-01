@@ -89,13 +89,13 @@ internal sealed class PlayerCharacterAccess(ISessionControl session, ICharacterD
 	/// is carried by v26 snapshots; a 0 from an older peer falls back to the
 	/// game's known minimum slot count (3) rather than refusing every transfer.
 	/// </summary>
-	public static int FirstEmptySlot(CharacterDataMsg data)
+	public static int FirstEmptySlot(CharacterDataMsg data, bool handOnly = false)
 	{
 		var count = data.SlotCount > 0 ? data.SlotCount : 3;
 		var occupied = data.Items.Where(i => i.SlotIndex >= 0).Select(i => i.SlotIndex).ToHashSet();
 		for (var slot = 0; slot < count; slot++)
 		{
-			if (!occupied.Contains(slot))
+			if (!occupied.Contains(slot) && (!handOnly || data.HandSlots.Contains(slot)))
 			{
 				return slot;
 			}

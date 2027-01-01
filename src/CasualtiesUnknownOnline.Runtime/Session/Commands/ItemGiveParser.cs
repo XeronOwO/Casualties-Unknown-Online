@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
 /// The <c>/give</c> grammar, as tokens after the verb:
-/// <c>&lt;player&gt; &lt;itemId&gt;[{&lt;snbt&gt;}] [slot &lt;n&gt;]</c>.
+/// <c>&lt;player&gt; &lt;itemId&gt;[{&lt;snbt&gt;}] [&lt;count&gt;]</c>.
 ///
 /// <para>
 /// The state is ATTACHED to the item id (decision 264), the shape the game's own save and
@@ -20,14 +20,14 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 ///
 /// <para>
 /// The state must be a compound: it is overlaid onto the definition's captured state, so a
-/// bare value or a list has nothing to overlay onto. A second token after the state is a
-/// usage error rather than a value silently ignored, and the same rule applies to the
-/// optional destination slot, which follows the state.
+/// bare value or a list has nothing to overlay onto. Only the optional count can follow it.
 /// </para>
 /// </summary>
 internal static class ItemGiveParser
 {
-	internal const string Usage = "/give <player> <itemId>[{<snbt>}] [slot <n>]";
+	internal const string Usage = "/give <players> <itemId>[{<snbt>}] [<count>]";
+
+	internal const int MaxCount = 128;
 
 	/// <summary>The wire request's own bound — the one the creation verbs' shared state parser states (<see cref="ItemStateText.MaxLength"/>).</summary>
 	internal const int MaxStateLength = ItemStateText.MaxLength;
@@ -48,7 +48,7 @@ internal static class ItemGiveParser
 
 	internal static bool TryParseCommand(IReadOnlyList<string> tokens, out ItemGiveRequest request, out GrantRefusal? error)
 	{
-		request = new ItemGiveRequest("", "", -1, "");
+		request = new ItemGiveRequest("", "", 1, "");
 		error = null;
 
 		if (tokens.Count < 2 || string.IsNullOrWhiteSpace(tokens[0]))
@@ -86,7 +86,7 @@ internal static class ItemGiveParser
 			// 'id', 'slot' and 'cursor' name an item on the read/write verbs. A give names the
 			// body that RECEIVES the item and then the definition, so the word is answered
 			// rather than read as a definition id the game would fail to find.
-			error = new GrantRefusal($"'{typedId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage slot 2. Usage: {Usage}",
+			error = new GrantRefusal($"'{typedId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage 2. Usage: {Usage}",
 				"give.answer.target_keyword", typedId);
 			return false;
 		}
@@ -96,18 +96,15 @@ internal static class ItemGiveParser
 			return false;
 		}
 
-		var slot = -1;
-		if (next < tokens.Count && IsKeyword(tokens[next], SlotKeyword))
+		var count = 1;
+		if (next == tokens.Count - 1 && !tokens[next].StartsWith("{", StringComparison.Ordinal))
 		{
-			if (next + 1 >= tokens.Count
-				|| !int.TryParse(tokens[next + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out slot)
-				|| slot < 0)
+			if (!int.TryParse(tokens[next++], NumberStyles.None, CultureInfo.InvariantCulture, out count) || count is < 1 or > MaxCount)
 			{
-				error = new GrantRefusal($"slot names a body slot index (0 or more). Usage: {Usage}", "give.answer.invalid_slot");
+				error = new GrantRefusal($"Give each player between 1 and {MaxCount} items.", "give.answer.invalid_count",
+					MaxCount.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
-
-			next += 2;
 		}
 
 		if (next < tokens.Count)
@@ -118,7 +115,7 @@ internal static class ItemGiveParser
 			return false;
 		}
 
-		request = new ItemGiveRequest(selector, typedId, slot, canonical);
+		request = new ItemGiveRequest(selector, typedId, count, canonical);
 		return true;
 	}
 

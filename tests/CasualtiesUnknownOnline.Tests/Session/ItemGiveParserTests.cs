@@ -21,7 +21,7 @@ public class ItemGiveParserTests
 		Assert.Null(error);
 		Assert.Equal("@p", request.Selector);
 		Assert.Equal("bandage", request.DefinitionId);
-		Assert.Equal(-1, request.Slot);
+		Assert.Equal(1, request.Count);
 		Assert.Empty(request.StateText);
 	}
 
@@ -35,20 +35,14 @@ public class ItemGiveParserTests
 		Assert.Equal("bandage", request.DefinitionId);
 	}
 
-	/// <summary>
-	/// The one shape that could be read two ways: the read/write verbs spell
-	/// "<c>selector slot n</c>" for the item IN that slot, while a give spells the SAME words for
-	/// the slot the created item lands in. A give that read it the other way would refuse a
-	/// definition of "bandage" and never create anything.
-	/// </summary>
-	[Fact]
-	public void SlotAfterTheDefinition_IsTheDestinationSlot()
+	[Theory]
+	[InlineData("1", 1)]
+	[InlineData("2", 2)]
+	[InlineData("128", 128)]
+	public void CountFollowsTheDefinition(string count, int expected)
 	{
-		Assert.True(ItemGiveParser.TryParse(["@p", "bandage", "slot", "2"], out var request, out _));
-
-		Assert.Equal("@p", request.Selector);
-		Assert.Equal("bandage", request.DefinitionId);
-		Assert.Equal(2, request.Slot);
+		Assert.True(ItemGiveParser.TryParse(["@p", "bandage", count], out var request, out _));
+		Assert.Equal(expected, request.Count);
 		Assert.Empty(request.StateText);
 	}
 
@@ -56,13 +50,13 @@ public class ItemGiveParserTests
 	public void StateAttachedToTheItemId_IsParsedIntoTheCanonicalText()
 	{
 		Assert.True(ItemGiveParser.TryParse(
-			["@p", "waterbottle{Liquids:[{LiquidId:'water',Amount:500}],Condition:0.8}", "slot", "1"],
+			["@p", "waterbottle{Liquids:[{LiquidId:'water',Amount:500}],Condition:0.8}", "1"],
 			out var request,
 			out var error));
 
 		Assert.Null(error);
 		Assert.Equal("waterbottle", request.DefinitionId);
-		Assert.Equal(1, request.Slot);
+		Assert.Equal(1, request.Count);
 		Assert.NotEmpty(request.StateText);
 		Assert.Equal(
 			"{Liquids:[{LiquidId:" + Q + "water" + Q + ",Amount:500}],Condition:0.8d}",
@@ -138,7 +132,7 @@ public class ItemGiveParserTests
 	{
 		Assert.False(ItemGiveParser.TryParse(["@p", "slot", "2", "bandage"], out _, out var error));
 		Assert.Contains("names an item, not a definition", error);
-		Assert.Contains("/give @p bandage slot 2", error);
+		Assert.Contains("/give @p bandage 2", error);
 	}
 
 	[Fact]
@@ -159,17 +153,23 @@ public class ItemGiveParserTests
 	[Theory]
 	[InlineData("x")]
 	[InlineData("-1")]
-	public void BadDestinationSlot_IsRefused(string slot)
+	[InlineData("0")]
+	[InlineData("1.5")]
+	[InlineData("129")]
+	[InlineData("999999999999")]
+	public void CountMustBeAPositiveBoundedInteger(string count)
 	{
-		Assert.False(ItemGiveParser.TryParse(["@p", "bandage", "slot", slot], out _, out var error));
-		Assert.Contains("slot", error);
+		Assert.False(ItemGiveParser.TryParse(["@p", "bandage", count], out _, out var error));
+		Assert.Contains("128", error);
 	}
 
 	[Fact]
-	public void ATokenAfterTheState_IsRefusedWithTheUsage()
+	public void CountFollowsAttachedStateAndSlotSyntaxIsGone()
 	{
-		Assert.False(ItemGiveParser.TryParse(["@p", "bandage{Condition:0.5}", "5"], out _, out var error));
-		Assert.Contains("Usage:", error);
+		Assert.True(ItemGiveParser.TryParse(["@p", "bandage{Condition:0.5}", "5"], out var request, out _));
+		Assert.Equal(5, request.Count);
+		Assert.False(ItemGiveParser.TryParse(["@p", "bandage", "slot", "2"], out _, out _));
+		Assert.False(ItemGiveParser.TryParse(["@p", "bandage", "2", "1"], out _, out _));
 	}
 
 	[Fact]

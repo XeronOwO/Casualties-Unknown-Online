@@ -74,6 +74,11 @@ internal static class CharacterDataCapture
 		// component dictionaries (SaveSystem.SaveGame), so a restore is complete.
 		for (var slot = 0; slot < body.slots.Length; slot++)
 		{
+			if (body.slots[slot].isHand)
+			{
+				msg.HandSlots.Add(slot);
+			}
+
 			var item = body.GetItem(slot);
 			if (item == null || ItemInstanceId.IsConsumed(item) || item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==; display proxies are never authoritative local inventory
 			{

@@ -36,6 +36,8 @@ internal static class CharacterDataClone
 		OwnerSteamId = source.OwnerSteamId,
 		Position = source.Position,
 		SlotCount = source.SlotCount,
+		HandSlots = [.. source.HandSlots],
+		PendingGrants = source.PendingGrants is null ? null : [.. source.PendingGrants],
 		// The native character fields ride along like every other field: losing them is not
 		// cosmetic — the snapshot is SAVED over the stored character, so a dropped field would
 		// silently degrade the next cut, the next reconnect restore and the next continue (S3.4b).

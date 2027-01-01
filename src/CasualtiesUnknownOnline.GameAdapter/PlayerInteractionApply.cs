@@ -10,13 +10,8 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
-/// The local apply side of direct player interaction: cross-player inventory
-/// transfer, carry/release and heals. The host sends one authoritative message
-/// to each participant; this class mutates the LOCAL body (the only body this
-/// process simulates) inside a RemoteApply scope and triggers the immediate
-/// re-report so every peer's clone learns the real result in the same run.
-/// It also owns the carry-follow transform update and the Online UI heal-item
-/// projection.
+/// Apply transfers, carries and treatment to the local body inside a remote apply scope.
+/// Report the resulting inventory after placement. Grants share a frame capture.
 /// </summary>
 internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemotePlacementResolver? placementResolver = null)
 {
@@ -42,6 +37,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 		}
 
 		var changed = false;
+		Item? overflow = null;
 		ulong? outcomeItemId = null;
 		LocalPlacement? outcome = null;
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
@@ -133,12 +129,39 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 						outcome = placed;
 					}
 
+					if (placed.Unplaced is { } unplaced)
+					{
+						if (msg.FromSteamId == 0 && !msg.ExactDestination)
+						{
+							// The snapshot was already committed as carried. A full live body must
+							// release the same instance instead of destroying it or spawning another.
+							unplaced.transform.position = body.transform.position;
+							overflow = unplaced;
+						}
+						else
+						{
+							_placement.DiscardUnplaceableItem(item, unplaced, msg.ExactDestination);
+						}
+					}
+
 					changed = placed.Applied;
 				}
 			}
 		}
 
-		if (changed)
+		if (overflow != null) // Unity object — ==
+		{
+			// This is a new local departure, outside the replay guard.
+			domains.ItemWorldSync.OnItemDropped(overflow);
+		}
+
+		if ((changed || overflow != null) && msg.FromSteamId == 0)
+		{
+			// The host may already have committed later items from the same command.
+			// An intermediate snapshot would undo those grants until the next one arrives.
+			domains.CharacterDataSync.QueueGrantReport();
+		}
+		else if (changed)
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
 		}
@@ -151,9 +174,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 	}
 
 	/// <summary>
-	/// Tell THIS client's player, on their own screen, why an incoming hand-over did not land. The receiving side is the one
-	/// that knows the reason, and the rule this serves is explicit that both players are told: the giver reads the answer, the
-	/// receiver reads this line. The game's own alert surface (`PlayerCamera.DoAlert`) is what every in-world notice uses.
+	/// The receiver reads the refusal in the native alert while the sender gets the outcome.
 	/// </summary>
 	private void AlertLocalPlayer(string labelKey, params string[] args)
 	{
@@ -172,7 +193,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 	private LocalPlacement PlaceCarriedItem(Body body, CharacterItemMsg item, PlayerInventoryTransferMsg msg) =>
 		msg.TargetParentItemId != 0
 			? _placement.AddCarriedItemToLocalContainer(body, item, msg.TargetParentItemId, msg.ExactDestination, msg.SuppressContainerSound)
-			: _placement.AddCarriedItemToLocalBody(body, item, msg.ExactDestination);
+			: _placement.AddCarriedItemToLocalBody(body, item);
 
 	/// <summary>
 	/// Check the named container again before restoring the incoming item into it.

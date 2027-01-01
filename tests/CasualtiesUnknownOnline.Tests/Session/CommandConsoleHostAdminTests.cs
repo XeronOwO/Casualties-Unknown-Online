@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -17,6 +18,24 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleHostAdminTests
 {
+	[Fact]
+	public void TheHostCanReadDeathCountsForTheGroupWithoutGrantingOtherPlayersAccess()
+	{
+		var (host, guest) = CreateSession();
+		SeedHostEntities(host, GuestId, 5f);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var before = console.Lines.Count;
+		Assert.True(console.TryExecute("/deaths @a"));
+		var replies = console.Lines.Skip(before).ToArray();
+		Assert.Contains(replies, line => line.Text.Contains("player-1001", StringComparison.Ordinal));
+		Assert.Contains(replies, line => line.Text.Contains("player-2001", StringComparison.Ordinal));
+		var member = guest.Services.GetRequiredService<ICommandControl>();
+		Assert.True(member.TryExecute("/deaths @a"));
+		Assert.Equal("console.answer.deaths.host_only", member.Lines[^1].Key);
+		Assert.True(member.TryExecute("/deaths @s"));
+		Assert.Equal("console.answer.deaths.self", member.Lines[^1].Key);
+	}
+
 	[Theory]
 	[InlineData("kick")]
 	[InlineData("ban")]

@@ -74,7 +74,7 @@ stacks during the optional [line ending cleanup](../todo/session-responsiveness.
 | Rider pose | 0 | 6 | One root discrepancy and five limb discrepancies corroborate [case 31](../todo/carry-and-member-actions.md). |
 | Bleeding | 5 | 0 | The live model and body owner differed before preservation. Opened [bleeding reconciliation](../done/bleeding-model-agreement.md) to check lasting effects. |
 | Start gate timed out | 1 | 0 | Confirms the 30-second release with one outstanding member in [case 53](../todo/party-character-readiness.md). |
-| Multiple give targets | 1 | 0 | A two-body selection was refused. Tracked under [command targets](../todo/command-targets-and-give.md). |
+| Multiple give targets | 1 | 0 | A two-body selection was refused. Tracked under [command targets](../done/command-targets-and-give.md). |
 | Missing building target | 1 | 2 | Three unresolved hits at two sites. A lamp drop followed the guest pair. Check both directions under [world combat](../todo/world-combat-replication.md). |
 | Mimic replay | 0 | 7 | Repeated repair after the effect was consumed. Reopened [spent hazards](../done/spent-trap-replay.md). |
 | Consumed unstable crystal | 1 | 0 | The duplicate guard recognized a tick already applied locally. No second effect was required. |

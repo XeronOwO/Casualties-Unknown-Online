@@ -6,6 +6,18 @@ namespace CasualtiesUnknownOnline.Tests.CharacterData;
 public class CharacterReportCadenceTests
 {
 	[Fact]
+	public void GrantReportsCoalesceAcrossOnePassAndWaitForAnOverflowDrop()
+	{
+		var cadence = new CharacterReportCadence();
+		Assert.Equal(CharacterReportCadence.Kind.Periodic, cadence.Take(0, false, false));
+		cadence.RequestInventoryReport();
+		cadence.RequestInventoryReport();
+		Assert.Equal(CharacterReportCadence.Kind.None, cadence.Take(15, false, true));
+		Assert.Equal(CharacterReportCadence.Kind.Immediate, cadence.Take(30, false, false));
+		Assert.Equal(CharacterReportCadence.Kind.None, cadence.Take(45, false, false));
+	}
+
+	[Fact]
 	public void RegistrationAndDropHoldsDoNotSpendADueReport()
 	{
 		var cadence = new CharacterReportCadence();

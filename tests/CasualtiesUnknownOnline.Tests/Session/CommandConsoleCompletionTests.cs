@@ -41,7 +41,7 @@ public class CommandConsoleCompletionTests
 	[Fact]
 	public void Suggest_ForLaterArgumentsOfGiveAndSummon_OffersTheWordsTheirParsersAccept()
 	{
-		// Every position with a vocabulary, not only the first: the summon position word, the give slot keyword, and the state of a
+		// Every position with a vocabulary, not only the first: the summon position word, the numeric give count, and the state of a
 		// summoned item (the same component schema a give carries, because a loose item entity IS that item).
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
@@ -50,7 +50,7 @@ public class CommandConsoleCompletionTests
 		Assert.Contains(completion.Suggest("/summon casualties_unknown:aed "), s => s.Text == "player");
 		Assert.Contains(completion.Suggest("/summon item casualties_unknown:aed "), s => s.Text == "random");
 
-		Assert.Contains(completion.Suggest("/give @p casualties_unknown:aed "), s => s.Text == "slot");
+		Assert.Empty(completion.Suggest("/give @p casualties_unknown:aed "));
 	}
 
 	[Fact]

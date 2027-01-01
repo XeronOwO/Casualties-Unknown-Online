@@ -1,16 +1,12 @@
 using System.Collections.Generic;
-using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
-using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
-/// The <c>/give</c> verb: create ONE item in one player's carried inventory with its
-/// properties already set.
-///
+/// Give the same quantity and starting state to each distinct recipient.
 /// <para>
 /// The command is the control plane only — the cheat gate, the selector verdict and
 /// the grammar. The mechanics are <see cref="PlayerItemGiveService"/>: the host
@@ -29,15 +25,13 @@ internal sealed class ItemGiveCommands(
 	IPlayerInteractionControl playerInteraction,
 	CheatVerbGate cheatVerbs,
 	ItemDataTargets targets,
-	ModContentResourceLocationSource items,
-	ILogger log) : IConsoleCommandGroup
+	ModContentResourceLocationSource items) : IConsoleCommandGroup
 {
 	private readonly IPlayerInteractionControl _playerInteraction = playerInteraction;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
 	private readonly ItemDataTargets _targets = targets;
-	private readonly ILogger _log = log;
 
-	[ConsoleCommand("give", "Give one item to a player's inventory, its state already set (a cheat verb).", CommandPermission.Anyone, ItemGiveParser.Usage, CommandArgumentKind.Selector, CommandArgumentKind.ResourceLocation, Gate = ConsoleCommandGate.Cheat)]
+	[ConsoleCommand("give", "Give each selected player items with an optional starting state and count.", CommandPermission.Anyone, ItemGiveParser.Usage, CommandArgumentKind.Selector, CommandArgumentKind.ResourceLocation, CommandArgumentKind.Number, Gate = ConsoleCommandGate.Cheat)]
 	internal ConsoleAnswer Give(IReadOnlyList<string> args)
 	{
 		if (args.Count < 3)
@@ -72,14 +66,36 @@ internal sealed class ItemGiveCommands(
 			return ConsoleAnswer.Refused(ownerRefusal);
 		}
 
-		if (owners.Count > 1)
-		{
-			_log.LogWarning("[Command] /give refused: the selector '{Selector}' matched {Count} bodies ({Owners}).",
-				request.Selector, owners.Count, string.Join(", ", owners));
-			var names = _targets.Owners(owners);
-			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies ({names}). Select one player.", "give.answer.refused_many_bodies", owners.Count.ToString(CultureInfo.InvariantCulture), names);
-		}
+		return CommandPlayerTargets.ApplyEach(owners,
+			owner => _playerInteraction.GiveItem(owner, definitionId, request.Count, request.StateText));
+	}
 
-		return _playerInteraction.GiveItem(owners[0], definitionId, request.Slot, request.StateText);
+	internal static string[] LocalizeResult(IResourceLocationCatalog locations, string key, string[] args)
+	{
+		if (key is "give.answer.slot" or "give.answer.dropped" or "give.answer.carried_container" or "give.answer.worn_container" or "give.answer.quantity"
+			&& args.Length >= 3)
+		{
+			// Keep wire arguments as definition IDs. Each reader has their own native and mod language tables.
+			var entries = locations.Entries;
+			args = [.. args];
+			args[0] = ItemLabel(entries, args[0]);
+			if (args.Length >= 5 && key is ("give.answer.carried_container" or "give.answer.worn_container"))
+			{
+				args[3] = ItemLabel(entries, args[3]);
+			}
+		}
+		return args;
+	}
+
+	private static string ItemLabel(IReadOnlyList<ResourceLocationEntry> entries, string id)
+	{
+		foreach (var entry in entries)
+		{
+			if (entry.Kind == ModContentKind.Item && entry.Id.Path == id && !string.IsNullOrWhiteSpace(entry.DisplayName))
+			{
+				return entry.DisplayName!;
+			}
+		}
+		return id;
 	}
 }

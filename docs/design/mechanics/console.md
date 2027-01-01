@@ -203,6 +203,18 @@ background layer, or accept item-state SNBT as scene data.
   prefix can find a candidate, but Tab
   inserts its full `namespace:path`. `casualties_unknown:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
+- `/give @a casualties_unknown:bandage{Condition:0.75f} 2` delivers two separate items to each match.
+  The count defaults to one and uses the same 1–128 range as `/spawn`. A guest sends one request per
+  distinct recipient. The host validates permission, count, state and recipient before creation.
+  Each item uses the next compatible free slot, then a fitting carried or worn container, then the ground at
+  the recipient. The host reads hand indices from the recipient's rig for tools restricted to hands.
+  When the live inventory cannot accept a predicted placement, the recipient drops the same instance.
+  Same-frame grants share a fresh inventory report. The host preserves outstanding grants across older
+  reports only while custody and the destination still agree. A report containing an instance acknowledges
+  it in its actual location. Each console reads item and container labels from its own game and mod catalogues.
+- `/data get @a slot 0` reports each matching slot and names empty ones. Writes still address a single
+  owned item. The host can query death counts with a selector. Watching a teammate and choosing a
+  teleport destination each need one viewpoint or destination. Teleport subjects can be a group.
 - Player-directed verbs default to the command requester when their grammar allows an omitted target. `/heal` is
   shorthand for `/heal @s`; `/give` keeps an explicit target because its first argument must distinguish player from item.
 - If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `casualties_unknown:` address.

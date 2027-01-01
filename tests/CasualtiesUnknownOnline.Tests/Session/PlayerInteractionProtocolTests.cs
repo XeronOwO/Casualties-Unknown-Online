@@ -72,7 +72,7 @@ public class PlayerInteractionProtocolTests
 		{
 			TargetSteamId = HostId,
 			DefinitionId = "waterbottle",
-			SlotIndex = -1,
+			Count = 7,
 			State = "{Condition:0.5f}",
 		};
 
@@ -81,7 +81,7 @@ public class PlayerInteractionProtocolTests
 
 		Assert.Equal(HostId, decoded.TargetSteamId);
 		Assert.Equal("waterbottle", decoded.DefinitionId);
-		Assert.Equal(-1, decoded.SlotIndex);
+		Assert.Equal(7, decoded.Count);
 		Assert.Equal("{Condition:0.5f}", decoded.State);
 	}
 

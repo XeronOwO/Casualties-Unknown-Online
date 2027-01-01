@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -8,6 +10,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
@@ -95,25 +98,100 @@ public class CommandConsoleItemGiveTests
 	}
 
 	[Fact]
-	public void Host_GivesInTheNamedSlot()
+	public void SingleAndMultipleGiftsRenderTheReadersItemNames()
+	{
+		var (host, _, _) = CreateGiveSession(displayName: "Field Dressing");
+		SeedGuestSnapshot(host);
+		Assert.Contains("Field Dressing", Run(host, "/give @p[distance=1..] casualties_unknown:bandage"));
+		Assert.Contains("Field Dressing", Run(host, "/give @p[distance=1..] bandage 2"));
+	}
+
+	[Fact]
+	public void MissingTargetsCreateNothing()
 	{
 		var (host, _, creation) = CreateGiveSession();
 		SeedGuestSnapshot(host);
-
-		var answer = Run(host, "/give @p[distance=1..] bandage slot 2");
-
-		Assert.Equal($"player-1001: Gave bandage (#{creation.Created[0].InstanceId}) to player-{GuestId} in slot 2.", answer);
-		Assert.Equal(2, Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items).SlotIndex);
+		Assert.Contains("match", Run(host, "/give @a[id=999] bandage 3"), StringComparison.OrdinalIgnoreCase);
+		Assert.Empty(creation.Attempts);
 	}
 
-	/// <summary>The named slot is a preference, not a promise: an occupied one falls back to the first free slot, and the answer names where the item really went.</summary>
 	[Fact]
-	public void Host_GivesIntoAnOccupiedSlot_FallsBackAndSaysWhereItWent()
+	public void PartialOwnerReportPreservesOnlyGrantsStillInFlight()
+	{
+		var (host, _, _) = CreateGiveSession();
+		SeedGuestSnapshot(host);
+		var store = host.Services.GetRequiredService<CharacterDataStore>();
+		Run(host, "/give @p[distance=1..] bandage 2");
+		var items = store.GetSavedCharacter(GuestId)!.Items;
+		var partial = Snapshot(GuestId, true, Item(items[0].InstanceId, "bandage", slot: 0));
+		Assert.True(store.SaveReportedCharacterData(GuestId, partial));
+		Assert.Equal(items.Select(i => i.InstanceId), partial.Items.Select(i => i.InstanceId));
+		var moved = Snapshot(GuestId, true, Item(items[1].InstanceId, "bandage", slot: 2));
+		Assert.True(store.SaveReportedCharacterData(GuestId, moved));
+		Assert.Equal(2, Assert.Single(store.GetSavedCharacter(GuestId)!.Items).SlotIndex);
+		Assert.True(store.SaveReportedCharacterData(GuestId, Snapshot(GuestId, true)));
+		Assert.Empty(store.GetSavedCharacter(GuestId)!.Items);
+	}
+
+	[Fact]
+	public void PendingContainerGrantFollowsItsBagWithoutOverwritingTheLiveInventory()
+	{
+		var (host, _, creation) = CreateGiveSession(containers: new FakeItemContainerFit { Fits = 4100 });
+		var store = host.Services.GetRequiredService<CharacterDataStore>();
+		store.SaveCharacterData(GuestId, Snapshot(GuestId, true,
+			Item(4100, "backpack", 0), Item(4101, "knife", 1), Item(4102, "bandage", 2)));
+		Run(host, "/give @p[distance=1..] bandage");
+		var granted = Assert.Single(creation.Created);
+		var moved = Snapshot(GuestId, true, Item(4100, "backpack", 2), Item(4101, "knife", 1));
+		Assert.True(store.SaveReportedCharacterData(GuestId, moved));
+		var child = Assert.Single(moved.Items[0].Contents);
+		Assert.Equal(granted.InstanceId, child.InstanceId);
+		Assert.Equal(2, child.SlotIndex);
+		var live = Snapshot(GuestId, true, Item(granted.InstanceId, "bandage", 0), Item(4100, "backpack", 1));
+		Assert.True(store.SaveReportedCharacterData(GuestId, live));
+		Assert.Empty(live.Items[1].Contents);
+		Assert.Null(store.GetSavedCharacter(GuestId)!.PendingGrants);
+	}
+
+	[Fact]
+	public void HandOnlyGrantsUseTheRecipientsActualHandsBeforeOverflow()
+	{
+		var (host, guest, _) = CreateGiveSession(containers: new FakeItemContainerFit { HandsOnly = true });
+		var data = Snapshot(GuestId, conscious: true, Item(4100, "knife", slot: 1));
+		data.SlotCount = 6;
+		data.HandSlots.AddRange([1, 3, 4]);
+		Characters(host).SaveCharacterData(GuestId, data);
+		var transfers = new List<PlayerInventoryTransferMsg>();
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().TransferReceived += transfers.Add;
+		Run(host, "/give @p[distance=1..] bandage 4");
+		Assert.Equal(new[] { 3, 4 }, transfers.Where(t => t.Destination == PlayerInventoryDestination.BodySlot).Select(t => t.Item!.SlotIndex));
+		Assert.Equal(2, transfers.Count(t => t.Destination == PlayerInventoryDestination.Drop));
+	}
+
+	[Fact]
+	public void CountFillsFreeSlotsBeforeDroppingTheRest()
+	{
+		var (host, guest, creation) = CreateGiveSession();
+		Characters(host).SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, Item(4100, "knife", slot: 1)));
+		var transfers = new List<PlayerInventoryTransferMsg>();
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().TransferReceived += transfers.Add;
+		var answer = Run(host, "/give @p[distance=1..] casualties_unknown:bandage{Condition:0.25f} 4");
+		Assert.Equal(4, creation.Created.Count);
+		Assert.Equal(4, transfers.Select(t => t.Item!.InstanceId).Distinct().Count());
+		Assert.Equal(new[] { 0, 2 }, transfers.Where(t => t.Destination == PlayerInventoryDestination.BodySlot).Select(t => t.Item!.SlotIndex));
+		Assert.Equal(2, transfers.Count(t => t.Destination == PlayerInventoryDestination.Drop));
+		Assert.All(transfers, t => Assert.Equal(0.25f, t.Item!.Condition));
+		Assert.Contains("dropped 2", answer);
+		Assert.Contains(Characters(host).GetSavedCharacter(GuestId)!.Items, item => item.InstanceId == 4100 && item.SlotIndex == 1);
+	}
+
+	[Fact]
+	public void Host_SkipsOccupiedSlotsAndSaysWhereTheItemWent()
 	{
 		var (host, _, creation) = CreateGiveSession();
 		Characters(host).SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, Item(4100, "backpack", slot: 2)));
 
-		var answer = Run(host, "/give @p[distance=1..] bandage slot 2");
+		var answer = Run(host, "/give @p[distance=1..] bandage");
 
 		Assert.Equal($"player-1001: Gave bandage (#{creation.Created[0].InstanceId}) to player-{GuestId} in slot 0.", answer);
 		Assert.Contains(Characters(host).GetSavedCharacter(GuestId)!.Items, item => item.InstanceId == 4100 && item.SlotIndex == 2);
@@ -308,34 +386,46 @@ public class CommandConsoleItemGiveTests
 		SeedGuestSnapshot(host);
 
 		var answer = host.Services.GetRequiredService<IPlayerInteractionControl>()
-			.GiveItem(9999, "bandage", -1, "").Text;
+			.GiveItem(9999, "bandage", 1, "").Text;
 
 		Assert.Contains("9999 is not in-world", answer);
 		Assert.Empty(Characters(host).GetSavedCharacter(GuestId)!.Items);
 		Assert.Empty(Items(host).GetTransferredItems(GuestId));
 	}
 
-	/// <summary>A selector may name several bodies, but one give names ONE destination; the verdict is taken on the resolved set and answered by name.</summary>
 	[Fact]
-	public void Host_GivesWhenTheSelectorNamesSeveralBodies_IsRefusedByName()
+	public void AllPlayersReceiveTheCountWithDistinctIdentities()
+	{
+		var (host, guest, creation) = CreateGiveSession();
+		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		SeedGuestSnapshot(host);
+		var answer = Run(host, "/give @a bandage 2");
+		Assert.Equal(4, creation.Created.Select(c => c.InstanceId).Distinct().Count());
+		Assert.Equal(2, Characters(host).GetHostCharacterData()!.Items.Count);
+		Assert.Equal(2, Characters(host).GetSavedCharacter(GuestId)!.Items.Count);
+		Assert.Contains($"player-{GuestId}", answer);
+		Assert.All(creation.Created, item => Assert.NotNull(Kernel(guest).FindItem(item.InstanceId)));
+	}
+
+	[Fact]
+	public void APlayerWithoutASnapshotDoesNotCancelOtherRecipients()
 	{
 		var (host, _, creation) = CreateGiveSession();
-		SeedHostEntities(host, GuestId, 5f);
 		AddSecondRemote(host);
-
-		// @a is EVERY player now — the executor included (ticket selectors-exclude-the-executor) — so this names
-		// three bodies rather than two, which is exactly what the refusal must count.
-		var answer = Run(host, "/give @a bandage");
-
-		Assert.Contains("matched 3 bodies", answer);
-		Assert.Contains("[limit=1]", answer);
-		Assert.Empty(creation.Created);
+		SeedGuestSnapshot(host);
+		var answer = Run(host, "/give @a[distance=1..] bandage");
+		Assert.Single(creation.Created);
+		Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items);
+		Assert.Contains("Gave", answer);
+		Assert.Contains("snapshot", answer, StringComparison.OrdinalIgnoreCase);
 	}
 
 	[Theory]
 	[InlineData("/give", "Usage:")]
 	[InlineData("/give @p[distance=1..]", "Usage:")]
-	[InlineData("/give @p[distance=1..] bandage slot x", "slot")]
+	[InlineData("/give @p[distance=1..] bandage slot 2", "Usage:")]
+	[InlineData("/give @a bandage 0", "128")]
+	[InlineData("/give @a bandage 129", "128")]
 	[InlineData("/give bandage", "Usage:")]
 	[InlineData("/give @s id 5 bandage", "names an item, not a definition")]
 	public void MalformedGive_IsRefusedWithItsOwnSentence(string line, string expected)
@@ -393,7 +483,7 @@ public class CommandConsoleItemGiveTests
 	/// when the case is about a member (`grant: true`), because the host's own cases
 	/// must not depend on it.
 	/// </summary>
-	private static (TestNode Host, TestNode Guest, FakeItemGrantSource Creation) CreateGiveSession(bool memberCheatSwitch = false, bool grant = false, bool announceRoster = true, FakeItemContainerFit? containers = null)
+	private static (TestNode Host, TestNode Guest, FakeItemGrantSource Creation) CreateGiveSession(bool memberCheatSwitch = false, bool grant = false, bool announceRoster = true, FakeItemContainerFit? containers = null, string? displayName = null)
 	{
 		var creation = new FakeItemGrantSource();
 		var containerFit = containers ?? new FakeItemContainerFit();
@@ -402,6 +492,11 @@ public class CommandConsoleItemGiveTests
 		var (host, guest) = CreateSession(
 			services =>
 			{
+				if (displayName is not null)
+				{
+					services.AddSingleton<IResourceLocationSource>(new StubResourceSource(
+						new ResourceLocationEntry(ContentId.Parse("casualties_unknown:bandage"), ModContentKind.Item, displayName)));
+				}
 				services.Replace(ServiceDescriptor.Singleton<IItemGrantSource>(creation));
 				services.Replace(ServiceDescriptor.Singleton<IItemContainerFit>(containerFit));
 				services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(rules));

@@ -39,7 +39,7 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 	}
 
 	/// <summary>Publish the purchased item before replying, so delivery survives a lost connection.</summary>
-	internal TradePurchaseReceipts.Delivery? ExecutePurchase(TraderScript trader, TraderItemMsg offer, int quotedPrice)
+	internal TradePurchaseReceipts.Delivery? ExecutePurchase(TraderScript trader, TraderItemMsg offer, int quotedPrice, bool declinedByBuyer)
 	{
 		var stock = trader.items;
 		if (stock is null)
@@ -47,22 +47,27 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 			return null;
 		}
 		var offerIndex = stock.FindIndex(item => MatchesOffer(item, offer));
-		if (offerIndex < 0 || trader.hostile)
+		if (offerIndex < 0 || !TraderAccess.Available(trader))
 		{
 			return null;
 		}
 
 		var price = trader.ItemPrice(stock[offerIndex]);
-		if (price != quotedPrice)
+		if (!declinedByBuyer && price != quotedPrice)
 		{
 			return null;
 		}
 
 		var before = Read(trader);
-		var (accepted, result) = TradeStockMachine.TryPurchase(before, offerIndex, price);
+		var (accepted, result) = TradeStockMachine.TryPurchase(before, offerIndex, price, declinedByBuyer);
 		if (!accepted)
 		{
-			Write(trader, result);
+			if (result.Reputation < before.Reputation)
+			{
+				trader.reputation = result.Reputation;
+				var line = trader.totalValueGiven == TraderScript.MAX_VALUE_GIVEN ? "traderbuyfailmaxvalue" : "traderbuyfail";
+				trader.talker.Talk(Locale.GetCharacter(line, trader.character), null, false, false);
+			}
 			return null;
 		}
 
@@ -91,13 +96,6 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 
 		Write(trader, result);
 		return new TradePurchaseReceipts.Delivery(id, before.FreeAmount == 0);
-	}
-
-	internal void ApplyPurchaseDecline(TraderScript trader, string itemId)
-	{
-		var state = Read(trader);
-		var result = TradeStockMachine.ApplyPurchaseDecline(state, itemId);
-		trader.reputation = result.Reputation;
 	}
 
 	/// <summary>
@@ -209,10 +207,25 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 	/// <summary>Threaten (TraderScript.cs:517-545): reputation cut, then the
 	/// outcome roll — the free items or the hostility (the acting player's
 	/// held gun lerps the roll toward success).</summary>
-	internal void ExecuteThreaten(TraderScript trader, bool hasGun)
+	internal bool ExecuteThreaten(TraderScript trader, byte flags)
 	{
 		var state = Read(trader);
-		Write(trader, TradeStockMachine.Threaten(state, hasGun, Random.value, Random.Range(2, 4)));
+		if (state.Reputation < 30f)
+		{
+			return false;
+		}
+
+		var result = TradeStockMachine.Threaten(state, (flags & TraderActionMsg.FlagHasGun) != 0,
+			Random.value, Random.Range(2, 4), (flags & TraderActionMsg.FlagDune) != 0);
+		Write(trader, result);
+		if (trader.hostile)
+		{
+			trader.GetComponent<BuildingEntity>().cantHit = false;
+		}
+
+		var line = trader.hostile ? "tradercombat" : result.FreeAmount > state.FreeAmount ? "traderthreatensuccess" : "traderwarning";
+		trader.talker.Talk(Locale.GetCharacter(line, trader.character), null, false, false);
+		return true;
 	}
 
 	/// <summary>TryHug (TraderScript.cs:448-481): the reputation gate and the

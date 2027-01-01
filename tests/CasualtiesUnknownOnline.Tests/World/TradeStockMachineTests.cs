@@ -1,4 +1,3 @@
-using System;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
@@ -14,7 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// </summary>
 public class TradeStockMachineTests
 {
-	private static TradeStockState NewStock() => new()
+	internal static TradeStockState NewStock() => new()
 	{
 		Reputation = 50f,
 		Hostility = 0f,
@@ -338,68 +337,6 @@ public class TradeStockMachineTests
 
 		Assert.Equal(50f, result.Reputation);
 		Assert.Equal(100f, result.ValueGiven);
-	}
-
-	// ---- Threaten (TraderScript.cs:517-545) ----
-
-	[Fact]
-	public void Threaten_CutsReputationFirst()
-	{
-		var state = NewStock();
-
-		var result = TradeStockMachine.Threaten(state, hasGun: false, outcomeRoll: 0.5f, freeRoll: 0);
-
-		Assert.True(Math.Abs(15f - result.Reputation) < 0.001f, "×0.3 BEFORE the outcome branches (float 50 × 0.3 = 15.000001)");
-		Assert.True(0f == result.Hostility, "0.5 is in the no-outcome band");
-		Assert.Equal(1, result.FreeAmount);
-	}
-
-	[Fact]
-	public void Threaten_HighRollWithGun_GrantsFreeItems()
-	{
-		var state = NewStock(); // rep 50 → ×0.3 = 15… needs rep > 30 after the cut
-		var strong = NewStock() with { Reputation = 200f };
-
-		// Without the gun, roll 0.8 stays 0.8 → free items (200×0.3=60 > 30).
-		var result = TradeStockMachine.Threaten(strong, hasGun: false, outcomeRoll: 0.8f, freeRoll: 3);
-
-		Assert.Equal(1 + 3, result.FreeAmount);
-
-		// With the gun, roll 0.2 lerps to 0.4 — below 0.6, no free items.
-		var gunned = TradeStockMachine.Threaten(strong, hasGun: true, outcomeRoll: 0.2f, freeRoll: 3);
-		Assert.Equal(1, gunned.FreeAmount);
-	}
-
-	[Fact]
-	public void Threaten_LowRoll_Hostility()
-	{
-		var state = NewStock();
-
-		var result = TradeStockMachine.Threaten(state, hasGun: false, outcomeRoll: 0.2f, freeRoll: 0);
-
-		Assert.Equal(100f, result.Hostility);
-		Assert.True(Math.Abs(15f - result.Reputation) < 0.001f, "50 × 0.3 = 15.000001 in float");
-	}
-
-	[Fact]
-	public void Threaten_Cannibal_HalvesTheRoll()
-	{
-		var state = NewStock() with { Character = 2, Reputation = 200f };
-
-		// 0.8 → ×0.5 = 0.4 — under 0.6, so no free items despite the strong rep.
-		var result = TradeStockMachine.Threaten(state, hasGun: false, outcomeRoll: 0.8f, freeRoll: 3);
-
-		Assert.Equal(1, result.FreeAmount);
-	}
-
-	[Fact]
-	public void Threaten_StrongRollButWeakReputation_NoFreeItems()
-	{
-		var state = NewStock(); // rep 50 × 0.3 = 15 ≤ 30
-
-		var result = TradeStockMachine.Threaten(state, hasGun: false, outcomeRoll: 0.8f, freeRoll: 3);
-
-		Assert.True(1 == result.FreeAmount, "the roll succeeded but the reputation gate (rep > 30) failed");
 	}
 
 	// ---- Hug (TraderScript.cs:448-481) ----

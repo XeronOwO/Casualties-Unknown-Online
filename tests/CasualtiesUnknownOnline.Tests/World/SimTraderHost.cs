@@ -107,9 +107,9 @@ internal sealed class SimTraderHost
 	/// the transport sender the give's ownership check reads.</summary>
 	internal (TraderStateMsg? State, TraderStateMsg? Receipt) ApplyReport(ulong sender, TraderActionMsg msg)
 	{
-		if (msg.Action == TraderActionKind.Purchase)
+		if (msg.Action is TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined)
 		{
-			return _purchaseReceipts.Resolve(sender, msg, ExecutePurchase) is { } outcome
+			return _purchaseReceipts.Resolve(sender, msg, offer => ExecutePurchase(offer, msg.Action)) is { } outcome
 				? (outcome.FirstReport ? ToStateMsg() : null, outcome.Receipt)
 				: (null, null);
 		}
@@ -122,7 +122,7 @@ internal sealed class SimTraderHost
 
 	internal void PreparePurchase(TraderActionMsg msg)
 	{
-		if (msg.Action == TraderActionKind.Purchase && msg.PurchaseId == Guid.Empty)
+		if (msg.Action is TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined && msg.PurchaseId == Guid.Empty)
 		{
 			msg.PurchaseId = Guid.NewGuid();
 			msg.PurchaseOffer ??= State.Items.FirstOrDefault(item => item.Id == msg.ItemId);
@@ -139,7 +139,6 @@ internal sealed class SimTraderHost
 				Range(75f, 135f), // TradeExecutor.ExecuteMeetPlayer's Random.Range(75f, 135f)
 				msg.ReputationOffset, msg.ReputationScale, msg.ReputationPostOffset,
 				msg.PlayerFlags, BandageValue),
-			TraderActionKind.PurchaseDeclined => TradeStockMachine.ApplyPurchaseDecline(State, msg.ItemId),
 			TraderActionKind.GiveItem => ExecuteGive(sender, msg, out rejected),
 			TraderActionKind.Haggle => TradeStockMachine.Haggle(State,
 				Range(-25f, 25f), Range(20f, 28f), Range(6, 11)), // the shell's three draws
@@ -158,7 +157,7 @@ internal sealed class SimTraderHost
 	/// price (here: the entry's value — a deterministic game-side query both sides
 	/// derive the same), then the machine. False = the stock was already consumed
 	/// (rejected — RejectedAction rides the broadcast).</summary>
-	private TradePurchaseReceipts.Delivery? ExecutePurchase(TraderItemMsg offer)
+	private TradePurchaseReceipts.Delivery? ExecutePurchase(TraderItemMsg offer, TraderActionKind action)
 	{
 		var index = State.Items.FindIndex(item => item.Id == offer.Id && item.Value == offer.Value
 			&& item.Preference == offer.Preference && item.Bought == offer.Bought);
@@ -169,7 +168,7 @@ internal sealed class SimTraderHost
 
 		var reward = State.FreeAmount == 0;
 		var price = State.Items[index].Value; // the fixture's deterministic stand-in for the trader's ItemPrice
-		var (accepted, result) = TradeStockMachine.TryPurchase(State, index, price);
+		var (accepted, result) = TradeStockMachine.TryPurchase(State, index, price, action == TraderActionKind.PurchaseDeclined);
 		State = result;
 		return accepted ? new TradePurchaseReceipts.Delivery(++_lastProductId, reward) : null;
 	}

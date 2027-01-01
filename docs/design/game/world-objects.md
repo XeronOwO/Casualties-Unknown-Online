@@ -56,12 +56,20 @@ In 1.0.2, the native trader registers as the current trader on each render withi
 building health (`reversing/release-1.0.2/Assembly-CSharp/TraderScript.cs:275-295`). The camera closes the panel
 when it loses the current trader or receives the close action (`PlayerCamera.cs:1495-1500` and `:2930-2975`).
 The current trader and menu belong to the local camera. The host shares the trader's reputation, credit and stock.
+The open panel retains its merchant through missed render callbacks and overlapping candidates.
+Leaving reach, death or hostility closes it. Use the same item template resolver for the native stock rows and
+the delivered goods. The bar represents reputation out of 200. Unspent credit and lifetime sales are separate.
+
+A guest threat lowers the acting player's happiness and increases trauma immediately. The host rolls the response
+once, including the gun and both character modifiers. Replies use the merchant's assigned speaker, which may be
+on a child object. While only a visitor is nearby, the host continues the native low-reputation escalation within
+12 units at five points per game second. Additional visitors do not multiply that rate.
 
 Each native purchase button retains the offer it was built from (`PlayerCamera.cs:2858-2861`). During a CUO session,
 that exact offer must still be in the trader's stock when clicked. A native decline for insufficient credit leaves the
 stock and credit intact and lowers reputation by two (`TraderScript.cs:815-825`). CUO reports that outcome as
-`PurchaseDeclined`. The host can apply the reputation change even when its credit is already high enough to buy the
-item. An affordable guest click sends a `Purchase` request before creating an item.
+`PurchaseDeclined` with the exact offer and a purchase ID. The host applies the penalty once to a valid offer,
+even if the shared balance has since increased. Retries receive the same refusal without a second penalty. An affordable guest click sends a `Purchase` request before creating an item.
 
 The host matches a requested listing by item type, value, preference and bought flag, and checks the quoted price
 against its native price. It registers the product on the ground before charging the shared credit and removing one

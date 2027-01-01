@@ -25,6 +25,11 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "OnWillRenderObject")]
 	internal static class TraderRenderFluidPatch
 	{
+		// A second merchant rendered beside the open one must not take over the buttons.
+		private static void Prefix(out TraderScript? __state) => __state = TraderAccess.OpenTrader(PlayerCamera.main);
+
+		private static void Postfix(TraderScript? __state) => TraderAccess.Restore(PlayerCamera.main, __state);
+
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
 			var code = instructions.ToList();
@@ -51,6 +56,49 @@ internal static class TraderPatches
 				fluid[x, y] = value;
 			}
 		}
+	}
+
+	// The camera clears its per-frame candidate at the end of LateUpdate. Keep the
+	// open trader across missed render callbacks, but still close on lost reach.
+	[HarmonyPatch(typeof(PlayerCamera), "LateUpdate")]
+	internal static class KeepOpenTraderPatch
+	{
+		private static void Prefix(PlayerCamera __instance, out TraderScript? __state) => __state = TraderAccess.OpenTrader(__instance);
+
+		private static void Postfix(PlayerCamera __instance, TraderScript? __state) => TraderAccess.Restore(__instance, __state);
+	}
+
+	[HarmonyPatch(typeof(TraderScript), nameof(TraderScript.OnUse))]
+	internal static class UseTraderPatch
+	{
+		private static bool Prefix(TraderScript __instance)
+		{
+			if (PatchBridge.Impl is not { IsSessionActive: true })
+			{
+				return true;
+			}
+
+			var camera = PlayerCamera.main;
+			if (!TraderAccess.CanReach(camera, __instance))
+			{
+				return false;
+			}
+
+			if (!camera.tradeMenu.activeSelf)
+			{
+				camera.currentTrader = __instance;
+				camera.lastTrader = __instance;
+			}
+			return true;
+		}
+	}
+
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.ToggleTradeMenu))]
+	internal static class ToggleTradePatch
+	{
+		private static bool Prefix(PlayerCamera __instance) =>
+			PatchBridge.Impl is not { IsSessionActive: true } || __instance.tradeMenu.activeSelf
+			|| TraderAccess.CanReach(__instance, __instance.currentTrader);
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "Awake")]
@@ -114,7 +162,7 @@ internal static class TraderPatches
 				return true;
 			}
 
-			if (__instance.items?.Contains(item) != true)
+			if (!TraderAccess.CanReach(PlayerCamera.main, __instance) || __instance.items?.Contains(item) != true)
 			{
 				return false;
 			}
@@ -122,11 +170,10 @@ internal static class TraderPatches
 			if (!bridge.IsHostMode)
 			{
 				var price = __instance.ItemPrice(item);
-				if (__instance.valueGiven >= price)
-				{
-					bridge.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, price, item);
-					return false;
-				}
+				// Both branches name the exact offer and get a single host receipt.
+				var action = __instance.valueGiven < price ? TraderActionKind.PurchaseDeclined : TraderActionKind.Purchase;
+				bridge.OnTraderActionReported(__instance, action, item.id, 0, price, item);
+				return false;
 			}
 
 			__state = __instance.reputation;
@@ -165,12 +212,15 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "GiveItem")]
 	internal static class GiveItemPatch
 	{
-		private static void Prefix(TraderScript __instance, Item item, out GiveItemState __state) =>
+		private static bool Prefix(TraderScript __instance, Item item, out GiveItemState __state)
+		{
 			__state = new GiveItemState(
 				item != null ? item.id : string.Empty, // Unity object — ==
 				item != null ? item.GetComponent<ItemInstanceId>()?.Id ?? 0 : 0, // Unity object — ==
 				__instance != null ? __instance.totalValueGiven : 0, // Unity object — ==
-				item != null && RemoteDragProxyQuery.IsProxy(item) && RemoteDragIntentWindow.Current.IsOpen); // Unity object — ==
+				item != null && RemoteDragProxyQuery.IsProxy(item) && RemoteDragIntentWindow.Current.IsOpen);
+			return PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.Available(__instance);
+		} // Unity object — ==
 
 		private static void Postfix(TraderScript __instance, GiveItemState __state)
 		{
@@ -195,29 +245,82 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "TryHaggle")]
 	internal static class TryHagglePatch
 	{
-		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Haggle, "", 0, 0);
+		private static bool Prefix(TraderScript __instance) =>
+			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+
+		private static void Postfix(TraderScript __instance, bool __runOriginal)
+		{
+			if (__runOriginal)
+			{
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Haggle, "", 0, 0);
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "Threaten")]
 	internal static class ThreatenPatch
 	{
-		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Threaten, "", 0, 0);
+		private static bool Prefix(TraderScript __instance)
+		{
+			if (PatchBridge.Impl is not { IsSessionActive: true } bridge)
+			{
+				return true;
+			}
+			if (!TraderAccess.CanReach(PlayerCamera.main, __instance) || __instance.reputation < 30f)
+			{
+				return false;
+			}
+			if (bridge.IsHostMode)
+			{
+				return true;
+			}
+
+			// The native roll can start combat. Only the host draws it. Keep the
+			// personal consequences on the actor, even when the outcome is a warning.
+			var body = PlayerCamera.main.body;
+			body.happiness -= 5f;
+			body.traumaAmount += 5f;
+			bridge.OnTraderActionReported(__instance, TraderActionKind.Threaten, "", 0, 0);
+			return false;
+		}
+
+		private static void Postfix(TraderScript __instance, bool __runOriginal)
+		{
+			if (__runOriginal)
+			{
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Threaten, "", 0, 0);
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "TryHug")]
 	internal static class TryHugPatch
 	{
-		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Hug, "", 0, 0);
+		private static bool Prefix(TraderScript __instance) =>
+			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+
+		private static void Postfix(TraderScript __instance, bool __runOriginal)
+		{
+			if (__runOriginal)
+			{
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Hug, "", 0, 0);
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "AskToMove")]
 	internal static class AskToMovePatch
 	{
-		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MoveTo, "", 0, 0);
+		private static bool Prefix(TraderScript __instance) =>
+			PatchBridge.Impl is not { IsSessionActive: true } || TraderAccess.CanReach(PlayerCamera.main, __instance);
+
+		private static void Postfix(TraderScript __instance, bool __runOriginal)
+		{
+			if (__runOriginal)
+			{
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MoveTo, "", 0, 0);
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "MeetPlayer")]

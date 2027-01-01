@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
@@ -13,7 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// Transpiles the native game methods that load item prefabs directly
 /// through <c>Resources.Load</c> rather than <c>Utils.Create</c>: building-entity
 /// death drops (<c>BuildingEntity.CheckDamage</c>), corpse loot
-/// (<c>CorpseScript.Start</c>) and vanilla save restore
+/// (<c>CorpseScript.Start</c>), trader rows and vanilla save restore
 /// (<c>SaveSystem.TryLoadGame</c>). The resource and instantiate calls are
 /// redirected through <see cref="ItemPrefabResolver"/> so CUO custom item
 /// templates are served and their clones are activated; non-item resource
@@ -51,14 +50,11 @@ internal static class NativeItemResourcePatches
 		{
 			if (instruction.Calls(ResourcesLoadMethod))
 			{
-				yield return new CodeInstruction(OpCodes.Call, LoadResourceMethod);
-				continue;
+				instruction.operand = LoadResourceMethod;
 			}
-
-			if (instruction.Calls(InstantiateMethod))
+			else if (instruction.Calls(InstantiateMethod))
 			{
-				yield return new CodeInstruction(OpCodes.Call, InstantiateResourceMethod);
-				continue;
+				instruction.operand = InstantiateResourceMethod;
 			}
 
 			yield return instruction;
@@ -74,6 +70,13 @@ internal static class NativeItemResourcePatches
 
 	[HarmonyPatch(typeof(CorpseScript), "Start")]
 	internal static class CorpseScriptCustomItemResourcePatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+			RedirectItemResourceLoads(instructions);
+	}
+
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.RefreshTraderInventories))]
+	internal static class TraderInventoryResourcePatch
 	{
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
 			RedirectItemResourceLoads(instructions);

@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
@@ -25,6 +26,7 @@ internal sealed class TradeStateSync(
 	IWorldControl world,
 	ISessionControl session,
 	IItemControl items,
+	IEntitySyncControl entities,
 	TradeExecutor executor,
 	AdaptiveStreamRateService adaptiveRates,
 	ILogger<TradeStateSync> log)
@@ -39,6 +41,7 @@ internal sealed class TradeStateSync(
 	private readonly Dictionary<Guid, PendingPurchase> _pendingPurchases = [];
 	private readonly List<(ulong ItemId, PendingPurchase Purchase)> _pendingPickups = [];
 	private readonly TradePurchaseReceipts _purchaseReceipts = new();
+	private readonly List<TraderScript> _provoked = [];
 	private sealed record PendingPurchase(TraderScript Trader, TraderItem Offer, Body Buyer, TraderActionMsg Request)
 	{
 		internal float NextRetryAt { get; set; } = Time.unscaledTime + 2f;
@@ -63,6 +66,7 @@ internal sealed class TradeStateSync(
 		_pendingPurchases.Clear();
 		_pendingPickups.Clear();
 		_purchaseReceipts.Clear();
+		_provoked.Clear();
 		_executor.ResetSessionState();
 	}
 
@@ -83,6 +87,7 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
+		UpdateProvokedTraders();
 		var targets = _snapshots.Due(Environment.TickCount, _adaptiveRates, _session.InWorldRemoteSteamIds());
 		if (targets.Count == 0)
 		{
@@ -187,7 +192,7 @@ internal sealed class TradeStateSync(
 		}
 
 		var trader = TraderLocator.FindAt(msg.Position, msg.Origin);
-		if (msg.Action == TraderActionKind.Purchase)
+		if (msg.Action is TraderActionKind.Purchase or TraderActionKind.PurchaseDeclined)
 		{
 			FinishPurchaseReport(sender, trader, msg);
 			return;
@@ -199,13 +204,12 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		var accepted = msg.Action switch
+		var accepted = TraderAccess.Available(trader) && msg.Action switch
 		{
 			TraderActionKind.MeetPlayer => Execute(() => _executor.ExecuteMeetPlayer(trader, msg), true),
-			TraderActionKind.PurchaseDeclined => Execute(() => _executor.ApplyPurchaseDecline(trader, msg.ItemId), true),
 			TraderActionKind.GiveItem => _executor.ExecuteGiveItem(trader, sender, msg.ItemInstanceId, msg.ItemValue),
 			TraderActionKind.Haggle => Execute(() => _executor.ExecuteHaggle(trader), true),
-			TraderActionKind.Threaten => Execute(() => _executor.ExecuteThreaten(trader, (msg.PlayerFlags & TraderActionMsg.FlagHasGun) != 0), true),
+			TraderActionKind.Threaten => _executor.ExecuteThreaten(trader, msg.PlayerFlags),
 			TraderActionKind.Hug => Execute(() => _executor.ExecuteHug(trader, (msg.PlayerFlags & TraderActionMsg.FlagDirty) != 0), true),
 			TraderActionKind.MoveTo => Execute(() => _executor.ExecuteMoveTo(trader), true),
 			_ => false,
@@ -220,7 +224,7 @@ internal sealed class TradeStateSync(
 	private void FinishPurchaseReport(ulong buyer, TraderScript? trader, TraderActionMsg msg)
 	{
 		if (_purchaseReceipts.Resolve(buyer, msg, offer => trader != null && HarmonyTraverse.HasLiveWorld
-			? _executor.ExecutePurchase(trader, offer, msg.ItemValue)
+			? _executor.ExecutePurchase(trader, offer, msg.ItemValue, msg.Action == TraderActionKind.PurchaseDeclined)
 			: null) is not { } result)
 		{
 			return;
@@ -245,8 +249,9 @@ internal sealed class TradeStateSync(
 				trader.talker.Talk(Locale.GetCharacter("traderbuy", trader.character), null, false, false);
 			}
 		}
-		_log.LogInformation("[Trade] executed action=Purchase by={Buyer} trader=({X:0.0},{Y:0.0}) acceptedAsClaimed={Accepted} purchase={Purchase} item={Item}.",
-			buyer, msg.Position.X, msg.Position.Y, result.Receipt.RejectedAction == 0, msg.PurchaseId, result.Receipt.PurchasedItemId);
+		_log.LogInformation("[Trade] executed action={Action} by={Buyer} trader=({X:0.0},{Y:0.0}) acceptedAsClaimed={Accepted} purchase={Purchase} item={Item} balance={Credit} rep={Rep}.",
+			msg.Action, buyer, msg.Position.X, msg.Position.Y, result.Receipt.RejectedAction == 0, msg.PurchaseId, result.Receipt.PurchasedItemId,
+			trader == null ? -1 : trader.valueGiven, trader == null ? -1f : trader.reputation);
 	}
 
 	/// <summary>Apply a full trader state or resolve one local purchase receipt.</summary>
@@ -273,6 +278,7 @@ internal sealed class TradeStateSync(
 		var localTotalBefore = trader.totalValueGiven;
 		var fields = Traverse.Create(trader);
 		var visibleFieldsChanged = trader.reputation != msg.Reputation || trader.valueGiven != msg.ValueGiven
+			|| trader.hostile != (msg.Hostility >= 100f) || trader.didMove != msg.DidMove || trader.haggleAmount != msg.HaggleAmount
 			|| localTotalBefore != msg.TotalValueGiven || fields.Field("freeAmount").GetValue<int>() != msg.FreeAmount
 			|| fields.Field("freeDressing").GetValue<bool>() != msg.FreeDressing;
 		trader.reputation = msg.Reputation;
@@ -376,12 +382,58 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		camera.RefreshTraderInventories();
+		if (!TraderAccess.CanReach(camera, trader))
+		{
+			camera.ToggleTradeMenu();
+			return;
+		}
+
+		camera.traderMoveButon.SetActive(trader.farEnoughToMove && !trader.didMove);
 		camera.UpdateTradeTexts();
+		camera.RefreshTraderInventories();
 	}
 
-	private static TraderStateMsg BuildStateMsg(TraderScript trader, byte rejectedAction)
+	// Native hostility advances only in the host camera's render callback and
+	// only near the host body. Cover a distant visitor at the same rate, once
+	// per trader, and share the transition even between periodic snapshots.
+	private void UpdateProvokedTraders()
 	{
+		for (var i = _provoked.Count - 1; i >= 0; i--)
+		{
+			var trader = _provoked[i];
+			if (trader == null || trader.reputation >= 30f || !trader.isActiveAndEnabled)
+			{
+				_provoked.RemoveAt(i);
+				continue;
+			}
+
+			if (!trader.hostile)
+			{
+				if (TraderAccess.Available(trader) && TraderAccess.HasDistantVisitor(trader, entities.RemotePlayers))
+				{
+					trader.hostility = Mathf.MoveTowards(trader.hostility, 100f, Time.deltaTime * 5f);
+				}
+				if (!trader.hostile)
+				{
+					continue;
+				}
+
+				trader.GetComponent<BuildingEntity>().cantHit = false;
+				trader.talker.Talk(Locale.GetCharacter("tradercombat", trader.character), null, false, false);
+			}
+
+			_provoked.RemoveAt(i);
+			_world.BroadcastTraderState(BuildStateMsg(trader, 0));
+			RefreshTradeUi(trader);
+		}
+	}
+
+	private TraderStateMsg BuildStateMsg(TraderScript trader, byte rejectedAction)
+	{
+		if (trader.reputation < 30f && !trader.hostile && !_provoked.Contains(trader))
+		{
+			_provoked.Add(trader);
+		}
 		var fields = Traverse.Create(trader);
 		return new()
 		{
@@ -421,6 +473,11 @@ internal sealed class TradeStateSync(
 		if (body.dirtyness > 50f)
 		{
 			flags |= TraderActionMsg.FlagDirty;
+		}
+
+		if (body.charType == 2)
+		{
+			flags |= TraderActionMsg.FlagDune;
 		}
 
 		return (byte)flags;

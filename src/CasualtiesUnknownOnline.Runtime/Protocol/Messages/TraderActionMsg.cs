@@ -71,7 +71,7 @@ public sealed class TraderActionMsg
 	/// body: bit0 Bleeding (MeetPlayer's bandage stock entry,
 	/// totalBleedSpeed &gt; 0.001), bit1 HasGun (MeetPlayer's hostility bump and
 	/// Threaten's success lerp), bit2 Dirty (TryHug's failure gate,
-	/// dirtyness &gt; 50). Computed on the acting side.
+	/// dirtyness &gt; 50), bit3 Dune (the acting character’s threat multiplier).
 	/// </summary>
 	[ProtoMember(8)]
 	public byte PlayerFlags { get; set; }
@@ -93,4 +93,6 @@ public sealed class TraderActionMsg
 	public const byte FlagHasGun = 2;
 
 	public const byte FlagDirty = 4;
+
+	public const byte FlagDune = 8;
 }

@@ -146,7 +146,7 @@ internal sealed class SpeechSync(IWorldControl world, ISessionControl session, I
 		{
 			if (Vector2.Distance(trader.transform.position, new Vector2(pos.X, pos.Y)) < 2f)
 			{
-				var talker = trader.GetComponent<Talker>();
+				var talker = trader.talker;
 				if (talker != null) // Unity object — ==
 				{
 					Replay(talker, msg.Text);

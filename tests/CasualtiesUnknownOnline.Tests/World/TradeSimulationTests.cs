@@ -191,6 +191,30 @@ public class TradeSimulationTests
 		AssertConverged(result, s.Trader.ToStateMsg());
 	}
 
+	[Theory]
+	[InlineData(TraderActionKind.PurchaseDeclined, "bandage")]
+	[InlineData(TraderActionKind.Purchase, "rifle")]
+	public void ReplayedInsufficientCreditAttemptCostsExactlyTwoReputation(TraderActionKind kind, string itemId)
+	{
+		var s = CreateTradeSession();
+		var before = s.Trader.State;
+		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
+		var attempt = new TraderActionMsg { Action = kind, Position = Pos(), ItemId = itemId };
+		Report(s, attempt);
+		Report(s, attempt);
+		driver.TickUntil(() => s.Receipts.Count == 2, maxMs: 1000);
+
+		var state = Assert.Single(s.Received);
+		Assert.Equal(before.Reputation - 2, state.Reputation);
+		Assert.Equal(before.ValueGiven, (float)state.ValueGiven);
+		Assert.Equal(before.Items.Count, state.Items.Length);
+		Assert.All(s.Receipts, reply =>
+		{
+			Assert.Equal(attempt.PurchaseId, reply.PurchaseId);
+			Assert.Equal(0UL, reply.PurchasedItemId);
+		});
+	}
+
 	[Fact]
 	public void Purchase_BeyondCredit_BuyerReceivesMatchingRejection()
 	{

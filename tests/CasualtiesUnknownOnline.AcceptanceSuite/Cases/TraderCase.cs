@@ -26,10 +26,7 @@ internal sealed class TraderCase : AcceptanceCase
 		Require(Number(list, "traderCount") >= 1, "no trader exists in this scene: " + Raw(list));
 		Require(Number(list, "cheapestIndex") >= 0, "the trader stocks nothing the player can pay for: " + Raw(list));
 
-		// The entry: the game's own use call opens its trade screen. The interact key sets the camera's current
-		// trader through the pointer first, and that pointer path reads the native cursor this driver cannot move
-		// (measured: the drag path entered with usable=false at a trader three units away), so the recipe sets the
-		// same field and the screen, the prices and the purchase stay the game's own.
+		// Stage reach and invoke the use action. Leave trader selection to the game.
 		var placed = await context.RecipeAsync("trader-use", cancellationToken, ("mode", "place")).ConfigureAwait(false);
 		context.Read("native trade reach setup", placed);
 		Require(Boolean(placed, "ok") && Number(placed, "distance") < 6, "no reachable standing point beside the trader: " + Raw(placed));
@@ -38,16 +35,21 @@ internal sealed class TraderCase : AcceptanceCase
 		Require(Boolean(opened, "ok"), "the trader refused its own use call: " + Raw(opened));
 		Require(Boolean(opened, "menuOpen"), "the trader's own use call did not open the game's trade screen: " + Raw(opened));
 
+		await CheckPanelAsync(context, cancellationToken);
 		var cheapest = (int)Number(opened, "cheapestIndex");
 		var price = Number(opened, "cheapestPrice");
 		var credit = Number(opened, "valueGiven");
 
 		if (credit < price)
 		{
-			// The player cannot afford it: the game must refuse and take nothing — its own before/after counts say
-			// whether the bag and the stock moved.
+			// This attempt leaves the item and balance untouched but costs reputation.
 			var refused = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "buy"), ("index", cheapest.ToString(CultureInfo.InvariantCulture)), ("type", "")).ConfigureAwait(false);
 			context.Read("refused purchase", refused);
+			Require(Boolean(refused, "ok"), "purchase attempt failed: " + Raw(refused));
+			Require(Number(refused, "valueGiven") == credit, "a decline changed the balance: " + Raw(refused));
+			Require(Math.Abs(Number(refused, "reputationBefore") - Number(refused, "reputation") - 2) < 0.01,
+				"a decline must cost exactly two reputation: " + Raw(refused));
+			await CheckPanelAsync(context, cancellationToken);
 			Require(!Boolean(refused, "bought"), "the game sold an item the trader's own credit could not pay for: " + Raw(refused));
 			Require(Number(refused, "afterCount") == Number(refused, "beforeCount"), "a refused purchase still put something in the bag: " + Raw(refused));
 			Require(Number(refused, "stockAfter") == Number(refused, "stockBefore"), "a refused purchase still moved the trader's stock: " + Raw(refused));
@@ -61,6 +63,7 @@ internal sealed class TraderCase : AcceptanceCase
 		Require(Boolean(gave, "ok") && Boolean(gave, "credited"), "the trader did not take the item the player handed over: " + Raw(gave));
 
 		var afterGive = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "list"), ("index", "0"), ("type", "")).ConfigureAwait(false);
+		await CheckPanelAsync(context, cancellationToken);
 		var creditAfterGive = Number(afterGive, "valueGiven");
 		Require(creditAfterGive > credit, $"the trader's credit did not grow from the give: {credit:0} -> {creditAfterGive:0}");
 
@@ -96,7 +99,14 @@ internal sealed class TraderCase : AcceptanceCase
 		// purchase; the difference must be exactly the price the trader's own ItemPrice named.
 		var spent = Number(bought, "valueBefore") - Number(bought, "valueGiven");
 		Require(Math.Abs(spent - targetPrice) < 0.01, $"the purchase spent {spent:0.##} where the game's own price was {targetPrice:0.##}");
+		await CheckPanelAsync(context, cancellationToken);
+	}
 
+	private static async Task CheckPanelAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var panel = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "panel"), ("index", "0"), ("type", "")).ConfigureAwait(false);
+		context.Read("visible trader state", panel);
+		Require(Boolean(panel, "ok"), "the panel does not match its trader: " + Raw(panel));
 	}
 
 	private static string[] ItemIds(JsonElement? reading, string property) =>

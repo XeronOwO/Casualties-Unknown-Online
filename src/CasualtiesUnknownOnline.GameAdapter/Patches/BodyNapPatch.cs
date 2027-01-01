@@ -38,10 +38,11 @@ internal static class BodyNapPatch
 	[HarmonyPatch(typeof(TraderScript), nameof(TraderScript.DoRest))]
 	internal static class TraderRestPatch
 	{
-		private static void Prefix(out Body? __state)
+		private static bool Prefix(TraderScript __instance, out Body? __state)
 		{
 			var body = PlayerCamera.main?.body;
 			__state = body != null && !body.sleeping ? body : null;
+			return PatchBridge.Impl is not { IsSessionActive: true } || World.TraderAccess.CanReach(PlayerCamera.main, __instance);
 		}
 
 		private static void Postfix(Body? __state)

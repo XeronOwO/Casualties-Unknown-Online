@@ -95,12 +95,7 @@
 			x = from.x, y = from.y, traderX = origin.x, traderY = origin.y, body.grounded, velocityY = body.rb.velocity.y });
 	}
 	var menuBefore = (PlayerCamera.main.tradeMenu != null && PlayerCamera.main.tradeMenu.activeSelf) ? "true" : "false";
-	// The game opens its trade screen only when the camera already holds a trader
-	// (PlayerCamera.ToggleTradeMenu returns while `currentTrader` is null), and the pointer path that sets that
-	// field reads the native cursor, which this driver cannot move (measured: the drag path entered with
-	// usable=false at a trader three units away). The field below is the one that path sets; everything after it
-	// is the game's own.
-	PlayerCamera.main.currentTrader = nearest;
+	// The trader the player used must select itself even if the last rendered candidate was different.
 	nearest.OnUse();
 	var menuOpen = (PlayerCamera.main.tradeMenu != null && PlayerCamera.main.tradeMenu.activeSelf) ? "true" : "false";
 	var cheapestIndex = -1;

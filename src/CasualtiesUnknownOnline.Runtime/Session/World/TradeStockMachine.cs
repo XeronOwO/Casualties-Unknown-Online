@@ -57,19 +57,21 @@ internal static class TradeStockMachine
 		return state;
 	}
 
-	/// <summary>TryPurchase (TraderScript.cs:747-804): validate against the stock,
-	/// then charge and remove — WITHOUT creating the item (the acting side
-	/// created its copy; a second one would land in the wrong inventory).</summary>
-	internal static (bool Accepted, TradeStockState State) TryPurchase(TradeStockState s, int offerIndex, int price)
+	// The native trader offers trade only when friendly and above 200 health.
+	internal static bool CanTrade(float health, float hostility) => health > 200f && hostility < 100f;
+
+	/// <summary>Reserve exactly one listing. The adapter publishes the item before committing this state.</summary>
+	internal static (bool Accepted, TradeStockState State) TryPurchase(TradeStockState s, int offerIndex, int price, bool declinedByBuyer = false)
 	{
-		if (s.BuildHealth < 200f || (uint)offerIndex >= (uint)s.Items.Count)
+		if (!CanTrade(s.BuildHealth, s.Hostility) || (uint)offerIndex >= (uint)s.Items.Count)
 		{
 			return (false, s);
 		}
 
-		if (s.ValueGiven < price)
+		// A stale low balance is still a decline. A newer balance never authorizes spending on the buyer’s behalf.
+		if (declinedByBuyer || s.ValueGiven < price)
 		{
-			return (false, s with { Reputation = s.Reputation - 2f }); // the game's refusal penalty (TraderScript.cs:800) — the acting side already paid it locally, this keeps the authoritative value in step
+			return (false, s with { Reputation = s.Reputation - 2f });
 		}
 
 		var state = s with { ValueGiven = s.ValueGiven - price, FreeDressing = false };
@@ -95,13 +97,6 @@ internal static class TradeStockMachine
 		var remaining = state.Items.ToList();
 		remaining.RemoveAt(offerIndex);
 		return (true, state with { Items = remaining });
-	}
-
-	internal static TradeStockState ApplyPurchaseDecline(TradeStockState state, string itemId)
-	{
-		return state.BuildHealth >= 200f && state.Items.Any(item => item.Id == itemId)
-			? state with { Reputation = state.Reputation - 2f }
-			: state;
 	}
 
 	/// <summary>
@@ -162,7 +157,7 @@ internal static class TradeStockMachine
 	/// the overwrite restores the authoritative total).</summary>
 	internal static (bool Accepted, TradeStockState State) TryGiveItem(TradeStockState s, int value)
 	{
-		if (value <= 0 || s.TotalValueGiven >= MaxValueGiven)
+		if (!CanTrade(s.BuildHealth, s.Hostility) || value <= 0 || s.TotalValueGiven >= MaxValueGiven)
 		{
 			return (false, s);
 		}
@@ -205,13 +200,23 @@ internal static class TradeStockMachine
 	/// <summary>Threaten (TraderScript.cs:517-545): reputation cut, then the
 	/// outcome roll — the free items or the hostility (the acting player's held
 	/// gun lerps the roll toward success).</summary>
-	internal static TradeStockState Threaten(TradeStockState s, bool hasGun, float outcomeRoll, int freeRoll)
+	internal static TradeStockState Threaten(TradeStockState s, bool hasGun, float outcomeRoll, int freeRoll, bool dune = false)
 	{
+		if (!CanTrade(s.BuildHealth, s.Hostility) || s.Reputation < 30f)
+		{
+			return s;
+		}
+
 		var state = s with { Reputation = s.Reputation * 0.3f };
 		var num = hasGun ? outcomeRoll + (1f - outcomeRoll) * 0.25f : outcomeRoll; // Mathf.Lerp(num, 1f, 0.25f)
 		if (state.Character == 2)
 		{
 			num *= 0.5f;
+		}
+
+		if (dune)
+		{
+			num *= 1.3f;
 		}
 
 		if (num > 0.6f && state.Reputation > 30f)

@@ -5,6 +5,7 @@
 // returns: ok, mode, index, type, traderCount, traderX, traderY, valueGiven, totalValueGiven, reputation, itemCount, buildHealth, traders, credited, valueBefore, valueAfter, totalBefore, totalAfter, priceExpected, stockBefore, stockAfter, stockRemoved, bought, boughtType, beforeCount, afterCount, products, reason, error, detail, instanceId, distance
 //
 // Drives the game's own trader entry on the NEAREST TraderScript:
+//   mode=panel  — compare the displayed merchant, reputation, bar, lifetime credit and current balance with the open trader.
 //   mode=list   — the traders in this scene with their credit (valueGiven), reputation, stock and
 //     build health (the purchase gate).
 //   mode=create — Utils.Create(<type>) at the body's position and NOTHING else: the item lies where the
@@ -19,7 +20,7 @@
 //     caller to run mode=create and let a frame pass.
 //   mode=buy    — TraderScript.TryPurchase on the trader's stock entry <index>: the native purchase
 //     creates the item on this side (Utils.Create + AutoPickUpItem) — the LOCAL creation half; the
-//     run reads the host's table with container-read mode=host. The two silent refusal gates
+//     run reads the host's table with container-read mode=host. The two distinct refusal gates
 //     (build.health < 200, valueGiven < price) are pre-read and reported through reason, so a
 //     refusal is never confused with a purchase. mode=carried reads identified copies of <type> across
 //     the native body's slots, containers and wearables. The driver substitutes every declared argument.
@@ -82,6 +83,18 @@
 	}
 	var positionX = trader.transform.position.x.ToString("0.###", inv);
 	var positionY = trader.transform.position.y.ToString("0.###", inv);
+	if (mode == "panel") {
+		if (!camera.tradeMenu.activeSelf || camera.currentTrader != trader) { return "{\"ok\":false,\"error\":\"no-open-trader\"}"; }
+		var rep = UnityEngine.Mathf.Clamp((int)trader.reputation, 0, 200);
+		var credit = "<sprite index=9>" + trader.valueGiven + " <color=#333333><size=70%>(" + trader.totalValueGiven + "/" + TraderScript.MAX_VALUE_GIVEN + ")";
+		var matches = camera.traderRepText.text == "<sprite index=18>" + rep
+			&& camera.traderValueText.text == credit
+			&& camera.traderNameText.text == Locale.GetOther(camera.TraderIndexToLocaleName())
+			&& UnityEngine.Mathf.Abs(camera.traderRepBar.fillAmount - UnityEngine.Mathf.Clamp01(trader.reputation / 200f)) < 0.001f;
+		return Newtonsoft.Json.JsonConvert.SerializeObject(new { ok = matches, trader.character, trader.valueGiven, trader.totalValueGiven,
+			trader.reputation, bar = camera.traderRepBar.fillAmount, name = camera.traderNameText.text,
+			creditText = camera.traderValueText.text, repText = camera.traderRepText.text, stock });
+	}
 	if (mode == "list") {
 		var sb = new System.Text.StringBuilder();
 		var traders = 0;
@@ -209,6 +222,7 @@
 		return "{\"ok\":false,\"error\":\"bad-index\",\"detail\":\"index must name a stock entry (0.." + (stock - 1).ToString(inv) + ")\"}";
 	}
 	var entry = trader.items[index];
+	var reputationBefore = trader.reputation;
 	var priceExpected = trader.ItemPrice(entry);
 	var valueBeforeBuy = trader.valueGiven;
 	var stockBefore = stock;
@@ -254,6 +268,7 @@
 		+ ",\"itemCount\":" + stockAfter.ToString(inv)
 		+ ",\"boughtType\":\"" + entry.id + "\""
 		+ ",\"priceExpected\":" + priceExpected.ToString(inv)
+		+ ",\"reputationBefore\":" + reputationBefore.ToString("0.###", inv)
 		+ ",\"valueBefore\":" + valueBeforeBuy.ToString(inv)
 		+ ",\"stockBefore\":" + stockBefore.ToString(inv)
 		+ ",\"stockAfter\":" + stockAfter.ToString(inv)

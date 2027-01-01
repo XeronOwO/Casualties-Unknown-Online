@@ -294,7 +294,7 @@ loading and preservation of prior entries, not random selection frequencies.
 The working tree based on `73548ecb2` passed 104 focused tests, 950 repository checks and format. Two
 offline IP clients verified 61 Release files each and passed `crafting`. The add-on hash was
 `7E8E1B2BDB5AD3B5728933124E76DBF74A16AE43C73F1587A06612087C685CEF` before copy edits.
-Use `/casualties_craft_` followed by the action. Omitted positions use the issuer's cursor. Both cheat
+That build prefixed the actions with the mod ID and defaulted to the cursor. [Current commands](../../design/mechanics/console.md#casualties-craft-commands) use short names and player selectors. Both cheat
 gates refused guests independently. After a grant the overlapping host used `level_18 player`, the guest
 `level_25 @s` then `level_21 player`. Each changed only their skills. A multi-target unlock was refused.
 Guest `blueblood` set 250, added 125 and removed the reserve. Host queries read 373.59 after decay and

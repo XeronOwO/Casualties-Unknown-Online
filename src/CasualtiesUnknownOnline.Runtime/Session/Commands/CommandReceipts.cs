@@ -9,9 +9,9 @@ using CasualtiesUnknownOnline.Runtime.Time;
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>Hold the host's result until each selected body has actually tried the action.</summary>
-internal sealed class CommandReceipts : ISessionReset, IDisposable
+public sealed class CommandReceipts : ISessionReset, IDisposable
 {
-	private sealed record Batch(ulong Actor, string Verb, WorldGenerationMsg Generation, long Deadline, ConsoleAnswer Result, HashSet<ulong> Waiting)
+	private sealed record Batch(ulong Actor, string Verb, WorldGenerationMsg Generation, long Deadline, ConsoleAnswer Result, HashSet<ulong> Waiting, string? ModId)
 	{
 		internal List<ulong> Applied { get; } = [];
 		internal bool Partial { get; set; }
@@ -36,7 +36,7 @@ internal sealed class CommandReceipts : ISessionReset, IDisposable
 	}
 
 	internal ConsoleAnswer Run(ulong actor, string verb, WorldGenerationMsg generation, IEnumerable<ulong> targets,
-		ConsoleAnswer result, Func<ulong, ulong, bool> applyOrSend)
+		ConsoleAnswer result, Func<ulong, ulong, bool> applyOrSend, string? modId = null)
 	{
 		var selected = targets.Distinct().ToArray();
 		if (selected.Length == 1 && selected[0] == _session.LocalSteamId)
@@ -50,7 +50,7 @@ internal sealed class CommandReceipts : ISessionReset, IDisposable
 		}
 
 		var id = ++_nextId;
-		var batch = new Batch(actor, verb, generation, _time.NowMs + TimeoutMs, result, [.. selected]);
+		var batch = new Batch(actor, verb, generation, _time.NowMs + TimeoutMs, result, [.. selected], modId);
 		_pending.Add(id, batch);
 		foreach (var target in selected)
 		{
@@ -67,7 +67,7 @@ internal sealed class CommandReceipts : ISessionReset, IDisposable
 	internal void Accept(ulong sender, CommandAppliedMsg result, WorldGenerationMsg? generation)
 	{
 		if (_session is not { Role: SessionRole.Host, SessionActive: true } || sender == _session.LocalSteamId
-			|| !_pending.TryGetValue(result.ReceiptId, out var batch) || generation is null
+			|| !_pending.TryGetValue(result.ReceiptId, out var batch) || batch.ModId != result.ModId || generation is null
 			|| generation.RunEpoch != batch.Generation.RunEpoch || generation.LayerIndex != batch.Generation.LayerIndex)
 		{
 			return;

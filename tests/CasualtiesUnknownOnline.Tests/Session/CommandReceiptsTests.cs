@@ -26,6 +26,9 @@ public sealed class CommandReceiptsTests
 			(_, id) => { applied.ReceiptId = id; return true; });
 		Assert.False(pending.HasText);
 		receipts.Accept(3001, applied, generation);
+		applied.ModId = "another_mod";
+		receipts.Accept(GuestId, applied, generation);
+		applied.ModId = null;
 		receipts.Accept(GuestId, applied, new WorldGenerationMsg { RunEpoch = 8, LayerIndex = 3 });
 		Assert.Equal(before, console.Lines.Count);
 		Assert.Equal(seen, observer.Lines.Count);

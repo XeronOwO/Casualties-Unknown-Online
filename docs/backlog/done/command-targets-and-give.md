@@ -41,7 +41,7 @@ selection should work wherever the action makes sense for each match.
 - The Mod API already returns the complete selection. The sample does
   not narrow it. The bundled Craft commands do. Their argument grammar,
   operations, per-player outcomes and hints are tracked together in
-  [Craft commands](../todo/craft-command-contract.md).
+  [Craft commands](craft-command-contract.md).
 
 ## Delivery findings
 

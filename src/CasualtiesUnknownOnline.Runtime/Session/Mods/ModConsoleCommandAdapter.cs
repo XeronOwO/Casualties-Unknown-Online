@@ -2,8 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -18,7 +23,10 @@ internal sealed class ModConsoleCommandAdapter(
 	ModManifest manifest,
 	SessionService session,
 	IEntitySyncControl entities,
-	ILogger log) : IModConsoleCommands
+	ILogger log,
+	CommandReceipts receipts,
+	ItemKernelAuthority runFacts,
+	ILocalizationService localisation) : IModConsoleCommands
 {
 	private readonly HashSet<string> _registered = [with(StringComparer.OrdinalIgnoreCase)];
 
@@ -114,6 +122,16 @@ internal sealed class ModConsoleCommandAdapter(
 		return true;
 	}
 
+	public void ConfirmPlayerResult(ulong receiptId, bool applied)
+	{
+		if (receiptId != 0 && session is { Role: SessionRole.Guest, SessionActive: true, LocalInWorld: true }
+			&& ModPermissionGate.HasPermission(manifest, ModPermission.RegisterLocalCommand))
+		{
+			((ISessionControl)session).SendTo(session.HostSteamId, NetMsg.CommandApplied,
+				new CommandAppliedMsg { ReceiptId = receiptId, Applied = applied, ModId = manifest.Id });
+		}
+	}
+
 	private ConsoleAnswer Execute(ICommandDefinition command, IReadOnlyList<string> args, ulong? requester = null)
 	{
 		var typed = args.Count > 0 ? args[0] : "/" + command.Name;
@@ -122,6 +140,19 @@ internal sealed class ModConsoleCommandAdapter(
 		var executor = requester ?? session.LocalSteamId;
 		var targets = session.SessionActive && ModPermissionGate.HasPermission(manifest, ModPermission.ReadGameState)
 			? CommandPlayerTargets.Read(session, entities, executor) : [];
+		var generation = new KernelWorldGenerationSource(runFacts);
+		var stamp = generation.Stamp();
+		ConsoleAnswer Await(ulong player, ConsoleAnswer success, Func<ulong, bool> send)
+		{
+			if (command.Scope != CommandScope.HostRelayed || command.Permission != CommandPermission.Cheat
+				|| session.Role != SessionRole.Host || player == session.LocalSteamId || !targets.Any(t => t.SteamId == player)
+				|| stamp is null || WorldReportGeneration.Relate(generation.Current, stamp) != WorldGenerationRelation.Current
+				|| success.Kind != ConsoleAnswerKind.Success || !success.HasText || send is null)
+			{
+				return ConsoleAnswer.Refused("This player or world is not ready.", "travel.unavailable");
+			}
+			return receipts.Run(executor, command.Name, stamp, [player], success, (_, id) => send(id), manifest.Id);
+		}
 		return command.Invoke(new CommandInvocation(
 			command.Name,
 			alias,
@@ -129,6 +160,8 @@ internal sealed class ModConsoleCommandAdapter(
 			session.LocalSteamId,
 			executor,
 			targets,
+			id => ConsolePlayerName.Capture(session, id).Label(localisation),
+			Await,
 			ModSessionSnapshot.Capture(session)));
 	}
 
@@ -139,6 +172,8 @@ internal sealed class ModConsoleCommandAdapter(
 		ulong localSteamId,
 		ulong requesterSteamId,
 		IReadOnlyList<CommandSelectorResolver.Target> targets,
+		Func<ulong, string> label,
+		Func<ulong, ConsoleAnswer, Func<ulong, bool>, ConsoleAnswer> wait,
 		ISessionInfo session) : ICommandInvocation
 	{
 		public string Name { get; } = name;
@@ -152,6 +187,10 @@ internal sealed class ModConsoleCommandAdapter(
 		public ulong RequesterSteamId { get; } = requesterSteamId;
 
 		public IReadOnlyList<ulong> ResolvePlayers(string selector) => CommandSelectorResolver.Resolve(selector, targets);
+
+		public string? PlayerName(ulong steamId) => targets.Any(t => t.SteamId == steamId) ? label(steamId) : null;
+
+		public ConsoleAnswer AwaitPlayer(ulong steamId, ConsoleAnswer success, Func<ulong, bool> send) => wait(steamId, success, send);
 
 		public ISessionInfo Session { get; } = session;
 	}

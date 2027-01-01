@@ -228,7 +228,7 @@ docs/backlog/done/command-targets-and-give.md | keep | index | docs/backlog/READ
 docs/backlog/done/console-completion-and-usage.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/craft-artwork-scale.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/craft-chip-operation.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/craft-command-contract.md | keep | index | docs/backlog/README.md
+docs/backlog/done/craft-command-contract.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/encounter-audio.md | keep | index | docs/backlog/README.md
 docs/backlog/done/turret-warning-lifetime.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/laboratory-story-visuals.md | keep | index | docs/backlog/README.md

@@ -91,6 +91,12 @@ Pass the argument to `ResolvePlayers` without stripping quotes. A unique name wo
 
 An absent requester, missing permission, invalid selector or no match yields an empty list. Check the count before acting. Keep the result of a random selection for the entire operation. Each call draws again. Selecting a player grants no permission to change their state.
 
+Use `ctx.PlayerName(id)` to label each result. It returns `null` for a player outside the selection snapshot or without `ReadGameState`. For an optional player argument, resolve `@s` when omitted. Reserve `WorldPosition` for actual placement. A separate `at <position>` branch keeps coordinates out of the player list.
+
+For a `HostRelayed` cheat that changes a remote player's body, the host can return `ctx.AwaitPlayer(id, success, send)`. The callback receives a receipt ID. Include it in a host-only mod instruction and return whether the send succeeded. Validate the scene on receipt and apply each instruction once. The recipient calls `context.ConsoleCommands.ConfirmPlayerResult(receiptId, applied)` after applying or refusing it. Handle a local target directly.
+
+The immediate answer for a queued action is silent. Keep each selected player's receipt separate. Only the expected player and mod can complete it in the same layer. A refusal, departure or timeout goes to the requester. Other players see confirmed successes. These three methods are experimental.
+
 ## Answer a guest in their language
 
 Register the catalogues on both sides. The sample embeds [English](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json) and [Chinese](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json) JSON and reads them in [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs). Here is the same host reply with inline catalogues for mod ID `cuo.example`:

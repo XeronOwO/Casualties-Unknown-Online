@@ -1508,6 +1508,7 @@ internal static class CaseRegistry
 		new GiveItemCase(),
 		new CommandGiveCase(),
 		new LayerModifiersCase(),
+		new CraftCommandsCase(),
 		new DirectGestureCase(),
 		new LocationPingCase(),
 		new DirectCadenceCase(),

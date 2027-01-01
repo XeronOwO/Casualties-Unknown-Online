@@ -1,6 +1,6 @@
 // recipe: grant-census
 // args: id=s member=s
-// serves: command-give
+// serves: command-give, craft-commands
 // Read every matching kernel ID, each local hand or bag root and standalone world copies.
 ((System.Func<string>)(() => {
 	var definition = {{s:id}};

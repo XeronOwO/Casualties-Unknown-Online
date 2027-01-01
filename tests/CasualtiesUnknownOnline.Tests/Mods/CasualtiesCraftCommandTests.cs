@@ -1,3 +1,4 @@
+using System.Linq;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -11,8 +12,6 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 
 public sealed class CasualtiesCraftCommandTests
 {
-	private const string Prefix = "/casualties_craft_";
-
 	[Theory]
 	[InlineData("NaN,1")]
 	[InlineData("2,Infinity")]
@@ -37,18 +36,19 @@ public sealed class CasualtiesCraftCommandTests
 			foreach (var action in new[] { "locate_lime_lifepod", "blueblood", "unlock_brainsurgery", "brainsurgery_prepared",
 				"level_18", "level_21", "level_25", "oploots" })
 			{
-				var name = (Prefix + action).Substring(1);
+				var name = action;
+				Assert.False(Mod(host).Context.ConsoleCommands.IsRegistered("casualties_craft_" + name));
 				Assert.True(Mod(host).Context.ConsoleCommands.IsRegistered(name));
 				Assert.True(Mod(guest).Context.ConsoleCommands.IsRegistered(name));
-				Assert.DoesNotContain(guest.Services.GetRequiredService<ICommandCompletionSource>().Suggest(Prefix), s => s.Text == name);
+				Assert.DoesNotContain(guest.Services.GetRequiredService<ICommandCompletionSource>().Suggest("/" + name), s => s.Text == name);
 			}
-			Assert.False(guest.Services.GetRequiredService<ICommandControl>().TryExecute(Prefix + "unlock_brainsurgery @s"));
+			Assert.False(guest.Services.GetRequiredService<ICommandControl>().TryExecute("/unlock_brainsurgery @s"));
 			Assert.False(Mod(guest).SurgeryUnlocked);
 		}
 	}
 
 	[Fact]
-	public void APointAndAnExplicitSelectorEachAddressOnePatientWithoutGrantingTheWholeParty()
+	public void PlayerArgumentsOfferSelectorsAndKeepWorldPositionsOnExplicitPlacementOnly()
 	{
 		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, CasualtiesCraftTests.Install);
 		using (host)
@@ -56,21 +56,60 @@ public sealed class CasualtiesCraftCommandTests
 		{
 			Enter(host, guest);
 			var console = host.Services.GetRequiredService<ICommandControl>();
-			console.TryExecute(Prefix + "unlock_brainsurgery @a");
-			Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
-			console.TryExecute(Prefix + "unlock_brainsurgery 40,40");
-			Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
-			Assert.True(console.TryExecute(Prefix + "unlock_brainsurgery 5,4"));
-			Assert.True(Mod(guest).SurgeryUnlocked);
-			Assert.False(Mod(host).SurgeryUnlocked);
-			Assert.True(console.TryExecute(Prefix + "unlock_brainsurgery @s"));
+			var commands = host.Services.GetRequiredService<ICommandCompletionSource>();
+			foreach (var input in new[] { "/blueblood addvolume 1 ", "/blueblood remove ", "/blueblood query ",
+				"/level_21 ", "/unlock_brainsurgery ", "/brainsurgery_prepared ", "/oploots " })
+			{
+				var words = commands.Suggest(input).Select(x => x.Text).ToArray();
+				Assert.Contains("@s", words);
+				Assert.Contains("@a", words);
+				Assert.DoesNotContain("player", words);
+				Assert.DoesNotContain("cursor", words);
+			}
+			Assert.Contains(commands.Suggest("/oploots at "), x => x.Text == "cursor");
+			Assert.DoesNotContain(commands.Suggest("/blueblood query "), x => x.Text == "at");
+			foreach (var line in new[] { "/unlock_brainsurgery 5,4", "/blueblood query 5,4", "/blueblood setvolume NaN @s",
+				"/blueblood addvolume -1 @s", "/blueblood query @a[id=0]" })
+			{
+				console.TryExecute(line);
+				Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
+			}
+			Assert.False(Mod(guest).SurgeryUnlocked);
+			Assert.True(console.TryExecute("/unlock_brainsurgery"));
 			Assert.True(Mod(host).SurgeryUnlocked);
-			console.TryExecute(Prefix + "blueblood addvolume -1 @s");
-			Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
-			console.TryExecute(Prefix + "blueblood setvolume NaN @s");
-			Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
-			Assert.True(console.TryExecute(Prefix + "blueblood query 5,4"));
-			Assert.Equal(ConsoleLineKind.Success, console.Lines[^1].Kind);
+			Assert.False(Mod(guest).SurgeryUnlocked);
+			Assert.True(console.TryExecute("/unlock_brainsurgery @a"));
+			Assert.True(Mod(guest).SurgeryUnlocked);
+		}
+	}
+
+	[Fact]
+	public void EveryBloodOperationUsesTheSelectedOwnersAndQueriesReportBothPlayers()
+	{
+		var (host, guest) = TestNode.CreatePair(1001, 2001, 9001, CasualtiesCraftTests.Install);
+		using (host)
+		using (guest)
+		{
+			Enter(host, guest);
+			var console = host.Services.GetRequiredService<ICommandControl>();
+			Assert.True(console.TryExecute("/blueblood setvolume 100 @a"));
+			Assert.Equal(100, Mod(host).Blood.Volume);
+			Assert.Equal(100, Mod(guest).Blood.Volume);
+			Assert.True(console.TryExecute("/blueblood addvolume 50"));
+			Assert.Equal(150, Mod(host).Blood.Volume);
+			Assert.Equal(100, Mod(guest).Blood.Volume);
+			Assert.True(console.TryExecute("/blueblood addvolume 20 @a"));
+			Assert.Equal(170, Mod(host).Blood.Volume);
+			Assert.Equal(120, Mod(guest).Blood.Volume);
+			var count = console.Lines.Count;
+			Assert.True(console.TryExecute("/blueblood query @a"));
+			var answers = console.Lines.Skip(count).Where(row => row.Key == "casualties_craft.command.volume").ToArray();
+			Assert.Equal(2, answers.Length);
+			Assert.Contains(answers, row => row.Text.Contains("170"));
+			Assert.Contains(answers, row => row.Text.Contains("120"));
+			Assert.True(console.TryExecute("/blueblood remove @a"));
+			Assert.Equal(0, Mod(host).Blood.Volume);
+			Assert.Equal(0, Mod(guest).Blood.Volume);
 		}
 	}
 

@@ -534,6 +534,7 @@ member|ChatMsg|2|string|single
 member|CheatPermissionsMsg|1|uint64|repeated
 member|CommandAppliedMsg|1|uint64|single
 member|CommandAppliedMsg|2|bool|single
+member|CommandAppliedMsg|3|string|single
 member|CommandFeedbackMsg|1|uint64|single
 member|CommandFeedbackMsg|2|string|single
 member|CommandFeedbackMsg|3|ConsoleAnswerPartMsg|repeated

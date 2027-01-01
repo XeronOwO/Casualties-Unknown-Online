@@ -69,7 +69,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 | `Network` | 模组消息通道，即[匿名通道](glossary.md)（anonymous tunnel）那一种形式。 |
 | `Packets` | [声明数据包](glossary.md)（declared packet）：模组自己拥有的消息 id，带自己的发送方与投递策略和自己的[处理链](glossary.md)（packet chain），实验性。 |
 | `Commands` | 主机权威命令。 |
-| `ConsoleCommands` | 用 `ConsoleCommandDefinition` 声明[斜杠命令](../how-to/write-console-commands.md)的名称、别名、语法、补全、权限和作用域。`Local` 在本机执行，`HostRelayed` 由主机上的同一模组执行，结果只回复发起人。`ICommandInvocation.LocalSteamId` 是执行端的玩家 ID，`RequesterSteamId` 是发起人的 ID。`ResolvePlayers(selector)` 需要 `ReadGameState` 权限，以发起人为基准返回选中的玩家 ID。 |
+| `ConsoleCommands` | 用 `ConsoleCommandDefinition` 声明[斜杠命令](../how-to/write-console-commands.md)的名称、别名、语法、补全、权限和作用域。`Local` 在本机执行，`HostRelayed` 由主机上的同一模组执行，结果回复发起人，已完成的共享作弊操作也会通知其他玩家。`ICommandInvocation.LocalSteamId` 是执行端的玩家 ID，`RequesterSteamId` 是发起人的 ID。`ResolvePlayers(selector)` 需要 `ReadGameState` 权限，以发起人为基准返回选中的玩家 ID。用 `PlayerName(id)` 标明每条结果对应的玩家。主机转发的作弊命令可以通过 `AwaitPlayer` 等待接收端调用 `ConfirmPlayerResult` 确认执行结果。 |
 | `Localisation` | `RegisterCatalog(language, json)` 注册扁平语言表，键须在本模组命名空间下，框架内置文本保持不变。`Format(key, args)` 按本机语言生成界面文字，缺少翻译时依次回退到英文和键名。 |
 | `State` | 主机持久化的模组状态。 |
 | `WorldState` | 随当前 CUO 世界保存的实验性模组值；物品值使用 CUO 已有的物品 id。 |

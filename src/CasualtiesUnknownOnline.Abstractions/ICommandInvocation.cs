@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Abstractions;
@@ -39,6 +40,18 @@ public interface ICommandInvocation
 	/// </summary>
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	IReadOnlyList<ulong> ResolvePlayers(string selector);
+
+	/// <summary>Display label for a player in the same command snapshot. Requires ReadGameState.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	string? PlayerName(ulong steamId);
+
+	/// <summary>
+	/// Host-relayed cheat commands may defer one remote player's success until that player confirms the action.
+	/// Send the supplied receipt ID with the mod instruction and return whether it was sent. Return the resulting
+	/// answer to the console. A queued result is silent until confirmation, departure or timeout.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	ConsoleAnswer AwaitPlayer(ulong steamId, ConsoleAnswer success, Func<ulong, bool> send);
 
 	/// <summary>The session state at execution time.</summary>
 	ISessionInfo Session { get; }

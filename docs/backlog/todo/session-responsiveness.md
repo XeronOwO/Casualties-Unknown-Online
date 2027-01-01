@@ -33,3 +33,11 @@ Build `3791e917d` exposed three distinct signals outside the paired liquid fill 
   baselines. Besides the modal capture, include world entry, normal
   simulation and console activity. Check sample coverage before drawing
   conclusions from short recordings.
+
+- [ ] Profile a two-player `/oploots @a` after surgical preparation in the
+  `craft-commands` case. On the IP acceptance build with Casualties Craft
+  SHA-256 prefix `279F5D3044DB`, the host stalled 2,046 ms while processing
+  741 messages. CharacterData took 975 ms in total. The guest stalled
+  1,128 ms with 1,033 messages, including 904 ms in KernelEnvelope.
+  Only one stack sample fell inside the host capture. Measure traffic,
+  dispatch work and GC separately. Check other bulk equipment grants.

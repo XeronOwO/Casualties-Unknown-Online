@@ -38,6 +38,7 @@ public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModC
 		ModChannel channel,
 		ModRegistry registry,
 		ConsoleCommandRegistry consoleCommands,
+		CommandReceipts receipts,
 		CommandRelayHub consoleRelay,
 		ILocalizationService localisation,
 		PacketSender sender,
@@ -74,7 +75,7 @@ public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModC
 		_commands = new ModCommandService(_catalog, session, sender, time, consoleRelay, log);
 		// The console's relayed commands travel on the frames this domain owns; the console never touches the wire itself.
 		consoleRelay.Send = _commands.SubmitConsoleCommand;
-		_lifecycle = new ModLifecycle(_catalog, _commands, consoleCommands, _stateStore, worldStateStore, _dataStore, _statusStore, _buildingRuntime, session, channel, registry, time, loggerFactory, log, remoteVitals, remoteInventory, entities, itemFacts, runFacts, localisation, entitySpawner, itemSpawner, tilePlacer, structurePlacer, liquidPlacer, nativeApiProvider, this, contentStore, liquidEffectStore, itemEffectStore, resourceCompletionStages, configuration, combat);
+		_lifecycle = new ModLifecycle(_catalog, _commands, consoleCommands, receipts, _stateStore, worldStateStore, _dataStore, _statusStore, _buildingRuntime, session, channel, registry, time, loggerFactory, log, remoteVitals, remoteInventory, entities, itemFacts, runFacts, localisation, entitySpawner, itemSpawner, tilePlacer, structurePlacer, liquidPlacer, nativeApiProvider, this, contentStore, liquidEffectStore, itemEffectStore, resourceCompletionStages, configuration, combat);
 	}
 
 	public void Initialize()

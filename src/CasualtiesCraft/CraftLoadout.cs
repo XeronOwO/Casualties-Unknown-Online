@@ -8,17 +8,12 @@ internal sealed class CraftLoadout(Vector2 point, Body? body)
 	internal static bool InWorld(float x, float y) =>
 		Mathf.Abs(x) < WorldGeneration.world.halfWidth && Mathf.Abs(y) < WorldGeneration.world.halfHeight;
 
-	internal static void Give(CasualtiesCraftMod mod, string action, float amount, float x, float y, bool equip)
+	internal static void Give(CasualtiesCraftMod mod, string action, float x, float y, bool equip)
 	{
 		var body = equip ? PlayerCamera.main.body : null;
 		var loadout = new CraftLoadout(new Vector2(x, y), body);
 		switch (action)
 		{
-			case "setvolume":
-			case "addvolume":
-			case "remove":
-				mod.BloodSync.SetVolume(amount, action == "addvolume");
-				break;
 			case CraftCommands.Prepare:
 				loadout.Prepare(mod);
 				break;

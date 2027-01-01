@@ -133,8 +133,10 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Syntax|pro
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Usage|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Alias|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Arguments|property|-> IReadOnlyList<string> { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.AwaitPlayer(ulong steamId, ConsoleAnswer success, Func<ulong, bool> send)|method|-> ConsoleAnswer
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.LocalSteamId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Name|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.PlayerName(ulong steamId)|method|-> string?
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.RequesterSteamId|property|-> ulong { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.ResolvePlayers(string selector)|method|-> IReadOnlyList<ulong>
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Session|property|-> ISessionInfo { get; }
@@ -211,6 +213,7 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Slide
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Text(string key, string defaultValue, int maxLength, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<string>
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfiguration.Toggle(string key, bool defaultValue, Func<string> label, Func<string>? description = null, ModSettingScope scope = Local)|method|-> IModSetting<bool>
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConfigurationFile.UseFile(TFile file)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.ConfirmPlayerResult(ulong receiptId, bool applied)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.IsRegistered(string name)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.Register(ICommandDefinition command)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModConsoleCommands.Unregister(string name)|method|-> bool

@@ -26,4 +26,8 @@ public interface IModConsoleCommands
 	/// is never removed.
 	/// </summary>
 	bool Unregister(string name);
+
+	/// <summary>Confirm one host-issued command receipt after applying or refusing that mod's instruction locally.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	void ConfirmPlayerResult(ulong receiptId, bool applied);
 }

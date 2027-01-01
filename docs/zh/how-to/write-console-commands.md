@@ -91,6 +91,12 @@ var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx 
 
 发起人不在场、缺少权限、选择器无效或无人匹配时，结果为空列表。执行操作前先检查人数。随机选择会在每次调用时重新抽取，同一次操作要复用第一次的结果。选中玩家不会授予修改其状态的权限。
 
+用 `ctx.PlayerName(id)` 标明每条结果对应的玩家。玩家不在本次命令的在场名单中，或模组没有 `ReadGameState` 权限时，返回 `null`。玩家参数可省略时，默认解析 `@s`。只有实际需要指定位置时才用 `WorldPosition`。可以单独声明 `at <位置>` 分支，避免让玩家在选人时看到坐标候选。
+
+如果 `HostRelayed` 作弊命令需要在其他玩家的客户端上修改角色，主机可以返回 `ctx.AwaitPlayer(id, success, send)`。发送回调会收到回执编号。把编号放进仅允许主机发送的模组消息中，返回消息是否发出。接收端先核对当前场景，确保每条指令只执行一次。在执行或拒绝后调用 `context.ConsoleCommands.ConfirmPlayerResult(receiptId, applied)`。目标是主机自己时，直接在本机处理。
+
+成功发出消息后，命令暂时不显示结果。多人操作要为每位玩家分别保留回执。只有指定玩家的同一模组能在当前层确认结果。操作被拒绝、目标离开或等待超时时，只有发起人会看到提示。其他人能看到已确认的成功结果。以上三个方法均为实验性接口。
+
 ## 让客机用自己的语言显示主机回复
 
 两端都要注册语言表。示例把[英文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json)和[中文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json)两个 JSON 文件嵌入程序集，由 [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs) 读取。以下用模组 ID `cuo.example` 直接注册同一条回复：

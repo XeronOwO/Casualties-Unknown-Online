@@ -203,10 +203,14 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		Require(StringValue(opened, "input") == "/give @a[" && Count(opened, "total") > 1, "filter keys did not open");
 
 		await Usage("/give @s bandage ");
-		var blood = names.SingleOrDefault(name => name == "blueblood" || name.EndsWith("_blueblood", StringComparison.Ordinal));
-		if (blood is not null)
+		if (names.Contains("blueblood"))
 		{
-			await Usage("/" + blood + " addvolume ");
+			await Usage("/blueblood addvolume ");
+			await Draft("/blueblood addvolume 1 @");
+			var target = await UntilAsync(() => Input("read"), row => Boolean(row, "usageVisible") && Count(row, "total") >= 3
+				&& StringValue(row, "item") == "@a", "blood player selector", token);
+			Require(!StringValue(target, "syntax").Contains("position", StringComparison.OrdinalIgnoreCase), "blood still asks for coordinates");
+			context.Read("blood player selector", target);
 			foreach (var part in new[] { "jam", "casualties_craft:jam" })
 			{
 				await Draft("/give @s " + part);

@@ -34,6 +34,7 @@ internal sealed class ModContext(
 	ModBuildingRuntimeStore buildingRuntime,
 	ModCommandService commands,
 	ConsoleCommandRegistry consoleCommands,
+	CommandReceipts receipts,
 	IEntitySyncControl entities,
 	RemoteVitalsService remoteVitals,
 	RemoteInventoryService remoteInventory,
@@ -61,7 +62,7 @@ internal sealed class ModContext(
 	private readonly ModNetworkAdapter _network = new(channel, manifest, frameworkLog);
 	private readonly ModPacketsAdapter _packets = new(channel, manifest, sessionService, frameworkLog);
 	private readonly ModCommandService.ModCommandAdapter _commands = commands.CreateAdapter(manifest);
-	private readonly ModConsoleCommandAdapter _consoleCommands = new(consoleCommands, manifest, sessionService, entities, frameworkLog);
+	private readonly ModConsoleCommandAdapter _consoleCommands = new(consoleCommands, manifest, sessionService, entities, frameworkLog, receipts, runFacts, localisation);
 	private readonly IModState _state = stateStore.CreateStateAdapter(manifest, sessionService);
 	private readonly IModWorldState _worldState = worldStateStore.CreateAdapter(manifest, sessionService, itemFacts);
 	private readonly IModData _data = dataStore.CreateDataAdapter(manifest, sessionService);

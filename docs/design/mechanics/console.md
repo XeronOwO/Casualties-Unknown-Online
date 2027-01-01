@@ -97,6 +97,21 @@ The CUO aliases are `?` for `/help`, `list` for `/players`, `tell` and `w` for `
 only when the game marks it custom and its name remains in the native settings list. Its expanded lines are checked by
 the same CUO registry, so an alias cannot shadow a hidden host-only name or a cheat-gated command.
 
+## Casualties Craft commands
+
+With the add-on enabled, `blueblood`, `unlock_brainsurgery`, `brainsurgery_prepared`, `oploots`, `level_18`,
+`level_21` and `level_25` take a player name, ID or selector. Omission selects the issuer. For example,
+`/blueblood addvolume 100 @a` issues a separate change for each player and `/blueblood query @a` lists their
+volumes. Use `setvolume` with a nonnegative amount or `remove` without an amount.
+
+Use `/oploots at cursor` or `/brainsurgery_prepared at 10,20` for placement without changing a nearby player.
+`/locate_lime_lifepod` takes no player argument. Only content addresses carry the namespace, as in
+`casualties_craft:chipjammer`. The add-on uses the shared permission, selector and command receipt paths.
+A confirmed remote result identifies its target. The host checks the patient's current position before placing
+a table. Patients at the same site in one command share a table. Every owner receives their own equipment at
+their current position. Occupied slots leave the new gear on the ground. A failed placement for one patient
+does not prevent another patient from receiving equipment.
+
 ## Layer modifiers
 
 Choose the native number from the named suggestions. For example, `/applylayermodifier 10 false` ends a solar flare.

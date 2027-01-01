@@ -79,17 +79,17 @@ internal sealed class BloodSession
 		_local.Reset();
 	}
 
-	internal void SetVolume(float amount, bool add = false)
+	internal bool SetVolume(float amount, bool add = false)
 	{
 		if (!float.IsFinite(amount) || amount < 0)
 		{
-			return;
+			return false;
 		}
 		Update(Environment.TickCount, true);
 		var next = add ? _local.Volume + amount : amount;
 		if (!float.IsFinite(next))
 		{
-			return;
+			return false;
 		}
 		_local.Restore(next, next == 0 ? 0 : _local.StoredOxygen);
 		if (_ready)
@@ -102,6 +102,7 @@ internal sealed class BloodSession
 			_volumeReplaced = true;
 			_oxygenCleared |= amount == 0;
 		}
+		return true;
 	}
 
 	internal void Infuse(float ml)

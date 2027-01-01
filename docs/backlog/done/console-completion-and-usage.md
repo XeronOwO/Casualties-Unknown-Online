@@ -59,7 +59,7 @@ SHA-256 prefixes matched for the plugin (`19CE07166543`), adapter
   give and the installed blue blood volume command. Both `jam` and
   `casualties_craft:jam` inserted `casualties_craft:chipjammer`.
   The add-on's command names and target syntax have a separate
-  [work item](../todo/craft-command-contract.md).
+  [work item](craft-command-contract.md).
 - The original route check expected two retired commands to remain
   available. The corrected check accounted for all 48 native entries,
   including 16 local utilities and exactly two retired commands.

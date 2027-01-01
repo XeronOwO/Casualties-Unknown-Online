@@ -1,6 +1,6 @@
 # Playtest log review
 
-- Status: Todo
+- Status: In progress
 - Priority: High
 - Playtest 2027-01-01 · Cross-check both participants
 

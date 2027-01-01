@@ -81,7 +81,7 @@ selection across render gaps and replay replies on the trader's own talker.
 Neither live log recorded an inventory refresh failure or null reference.
 The Release build had no warnings or errors. All 8,909 functional and
 1,014 normative tests passed, as did the solution formatting check.
-Track list geometry and final-row input in the [storefront ticket](../in-progress/trader-shop-layout.md).
+Track list geometry and final-row input in the [storefront ticket](../done/trader-shop-layout.md).
 
 ## Reopened during storefront verification
 

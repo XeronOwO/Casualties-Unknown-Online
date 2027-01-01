@@ -3,7 +3,7 @@
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 
 ### In progress
-- [Trader storefront](in-progress/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
+- [Playtest log review](in-progress/playtest-log-review.md) — **High** — Classify warnings and errors on both peers and track overlooked defects.
 ### Review
 ### Todo
 - [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
@@ -26,7 +26,6 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 - [Party readiness](todo/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.
-- [Playtest log review](todo/playtest-log-review.md) — **High** — Account for every warning and error in the playtest, including symptoms that went unnoticed.
 - [Session responsiveness](todo/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
@@ -45,6 +44,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Trader storefront](done/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 - [Host stall](done/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 - [Skin Sync](done/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.

@@ -25,6 +25,13 @@ can see. Each client moves only its own camera.
   playing. A selector must name a single teammate. No controls can move the
   watched player or operate their inventory through the camera.
 
+The follow camera centers on the watched player until the visible area
+reaches an edge of the current layer. Near an edge the player can move
+away from the center of the screen. The limits follow the local zoom
+and aspect ratio. Free view and the return to the local body use native
+camera positioning. The radiation front stays in the world and becomes
+visible when it reaches the view.
+
 ## What the game itself does
 
 The native death sequence opens the end screen. The camera normally follows

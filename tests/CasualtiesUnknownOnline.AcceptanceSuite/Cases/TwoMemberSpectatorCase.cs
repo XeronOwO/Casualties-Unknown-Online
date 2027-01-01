@@ -60,7 +60,8 @@ internal sealed class TwoMemberSpectatorCase : TwoMemberCase
 		{
 			var reading = await UntilAsync(() => fixture.ReadAsync(host, "spectator-read", token),
 				x => Text(x, "watching") == id && x.GetProperty("gateActive").GetBoolean() == (id != "0")
-					&& x.GetProperty("woundBodyIsCamera").GetBoolean() == (id == "0"), label, token);
+					&& x.GetProperty("woundBodyIsCamera").GetBoolean() == (id == "0")
+				&& SpectatorRulesCase.WithinWorld(x), label, token);
 			context.Read(label, reading);
 			Require(!reading.GetProperty("free").GetBoolean() && !reading.GetProperty("command").GetBoolean(), "unexpected override");
 		}

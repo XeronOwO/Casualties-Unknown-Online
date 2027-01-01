@@ -150,7 +150,8 @@ internal sealed class SpectatorRulesCase : AcceptanceCase
 
 		async Task<JsonElement> View(string side, Func<JsonElement, bool> ready, string label)
 		{
-			var state = await UntilAsync(() => fixture.ReadAsync(side, "spectator-read", token), ready, label, token);
+			var state = await UntilAsync(() => fixture.ReadAsync(side, "spectator-read", token),
+				x => ready(x) && WithinWorld(x), label, token);
 			context.Read((side == host ? "host " : "member ") + label, state);
 			return state;
 		}
@@ -193,6 +194,11 @@ internal sealed class SpectatorRulesCase : AcceptanceCase
 		&& Number(x, "shaderBrainDamage") == 0f && Number(x, "shaderPain") == 0f && Number(x, "shaderBlur") == 0f;
 
 	private static bool Flag(JsonElement x, string key) => x.GetProperty(key).GetBoolean();
+
+	internal static bool WithinWorld(JsonElement x) =>
+		Math.Abs(Number(x, "cameraX")) <= Number(x, "limitX") + 0.05
+		&& Math.Abs(Number(x, "cameraY")) <= Number(x, "limitY") + 0.05
+		&& !Flag(x, "parkedLineInView");
 
 	private static bool Following(JsonElement x) => Flag(x, "gateActive") && Flag(x, "hudBodyIsWound")
 		&& !Flag(x, "woundBodyIsCamera") && Text(x, "watching") != "0";

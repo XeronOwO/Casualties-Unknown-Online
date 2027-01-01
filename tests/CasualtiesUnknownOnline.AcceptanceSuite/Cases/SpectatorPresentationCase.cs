@@ -47,7 +47,7 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			await EnterSpectatorAsync(context, host, memberId, cancellationToken).ConfigureAwait(false);
 
 			// Seed AFTER the watch starts: the host's simulated clone lets limb pain decay at the
-			// game's own rate, so a wound seeded before the setup would be flat before the first read.
+			// game's own rate. The spectator must receive the real status update.
 			await SeedWatchedPainAsync(context, cancellationToken).ConfigureAwait(false);
 
 			// Pain and prosthetic: the screen shader and the limb strip are the watched body's.
@@ -223,7 +223,8 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			if (Boolean(member, "ok") && Boolean(view, "gateActive") && Boolean(view, "hudBodyIsWound")
 				&& Math.Abs(Number(member, "posX") - origin) >= 1 && Math.Abs(Number(view, "cameraX") - origin) >= 1
 				&& Math.Abs(Number(view, "woundX") - Number(member, "posX")) <= 1.5 && Math.Abs(Number(view, "woundY") - Number(member, "posY")) <= 1.5
-				&& Math.Abs(Number(view, "cameraX") - Number(view, "woundX")) <= 6 && Math.Abs(Number(view, "cameraY") - Number(view, "woundY")) <= 6)
+				&& view is { } current && SpectatorRulesCase.WithinWorld(current)
+				&& NearVisibleTarget(current, "X") && NearVisibleTarget(current, "Y"))
 			{
 				context.Read("watched at camera sample", member);
 				context.Read("camera after the walk", view);
@@ -235,31 +236,18 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		throw new AssertionException("camera did not follow the moving member: " + Raw(view) + ", member " + Raw(member));
 	}
 
+	private static bool NearVisibleTarget(JsonElement view, string axis)
+	{
+		var limit = Number(view, "limit" + axis);
+		var expected = Math.Clamp(Number(view, "wound" + axis), -limit, limit);
+		return Math.Abs(Number(view, "camera" + axis) - expected) <= 1.5;
+	}
+
 	private static async Task SeedWatchedPainAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		Exception? last = null;
-		for (var attempt = 0; attempt < 4; attempt++)
-		{
-			try
-			{
-				var seeded = await context.MemberRecipeAsync("wound-seed", cancellationToken,
-					("limb", "5"), ("force", "100"), ("infection", "0")).ConfigureAwait(false);
-				context.Read("watched wound", seeded);
-				Require(Boolean(seeded, "ok"), "the watched body's wound could not be seeded: " + Raw(seeded));
-
-				// The clone recomputes averagePain when the limb report applies; give the 1 Hz/10 Hz snapshot a
-				// moment before the spectator probe reads it.
-				await Task.Delay(TimeSpan.FromMilliseconds(800), cancellationToken).ConfigureAwait(false);
-				return;
-			}
-			catch (Exception exception) when (exception is DriverException or InvalidOperationException)
-			{
-				last = exception;
-				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-			}
-		}
-
-		throw new AssertionException("the watched body's wound could not be seeded after four attempts: " + last?.Message);
+		var seeded = await context.MemberRecipeAsync("spectator-pain", cancellationToken).ConfigureAwait(false);
+		context.Read("watched limb pain", seeded);
+		Require(Boolean(seeded, "ok") && Number(seeded, "pain") == 65, "could not stage limb pain: " + Raw(seeded));
 	}
 
 	private static async Task EnterSpectatorAsync(CaseContext context, string host, string memberId, CancellationToken cancellationToken)

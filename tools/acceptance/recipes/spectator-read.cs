@@ -5,7 +5,7 @@
 //          woundLimb3Prosthetic, woundLimb3Item, woundLimb5Pain, woundLimb5Skin, cameraLimb4Prosthetic, shaderPain, shaderBlood,
 //          shaderLowOxy, shaderBrainDamage, shaderBloodloss, shaderBlur, shaderDistort,
 //          blackAmount, sleepFill, sleepFillAlpha, ecgActive, vignetteAlpha, consciousnessFadeAlpha,
-//          worldSoundsTotal, error
+//          worldSoundsTotal, limitX, limitY, parkedLineInView, error
 //
 // What the spectator's own client is presenting: the camera's local body, the body the native
 // WoundView limb strip draws (WoundView.cs:437-502, including the prosthetic icon at 502), the
@@ -84,6 +84,13 @@
 	var cameraLimb = camera.body.limbs != null && camera.body.limbs.Length > 4 ? camera.body.limbs[4] : null;
 	var woundPainLimb = wound.limbs != null && wound.limbs.Length > 5 ? wound.limbs[5] : null;
 
+	var lens = Camera.main;
+	var layer = WorldGeneration.world;
+	if (lens == null || layer == null) return "{\"ok\":false,\"error\":\"no-world-camera\"}";
+	var limitX = Mathf.Max(0f, layer.width * 0.5f - lens.orthographicSize * lens.aspect);
+	var limitY = Mathf.Max(0f, layer.height * 0.5f - lens.orthographicSize);
+	var line = RadiationLine.line;
+	var parked = line != null && !line.active && lens.WorldToViewportPoint(line.transform.position).y <= 1f;
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	return "{\"ok\":true"
 		+ ",\"frame\":" + Time.frameCount.ToString(inv)
@@ -102,6 +109,9 @@
 		+ ",\"crisis\":" + (crisis != null && crisis.isPlaying ? "true" : "false")
 		+ ",\"command\":" + (control.IsCommandSpectator ? "true" : "false")
 		+ ",\"cameraBody\":\"" + (camera.body.name ?? "").Replace("\"", "'") + "\""
+		+ ",\"limitX\":" + limitX.ToString("0.###", inv)
+		+ ",\"limitY\":" + limitY.ToString("0.###", inv)
+		+ ",\"parkedLineInView\":" + (parked ? "true" : "false")
 		+ ",\"cameraX\":" + ((double)camera.transform.position.x).ToString("0.###", inv)
 		+ ",\"cameraY\":" + ((double)camera.transform.position.y).ToString("0.###", inv)
 		+ ",\"bodyX\":" + ((double)camera.body.transform.position.x).ToString("0.###", inv)

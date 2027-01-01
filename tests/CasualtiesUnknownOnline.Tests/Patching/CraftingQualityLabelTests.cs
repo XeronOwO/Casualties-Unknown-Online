@@ -317,6 +317,47 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 	}
 
 	[Fact]
+	public void NaturalLootPreservesNativeOrderAndOnlyExcludesActualInjections()
+	{
+		var saved = GetStaticField("Liquids", "Registry");
+		var language = GetStaticField("Locale", "currentLang");
+		try
+		{
+			SetStaticField("Liquids", "Registry", NewGameTable("LiquidType"));
+			SetStaticField("Locale", "currentLang", Activator.CreateInstance(GameType("Language"))!);
+			var provider = CreateLiquidProvider();
+			var registry = (IDictionary)GetStaticField("Liquids", "Registry");
+			IDictionary Pool() => (IDictionary)provider.GetType()
+				.GetMethod("NaturalLootPool", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(provider, null)!;
+			AddVanillaLiquid("water");
+			AddVanillaLiquid("fuel");
+			AddVanillaLiquid("milk");
+			Assert.Same(registry, Pool());
+			foreach (var spec in Catalog.Liquids(id => id, new BloodReserve()))
+			{
+				Assert.True(TryBind(provider, spec, Catalog.ModId));
+			}
+			Assert.True(TryBind(provider, new ModLiquidDefinition { Id = "tonic", DisplayName = "Tonic" }, "sample"));
+			InvokeUpdate(provider);
+			Assert.Equal(["water", "fuel", "milk"], Pool().Keys.Cast<string>());
+			Assert.True(registry.Contains("blueblood"));
+			Assert.True(registry.Contains("concentratednutrientsolution"));
+			Assert.True(registry.Contains("tonic"));
+			AddVanillaLiquid("blueblood");
+			Assert.Equal(["water", "fuel", "milk", "blueblood"], Pool().Keys.Cast<string>());
+			SetStaticField("Liquids", "Registry", NewGameTable("LiquidType"));
+			AddVanillaLiquid("water");
+			InvokeUpdate(provider);
+			Assert.Equal(["water"], Pool().Keys.Cast<string>());
+		}
+		finally
+		{
+			SetStaticField("Liquids", "Registry", saved);
+			SetStaticField("Locale", "currentLang", language);
+		}
+	}
+
+	[Fact]
 	public void CasualtiesCraftBindsEveryRecipeAgainstTheNativeItemLiquidAndRecipeTables()
 	{
 		var fields = new[] { ("Item", "GlobalItems"), ("Liquids", "Registry"), ("Recipes", "recipes"),
@@ -331,6 +372,7 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 			var native = GetInjectedRecipes().Count;
 			Assert.True(((IDictionary)GetStaticField("Liquids", "Registry")).Contains("biochem"), "Missing native biochemical fluid.");
 			Assert.True(((IDictionary)GetStaticField("Item", "GlobalItems")).Contains("dryfoliage"), "Missing native dry foliage.");
+			var nativeLiquidIds = ((IDictionary)GetStaticField("Liquids", "Registry")).Keys.Cast<string>().ToArray();
 			var liquidProvider = CreateLiquidProvider();
 			var itemProvider = CreateProvider(ItemProviderType, [new ModItemEffectStore(), new FakeSessionControl(), liquidProvider]);
 			var recipeProvider = CreateRecipeProvider(itemProvider, liquidProvider);
@@ -342,6 +384,7 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 			}
 			InvokeUpdate(liquidProvider);
 			var blood = (GameAdapterLiquidContentProvider)liquidProvider;
+			Assert.Equal(nativeLiquidIds, blood.NaturalLootPool().Keys);
 			Assert.Equal("", blood.LocalBloodId());
 			reserve.Infuse(2500f);
 			Assert.Equal("casualties_craft:blueblood", blood.LocalBloodId());

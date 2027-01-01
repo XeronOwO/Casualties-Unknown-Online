@@ -261,7 +261,7 @@ internal static class AdapterCapabilityCatalog
 			[
 				typeof(ModStatusProjectionPatches), typeof(ModStatusMoodlePatches), typeof(ModItemDropSourcePatches),
 				typeof(NativeItemResourcePatches), typeof(FluidCustomLiquidPatches), typeof(UtilsCreateCustomPrefabPatch),
-				typeof(CustomItemVisualPatches),
+				typeof(CustomItemVisualPatches), typeof(RandomLootLiquidPatch),
 			],
 			[],
 			[],

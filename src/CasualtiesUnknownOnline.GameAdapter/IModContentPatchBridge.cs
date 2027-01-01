@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
 using UnityEngine;
 
@@ -13,6 +14,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal interface IModContentPatchBridge
 {
+	/// <summary>Liquid choices for native random loot, in registry order.</summary>
+	Dictionary<string, LiquidType> NaturalLootLiquids();
+
 	/// <summary>
 	/// Resolve a mod-registered runtime item template by item id. Returns false
 	/// when the id has no custom template; the caller falls back to

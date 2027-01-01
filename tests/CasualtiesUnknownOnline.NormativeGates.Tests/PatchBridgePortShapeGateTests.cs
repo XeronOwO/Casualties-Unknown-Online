@@ -203,6 +203,7 @@ public class PatchBridgePortShapeGateTests
 		("IModContentPatchBridge", AdapterDir + "IModContentPatchBridge.cs", false,
 		[
 			"ApplyCustomBuildingInstanceHooks",
+			"NaturalLootLiquids",
 			"TryGetCustomBlockInfo",
 			"TryGetModDropSourceCategory",
 			"TryResolveBuildingTemplate",

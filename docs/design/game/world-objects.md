@@ -221,6 +221,19 @@ their pre-launch readings. The fixture exercised contact and item movement with 
 world's loot rolls draw from a category. That makes a loot table's content a function of the item registry, not of a
 per-object list.
 
+### Random liquid contents
+
+On an ordinary layer below depth 10 the game samples terrain for mini
+barrels. The placement check tests the ground, so multiple successful
+draws can land together. Preserve different item identities even when
+their positions nearly coincide. Compare the host snapshot to the guest
+by id before diagnosing duplication.
+
+A liquid registration adds a usable substance to the global registry.
+The two native random draws, mini barrels and unlabelled cans, use a view
+without CUO-injected liquids. Cans retain their additional native danger
+list. Recipes, authored contents and saved mixtures use the full registry.
+
 ## What the mod must respect
 
 - An opened lockable is destroyed (`health = 0`), so a restored world must not expect it to exist; a save's world-entity

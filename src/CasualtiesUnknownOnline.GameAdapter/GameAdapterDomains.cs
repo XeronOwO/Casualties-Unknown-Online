@@ -48,6 +48,7 @@ internal sealed class GameAdapterDomains
 	internal readonly GameAdapterItemContentProvider ItemContent;
 	internal readonly GameAdapterBuildingContentProvider BuildingContent;
 	internal readonly GameAdapterTileContentProvider TileContent;
+	internal readonly GameAdapterLiquidContentProvider LiquidContent;
 	internal readonly GameAdapterLiquidTileContentProvider LiquidTileContent;
 	internal readonly GameAdapterStructureContentProvider StructureContent;
 	internal readonly StructureWorldGenDistribution StructureWorldGen;
@@ -270,6 +271,7 @@ internal sealed class GameAdapterDomains
 		ItemContent = itemContent;
 		BuildingContent = buildingContent;
 		TileContent = tileContent;
+		LiquidContent = liquidContent;
 		LiquidTileContent = liquidTileContent;
 		StructureContent = structureContent;
 		StructureWorldGen = new StructureWorldGenDistribution(

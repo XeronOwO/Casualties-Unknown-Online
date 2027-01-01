@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// </summary>
 internal sealed class ModContentPatchBridge(GameAdapterDomains domains) : IModContentPatchBridge
 {
+	public Dictionary<string, LiquidType> NaturalLootLiquids() => domains.LiquidContent.NaturalLootPool();
+
 	public bool TryResolveItemTemplate(string id, out GameObject? template) =>
 		domains.ItemContent.TryResolveTemplate(id, out template);
 

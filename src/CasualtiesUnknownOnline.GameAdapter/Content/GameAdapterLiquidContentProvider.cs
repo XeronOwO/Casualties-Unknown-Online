@@ -121,6 +121,25 @@ public sealed class GameAdapterLiquidContentProvider(
 		return true;
 	}
 
+	internal Dictionary<string, LiquidType> NaturalLootPool()
+	{
+		// Registration makes a liquid available by id. It does not grant a
+		// source in random loot. Keep native collisions and later replacements.
+		var registry = Liquids.Registry;
+		Dictionary<string, LiquidType>? pool = null;
+		foreach (var pair in _injected)
+		{
+			if (pair.Value != null && registry.TryGetValue(pair.Key, out var current)
+				&& ReferenceEquals(current, pair.Value))
+			{
+				pool ??= new Dictionary<string, LiquidType>(registry, registry.Comparer);
+				pool.Remove(pair.Key);
+			}
+		}
+
+		return pool ?? registry;
+	}
+
 	/// <inheritdoc />
 	public bool TryGetInjectedNamespace(string path, out string? contentNamespace)
 	{

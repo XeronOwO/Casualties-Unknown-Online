@@ -165,8 +165,20 @@ internal static class ContinuousVitals
 	/// <summary>Only new portions add to the host's remaining treatment. A live wound sample can include that same dose.</summary>
 	internal static void MergeDressing(CharacterLimbMsg before, CharacterLimbMsg report)
 	{
-		if (report.Dismembered || report.HasProsthetic || report.DressingApplied <= 0f
-			|| report.DressingApplied < before.DressingApplied)
+		if (report.Dismembered || report.HasProsthetic || before.Dismembered || before.HasProsthetic)
+		{
+			return;
+		}
+
+		// A wound event and a periodic report share the cumulative wrap count.
+		// Rewinding it would credit those same portions again on the next report.
+		if (report.DressingApplied < before.DressingApplied)
+		{
+			report.DressingApplied = before.DressingApplied;
+			report.BandageSlowAmount = before.BandageSlowAmount;
+			return;
+		}
+		if (report.DressingApplied <= 0f)
 		{
 			return;
 		}

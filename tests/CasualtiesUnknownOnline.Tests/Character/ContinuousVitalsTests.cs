@@ -146,6 +146,24 @@ public class ContinuousVitalsTests
 	}
 
 	[Fact]
+	public void ADelayedReportAfterScriptedHealingCannotUndoTheWoundOrBloodChanges()
+	{
+		var model = Snapshot(80f, 0.4f, [(1, 44f), (2, 6f)]);
+		model.Limbs[0].DressingApplied = 5f;
+		model.Limbs[0].BandageSlowAmount = 1.25f;
+		ContinuousVitals.ApplyStationHealing(model);
+		ContinuousVitals.ApplyCrystalHealing(model);
+
+		var delayed = Snapshot(80f, 0.4f, [(2, 6f), (1, 44f)]);
+		ContinuousVitals.Preserve(model, delayed);
+		Assert.Equal(82f, delayed.Health!.BloodVolume);
+		Assert.Equal(0f, delayed.Limbs[0].BleedAmount);
+		Assert.Equal(12f, delayed.Limbs[1].BleedAmount);
+		Assert.Equal(5f, delayed.Limbs[1].DressingApplied);
+		Assert.Equal(1.25f, delayed.Limbs[1].BandageSlowAmount);
+	}
+
+	[Fact]
 	public void SlowWrapCreditsEveryNewPortionOnlyOnceEvenIfTheLocalDoseExpired()
 	{
 		var prior = Snapshot(90f, 0f, [(1, 22f), (2, 22f)]);
@@ -163,6 +181,37 @@ public class ContinuousVitalsTests
 		repeat.Limbs[0].DressingApplied = 3.25f;
 		ContinuousVitals.Preserve(next, repeat);
 		Assert.Equal(0.75f, repeat.Limbs[0].BandageSlowAmount);
+	}
+
+	[Theory]
+	[InlineData(false, 0f)]
+	[InlineData(false, 3f)]
+	[InlineData(true, 0f)]
+	[InlineData(true, 3f)]
+	public void ADelayedSampleCannotUndoDressingOrChargeTheSamePortionAgain(bool injury, float staleTotal)
+	{
+		var saved = Snapshot(95f, 0.4f, [(2, 62.89f)]);
+		saved.Limbs[0].DressingApplied = 5f;
+		saved.Limbs[0].BandageSlowAmount = 1.25f;
+		var late = Snapshot(99f, 0.65f, [(2, 62.89f)]);
+		late.Limbs[0].DressingApplied = staleTotal;
+		late.Limbs[0].BandageSlowAmount = staleTotal;
+		if (injury)
+		{
+			Runtime.Session.EntitySync.EnemyTerminalStateApplier.ApplyLimbState(saved, new LimbStateEventMsg { Limbs = late.Limbs });
+			late = saved;
+		}
+		else
+		{
+			ContinuousVitals.Preserve(saved, late);
+		}
+		Assert.Equal(5f, late.Limbs[0].DressingApplied);
+		Assert.Equal(1.25f, late.Limbs[0].BandageSlowAmount);
+
+		var current = Snapshot(95f, 0.4f, [(2, 62.89f)]);
+		current.Limbs[0].DressingApplied = 5.5f;
+		ContinuousVitals.Preserve(late, current);
+		Assert.Equal(1.75f, current.Limbs[0].BandageSlowAmount);
 	}
 
 	[Fact]

@@ -3,7 +3,6 @@
 Apply the [scope check and ticket workflow](../development/review-triage.md#workflow) before changing status or delivering work.
 ### In progress
 ### Todo
-- [Bleeding reconciliation](todo/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
 - [Inventory event order](todo/character-inventory-order.md) — **High** — Keep remote inventories current across drops, transfers and new runs.
 - [Spent hazards in checkpoints](todo/spent-trap-replay.md) — **High** — Distinguish a consumed trap from a missing live one.
 - [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
@@ -42,6 +41,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Bleeding reconciliation](done/bleeding-model-agreement.md) — **High** — Compare reported wounds with the host model, treatment and saved health.
 - [Turret self-destruct warning](done/turret-warning-lifetime.md) — **High** — Stop the countdown sound when the turret is removed.
 - [Recursive crafting](done/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Trader state](done/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.

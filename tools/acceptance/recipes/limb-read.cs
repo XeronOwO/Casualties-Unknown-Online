@@ -1,7 +1,7 @@
 // recipe: limb-read
 // args: source=s limb=n target=s
 // serves: medical-state-names-no-kind, cross-player-item-use-random-determinism, heal-cheat-command-state-reset
-// returns: ok, source, limb, skinHealth, bleedAmount, bleedingStopped, bandageSlowAmount, pain, muscleHealth, shrapnel, hasShrapnel, splinted,
+// returns: ok, source, limb, skinHealth, bloodVolume, bleedAmount, bleedingStopped, bandageSlowAmount, pain, muscleHealth, shrapnel, hasShrapnel, splinted,
 //          dislocated, dismembered, isHead, isVital, distanceToHeart, hasBody, components, error, detail
 //
 // Reads ONE limb through the surface a row names, so a run compares what each side actually holds
@@ -30,6 +30,7 @@
 
 	var skin = 0f;
 	var bleed = 0f;
+	float? bloodVolume = null;
 	float? stopped = null;
 	float? bandageSlowAmount = null;
 	var pain = 0f;
@@ -75,6 +76,7 @@
 		if (limbIndex < 0 || limbIndex >= body.limbs.Length) { return "{\"ok\":false,\"error\":\"limb-out-of-range\",\"detail\":\"limb " + limbIndex + " of " + body.limbs.Length + "\"}"; }
 		var limb = body.limbs[limbIndex];
 		if (limb == null) { return "{\"ok\":false,\"error\":\"no-such-limb\",\"detail\":\"limb " + limbIndex + "\"}"; }
+		bloodVolume = body.bloodVolume;
 		skin = limb.skinHealth;
 		bleed = limb.bleedAmount;
 		bandageSlowAmount = limb.bandageSlowAmount;
@@ -113,6 +115,7 @@
 			if (data.Limbs[i].Index == limbIndex) { row = data.Limbs[i]; break; }
 		}
 		if (row == null) { return "{\"ok\":false,\"error\":\"no-such-limb\",\"detail\":\"limb " + limbIndex + " of " + data.Limbs.Count + "\"}"; }
+		bloodVolume = data.Health?.BloodVolume;
 		skin = row.SkinHealth;
 		bleed = row.BleedAmount;
 		bandageSlowAmount = row.BandageSlowAmount;
@@ -137,6 +140,7 @@
 	return "{\"ok\":true,\"source\":\"" + source + "\",\"limb\":" + limbIndex
 		+ ",\"skinHealth\":" + num(skin) + ",\"bleedAmount\":" + num(bleed) + ",\"pain\":" + num(pain)
 		+ (jumpSpeed.HasValue && armor.HasValue ? ",\"jumpSpeed\":" + num(jumpSpeed.Value) + ",\"armorReduction\":" + num(armor.Value) : "")
+		+ (bloodVolume.HasValue ? ",\"bloodVolume\":" + num(bloodVolume.Value) : "")
 		+ (stopped.HasValue ? ",\"bleedingStopped\":" + num(stopped.Value) : "")
 		+ (bandageSlowAmount.HasValue ? ",\"bandageSlowAmount\":" + num(bandageSlowAmount.Value) : "")
 		+ ",\"muscleHealth\":" + num(muscle) + ",\"shrapnel\":" + shrapnel

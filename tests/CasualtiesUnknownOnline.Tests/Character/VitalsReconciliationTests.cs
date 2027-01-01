@@ -1,6 +1,8 @@
 using System;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Character;
@@ -39,6 +41,54 @@ public class VitalsReconciliationTests
 			&& line.Contains("reported 70.00", StringComparison.Ordinal));
 		Assert.Contains(differences, line => line.Contains("total bleeding speed", StringComparison.Ordinal));
 		Assert.Contains(differences, line => line.Contains("limb 0 bleed", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void AnUnexpectedDropIncludesIndependentInputsBeforePreservation()
+	{
+		var model = Snapshot(96f, 0.65f, 99.77f);
+		model.Limbs[0].SkinHealth = 0f;
+		var reported = Snapshot(96f, 0.40f, 62.92f);
+		reported.Limbs[0].SkinHealth = 37.08f;
+		reported.Limbs[0].DressingApplied = 3f;
+		reported.Limbs[0].BleedingStopped = 1f;
+		reported.Health!.InternalBleeding = 4f;
+		var differences = VitalsReconciliation.Compare(model, reported);
+		Assert.Contains(differences, line => line.Contains("skin 0.00 to 37.08", StringComparison.Ordinal)
+			&& line.Contains("direct care 0.00 to 1.00", StringComparison.Ordinal)
+			&& line.Contains("wrap total 0.00 to 3.00", StringComparison.Ordinal));
+		Assert.Contains(differences, line => line.Contains("internal bleeding 0.00 to 4.00", StringComparison.Ordinal));
+		Assert.Equal(99.77f, model.Limbs[0].BleedAmount);
+		Assert.Equal(62.92f, reported.Limbs[0].BleedAmount);
+	}
+
+	[Fact]
+	public void RecoveryRequiresACompleteComparisonForTheSameMemberAndSession()
+	{
+		var log = new RecordingLogger<VitalsReconciliation>();
+		var tracker = new VitalsReconciliation();
+		var model = Snapshot(96f, 0.65f, 99f);
+		var differing = Snapshot(96f, 0.4f, 62f);
+		var partial = Snapshot(96f, 0.65f, 99f);
+		partial.Limbs.Clear();
+
+		tracker.Observe(1, model, differing, log);
+		tracker.Observe(1, model, differing, log);
+		tracker.Observe(1, model, new CharacterDataMsg(), log);
+		tracker.Observe(1, model, partial, log);
+		tracker.Observe(1, partial, partial, log);
+		tracker.Observe(2, model, model, log);
+		Assert.Collection(log.Entries,
+			entry => Assert.Equal(LogLevel.Warning, entry.Level),
+			entry => Assert.Equal(LogLevel.Warning, entry.Level));
+
+		tracker.Observe(1, model, model, log);
+		tracker.Observe(1, model, model, log);
+		tracker.Observe(1, model, differing, log);
+		tracker.Clear();
+		tracker.Observe(1, model, model, log);
+		var recovery = Assert.Single(log.Entries, entry => entry.Level == LogLevel.Information);
+		Assert.Contains("agree again", recovery.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

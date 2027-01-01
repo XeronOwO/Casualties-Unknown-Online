@@ -76,6 +76,7 @@
         skin = treated.skinHealAmount,
         effect,
         timeScale = Time.timeScale,
+        blood = body.bloodVolume,
         rate = body.totalBleedSpeed
     });
 }))()

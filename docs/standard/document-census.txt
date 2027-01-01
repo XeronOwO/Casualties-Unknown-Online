@@ -1156,4 +1156,4 @@ docs/backlog/done/mod-settings-catalog-and-rules-surfaces.md | keep | index | do
 docs/backlog/done/mod-api-capabilities-from-local-assembly-analysis.md | keep | index | docs/backlog/README.md
 docs/backlog/done/place-world-structures.md | keep | index | docs/backlog/README.md
 docs/backlog/done/play-session-profiler.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/bleeding-model-agreement.md | keep | index | docs/backlog/README.md
+docs/backlog/done/bleeding-model-agreement.md | keep | index | docs/backlog/README.md

@@ -39,6 +39,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>The field each refused member's report is refused for — carried back on the 10 Hz row so the refusal is answered.</summary>
 	private readonly Dictionary<ulong, string> _refusalFields = [];
+	private readonly VitalsReconciliation _reconciliation = new();
 
 	/// <summary>The host clone's last successful advance per member (host-local, never on the wire).</summary>
 	private readonly Dictionary<ulong, long> _modelAdvancingMs = [];
@@ -155,18 +156,10 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 		if (previous is not null)
 		{
-			// The comparison is BEFORE Preserve: the report's values are the client's claim, the
-			// stored ones are the host model's latest write. This is the only detector of a wrong
-			// model (ruling item 5); the host's value still stands. It is skipped while the model is
-			// stalled (the clone failed, the world is paused): the client is then free-running and a
-			// divergence line per report would be noise, not a model defect.
+			// Compare the unfiltered sample only when the host clone is advancing.
 			if (IsHostModelAdvancing(steamId, _time.NowMs, HostModelFreshnessMs))
 			{
-				var differences = VitalsReconciliation.Compare(previous, msg);
-				if (differences.Count > 0)
-				{
-					_log.LogWarning("[Vitals] {Peer} divergence: {Differences}", steamId, string.Join("; ", differences));
-				}
+				_reconciliation.Observe(steamId, previous, msg, _log);
 			}
 
 			PaidProstheticFitting.PreserveUnpaidAttachment(previous, msg);
@@ -223,6 +216,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_hostData = null;
 		_refusedReports.Clear();
 		_refusalFields.Clear();
+		_reconciliation.Clear();
 		_modelAdvancingMs.Clear();
 	}
 

@@ -45,10 +45,15 @@ medical operation the two clients perform together, which is why the drag gestur
 - During self-care the body owner counts actual additions to each limb, including those
   already spent before the next character report. The host advances the remaining amount
   on the same simulation that owns bleeding. Injury updates and regular reports share the
-  count, and restoring a character restores the count along with the wound. A caregiver
+  count. Late reports with a lower count cannot rewind it or replenish spent treatment.
+  Restoring a character restores the count along with the wound. A caregiver
   works on the display body. The host charges only the stock left for each accepted
   step and sends that portion to the patient, who applies it to the live wound. Replacing
   the whole body on each step would rewind natural recovery between reports.
+- Before preserving the host values, compare each complete pair of readings for blood
+  volume, total loss rate and individual wounds. Log every difference beyond tolerance
+  with the inputs that can explain it. A later matching report confirms recovery only
+  if it covers the previously sampled limbs on the same member in the same session.
 - A prosthetic repair opens the native patch minigame for the operator. The host keeps the
   material claim, checks each patch against the current held item and publishes the result
   to the patient. Leaving the operation preserves completed patches and their material cost.

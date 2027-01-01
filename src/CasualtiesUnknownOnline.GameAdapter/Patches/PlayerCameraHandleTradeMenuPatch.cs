@@ -33,7 +33,7 @@ internal static class PlayerCameraHandleTradeMenuPatch
 		const float designWidth = 1920;
 		var inventoryX = (dock.Ring - dock.Center) / dock.Scale - designWidth / 2;
 		var back = (RectTransform)__instance.traderContainerClose.transform;
-		var backX = inventoryX - 166; // Native back button sits left of the container.
+		var backX = inventoryX - 166 / dock.Scale;
 		if (menu.sizeDelta.x == designWidth - width && menu.anchoredPosition.x == dock.Center - width / 2
 			&& menu.localScale.x == dock.Scale && back.anchoredPosition.x == backX)
 		{
@@ -43,10 +43,14 @@ internal static class PlayerCameraHandleTradeMenuPatch
 		menu.sizeDelta = new Vector2(designWidth - width, menu.sizeDelta.y);
 		menu.anchoredPosition = new Vector2(dock.Center - width / 2, menu.anchoredPosition.y);
 		menu.localScale = new Vector3(dock.Scale, dock.Scale, 1);
+		// These two controls belong to the unscaled inventory, even though
+		// the prefab places them under the merchant's root.
+		back.localScale = new Vector3(1 / dock.Scale, 1 / dock.Scale, 1);
 		back.anchoredPosition = new Vector2(backX, back.anchoredPosition.y);
 		if (menu.Find("YourInv") is RectTransform heading)
 		{
-			heading.anchoredPosition = new Vector2(inventoryX, heading.anchoredPosition.y);
+			heading.localScale = back.localScale;
+			heading.anchoredPosition = new Vector2(inventoryX, dock.HeadingY(viewport.rect.height));
 		}
 	}
 
@@ -55,6 +59,8 @@ internal static class PlayerCameraHandleTradeMenuPatch
 
 	internal readonly record struct TraderDock(float Center, float Scale, float Ring)
 	{
+		internal float HeadingY(float height) => (height / 2 - 122) / Scale - height / 2;
+
 		internal static TraderDock Fit(float width)
 		{
 			// Bounds in the native 1080-high canvas. Include both hand labels,

@@ -6,6 +6,7 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [Trader storefront](in-progress/trader-shop-layout.md) — **High** — Make stock, prices, controls and the last purchase reachable.
 ### Review
 ### Todo
+- [Trader state](todo/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Recursive crafting](todo/recursive-canteen.md) — **High** — Resolve shared ingredients in crafting, tracking and execution.
 - [Command targets](todo/command-targets-and-give.md) — **High** — Support multiple targets, quantities, automatic placement and localized results.
 - [Console editing](todo/console-completion-and-usage.md) — **High** — Keep selector navigation, substring matches and usage hints stable.
@@ -44,7 +45,6 @@ Apply the [scope check and ticket workflow](../development/review-triage.md#work
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
-- [Trader state](done/trader-session-consistency.md) — **Critical** — Audit the complete trading and hostility flow on both peers.
 - [Host stall](done/stall-during-shared-play.md) — **Critical** — Correlate the recovered freeze with host errors and profiler captures.
 - [Skin Sync](done/skin-sync.md) — **Medium** — Preview and share appearances in memory and install each mod separately.
 - [Live profiling](done/play-session-profiler.md) — **High** — Profile freezes and sustained frame rate drops during play.

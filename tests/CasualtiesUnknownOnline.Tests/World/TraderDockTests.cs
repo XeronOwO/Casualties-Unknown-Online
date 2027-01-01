@@ -26,6 +26,11 @@ public class TraderDockTests
 		Assert.True(haggleRight + 12 <= giveLeft);
 		Assert.True(giveRight + 11.99f <= dock.Ring - 357);
 		Assert.True(dock.Ring + 391 <= width - 16);
+
+		// The unscaled weight display stays above the top slot at any width.
+		var headingCenter = (540 + dock.HeadingY(1080)) * dock.Scale;
+		Assert.Equal(418, headingCenter, 3);
+		Assert.True(headingCenter - 18 > 356 + 18);
 	}
 
 	[Fact]

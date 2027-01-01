@@ -26,7 +26,7 @@ target, tooltips and selection order. Resizing should keep the list at
 the current end and preserve a usable purchase target. Check both a
 long list containing add-on items and a different merchant.
 
-The inventory exception in [trader state](../done/trader-session-consistency.md)
+The inventory exception in [trader state](../todo/trader-session-consistency.md)
 aborts before the stock height is set. On `8c3f23563` the guest
 scrolled through 11 offers, bought the final bag and saw the new last
 row. Both stocks fell to ten. The native height calculation works once

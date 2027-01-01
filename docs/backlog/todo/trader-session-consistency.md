@@ -1,6 +1,6 @@
 # Trader state
 
-- Status: Done
+- Status: Todo
 - Priority: Critical
 - Playtest 2027-01-01 · Cases 1, 2, 3, 4, 18, 20, 21, 22, 23
 
@@ -82,3 +82,15 @@ Neither live log recorded an inventory refresh failure or null reference.
 The Release build had no warnings or errors. All 8,909 functional and
 1,014 normative tests passed, as did the solution formatting check.
 Track list geometry and final-row input in the [storefront ticket](../in-progress/trader-shop-layout.md).
+
+## Reopened during storefront verification
+
+- [ ] **23, bargaining.** On `165ad2b3d` the guest clicked Haggle and
+  briefly saw 126.08 reputation. The host evaluated the same click at
+  124.09, which replaced the guest's result. The guest runs the native
+  roll and the host rolls again. Check disagreement in sign, the resulting
+  line, skill award, prices and attempt count. Check Dune bite costs and
+  credit too, including prosthetics, missing limbs and the lifetime cap.
+  A shared change needs one outcome and the corresponding personal
+  effects once, on the acting body. Check other similarly split actions.
+  Preserve the settlement and hostility checks above.

@@ -20,34 +20,37 @@ public sealed class WorldHazardChannel
 		_generations = generations;
 	}
 
-	public event Action<EntityPosition, FanMotionMsg>? FanMotionReceived;
+	public event Action<EntityPosition, HazardMotionMsg>? HazardMotionReceived;
 
-	public void SendFanMotion(FanMotionMsg message)
+	public void SendHazardMotion(HazardMotionMsg message)
 	{
 		if (_session is { Role: SessionRole.Host, SessionActive: true } && _generations.Stamp() is { } stamp)
 		{
 			message.Generation = stamp;
-			_sender.SendToAll(_session.InWorldRemoteSteamIds(), NetMsg.FanMotion, message, reliable: false);
+			_sender.SendToAll(_session.InWorldRemoteSteamIds(), NetMsg.HazardMotion, message, reliable: false);
 		}
 	}
 
-	public void FireFanMotionReceived(FanMotionMsg message)
+	public void FireHazardMotionReceived(HazardMotionMsg message)
 	{
 		if (_session is not { Role: SessionRole.Guest, LocalInWorld: true }
 			|| WorldReportGeneration.Relate(_generations.Current, message.Generation) != WorldGenerationRelation.Current
-			|| message.Target is not { PrefabId: "fan" } wire || message.Sequence == 0
+			|| message.Target is not { PrefabId: "fan" or "techball" } wire || message.Sequence == 0
 			|| !float.IsFinite(message.Position.X) || !float.IsFinite(message.Position.Y)
 			|| !float.IsFinite(message.Velocity.X) || !float.IsFinite(message.Velocity.Y)
 			|| !float.IsFinite(message.Angle) || !float.IsFinite(message.AngularVelocity)
+			|| !(message.BounceVolume >= 0f && message.BounceVolume <= 1f)
 			|| !(message.Speed >= 0f && message.Speed <= 5f) || !(message.Phase >= 0f && message.Phase < 1f))
 		{
 			return;
 		}
 
 		var target = KernelDomainWireMapper.FromWireEntityPosition(wire);
-		if (target.IsBuildingAddress())
+		if (target.IsBuildingAddress() && (target.PrefabId == "fan"
+			? message.BounceVolume == 0f
+			: target.CreationSequence != 0 && message.Speed == 0f && message.Phase == 0f))
 		{
-			FanMotionReceived?.Invoke(target, message);
+			HazardMotionReceived?.Invoke(target, message);
 		}
 	}
 

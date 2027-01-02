@@ -45,7 +45,7 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 04 Terrain — `WorldGeneration LayerModifier BeautifulModifier ColdModifier DryModifier FloodedModifier FoggyModifier FreezingModifier HotModifier InfestedModifier IonizedModifier OxygenatedModifier RainyModifier RichModifier ShinyModifier StableModifier SterileModifier TurbulentModifier UnchippedModifier UnsightlyModifier WarmModifier BlockInfo BlockDamage ChunkScript ISimEntity ItemLootPool ItemDrop DestroyWithChance ExplosionParams`
 - [x] 05 Travel — `BlueHeart DrillPod CargoDrillPod LifepodController LifepodPump LifepodShower LifepodButton ShuttleStartOpen EndLabScript CosmeticDoor SurgicalDeviceBehavior CargoMinigame`
 - [x] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
-- [ ] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
+- [x] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
 - [ ] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
 - [ ] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
 - [ ] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
@@ -174,3 +174,37 @@ the host grid. The radiation front uses the host clock, while individual
 emitters and the wearable pump test local distance and ownership. Confirmed
 the [liquid movement comparison](../done/liquid-movement.md) still matches
 the drag and buoyancy paths.
+
+### 07 Buildings
+
+Each eligible explorer can still trigger a scanner capsule. Anyone near that
+capsule should wake it, including a member outside the host's view. The party
+should see the same jumps and hear the bounce at that object. Preserve the
+native collision response and the single destruction and drop path.
+
+WorldGeneration.Update creates the capsule at the player's depth trigger.
+TechballScript.Start freezes it, then Update tests the local body within 12
+units and rolls independent jumps. The creation and health channels identify
+the same object, but the movement receiver only accepts a fan. Check a member
+approaching alone, motion correction and re-entry against the creation key.
+
+The first techball-motion trial left the host's copy frozen at zero displacement
+with the host 91.55 units away. With the change the host runs the original timer,
+impulse and positional sound. Members follow its keyed samples and retain local
+contact physics. A movement sample cannot recreate a dropped scanner. Reliable
+creation, damage and removal still use the original key. A cold save records the
+creation and health, without an in-flight velocity.
+
+On 2027-01-03 both staged IP clients verified 414 targets on Release based on
+d727bca03, GameAdapter SHA-256
+034C2047947D9B70A52D657331C087449797BCC9AE7A0F24DFB17F5A4A91CB66.
+With only the guest approaching, displacement was 2.23 on the host and 2.32
+on the guest 46 ms later. Both agreed at (85, 456.615) after deliberate
+displacement and after rejoining. One capsule remained. The spent-hazards
+case also passed. No listening test or public network was involved.
+
+CheckDamage, creation tokens and the openable events cover damage, seating,
+drops, locks and keypad recovery. Check the dedicated station, terminal, scrap
+and charger paths before applying general health. Heating a body and watch
+feedback read the local body. Cooking crosses the item boundary. The sandbox
+terminal uses the ordinary console. Campfire frames and gaze stay local.

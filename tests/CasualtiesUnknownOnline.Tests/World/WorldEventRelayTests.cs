@@ -43,7 +43,7 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
-	public void FanMotionFollowsMountOrCreationAndRejectsInvalidSamplesAndOtherLayers()
+	public void HazardMotionFollowsMountOrCreationAndRejectsInvalidSamplesAndOtherLayers()
 	{
 		using var world = ItemSimWorld.Create();
 		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
@@ -58,14 +58,14 @@ public class WorldEventRelayTests
 		var host = world.Host.Services.GetRequiredService<IWorldControl>();
 		var member = world.G1.Services.GetRequiredService<IWorldControl>();
 		var menu = world.G2.Services.GetRequiredService<IWorldControl>();
-		var received = new List<(EntityPosition Target, FanMotionMsg Sample)>();
-		member.Hazards.FanMotionReceived += (target, sample) => received.Add((target, sample));
-		menu.Hazards.FanMotionReceived += (_, _) => Assert.Fail("A menu client has no fan.");
-		host.Hazards.FanMotionReceived += (_, _) => Assert.Fail("The host owns flight.");
+		var received = new List<(EntityPosition Target, HazardMotionMsg Sample)>();
+		member.Hazards.HazardMotionReceived += (target, sample) => received.Add((target, sample));
+		menu.Hazards.HazardMotionReceived += (_, _) => Assert.Fail("A menu client has no fan.");
+		host.Hazards.HazardMotionReceived += (_, _) => Assert.Fail("The host owns flight.");
 
 		var mount = EntityPosition.FromPlacement(4.125f, 12.75f) with { PrefabId = "fan" };
 		var created = new EntityPosition(4, 12) { PrefabId = "fan", CreatorId = world.Host.SteamId, CreationSequence = 17 };
-		var motion = new FanMotionMsg
+		var motion = new HazardMotionMsg
 		{
 			Target = KernelDomainWireMapper.ToWireEntityPosition(mount),
 			Position = new(22, 67),
@@ -77,10 +77,10 @@ public class WorldEventRelayTests
 			Speed = 4,
 			Sequence = 132,
 		};
-		host.Hazards.SendFanMotion(motion);
+		host.Hazards.SendHazardMotion(motion);
 		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(created);
-		host.Hazards.SendFanMotion(motion);
-		member.Hazards.SendFanMotion(motion);
+		host.Hazards.SendHazardMotion(motion);
+		member.Hazards.SendHazardMotion(motion);
 		world.Driver.Tick(100);
 		Assert.Equal([mount, created], received.ConvertAll(pair => pair.Target));
 		var sample = received[0].Sample;
@@ -89,18 +89,32 @@ public class WorldEventRelayTests
 		Assert.Equal((22f, 67f, 3f, -4f), (sample.Position.X, sample.Position.Y, sample.Velocity.X, sample.Velocity.Y));
 		Assert.Equal((78f, 90f, 0.75f, 4f), (sample.Angle, sample.AngularVelocity, sample.Phase, sample.Speed));
 
+		var capsule = created with { PrefabId = "techball", CreationSequence = 18 };
+		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(capsule);
+		motion.Speed = motion.Phase = 0f;
+		motion.BounceVolume = 0.4f;
+		host.Hazards.SendHazardMotion(motion);
+		world.Driver.Tick(100);
+		Assert.Equal(capsule, received[2].Target);
+		Assert.Equal(0.4f, received[2].Sample.BounceVolume);
+		motion.BounceVolume = float.NaN;
+		member.Hazards.FireHazardMotionReceived(motion);
+		motion.BounceVolume = 0;
+		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(mount with { PrefabId = "techball" });
+		member.Hazards.FireHazardMotionReceived(motion);
+		motion.Target = sample.Target;
 		motion.Generation = new WorldGenerationMsg { RunEpoch = host.CurrentGeneration!.RunEpoch, LayerIndex = 3 };
-		member.Hazards.FireFanMotionReceived(motion);
+		member.Hazards.FireHazardMotionReceived(motion);
 		motion.Generation = sample.Generation;
 		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(created with { PrefabId = "drillpod" });
-		member.Hazards.FireFanMotionReceived(motion);
+		member.Hazards.FireHazardMotionReceived(motion);
 		motion.Target = sample.Target;
 		motion.Phase = float.NaN;
-		member.Hazards.FireFanMotionReceived(motion);
+		member.Hazards.FireHazardMotionReceived(motion);
 		motion.Phase = 0;
 		motion.Velocity.X = float.PositiveInfinity;
-		member.Hazards.FireFanMotionReceived(motion);
-		Assert.Equal(2, received.Count);
+		member.Hazards.FireHazardMotionReceived(motion);
+		Assert.Equal(3, received.Count);
 	}
 
 	[Fact]

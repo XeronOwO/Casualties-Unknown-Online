@@ -97,6 +97,16 @@ layer stamp and original mount or creation key. They cannot create a fan,
 break a blade or replay a hit. A later sample can therefore correct drift
 or supply the current pose to someone who just joined.
 
+## Scanner capsules
+
+Each eligible explorer still creates a separate capsule. The creation marker
+continues to identify that capsule after it rolls away. TechballScript starts
+frozen and releases within 12 units of a player. The host includes remote
+players in that check and runs the native jumps. Members follow the same
+position and rotation, keep local collision responses and play positional
+audio once per received jump. A missed sound is never queued for later.
+The moving hazard channel cannot create a capsule or grant its scanner.
+
 ## What the mod must respect
 
 - Crystal properties are rolled at generation on the generating client; a mod that replicates a crystal must replicate

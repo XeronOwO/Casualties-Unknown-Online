@@ -56,7 +56,7 @@ public class HostToGuestDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.PlayerVitals,
 		NetMsg.RunEnded,
 		NetMsg.CeilingTurretShot,
-		NetMsg.FanMotion,
+		NetMsg.HazardMotion,
 	};
 
 	[Theory]

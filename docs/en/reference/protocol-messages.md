@@ -223,7 +223,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 55 | `EarthquakeStart` | host → guest | an earthquake began (duration); guests suppress their own quake |
 | 57 | `KeypadCode` | host → guest | the keypad codes, generated host-side at world entry |
 | 66 | `EntityEvent` | report plus relay | a triggered trap/mechanism event |
-| 183 | `FanMotion` | host → guest | The original mount or creation key identifies a fan in flight. A newer sample replaces its position, velocity, orientation and blade phase. Blade loss and drops arrive separately. |
+| 183 | `HazardMotion` | host → guest | The host sends the pose of a fan or scanner capsule using its mount or creation key. A sample can include rotor phase or a single bounce sound. Damage and drops travel separately. |
 | 68 | `EntitySpawned` | report plus relay | a runtime world-entity creation |
 | 69 | `GeyserStateSnapshot` | host → guest | the geysers' liquid types (world entry and 60 s resend) |
 | 79 | `TrapLayoutSnapshot` | host → guest | the trap entities' authoritative positions |

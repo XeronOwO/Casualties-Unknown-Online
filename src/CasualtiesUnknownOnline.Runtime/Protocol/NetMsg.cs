@@ -522,7 +522,7 @@ public enum NetMsg : byte
 	VoiceMember = 180, // reliable room roster before world entry
 	CommandFeedback = 181, // host-confirmed result for a reader without a direct response
 	CommandApplied = 182, // owner confirms a specific travel or gameplay instruction
-	FanMotion = 183, // host → guests: transient fan pose, spin and flight at the original mount or creation key
+	HazardMotion = 183, // host → guests: moving fan or scanner capsule at its original mount or creation key
 	CharacterReady = 184, // guest → host: confirm or withdraw this menu's character
 	PartyReadiness = 185, // host → guests: menu roster, waiting state and final choices
 }

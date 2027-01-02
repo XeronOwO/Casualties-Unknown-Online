@@ -22,13 +22,13 @@ internal static class FanTrapPatches
 	[HarmonyPatch(typeof(FanTrap), "Start")]
 	internal static class StartPatch
 	{
-		private static void Postfix(FanTrap __instance) => PatchBridge.FanBlades?.OnFanStarted(__instance);
+		private static void Postfix(FanTrap __instance) => PatchBridge.MovingHazards?.OnFanStarted(__instance);
 	}
 
 	[HarmonyPatch(typeof(FanTrap), nameof(FanTrap.BreakFan))]
 	internal static class BreakPatch
 	{
-		private static bool Prefix(FanTrap __instance, int index) => PatchBridge.FanBlades?.HandleFanBladeBreak(__instance, index) != true;
+		private static bool Prefix(FanTrap __instance, int index) => PatchBridge.MovingHazards?.HandleFanBladeBreak(__instance, index) != true;
 	}
 
 	[HarmonyPatch(typeof(FanTrap), "Update")]
@@ -41,7 +41,7 @@ internal static class FanTrapPatches
 
 		private static void Postfix(FanTrap __instance)
 		{
-			PatchBridge.FanBlades?.OnFanUpdate(__instance);
+			PatchBridge.MovingHazards?.OnFanUpdate(__instance);
 			if (PatchBridge.Impl is not { IsHostMode: true, IsWaitingForReady: false }
 				|| PatchBridge.WorldItemSimulation is not { } simulation || Time.deltaTime <= 0f || SpeedMultiplier(__instance) <= 0f
 				|| Sprite(__instance) == null || Sprite(__instance).isVisible || Front(__instance) is not { Length: 2 } front

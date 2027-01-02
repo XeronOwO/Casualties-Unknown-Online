@@ -13939,18 +13939,18 @@
       "cluster": "inline",
       "row": "E8",
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldHazardChannel.cs",
-      "quote": "_sender.SendToAll(_session.InWorldRemoteSteamIds(), NetMsg.FanMotion, message, reliable: false);"
+      "quote": "_sender.SendToAll(_session.InWorldRemoteSteamIds(), NetMsg.HazardMotion, message, reliable: false);"
     },
     {
       "cluster": "inline",
       "row": "E8",
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FanMotionSync.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/HazardMotionSync.cs",
       "quote": "rotor.NextSend = now + (moving ? MovingInterval : 0.5f);"
     },
     {
       "cluster": "inline",
       "row": "E8",
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FanMotionSync.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/HazardMotionSync.cs",
       "quote": "var age = Mathf.Clamp(Time.time - sample.Time, 0f, MovingInterval);"
     },
     {

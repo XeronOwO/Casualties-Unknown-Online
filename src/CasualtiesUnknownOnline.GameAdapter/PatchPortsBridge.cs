@@ -25,7 +25,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// resolves each port by casting this object. Most members are narrow forwards; the native-console
 /// operations preserve its own log and recall path while forwarding command execution to Runtime.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IFluidPatchPort, INativeConsolePatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort, IPlayerCombatPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IFluidPatchPort, INativeConsolePatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IMovingHazardPatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort, IPlayerCombatPatchPort
 {
 	public Character.PlayerCombatSync PlayerCombat => domains.PlayerCombatSync;
 
@@ -80,9 +80,13 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public void ReportWorldItemHit(Item item) => domains.WorldItemSimulation.ReportWorldItemHit(item);
 
+	public bool BeforeTechballUpdate(TechballScript capsule) => domains.HazardMotion.BeforeUpdate(capsule);
+
+	public void AfterTechballUpdate(TechballScript capsule, float bounceVolume) => domains.HazardMotion.AfterUpdate(capsule, bounceVolume);
+
 	public void OnFanStarted(FanTrap fan) => domains.FanBlades.OnStarted(fan);
 
-	public void OnFanUpdate(FanTrap fan) => domains.FanMotion.Update(fan);
+	public void OnFanUpdate(FanTrap fan) => domains.HazardMotion.Update(fan);
 
 	public void OnGroundGlassConsumed(BuildingEntity entity) => domains.EntitySpawnSync.OnGroundGlassConsumed(entity);
 

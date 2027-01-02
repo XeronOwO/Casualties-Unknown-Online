@@ -27,6 +27,19 @@ internal sealed class WorldItemSimulation(ISessionControl session, IEntitySyncCo
 		return false;
 	}
 
+	internal bool HasRemoteWithin(Vector2 position, float distance)
+	{
+		RefreshViewers();
+		foreach (var viewer in _viewerPositions)
+		{
+			if ((viewer - position).sqrMagnitude < distance * distance)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	internal bool ShouldSimulate(Item item) => HasRemoteViewer(item.transform.position) && ItemWorldSync.IsStandaloneWorldItem(item);
 
 	private void RefreshViewers()

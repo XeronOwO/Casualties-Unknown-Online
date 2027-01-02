@@ -46,7 +46,7 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 05 Travel — `BlueHeart DrillPod CargoDrillPod LifepodController LifepodPump LifepodShower LifepodButton ShuttleStartOpen EndLabScript CosmeticDoor SurgicalDeviceBehavior CargoMinigame`
 - [x] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
 - [x] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
-- [ ] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
+- [x] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
 - [ ] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
 - [ ] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
 - [ ] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
@@ -175,6 +175,14 @@ emitters and the wearable pump test local distance and ownership. Confirmed
 the [liquid movement comparison](../done/liquid-movement.md) still matches
 the drag and buoyancy paths.
 
+A later cross-check with PusSackScript found a shared restoration gap.
+Damaged cold puffs and pus sacks should stay open without striking returning
+players. Live hits should still affect nearby bodies once, including when the
+host cannot see the sack. Both clients replayed the restored hit in the first
+building-rupture check. Temperature fell by 8 and dirt rose by 10. Both wrote
+liquid 7 on the next render. Inspect the synchronous health setter before the
+two native callbacks, including a deferred start in an inactive chunk.
+
 ### 07 Buildings
 
 Each eligible explorer can still trigger a scanner capsule. Anyone near that
@@ -208,3 +216,28 @@ drops, locks and keypad recovery. Check the dedicated station, terminal, scrap
 and charger paths before applying general health. Heating a body and watch
 feedback read the local body. Cooking crosses the item boundary. The sandbox
 terminal uses the ordinary console. Campfire frames and gaze stay local.
+
+### 08 Crystals
+
+Generation owns the roll and mount. The layout repair carries the effects.
+Follow contact latches for healing, shy, mimic, EMP, fragile and metamorphic
+crystals, the unstable timer and blast, the kinetic and teleport cues, electric
+shock and the host drip writer. Gravity acts on simulated bodies. Local light,
+heat, exposure and death particles follow the native effect and the owner.
+
+CrystalBurning.Touched reduced health twice in one contact. Unlike Hit inside
+Body.Attack it never reported the resulting loss. The guest read 40 while the
+host retained 100. Report the total change after local contact only. The
+native cooldown still protects repeated touches. Leave unarmed hits on the
+ordinary attack path.
+
+Release based on e69de14a0, GameAdapter SHA-256
+3F73B01D8ABD29F3C5C1DCBB3400DB71E0E9F63385BE158E9EF2CC6319EAF97F.
+On 2027-01-03 both staged IP clients verified 415 targets. In crystal-burn
+the guest then host made two contacts each on a staged stock crystal. Both
+read 100, 40, 10 in order. Crystal-shatter passed. For building-rupture
+use distinct mounts because Unity retains deactivated objects until frame end.
+Both peers kept the threshold intact at 150 and 140. Projecting 149 and 139
+twice restored the open sprites and description with no exposure or liquid.
+A live hit still gave −8 and +10 once and only the host wrote liquid 7.
+These checks invoke the native callbacks and projection in a live world.

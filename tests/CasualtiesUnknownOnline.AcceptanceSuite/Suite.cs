@@ -1603,6 +1603,8 @@ internal static class CaseRegistry
 		new MineBlastCase(), // host and member contact against the same runtime creations
 		new SawbladeContactCase(),
 		new TechballMotionCase(),
+		new RuptureCase(),
+		new CrystalBurnCase(),
 		new SpentHazardCase(),
 		// save-continue leaves the world and restores it: it goes after every case that only needs
 		// the world the suite already owns.

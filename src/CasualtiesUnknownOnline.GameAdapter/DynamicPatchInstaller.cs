@@ -58,6 +58,8 @@ internal static class DynamicPatchInstaller
 			DynamicPatchTarget.MissingMessageShape.MethodOnly, AbortsRemaining: false, "the crystal ticking visual sync is off", []),
 		new("CrystalHealing", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.HealingTouchedPrefix), null,
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the healing crystal sync is off", []),
+		new("CrystalBurning", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.BurningPrefix), nameof(TrapCrystalPatch.BurningPostfix),
+			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "burning crystal contact damage is local", ["touched"]),
 		new("CrystalKinetic", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.KineticPrefix), nameof(TrapCrystalPatch.KineticPostfix),
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the kinetic crystal sync is off", []),
 	];

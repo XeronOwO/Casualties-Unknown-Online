@@ -35,6 +35,11 @@ internal static class BuildingEntityCheckDamagePatch
 	private static bool Prefix(BuildingEntity __instance, out IDisposable? __state)
 	{
 		__state = null;
+		if (__instance.health is >= 0.5f and < 150f && PatchBridge.Impl is { IsSessionActive: true })
+		{
+			BuildingRupture.Apply(__instance);
+		}
+
 		if (!(__instance.health < 0.5f) || DeathStarted(__instance) || __instance.indestructible)
 		{
 			return true;

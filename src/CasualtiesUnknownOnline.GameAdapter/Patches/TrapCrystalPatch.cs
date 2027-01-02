@@ -222,6 +222,31 @@ internal static class TrapCrystalPatch
 		return false;
 	}
 
+	// Touched calls Burn directly. The unarmed Hit route is already accounted for by Body.Attack.
+	internal static bool BurningPrefix(CrystalEffect __instance, GameObject touched, out float? __state)
+	{
+		__state = null;
+		if (PatchBridge.Impl?.IsSessionActive != true || !Utils.GetBody(touched, out var body))
+		{
+			return true;
+		}
+		if (!CaptureScopeGuard.IsLocalPlayerBody(body) || CallContext.IsWithin(CallContext.Origin.RemoteApply))
+		{
+			return false;
+		}
+
+		__state = __instance.crystal.build.health;
+		return true;
+	}
+
+	internal static void BurningPostfix(CrystalEffect __instance, float? __state)
+	{
+		if (__state is { } before && __instance.crystal.build is { } building && building != null && before > building.health)
+		{
+			PatchBridge.Impl?.OnBuildingEntityDamaged(building, before - building.health, playHitSound: false);
+		}
+	}
+
 	internal static void KineticPrefix(float ___cooldown, out bool __state) => __state = ___cooldown <= 0f;
 
 	internal static void KineticPostfix(CrystalEffect __instance, float ___cooldown, bool __state)

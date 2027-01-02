@@ -13,6 +13,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal sealed class RemoteEnemyDriver : MonoBehaviour
 {
+	internal bool SawLivingGuard { get; set; }
+
 	/// <summary>The host's stun/stuck presentation flag for this frozen render copy (SpiderHandler.stunTime &gt; 0 / CrystalEnemy.stuck).</summary>
 	internal bool Stunned { get; set; }
 

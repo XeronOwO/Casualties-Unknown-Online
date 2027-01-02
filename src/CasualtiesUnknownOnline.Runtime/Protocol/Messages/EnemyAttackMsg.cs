@@ -40,4 +40,7 @@ public sealed class EnemyAttackMsg
 	/// </summary>
 	[ProtoMember(3, IsRequired = true)]
 	public uint AttackSeq { get; set; }
+
+	[ProtoMember(4)]
+	public GuardAttackMsg? Guard { get; set; }
 }

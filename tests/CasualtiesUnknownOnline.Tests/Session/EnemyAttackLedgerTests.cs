@@ -21,6 +21,8 @@ public class EnemyAttackLedgerTests
 	[InlineData(EnemyAttackKind.SpiderBite)]
 	[InlineData(EnemyAttackKind.SpiderChase)]
 	[InlineData(EnemyAttackKind.CrystalLunge)]
+	[InlineData(EnemyAttackKind.GuardShot)]
+	[InlineData(EnemyAttackKind.GuardSwing)]
 	public void BothOrdersDeliverOnceWhenTheCopyIsReady(EnemyAttackKind kind)
 	{
 		foreach (var ready in new[] { true, false })

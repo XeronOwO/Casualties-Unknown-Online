@@ -8,6 +8,8 @@ internal interface IEnemyCombatPatchPort
 	void OnSpiderChase(SpiderHandler spider);
 	float ItemContactDistance(Vector2 origin, float localDistance);
 	void OnEnemyBite(Limb limb);
+	(Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveGuardAim(GuardScript guard);
+	void OnGuardAction(GuardScript guard, FireInfo? shot);
 	void OnCrystalEnemyBodyResolved(CrystalEnemy enemy, ref Body body);
 	object? OnCrystalLungeBegin(CrystalEnemy enemy);
 	void OnCrystalLungeEnd(object? state);

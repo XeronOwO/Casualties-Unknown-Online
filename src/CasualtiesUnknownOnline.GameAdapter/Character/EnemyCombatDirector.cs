@@ -96,6 +96,32 @@ internal sealed class EnemyCombatDirector(
 		return NoClipFlight.Active ? null : fallback;
 	}
 
+	internal (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveGuardAim(GuardScript guard)
+	{
+		var origin = (Vector2)guard.transform.position;
+		var best = GuardScript.MAX_ACTIVE_DISTANCE * GuardScript.MAX_ACTIVE_DISTANCE;
+		EnemyTarget? aim = null;
+		foreach (var candidate in _targets.BuildCandidates())
+		{
+			var distance = (candidate.Position - origin).sqrMagnitude;
+			if (candidate.Conscious && distance <= best)
+			{
+				best = distance;
+				aim = candidate;
+			}
+		}
+		return aim is { } target ? (target.Position, target.Velocity, true) : null;
+	}
+
+	internal void OnGuardAction(GuardScript guard, FireInfo? shot)
+	{
+		if (_session.Role == SessionRole.Host && _enemySync.TryGetHostEnemyId(guard.GetComponent<BuildingEntity>(), out var id))
+		{
+			_enemies.SendEnemyAttack(id, shot == null ? EnemyAttackKind.GuardSwing : EnemyAttackKind.GuardShot,
+				GuardPresentation.Describe(guard, shot));
+		}
+	}
+
 	internal (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>
 		CeilingTurretTargeting.Resolve(turret, _targets.BuildCandidates());
 

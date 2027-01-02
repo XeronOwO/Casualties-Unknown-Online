@@ -48,9 +48,9 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
 - [x] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
 - [x] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
-- [ ] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
-- [ ] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
-- [ ] 12 Body — `Body Limb Skills SelfHarmer Vomiter ChilledLimb Eye AnimBody FacialExpression IKHandle IKSegment ScarfPhysics TailScript Climbable ClimbableGrabInfo HookPoint GrapplingHook BleedParticle GroundBlood SleepingBagUse`
+- [x] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
+- [x] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
+- [x] 12 Body — `Body Limb Skills SelfHarmer Vomiter ChilledLimb Eye AnimBody FacialExpression IKHandle IKSegment ScarfPhysics TailScript Climbable ClimbableGrabInfo HookPoint GrapplingHook BleedParticle GroundBlood SleepingBagUse`
 - [ ] 13 Items — `Item ItemInfo InventorySlot ItemLock Container ContainerUnloader CustomItemBehaviour FreshItemDrop BatteryInfo BatteryItem GunScript AmmoScript Wearable WearableExtension WearableSpriteSwap UnWearer NonDescriptCan PlushScript FlareScript LightItem LampScript NanoTechScanner ScannerScript EPdaScript MindwipeScript GeigeFruitScript`
 - [ ] 14 Fluids — `LiquidType Liquids WaterContainerItem LiquidTransfer Painkillers SleepingPills Antidepressants`
 - [ ] 15 Medicine — `Minigame MinigameBase WoundView WoundViewLimb OnLimbWound BandageMinigame AmputationMinigame AEDMinigame ManualDefibMinigame DislocationMinigame HandCrankMinigame LockpingMinigame KeypadMinigame ProsthesisRepairMinigame SelfHarmMinigame ShrapnelMinigame SyringeMinigame TourniquetScript SplintLimb ECGVisualizer`
@@ -258,3 +258,41 @@ On 2027-01-03 the staged member alone invoked the native sensor. Both clients
 read six seconds and a cleared reload latch. Release based on 3b7bd86e3
 verified 416 targets on each IP client, GameAdapter SHA-256
 C068E2259C00B8795117B20F0DF210D8A5D05DCADF441C73E62A8EDE424DC63D.
+
+### 10 Enemies
+
+Trace the host roster and attacks through spiders, drones, turrets,
+crystal enemies and the elder. Limb parasites and the pursuit challenge
+follow the affected body. Death, spawners and projectiles have separate
+lifetimes. Guard AI previously ran per camera. Expiring only the member's
+timer spent a bullet and a shared death produced two guns there.
+
+The host now aims, fires, swings, takes stun and rolls drops. Clients check
+shot geometry and delayed contact on their own bodies. On 2027-01-03
+guard-combat passed on both IP clients. The member timer left 17 rounds,
+the host shot left 16 and two fragments, and the swing cost five skin.
+A member hit left the host guard at 150 health and three stun. Both kept
+the same single pistol by instance ID and the defeated guard on rejoin.
+The fixture invokes native fire and submits a staged damage delta.
+Release based on 2a67a42a8 verified 417 targets per client, GameAdapter
+SHA-256 2A0D06EDAEAEDA5EE181B7D3A147DE06130CDAE45433524BD3558F3023D914BE.
+All 351 selected tests and 1,012 contract checks passed.
+
+### 11 Trading
+
+Trader actions resolve against the addressed host shop. Follow purchases,
+credit failures, threats, lamp damage, hostility and trade refresh through
+TradeExecutor and TradeStateSync. Its snapshots repair reputation and stock
+on entry and during play. BoughtItem passes the product to item ownership.
+Notes, speech layout and reading speed stay local. Reuse the trader session
+and shop layout cases for the unchanged paths.
+
+### 12 Body
+
+Follow movement, contact, climbing, sleep, skills, bleeding, dismemberment
+and recovery from Body and Limb through owner input, host vitals, character
+restore and the remote body factory. Cosmetic rigs follow pose. The clone
+does not independently run vomiting, self-harm or sleeping bag logic.
+Grappling acts on the user. Impact damage to terrain passes through the
+shared block hook. Bleed particles and persistent ground blood have
+different lifetimes.

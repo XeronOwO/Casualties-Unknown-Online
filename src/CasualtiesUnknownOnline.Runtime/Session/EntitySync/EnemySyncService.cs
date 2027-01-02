@@ -175,7 +175,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	/// local collision test can decide the hit. A first attack also requests
 	/// a prompt pose for guests that have never received this enemy.
 	/// </summary>
-	public void SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind)
+	public void SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind, GuardAttackMsg? guard = null)
 	{
 		if (!_session.SessionActive || _session.Role != SessionRole.Host)
 		{
@@ -200,6 +200,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 			EnemyId = enemyId.ToNetworkEntityIdMsg(),
 			Kind = kind,
 			AttackSeq = seq,
+			Guard = guard,
 		};
 		_sender.SendToAll(targets, NetMsg.EnemyAttack, msg, reliable: true);
 		_log.LogInformation("[EnemyAttack] announced enemy {Enemy} {Kind} #{Seq} to {Count} in-world guest(s).",
@@ -278,7 +279,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	void IEnemySyncControl.SendEnemySnapshot(ulong steamId) => _rosterPublisher.Send(steamId);
 
-	void IEnemySyncControl.SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind) => SendEnemyAttack(enemyId, kind);
+	void IEnemySyncControl.SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind, GuardAttackMsg? guard) => SendEnemyAttack(enemyId, kind, guard);
 
 	void IEnemySyncControl.FireEnemyAttackReceived(EnemyAttackMsg msg) => FireEnemyAttackReceived(msg);
 

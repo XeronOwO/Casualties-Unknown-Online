@@ -25,7 +25,7 @@ public interface IEnemySyncControl
 	void SendEnemySnapshot(ulong steamId);
 
 	/// <summary>Host side: announce an enemy attack to every in-world guest — the host owns the enemy's action, while whether it connected is judged by each guest on its own view (the host's collision callbacks cannot reach a collider-less remote clone). The host stamps the per-enemy attack identity.</summary>
-	void SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind);
+	void SendEnemyAttack(NetworkEntityId enemyId, EnemyAttackKind kind, GuardAttackMsg? guard = null);
 
 	/// <summary>An announced enemy attack arrived on this guest — surface it for the Game Adapter to judge against its own body and apply locally.</summary>
 	void FireEnemyAttackReceived(EnemyAttackMsg msg);

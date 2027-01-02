@@ -13925,7 +13925,7 @@
       "cluster": "inline",
       "row": "E8",
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/CeilingTurretPatches.cs",
-      "quote": "using var scope = CallContext.Enter(CallContext.Origin.CeilingTurretReplay);"
+      "quote": "using var scope = CallContext.Enter(CallContext.Origin.HostShotReplay);"
     },
 
     {

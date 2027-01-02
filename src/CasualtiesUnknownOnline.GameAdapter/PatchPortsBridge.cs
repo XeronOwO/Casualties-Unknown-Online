@@ -111,6 +111,9 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public void OnSpiderChase(SpiderHandler spider) => domains.EnemyCombat.OnSpiderChase(spider);
 	public float ItemContactDistance(Vector2 origin, float localDistance) => domains.EnemyCombat.ItemContactDistance(origin, localDistance);
 	public void OnEnemyBite(Limb limb) => domains.EnemySync.ReportEnemyBite(limb);
+	public (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveGuardAim(GuardScript guard) =>
+		domains.EnemyCombat.ResolveGuardAim(guard);
+	public void OnGuardAction(GuardScript guard, FireInfo? shot) => domains.EnemyCombat.OnGuardAction(guard, shot);
 	public void OnCrystalEnemyBodyResolved(CrystalEnemy enemy, ref Body body) => domains.EnemyCombat.ResolveCrystalTargetBody(enemy, ref body);
 	public object? OnCrystalLungeBegin(CrystalEnemy enemy) => domains.EnemyCombat.OnCrystalLungeBegin(enemy);
 	public void OnCrystalLungeEnd(object? state) => domains.EnemyCombat.OnCrystalLungeEnd(state);

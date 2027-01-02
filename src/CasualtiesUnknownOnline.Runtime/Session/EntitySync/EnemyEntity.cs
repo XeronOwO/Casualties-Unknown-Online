@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -100,6 +101,8 @@ public sealed class EnemyEntity(NetworkEntityId entityId)
 	/// </summary>
 	public NetVector2? CrystalLineEnd { get; set; }
 
+	public WireGuardPose? Guard { get; set; }
+
 	/// <summary>Domain → wire; the reverse applies via <see cref="EnemyStateMsg.ApplyTo"/>.</summary>
 	public EnemyStateMsg ToEnemyStateMsg() => new()
 	{
@@ -114,6 +117,7 @@ public sealed class EnemyEntity(NetworkEntityId entityId)
 		SpiderLegTargets = SpiderLegTargets?.ConvertAll(t => t.ToNetVector2Msg()),
 		CrystalWindupAmount = CrystalWindupAmount,
 		CrystalLineEnd = CrystalLineEnd?.ToNetVector2Msg(),
+		Guard = Guard,
 	};
 
 	/// <summary>The runtime-spawn backfill entry (only meaningful when <see cref="RuntimeSpawned"/> is true).</summary>

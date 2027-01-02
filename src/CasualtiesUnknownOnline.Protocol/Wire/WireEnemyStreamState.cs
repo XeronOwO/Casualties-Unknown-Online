@@ -37,4 +37,7 @@ public sealed class WireEnemyStreamState
 
 	[ProtoMember(9)]
 	public WireVector2? CrystalLineEnd { get; set; }
+
+	[ProtoMember(10)]
+	public WireGuardPose? Guard { get; set; }
 }

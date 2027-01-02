@@ -53,6 +53,10 @@ internal sealed class EnemyPresentationApplier(ILogger<EnemySyncCoordinator> log
 			? reconcile.Reconcile(state.Health)
 			: state.Health;
 		EnemyNativeHealth.ApplyPresent(entity, health);
+		if (state.Guard is { } pose && entity.TryGetComponent<GuardScript>(out var guard))
+		{
+			GuardPresentation.Apply(guard, pose, state.Health);
+		}
 
 		if (EnemyStunPresentation.Apply(entity, state.Stunned))
 		{

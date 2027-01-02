@@ -184,6 +184,7 @@ msg|FluidRegionMsg
 msg|GameplayInstructionMsg
 msg|GeyserStateEntryMsg
 msg|GeyserStateSnapshotMsg
+msg|GuardAttackMsg
 msg|GuardSpawnSettingsMsg
 msg|HandshakeAckAckMsg
 msg|HandshakeAckMsg
@@ -577,6 +578,7 @@ member|EarthquakeStartMsg|2|float|single
 member|EnemyAttackMsg|1|NetworkEntityIdMsg|single
 member|EnemyAttackMsg|2|EnemyAttackKind|single
 member|EnemyAttackMsg|3|uint32|single
+member|EnemyAttackMsg|4|GuardAttackMsg|single
 member|EnemyBiteMsg|1|uint64|single
 member|EnemyBiteMsg|2|CharacterLimbMsg|single
 member|EnemyBiteMsg|3|float|single
@@ -621,6 +623,7 @@ member|EnemyStateMsg|8|float|single
 member|EnemyStateMsg|9|NetVector2Msg|single
 member|EnemyStateMsg|10|NetVector2Msg|single
 member|EnemyStateMsg|11|string|single
+member|EnemyStateMsg|12|WireGuardPose|single
 member|EntityEventMsg|1|EntityEventKind|single
 member|EntityEventMsg|2|NetVector2Msg|single
 member|EntityEventMsg|3|uint32|single
@@ -671,6 +674,10 @@ member|GameplayInstructionMsg|5|uint64|single
 member|GeyserStateEntryMsg|1|NetVector2Msg|single
 member|GeyserStateEntryMsg|2|uint32|single
 member|GeyserStateSnapshotMsg|1|GeyserStateEntryMsg|repeated
+member|GuardAttackMsg|1|bool|single
+member|GuardAttackMsg|2|NetVector2Msg|single
+member|GuardAttackMsg|3|NetVector2Msg|single
+member|GuardAttackMsg|4|NetVector2Msg|single
 member|GuardSpawnSettingsMsg|1|bool|single
 member|GuardSpawnSettingsMsg|2|float|single
 member|HandshakeAckMsg|1|int32|single
@@ -1320,6 +1327,8 @@ enum|CraftOperationKind|LiquidTransfer=2
 enum|EnemyAttackKind|SpiderBite=1
 enum|EnemyAttackKind|CrystalLunge=2
 enum|EnemyAttackKind|SpiderChase=3
+enum|EnemyAttackKind|GuardShot=4
+enum|EnemyAttackKind|GuardSwing=5
 enum|EnemyEffectKind|ElderHorrorTick=1
 enum|EnemyEffectKind|ElderHorrorDefeat=2
 enum|EnemyEffectKind|XalorisSepticTick=3

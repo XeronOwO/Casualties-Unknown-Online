@@ -24,6 +24,7 @@ public static class EnemyStreamWireMapper
 				? [.. legs.Select(ToWireVector2)]
 				: null,
 			CrystalWindupAmount = entity.CrystalWindupAmount,
+			Guard = entity.Guard,
 			CrystalLineEnd = entity.CrystalLineEnd is { } line ? ToWireVector2(line) : null,
 		};
 	}
@@ -42,6 +43,7 @@ public static class EnemyStreamWireMapper
 				? [.. legs.Select(ToNetVector2)]
 				: null;
 			target.CrystalWindupAmount = wire.CrystalWindupAmount;
+			target.Guard = wire.Guard;
 			target.CrystalLineEnd = wire.CrystalLineEnd is { } line ? ToNetVector2(line) : null;
 		}
 	}

@@ -17,4 +17,7 @@ public enum EnemyAttackKind : byte
 
 	/// <summary>A native chase with clear sight. Each observer checks local visibility for the music.</summary>
 	SpiderChase = 3,
+
+	GuardShot = 4,
+	GuardSwing = 5,
 }

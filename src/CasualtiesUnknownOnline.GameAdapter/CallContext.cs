@@ -85,8 +85,8 @@ internal static class CallContext
 		/// <summary>The firing side applies a shared trap or enemy shot.</summary>
 		WorldGunshot,
 
-		/// <summary>A ceiling turret ray is being replayed against the member's body.</summary>
-		CeilingTurretReplay,
+		/// <summary>A host shot is being replayed against the member's body.</summary>
+		HostShotReplay,
 
 		/// <summary>Inside a crafting operation (Recipe.TryMake / Body.CombineItems) — the material/product item hooks stay silent (their facts ride the ONE craft report; the end-of-frame destroys ride the destroy-claim set in CraftingSync).</summary>
 		Craft,

@@ -108,6 +108,18 @@ internal sealed class WorldBuildingEntitySync(
 			}
 			if (_session.Role == SessionRole.Host)
 			{
+				// The attacker's local AnimalHit cannot stun a guard running on the host.
+				// Keep the local kill attribution and combat music with the attacker.
+				if (message.Damage > 0f && animal.TryGetComponent<GuardScript>(out var guard))
+				{
+					var camera = PlayerCamera.main;
+					if (camera != null)
+					{
+						var previous = camera.threatMusicTime;
+						guard.AnimalHit(message.Damage);
+						camera.threatMusicTime = previous;
+					}
+				}
 				SetRemoteHealth(animal, animal.health - message.Damage, replayAnimalDeath: true);
 				message.Health = ClosedHealth(animal);
 			}

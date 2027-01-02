@@ -259,6 +259,7 @@ The serialized `Openable` components are all in `resources.assets` (17 instances
 
 | Entity | Sync | Path |
 |---|---|---|
+| GuardScript | covered | The host moves, aims and drops loot. Each client tests the announced shot or swing against its own body. |
 | SpiderHandler | covered | enemy state stream, `EnemyAttack` announcement judged locally, bite events, claw-animation replay |
 | CaveTicks | covered | same family as SpiderHandler |
 | ElderThornbackBehaviour | covered | enemy state stream plus horror events |

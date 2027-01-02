@@ -63,6 +63,7 @@
 "DrillPod","building","click","working","yes","no","no","repair at original placement","covered","DrillPodRepaired"
 "GunmineScript","trap","detect","cooldown/didReload","no","yes","yes","shot and particles","covered","GunMineFired and BuildingEntityDamaged"
 "SawbladeScript","trap","collide","health/cooldown","no","yes","yes","blood and contact sound","covered","BuildingEntityDamaged with contact type"
+"GuardScript","creature","detect","pose/ammo/health","no","yes","yes","aim and native locally judged attacks","covered","EnemyAttack and host-only loot"
 "SpiderHandler","creature","field","none","no","yes","yes","AI/leg IK","covered","EnemyState stream (SpiderLegTargets) + EnemyAttack announcement (local chase sight and bite contact) + EnemyBite events + ClawAnim replay"
 "CaveTicks","creature","field","none","no","yes","yes","AI/leg IK","covered","EnemyState stream (SpiderLegTargets) + EnemyAttack announcement (judged locally) + EnemyBite events + ClawAnim replay"
 "ElderThornbackBehaviour","creature","field","none","no","yes","yes","AI","covered","EnemyState stream + EnemyEffectMsg horror events"

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using ProtoBuf;
 
@@ -82,6 +83,9 @@ public sealed class EnemyStateMsg
 	[ProtoMember(11)]
 	public string PrefabId { get; set; } = string.Empty;
 
+	[ProtoMember(12)]
+	public WireGuardPose? Guard { get; set; }
+
 	/// <summary>Wire → domain; the reverse lives in <see cref="EnemyEntity.ToEnemyStateMsg"/>.</summary>
 	public void ApplyTo(EnemyEntity target)
 	{
@@ -96,5 +100,6 @@ public sealed class EnemyStateMsg
 		target.SpiderLegTargets = SpiderLegTargets?.ConvertAll(v => v.ToNetVector2());
 		target.CrystalWindupAmount = CrystalWindupAmount;
 		target.CrystalLineEnd = CrystalLineEnd?.ToNetVector2();
+		target.Guard = Guard;
 	}
 }

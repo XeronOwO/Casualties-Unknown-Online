@@ -313,7 +313,7 @@ public class PatchBridgePortShapeGateTests
 		("ILaserDronePatchPort", AdapterDir + "ILaserDronePatchPort.cs", false, ["SelectLaserDroneTarget"]),
 		("IPlayerCombatPatchPort", AdapterDir + "IPlayerCombatPatchPort.cs", false, ["PlayerCombat"]),
 		("IEnemyCombatPatchPort", AdapterDir + "IEnemyCombatPatchPort.cs", false,
-			["ResolveSpiderTarget", "OnSpiderChase", "ItemContactDistance", "OnEnemyBite", "OnCrystalEnemyBodyResolved", "OnCrystalLungeBegin", "OnCrystalLungeEnd"]),
+			["ResolveSpiderTarget", "OnSpiderChase", "ItemContactDistance", "OnEnemyBite", "ResolveGuardAim", "OnGuardAction", "OnCrystalEnemyBodyResolved", "OnCrystalLungeBegin", "OnCrystalLungeEnd"]),
 		("ICeilingTurretPatchPort", AdapterDir + "ICeilingTurretPatchPort.cs", false,
 			["BroadcastCeilingTurretShot", "ResolveCeilingTurretAim"]),
 		("ISteamCallbackPatchPort", AdapterDir + "ISteamCallbackPatchPort.cs", false, ["OwnsSteamCallbackPump"]),

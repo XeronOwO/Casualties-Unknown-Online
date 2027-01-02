@@ -142,6 +142,7 @@ internal sealed class EnemyStateCapture(ILogger<EnemySyncCoordinator> log)
 			// positional fallback (which absorbed unrelated copies).
 			CreationKey = RuntimeEntityCreation.TryRead(entity, out var creationKey) ? creationKey : null,
 			GuardSettings = runtimeSpawn ? GuardSpawnSettings.Capture(entity) : null,
+			Guard = GuardPresentation.Capture(entity),
 			HasTint = hasTint,
 			TintColor = tint,
 			TintLightIntensity = lightIntensity,

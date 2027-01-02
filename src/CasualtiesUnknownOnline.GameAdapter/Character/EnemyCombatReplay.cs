@@ -85,6 +85,13 @@ internal sealed class EnemyCombatReplay(
 
 		switch (msg.Kind)
 		{
+			case EnemyAttackKind.GuardSwing:
+			case EnemyAttackKind.GuardShot:
+				if (msg.Guard is { } action && entity.TryGetComponent<GuardScript>(out var guard))
+				{
+					GuardPresentation.Play(guard, msg.Kind, action);
+				}
+				break;
 			case EnemyAttackKind.SpiderChase:
 				_log.LogInformation("[Enemy] playing chase {Enemy} #{Seq} on the bound copy.", enemyId, msg.AttackSeq);
 				if (entity.GetComponentInChildren<SpiderHandler>() is { } spider)

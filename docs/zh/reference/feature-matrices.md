@@ -230,6 +230,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 
 | 实体 | 同步 | 路径 |
 |---|---|---|
+| GuardScript | 已覆盖 | 主机控制移动、瞄准和掉落。各端按公布的射击或挥击动作，判断本机玩家是否被击中。 |
 | SpiderHandler | 已覆盖 | 敌人状态流、由本地判定的 `EnemyAttack` 公布、撕咬事件、爪击动画重放 |
 | CaveTicks | 已覆盖 | 与 SpiderHandler 同一族 |
 | ElderThornbackBehaviour | 已覆盖 | 敌人状态流加恐怖事件 |

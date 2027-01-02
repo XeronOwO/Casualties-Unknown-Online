@@ -74,10 +74,10 @@ keeps its own half — the enemy's action (its AI, its aim, its own bite retreat
 collision path for the host's own body — and it announces without waiting on its own collider, so an attack
 that reaches nobody is a legal outcome.
 
-- The host publishes the enemy's action — which enemy, which kind of attack, and a per-enemy sequence
-  number — to every member in the world, over the attack announcement message `EnemyAttackMsg`
-  ([Protocol messages](../reference/protocol-messages.md)). Those three are the whole message — `EnemyId`,
-  `Kind`, `AttackSeq` — and it names no victim and no limb, because the host picks neither.
+- The host sends each member an [attack announcement](../reference/protocol-messages.md)
+  with the enemy ID, action and a sequence number. A laboratory guard also sends its
+  facing for a swing or its muzzle, direction and reticle for a shot. The receiver
+  checks the reticle against its own player before testing the ray against cover.
 - Each client judges that announcement on its own screen: has this attack actually reached my body? A
   spider bite needs a real collider contact plus the game's own facing gate
   (`SpiderHandler.CheckForLimbDamage`); a crystal lunge runs the game's own ray (`CrystalEnemy.Lunge`),
@@ -91,6 +91,12 @@ malformed identity fails closed on the receiving side instead of being applied t
 judging the same attack is not a conflict to arbitrate — it is two players standing in the same place,
 and each of them is right about their own body. No latency value enters any of this: the judgment uses
 the client's own screen and its own timeline.
+
+A guard tracks the nearest conscious player in range. The host advances its aim,
+movement, ammunition and reload. The other clients render the same laser and play
+the native swing with its contact delay. A guard's death runs after the health
+change. Only the host drops a pistol with the remaining rounds and rolls extra
+supplies. A returning player sees the defeated guard without another drop.
 
 ## Runtime spawns and removal
 

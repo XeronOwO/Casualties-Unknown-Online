@@ -21,7 +21,7 @@ internal static class CeilingTurretPatches
 
 	private static bool Guest => PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false };
 	private static bool Host => PatchBridge.Impl is { IsSessionActive: true, IsHostMode: true };
-	private static bool IsReplay => CallContext.IsWithin(CallContext.Origin.CeilingTurretReplay);
+	private static bool IsReplay => CallContext.IsWithin(CallContext.Origin.HostShotReplay);
 
 	[HarmonyPatch(typeof(CeilingTurret), "Update")]
 	internal static class UpdatePatch
@@ -66,13 +66,13 @@ internal static class CeilingTurretPatches
 		{
 			var code = instructions.ToList();
 			var body = AccessTools.PropertyGetter(typeof(CeilingTurret), "body");
-			ReplaceChain(code, 3, nameof(AimPosition), body,
+			ReplaceChain(code, 3, AccessTools.Method(typeof(CeilingTurretPatches), nameof(AimPosition)), body,
 				AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform)),
 				AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.position)));
-			ReplaceChain(code, 1, nameof(AimVelocity), body,
+			ReplaceChain(code, 1, AccessTools.Method(typeof(CeilingTurretPatches), nameof(AimVelocity)), body,
 				AccessTools.Field(typeof(Body), nameof(Body.rb)),
 				AccessTools.PropertyGetter(typeof(Rigidbody2D), nameof(Rigidbody2D.velocity)));
-			ReplaceChain(code, 1, nameof(AimCanFire), body, AccessTools.PropertyGetter(typeof(Body), nameof(Body.conscious)));
+			ReplaceChain(code, 1, AccessTools.Method(typeof(CeilingTurretPatches), nameof(AimCanFire)), body, AccessTools.PropertyGetter(typeof(Body), nameof(Body.conscious)));
 			ReplaceCall(code, AccessTools.Method(typeof(Physics2D), nameof(Physics2D.LinecastAll),
 				[typeof(Vector2), typeof(Vector2), typeof(int)]), nameof(ReadSight));
 			ReplaceCall(code, AccessTools.Method(typeof(Sound), nameof(Sound.Play),
@@ -90,6 +90,12 @@ internal static class CeilingTurretPatches
 		{
 			__state = null;
 			GunFirePatch.Pellet(info);
+			if (Host && !IsReplay && info.ignoreTrans != null && info.ignoreTrans.TryGetComponent<GuardScript>(out var guard))
+			{
+				PatchBridge.EnemyCombat?.OnGuardAction(guard, info);
+				__state = CallContext.Enter(CallContext.Origin.WorldGunshot);
+				return;
+			}
 			if (PatchBridge.Impl?.IsSessionActive == true && !IsReplay && info.ignoreTrans != null
 				&& (info.ignoreTrans.TryGetComponent<GunmineScript>(out _) || info.ignoreTrans.TryGetComponent<TurretScript>(out _)))
 			{
@@ -187,7 +193,7 @@ internal static class CeilingTurretPatches
 		}
 
 		TrapStateActions.PlayTurretCue("rifleshot", muzzle);
-		using var scope = CallContext.Enter(CallContext.Origin.CeilingTurretReplay);
+		using var scope = CallContext.Enter(CallContext.Origin.HostShotReplay);
 		TurretScript.Shoot(new FireInfo { pos = muzzle, dir = direction, ignoreTrans = FindSource(msg) });
 	}
 
@@ -283,7 +289,7 @@ internal static class CeilingTurretPatches
 		}
 	}
 
-	private static void ReplaceChain(List<CodeInstruction> code, int expected, string replacement, params MemberInfo[] chain)
+	internal static void ReplaceChain(List<CodeInstruction> code, int expected, MethodInfo replacement, params MemberInfo[] chain)
 	{
 		var matches = 0;
 		for (var i = 0; i + chain.Length <= code.Count; i++)
@@ -293,7 +299,8 @@ internal static class CeilingTurretPatches
 				continue;
 			}
 
-			Redirect(code[i], replacement);
+			code[i].opcode = OpCodes.Call;
+			code[i].operand = replacement;
 			for (var offset = 1; offset < chain.Length; offset++)
 			{
 				code[i + offset].opcode = OpCodes.Nop;
@@ -305,7 +312,7 @@ internal static class CeilingTurretPatches
 
 		if (matches != expected)
 		{
-			throw new InvalidOperationException($"Unexpected ceiling turret aim lookup for {replacement}: {matches}.");
+			throw new InvalidOperationException($"Unexpected native aim lookup for {replacement}: {matches}.");
 		}
 	}
 

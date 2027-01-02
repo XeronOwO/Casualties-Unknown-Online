@@ -4,7 +4,6 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Run;
-using CasualtiesUnknownOnline.GameState.Domains.World;
 using HarmonyLib;
 using Random = UnityEngine.Random;
 

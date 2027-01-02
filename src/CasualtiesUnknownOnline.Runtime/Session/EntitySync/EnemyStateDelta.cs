@@ -55,6 +55,7 @@ internal static class EnemyStateDelta
 			|| (previous.Health <= 0f) != (next.Health <= 0f)
 			|| Math.Abs(previous.Health - next.Health) > HealthEpsilon
 			|| previous.PresentationFlags != next.PresentationFlags
+			|| previous.Guard != next.Guard
 			|| !SameLine(previous.CrystalLineEnd, next.CrystalLineEnd);
 		// SpiderLegTargets and CrystalWindupAmount are deliberately NOT in this test: they are per-frame animation, and
 		// a crawler's legs are re-solved every tick, so including them made every enemy "changed" every frame — the

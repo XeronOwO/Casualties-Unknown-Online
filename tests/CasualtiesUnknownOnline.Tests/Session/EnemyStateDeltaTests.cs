@@ -26,6 +26,27 @@ public class EnemyStateDeltaTests
 	}
 
 	[Fact]
+	public void StationaryGuardCarriesAimAndAmmoThroughBothPresentationPaths()
+	{
+		var first = State(1, 2f, 3f);
+		first.Guard = new WireGuardPose { Ammo = 17, ArmAngle = 15f, FacingLeft = true, LaserLength = 8f, LaserVisible = true, Step = 3 };
+		var second = State(1, 2f, 3f);
+		second.Guard = first.Guard with { };
+		Assert.False(EnemyStateDelta.Changed(first, second));
+		second.Guard = first.Guard with { ArmAngle = 25f };
+		Assert.True(EnemyStateDelta.Changed(first, second));
+		second.Guard = first.Guard with { Ammo = 16 };
+		Assert.True(EnemyStateDelta.Changed(first, second));
+		var entity = new EnemyEntity(default);
+		second.ApplyTo(entity);
+		Assert.Equal(second.Guard, entity.ToWireEnemyStreamState().Guard);
+		var snapshot = entity.ToEnemyStateMsg();
+		entity.Guard = null;
+		snapshot.ApplyTo(entity);
+		Assert.Equal(second.Guard, entity.Guard);
+	}
+
+	[Fact]
 	public void FirstTick_SendsEverything()
 	{
 		var states = new[] { State(1, 0f, 0f), State(2, 5f, 5f) };

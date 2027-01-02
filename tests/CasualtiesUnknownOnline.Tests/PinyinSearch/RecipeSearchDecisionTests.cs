@@ -1,4 +1,4 @@
-using CasualtiesUnknownOnline.PinyinSearch.Core.Search;
+using PinyinSearch.Core.Search;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.PinyinSearch;

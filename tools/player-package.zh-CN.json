@@ -4,7 +4,7 @@
   "SkinSync": "将本地皮肤放在 BepInEx/plugins/CustomSprites/ 下的独立文件夹中。打开联机窗口的「皮肤同步」页即可预览并应用。队友的外观仅在内存中保留。 基于 Bytechey 和 huanxin886 开发的 SkinSync v1.2.14，由 Xeron 移植到 CUO 并修改。",
   "completeMods": "随包安装的模组",
   "layoutAddon": "可选扩展",
-  "addonInstall": "请先安装同一版本的 CUO 基础包。退出游戏，把本压缩包解压到 CasualtiesUnknown.exe 所在的文件夹。",
+  "addonInstall": "请先安装同一版本的 CUO 基础包。退出游戏，更新时先将 BepInEx/plugins/{0}/ 移到 plugins 以外备份，再解压到 CasualtiesUnknown.exe 所在的文件夹。",
   "addonFiles": "请保留 DLL、同名 PDB 和随附的许可文件。扩展包不包含个人配置。",
   "addonStartup": "新安装的模组默认启用。在「设置 → 模组」中切换启用状态后，重启游戏生效。",
   "Pinyin": "拼音搜索只在本机生效，其他玩家无需安装。",

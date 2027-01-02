@@ -8,8 +8,8 @@
 	var query = {{s:query}};
 	if (!PlayerCamera.main || !PlayerCamera.main.body || string.IsNullOrEmpty(query)) return "{\"ok\":false}";
 	var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
-	var dictionary = System.Type.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.Search.PinyinDictionary, CasualtiesUnknownOnline.PinyinSearch.Core", false);
-	var matcher = System.Type.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.Search.NameSearchMatcher, CasualtiesUnknownOnline.PinyinSearch.Core", false);
+	var dictionary = System.Type.GetType("PinyinSearch.Core.Search.PinyinDictionary, PinyinSearch.Core", false);
+	var matcher = System.Type.GetType("PinyinSearch.Core.Search.NameSearchMatcher, PinyinSearch.Core", false);
 	var names = new System.Collections.Generic.List<string>();
 	foreach (var recipe in Recipes.GetVisibleRecipes(null)) names.Add(recipe.simpleName);
 	var cold = dictionary != null && !(bool)dictionary.GetProperty("IsLoaded", flags).GetValue(null, null);

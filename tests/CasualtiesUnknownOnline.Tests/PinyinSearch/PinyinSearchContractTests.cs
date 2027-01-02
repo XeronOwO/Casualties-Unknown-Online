@@ -6,7 +6,7 @@ using System.Linq;
 using System.Reflection;
 using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.PinyinSearch.Core;
+using PinyinSearch.Core;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Patching;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -38,8 +38,8 @@ namespace CasualtiesUnknownOnline.Tests.PinyinSearch;
 [Trait("Category", "Integration")]
 public class PinyinSearchContractTests
 {
-	private const string PluginAssemblyFile = "CasualtiesUnknownOnline.PinyinSearch.dll";
-	private const string CoreAssemblyFile = "CasualtiesUnknownOnline.PinyinSearch.Core.dll";
+	private const string PluginAssemblyFile = "PinyinSearch.dll";
+	private const string CoreAssemblyFile = "PinyinSearch.Core.dll";
 	private const string CuoNamespace = "CasualtiesUnknownOnline.Abstractions";
 
 	/// <summary>The CUO framework assemblies — the ones a CUO-less install does not have.</summary>
@@ -74,8 +74,8 @@ public class PinyinSearchContractTests
 
 		Assert.Equal(
 			[
-				"CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchMod",
-				"CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchStage",
+				"PinyinSearch.Core.PinyinSearchMod",
+				"PinyinSearch.Core.PinyinSearchStage",
 			],
 			touching);
 	}
@@ -178,11 +178,11 @@ public class PinyinSearchContractTests
 	public void CraftingRefreshFinalizer_ClearsItsScopeAndReturnsTheOriginalException()
 	{
 		var plugin = Assembly.LoadFrom(OutputPath(PluginAssemblyFile));
-		var scope = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
+		var scope = plugin.GetType("PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
 		var query = scope.GetField("_query", BindingFlags.Static | BindingFlags.NonPublic)!;
 		query.SetValue(null, "test-query");
 
-		var patches = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!;
+		var patches = plugin.GetType("PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!;
 		var refresh = patches.GetNestedType("RefreshRecipeListPatch", BindingFlags.NonPublic)!;
 		var finalizer = refresh.GetMethod("Finalizer", BindingFlags.Static | BindingFlags.NonPublic)!;
 		var originalException = new InvalidOperationException("diagnostic test");
@@ -198,13 +198,13 @@ public class PinyinSearchContractTests
 	{
 		using var assembly = AssemblyDefinition.ReadAssembly(OutputPath(PluginAssemblyFile));
 		var plugin = Assembly.LoadFrom(OutputPath(PluginAssemblyFile));
-		var scope = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
+		var scope = plugin.GetType("PinyinSearch.Patches.RecipeSearchScope", throwOnError: true)!;
 		var query = scope.GetField("_query", BindingFlags.Static | BindingFlags.NonPublic)!;
 		var comparisonCount = scope.GetField("_comparisonCount", BindingFlags.Static | BindingFlags.NonPublic)!;
 		var gate = Assembly.LoadFrom(OutputPath(CoreAssemblyFile))
-			.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchGate", throwOnError: true)!;
+			.GetType("PinyinSearch.Core.PinyinSearchGate", throwOnError: true)!;
 		var logProperty = gate.GetProperty("Log", BindingFlags.Static | BindingFlags.NonPublic)!;
-		var finalizer = plugin.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!
+		var finalizer = plugin.GetType("PinyinSearch.Patches.PinyinSearchPatches", throwOnError: true)!
 			.GetNestedType("RefreshRecipeListPatch", BindingFlags.NonPublic)!
 			.GetMethod("Finalizer", BindingFlags.Static | BindingFlags.NonPublic)!;
 		var logger = new ManualLogSource("pinyin-finalizer-test");

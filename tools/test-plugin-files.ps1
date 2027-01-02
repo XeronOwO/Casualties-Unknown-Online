@@ -38,21 +38,26 @@ function Assert-SymbolPair([string]$Dll, [string]$Pdb) {
 function Assert-Manifest([hashtable]$Files, [string[]]$Expected) {
     $difference = Compare-Object @($Files.Keys) $Expected
     if ($difference) { throw "Unexpected file set: $($difference.InputObject -join ', ')" }
-    foreach ($name in $Files.Keys | Where-Object { $_ -like 'CasualtiesUnknownOnline*.dll' -or $_ -in 'CasualtiesCraft.dll','SkinSync.dll' }) {
-        Assert-SymbolPair $Files[$name] $Files[[IO.Path]::ChangeExtension($name, '.pdb')]
+    foreach ($pdb in $Expected -like '*.pdb') {
+        $dll = [IO.Path]::ChangeExtension($pdb, '.dll')
+        if ([Reflection.AssemblyName]::GetAssemblyName($Files[$dll]).Name -cne [IO.Path]::GetFileNameWithoutExtension($dll)) {
+            throw "Assembly identity does not match $dll"
+        }
+        Assert-SymbolPair $Files[$dll] $Files[$pdb]
     }
 }
 
 $core = Get-CuoPluginFiles -Configuration $Configuration
 $base = @($core.Keys -like '*.dll') + 'LICENSE.txt' + 'Concentus.LICENSE.txt'
-$common = @(Get-CuoBundledMods | Where-Object { $_.Release -and $_.Deploy } |
-    ForEach-Object { $_.Assemblies; if ($_.PSObject.Properties['Dependencies']) { $_.Dependencies } })
-$base += $common + 'CasualtiesUnknownOnline.BulkTransfer.Core.dll'
+$base += 'CasualtiesUnknownOnline.BulkTransfer.Core.dll'
 $base += @($base -like 'CasualtiesUnknownOnline*.dll' | ForEach-Object { [IO.Path]::ChangeExtension($_, '.pdb') })
+foreach ($project in 'MusicShare', 'MusicShare.Core', 'RecursiveCrafting', 'RecursiveCrafting.Core') {
+    $base += "$project.dll", "$project.pdb"
+}
 $expectedParts = @{
     Standard = $base
-    Pinyin = @('CasualtiesUnknownOnline.PinyinSearch.dll', 'CasualtiesUnknownOnline.PinyinSearch.pdb',
-        'CasualtiesUnknownOnline.PinyinSearch.Core.dll', 'CasualtiesUnknownOnline.PinyinSearch.Core.pdb')
+    Pinyin = @('PinyinSearch.dll', 'PinyinSearch.pdb',
+        'PinyinSearch.Core.dll', 'PinyinSearch.Core.pdb')
     SkinSync = @('SkinSync.dll','SkinSync.pdb','SkinSync.LICENSE')
     CasualtiesCraft = @('CasualtiesCraft.dll', 'CasualtiesCraft.pdb', 'CasualtiesCraft.LICENSE')
 }
@@ -70,9 +75,9 @@ foreach ($edition in 'Standard', 'Pinyin', 'CasualtiesCraft', 'SkinSync') {
         $folder = switch -Regex ($name) {
             '^CasualtiesCraft\.' { 'CasualtiesCraft' }
             '^SkinSync\.' { 'SkinSync' }
-            '\.PinyinSearch\.' { 'PinyinSearch' }
-            '\.RecursiveCrafting\.' { 'RecursiveCrafting' }
-            '\.Music\.' { 'MusicShare' }
+            '^PinyinSearch\.' { 'PinyinSearch' }
+            '^RecursiveCrafting\.' { 'RecursiveCrafting' }
+            '^MusicShare\.' { 'MusicShare' }
             default { 'CasualtiesUnknownOnline' }
         }
         if ($player.Sources["BepInEx/plugins/$folder/$name"] -ne $player.Plugins[$name]) {
@@ -124,6 +129,16 @@ if ($BepInExDir) {
         $files = @{}
         foreach ($file in Get-ChildItem -LiteralPath $pluginDir -File -Recurse) { $files.Add($file.Name, $file.FullName) }
         Assert-Manifest $files $expected
+        $duplicate = Join-Path $pluginDir 'PinyinSearch/CasualtiesUnknownOnline.PinyinSearch.dll'
+        Copy-Item -LiteralPath $files['PinyinSearch.dll'] -Destination $duplicate
+        try {
+            & "$PSScriptRoot/verify-deploy.ps1" -GameDir $target -ReleaseZip $complete 6>$null
+            throw 'A stale DLL beside a renamed mod was accepted.'
+        } catch {
+            if ($_.Exception.Message -notlike 'Unexpected mod file:*CasualtiesUnknownOnline.PinyinSearch.dll') { throw }
+        } finally {
+            Remove-Item -LiteralPath $duplicate
+        }
         $old = Join-Path $pluginDir 'CasualtiesUnknownOnline/SkinSync.dll'
         Copy-Item -LiteralPath $files['SkinSync.dll'] -Destination $old
         try {

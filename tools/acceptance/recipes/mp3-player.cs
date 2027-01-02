@@ -91,7 +91,7 @@
         if (mode == "play" && play != null && play.interactable && title == leaf) play.onClick.Invoke();
         if (mode == "close") menu.Exit();
     }
-    var gate = System.Type.GetType("CasualtiesUnknownOnline.Music.MusicGate, CasualtiesUnknownOnline.Music", true);
+    var gate = System.Type.GetType("MusicShare.MusicGate, MusicShare", true);
 	var mod = gate.GetProperty("Mod", any).GetValue(null, null);
 	if (mod == null) return "{\"ok\":false,\"error\":\"MP3-mod-not-bound\"}";
 	var room = mod.GetType().GetProperty("Room", any).GetValue(mod, null);

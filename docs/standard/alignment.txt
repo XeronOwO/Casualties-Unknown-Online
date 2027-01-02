@@ -6,11 +6,11 @@
 # is edited and the other is updated; a gate reports the drift.
 # AGENTS.md files are instruction routing, not pages, and are not registered here.
 #
-docs/en/contributing/build-and-test.md | e846f7ae8d0ffb34c5c1cbc99f6dacf8dd7c22d3 | docs/zh/contributing/build-and-test.md | 48b8f946bb736500cb7bb40caab6c100711b8f13
+docs/en/contributing/build-and-test.md | ec0a51053fa5718805ba0d53cade1ca64a75f950 | docs/zh/contributing/build-and-test.md | f0b39bc5117d194df943b7c007edc0671d3056c9
 docs/en/contributing/documentation-standard.md | 7e7bcd06fbd4f4131f9afb1e0f2d69aeb702082d | docs/zh/contributing/documentation-standard.md | 512402fde2d71ed93e06c93669cdfb5b2aa18f14
 docs/en/contributing/gates-and-rules.md | 10fc83e706b0b1acd3deb41cd3cf860913f403e1 | docs/zh/contributing/gates-and-rules.md | 0f2690fa6ae5d98c69c9c03e476405725caea6ee
 docs/en/contributing/README.md | dc06bf8309c11371cc814110d9bca3646ede074a | docs/zh/contributing/README.md | f1cc7a67ec419158931de431a9afdd78f58910a7
-docs/en/contributing/repository-map-and-pitfalls.md | d924a4efd5feeb71dd82db36143d02905fa922a6 | docs/zh/contributing/repository-map-and-pitfalls.md | e87825cb8d39cd41a3912b1596868c74abfaefb1
+docs/en/contributing/repository-map-and-pitfalls.md | 2d75ef64f37e662f316dbfbd0a3a52397c1152b7 | docs/zh/contributing/repository-map-and-pitfalls.md | f947c3833b59f859e97420d41cddd971eaf78d18
 docs/en/contributing/review-and-delivery.md | 68ea9da9093fd39e48cf7998b5414b4a01501935 | docs/zh/contributing/review-and-delivery.md | 51d49b19e8efe869db9c10c3274f4afb318e89f6
 docs/en/how-to/add-a-ui-panel.md | a3583ba6eae39898019f09f4c2a4ac1bc789bb12 | docs/zh/how-to/add-a-ui-panel.md | ed1cfde9721045008d60f3780974edcabd96f7ff
 docs/en/how-to/decide-which-side-judges-an-action.md | e0ab441854218be7b7686134b7cf5e3c549df16d | docs/zh/how-to/decide-which-side-judges-an-action.md | b04de63ffdc65068d9174a9c1f9ebcc39f3aa1f5
@@ -39,7 +39,7 @@ docs/en/reference/glossary.md | 5af5cfea77fb986bcf5389b3a7b60736fe2eab8e | docs/
 docs/en/reference/logs.md | e41463fd248da58ea5e65a6b78db97fb5fa51e0e | docs/zh/reference/logs.md | ca6b2b09ee4d3b7a0d147a852e2c86fc91009172
 docs/en/reference/mod-api-capabilities.md | b163d1f63b25bf0ad6ec0eae3c1da207cac42eaa | docs/zh/reference/mod-api-capabilities.md | 04da37ee26d81f8962dd2b4406f7767cf4208a44
 docs/en/reference/mod-api-network.md | a4c2da6d9bb30e39516019198e26ab55dd30c8e2 | docs/zh/reference/mod-api-network.md | 7bc7c3dc0313422960c7758b1a52e1e0205a09b0
-docs/en/reference/mod-api-services.md | f1193826b992574e224ef30dc0bd9af5d158d1cc | docs/zh/reference/mod-api-services.md | f6882efcb5389004646ef8ca5d773d6a11d86f9e
+docs/en/reference/mod-api-services.md | 022ff7cae22640ca95f51e7220cca1024ed8497b | docs/zh/reference/mod-api-services.md | fa59c9f51c67f9c58692601b77425835904bad6c
 docs/en/reference/mod-api-content.md | c55cc37239c95678e3ef858a6c174f116ea84887 | docs/zh/reference/mod-api-content.md | 17e2c86cae536f752ee2fb8e4dcb311115411242
 docs/en/reference/mod-api-behavior.md | cd5e6072ad81f01da07279017dd970d2910c71c9 | docs/zh/reference/mod-api-behavior.md | f616d6333d02a474bc6ed975475fa5ebff564a61
 docs/en/reference/mod-api-data.md | c74deee9caae8a62f76e558e9e4da3c2e69d970c | docs/zh/reference/mod-api-data.md | b8d25a1ebfd80cb7645458c3eb5bc9e088dbbc2d
@@ -47,7 +47,7 @@ docs/en/reference/mod-api.md | 8b5b1abab9b7693ec168e4663205228a5d6500b7 | docs/z
 docs/en/reference/modification-policy.md | 986533ce147c45fb178bca9d099c3ebf28f85ac5 | docs/zh/reference/modification-policy.md | b661d5072fe97e39c40e5501221aa36654b1860c
 docs/en/reference/protocol-messages.md | 92b3ed7e5a8c2cb960b8f368b101930cfa6076a9 | docs/zh/reference/protocol-messages.md | 6b6b27b33984a8c85361bb57e76adfe0c133266b
 docs/en/reference/README.md | df38ef4c1dde64db334501df2e8c7586d7035e26 | docs/zh/reference/README.md | 248bc6d30a2d3a8ed4157c1814b8552998b1553a
-docs/en/start/install-and-play.md | 388bf3bd85e04ad29871b14ed4dafa98e55572de | docs/zh/start/install-and-play.md | 13cf68d3e9eace079b89fbabf325e8f5b9e64491
+docs/en/start/install-and-play.md | f68f33c1a038fa331e683b052a4cb05fe30d6c40 | docs/zh/start/install-and-play.md | 251bb38b4cec7d810b9fc7a66bbc9c1a70de488a
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
 docs/en/start/set-up-dev-environment.md | c5f5b430a49c68ab9c0239e399c507e5b1faf1b5 | docs/zh/start/set-up-dev-environment.md | b4b91b3503f9e5afb2bbe5590649b3e6338162cf
 docs/en/start/what-is-cuo.md | c5bdccdf4ad95881e4d80c271c9b879e981c9da8 | docs/zh/start/what-is-cuo.md | 1d223923e3f6a2845c143c2da38b4dced24d9115

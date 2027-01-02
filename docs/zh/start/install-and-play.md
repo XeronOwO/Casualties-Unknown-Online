@@ -26,11 +26,11 @@ ZIP 采用插件文件夹形式。基础包和完整包都附有英文说明 `CU
 
 ## 安装
 
+**从旧版升级时**，先退出游戏，将 `BepInEx/plugins/` 下已有的 `CasualtiesUnknownOnline`、`MusicShare`、`RecursiveCrafting` 和 `PinyinSearch` 文件夹移到 `plugins` 以外备份，再解压新版。只覆盖同名文件会留下已改名的旧模组。保留 `BepInEx/config/`、`BepInEx/plugins/CustomSprites/` 和其他模组。请使用同一版本的基础包和所需扩展，或直接安装 **Complete**。所有人使用同一版 CUO 和相同的同步模组。
+
 1. 退出游戏，备份已有模组和配置。Windows x64 首次安装请将 **Base-Full** 或 **Complete** 解压到 `CasualtiesUnknown.exe` 所在目录。确认 `BepInEx`、`winhttp.dll`、`doorstop_config.ini` 和 `steam_appid.txt` 与游戏程序同级。若已装好 BepInEx 5.4.23.4 x64，且 `steam_appid.txt` 的内容为 `4576490`，可以改用 **Base-Plugins**。
 2. **Complete** 已含三个扩展，无需另装。使用基础包时，可按需将同一版本的扩展包解压到游戏目录。**Addon-Pinyin** 方便在本机用[拼音搜索](../reference/glossary.md)中文名称，其他玩家可以不装。**Addon-CasualtiesCraft** 会增加游戏内容，参与该世界的所有人都需要安装并启用相同版本。**Addon-SkinSync** 让安装了它的玩家看到彼此的皮肤。
 3. 启动 Steam 和游戏。新装的模组默认启用。可以在**设置 → 模组**中切换启用状态，重启游戏后生效。在主菜单打开 CUO。
-
-从旧版合并目录升级时，先退出游戏，把旧的 `BepInEx/plugins/CasualtiesUnknownOnline/` 整个移到 `plugins` 以外备份，再解压新基础包和需要的扩展。保留已有配置、皮肤库和其他模组。之后更新可直接覆盖同名目录。所有人使用同一版 CUO 和相同的同步模组。
 
 ## 使用自定义皮肤
 

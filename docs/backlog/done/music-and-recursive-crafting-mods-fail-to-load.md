@@ -66,3 +66,20 @@ Both clients, one fresh session started after a machine restart: `cuo.music load
 `tools/acceptance/launch-clients.ps1` started the host and the primary guest, then failed because the alternate guest box could not come up in time, and its
 non-zero exit made the whole launch look failed even though two usable clients were listening. Recorded here because it is how this batch started; the
 launcher has its own ticket (`docs/backlog/done/launcher-fails-when-the-alt-box-cannot-start.md`).
+
+## Bundled project names and deployment checks (2027-01-03)
+
+The three mods now use `PinyinSearch`, `RecursiveCrafting` and `MusicShare` for their
+folders, projects, assembly names and root namespaces. Each uses the same stem for
+its separate `.Core` project. The original BepInEx GUIDs and CUO mod IDs still own
+configuration and activation. The framework, shared transport and sample keep their
+names. The filenames in the earlier incident describe the binaries tested then.
+
+On Release `48a148f1e-dirty`, run `tools/test-plugin-files.ps1 -Configuration Release
+-BepInExDir <game-dir>` to check the complete and split layouts, file identities,
+matching symbols and updates. A leftover prefixed DLL in the Pinyin Search folder
+failed verification, as did a duplicate in the core folder. Follow the
+[upgrade steps](../../en/start/install-and-play.md#install) before extracting.
+`tools/mono-smoke/Run.ps1 -GameDir <game-dir> -Configuration Release` discovered
+all five mods with their expected IDs, source paths and embedded icons on the game's
+Mono. The MP3 codec check also passed. These checks do not start a Unity session.

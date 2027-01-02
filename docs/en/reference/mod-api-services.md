@@ -359,7 +359,7 @@ internal sealed class PinyinSearchStage : IResourceLocationMatchStage
 - **Stability**: `IModResourceCompletion`, `IResourceLocationMatchStage` and `ResourceLocationEntry` are
   `Experimental` (see [The modification policy](modification-policy.md)); the shipped pinyin search mod is the
   first consumer and the worked example
-  (`src/CasualtiesUnknownOnline.PinyinSearch.Core/PinyinSearchMod.cs`).
+  (`src/PinyinSearch.Core/PinyinSearchMod.cs`).
 
 ## Related reading
 

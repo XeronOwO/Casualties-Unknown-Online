@@ -17,19 +17,28 @@ src/CasualtiesUnknownOnline.Protocol/          # wire DTOs and codecs only; no k
 src/CasualtiesUnknownOnline.Application/       # admission seam + kernel replication
 src/CasualtiesUnknownOnline.Runtime/           # DI, logging, BepInEx, Steam, session; never game assemblies
 src/CasualtiesUnknownOnline.GameAdapter/       # framework binding to game assemblies and HarmonyX
-src/CasualtiesUnknownOnline.Music/             # native MP3 selector and positional audio
-src/CasualtiesUnknownOnline.Music.Core/        # Opus streaming, buffering and host timing without Unity
 src/CasualtiesUnknownOnline.BulkTransfer.Core/ # file transfer without engine dependencies
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 entry point; thin lifecycle driver
 src/CasualtiesUnknownOnline.ModExample/        # the sample mod; references Abstractions only
-src/CasualtiesUnknownOnline.PinyinSearch/      # satellite mod, game-binding half
-src/CasualtiesUnknownOnline.PinyinSearch.Core/ # the same mod's game-free half
+src/MusicShare/                               # native MP3 selector and positional audio
+src/MusicShare.Core/                          # Opus streaming, buffering and host timing without Unity
+src/PinyinSearch/                             # native recipe search
+src/PinyinSearch.Core/                        # reading table, search settings and console completion
+src/RecursiveCrafting/                        # recipe panel and native crafting actions
+src/RecursiveCrafting.Core/                   # recipe planning without the game
+src/CasualtiesCraft/                          # additional items, recipes and medical equipment
+src/SkinSync/                                 # skin previews and in-memory sharing
 tools/CasualtiesUnknownOnline.ContractTool/    # contract-row generator; metadata-only, references no src/ project
 CasualtiesUnknownOnline.slnx                   # solution
 references/                                    # game assemblies, gitignored, populated on demand
 reversing/                                     # reverse-engineering workspace, gitignored, never edited
 artifacts/                                     # gate and tool output, gitignored
 ```
+
+The five bundled mods use their own names for project folders and assemblies. A
+`.Core` suffix identifies the part that can run without the game. BepInEx uses
+the plugin GUID for settings and CUO uses the declared mod ID for activation.
+Neither comes from the DLL filename.
 
 ## The dependency direction is declared and enforced
 
@@ -51,7 +60,7 @@ otherwise, and its synthetic cases pin that an upward reference, a Runtime that 
 undeclared project and a consumer reaching down are all refused.
 
 Only the declared game-facing projects in a satellite mod may reference the game assemblies.
-Music binds the MP3 item and its Play button. Each device has a Unity source. Music.Core uses
+`MusicShare` binds the MP3 item and its Play button. Each device has a Unity source. `MusicShare.Core` uses
 Concentus for Opus and resampling, sends pages over the mod packet API and schedules playback
 against the host clock. Its tests simulate jitter, disconnection and recovery without Unity.
 
@@ -64,16 +73,16 @@ mod?". Four layers, in order of distance from the framework:
 | Layer | What it is | Ships with the plug-in? | Examples |
 |---|---|---|---|
 | Framework core | A capability the framework's own operation needs: its control plane, its administration and safety surface, its own results reaching the player, the shared simulation | Yes | the command console, the save layer, the session/world/entity domains, the mod loader |
-| Satellite mod | A game-facing feature with no session vocabulary of its own; it works with CUO uninstalled | No — its own mod | pinyin search (`src/CasualtiesUnknownOnline.PinyinSearch*`) |
+| Satellite mod | A feature with its own entry point that the framework can run without | Depends on the package | `PinyinSearch`, `MusicShare` |
 | Repository tool | Needs neither the game at runtime nor the plug-in's dependency graph; it serves development and verification | No — and it is not a mod | the contract toolchain (`tools/CasualtiesUnknownOnline.ContractTool`) |
 | Reusable component | Machinery several consumers can share, with no session vocabulary of its own | Depends on its consumers | the console's input/completion engine; the pinyin matcher core |
 
 **The test** — six questions, in order; the first two decide on their own:
 
-1. Does its vocabulary name session, authority, world, save or mod state? Yes → framework core.
+1. Does it own the rules for sessions, authority, world state, saves or mod loading? Yes → framework core.
 2. Does the framework still work without it — its administration, its safety surface, its own results
    reaching the player? No → framework core.
-3. Does it still make sense with CUO uninstalled? No → framework core; yes → keep asking.
+3. Can it run without CUO? If so, keep standalone support in the mod. A mod can also depend on CUO services.
 4. Is it game-facing experience or session-facing capability? Session-facing → framework core.
 5. Would extracting it create a two-way dependency, or force the framework to publish a large new
    contract? Yes → framework core, or a component rather than a satellite.
@@ -81,13 +90,12 @@ mod?". Four layers, in order of distance from the framework:
 
 Worked examples, so the next reader does not re-derive this:
 
-- **Pinyin search** — 1 no, 2 no, 3 yes, 4 game-facing → a satellite. It landed as its own pair of
-  projects, with the CUO-resident implementation deleted.
-- **The command console** — 1 yes (its verbs and its output buffer carry the session's own results),
-  2 yes (a host without it loses the administration and save verbs and stops seeing the
-  save/restore/starting-supply accounts), 3 no, 5 yes → framework core. Its input/completion engine is
-  the component candidate, and the [promotion funnel](../reference/modification-policy.md) says a
-  component waits for its second consumer.
+- **Pinyin search** extends the native recipe search without CUO and adds console matching when CUO is present.
+- **Music Share** uses CUO's packet service to play personal tracks for nearby listeners. The session still
+  works with the mod disabled, so the player and its streaming code live in the mod.
+- **The command console** exposes session administration and save results. It belongs to the framework.
+  Its input and completion code could become a reusable component when a
+  [second consumer](../reference/modification-policy.md) needs it.
 
 A split is never free: each shipped artifact adds its own build, deploy, verification and acceptance
 surface, and a framework whose control plane is an optional add-on has made governance optional.

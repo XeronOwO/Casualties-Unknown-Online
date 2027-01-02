@@ -8,9 +8,9 @@
 	System.Type type = null;
 	foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies())
 	{
-		if (assembly.GetName().Name == "CasualtiesUnknownOnline.PinyinSearch.Core")
+		if (assembly.GetName().Name == "PinyinSearch.Core")
 		{
-			type = assembly.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchConfig");
+			type = assembly.GetType("PinyinSearch.Core.PinyinSearchConfig");
 			break;
 		}
 	}

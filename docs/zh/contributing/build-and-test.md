@@ -81,7 +81,8 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 - 已有模组请引用新版 Abstractions，改用 `netstandard2.1` 重新编译，尤其是传递二进制 `ModValue` 的模组。
   Mono 会把 `mscorlib` 和 `System.Memory` 提供的 `ReadOnlyMemory<byte>` 视为不同类型。
 - 更新依赖并构建后，运行 `./tools/mono-smoke/Run.ps1 -GameDir "<游戏目录>"`。它会在独立进程中使用游戏自带的
-  Mono 检查待部署文件，不会启动游戏。散装部署还会通过 Concentus 对静音样本重采样并编解码。
+  Mono 检查待部署文件，不会启动游戏。多文件构建还会检查五个随包模组的注册、工程链接和内嵌图标，
+  再通过 Concentus 对静音样本重采样并编解码。
   传给该库的 `Span` 由插件随包提供的 `System.Memory` 程序集定义。这里若混用 Unity 的 `mscorlib` 类型，
   桌面测试即使通过，游戏中仍会报找不到方法。
 
@@ -95,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 - 显式指定 `-GameDir`，先退出目标游戏实例。单独部署到沙盒时，部署和校验都加 `-Sandboxed`。
   默认部署 Debug 基础版。要附带扩展，两条命令都加 `-Edition Pinyin`、`-Edition CasualtiesCraft`、`-Edition SkinSync` 或 `-Edition All`。测试 Release 时，两条命令都加 `-Configuration Release`。
 - 开发、验收和玩家 ZIP 均按 `tools/bundled-mods.json` 放置文件。主插件和共享库位于 `BepInEx/plugins/CasualtiesUnknownOnline/`，各模组的 DLL、匹配的 PDB 和授权说明各自放在同级目录中。
-  开发部署包含示例模组，`-Acceptance` 另带验收驱动，玩家 ZIP 不含这两项。从旧版开发布局升级时，先把旧目录中的同一模组移出插件目录，避免重复加载。
+  开发部署包含示例模组，`-Acceptance` 另带验收驱动，玩家 ZIP 不含这两项。如果 DLL 名称有变，部署前请按[升级说明](../start/install-and-play.md#安装)移出旧版，避免重复加载。
 - Debug 和 Release 都为每个 CUO 程序集生成同名的可移植 PDB。它们帮助[日志](../reference/logs.md)标出源码行，不会关闭 Release 优化。
   `verify-deploy.ps1` 核对 DLL 和 PDB 的哈希，成功时返回 `0` 并打印 `ProductVersion`。版本中的提交号后有 `-dirty`，表示构建时有未提交的改动。
 - 与本机相关的路径只写在进不了 git 的 `AGENTS.local.md` 里，绝不写进任何要被提交的文件。

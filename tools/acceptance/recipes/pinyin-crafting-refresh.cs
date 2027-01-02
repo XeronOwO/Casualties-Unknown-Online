@@ -17,11 +17,11 @@
 	var inputFieldInfo = cameraType.GetField("recipeFilterField", flags);
 	var input = inputFieldInfo == null ? null : inputFieldInfo.GetValue(camera);
 	var textProperty = input == null ? null : input.GetType().GetProperty("text", flags);
-	var configType = System.Type.GetType("CasualtiesUnknownOnline.PinyinSearch.Core.PinyinSearchConfig, CasualtiesUnknownOnline.PinyinSearch.Core", false);
+	var configType = System.Type.GetType("PinyinSearch.Core.PinyinSearchConfig, PinyinSearch.Core", false);
 	var enabledField = configType == null ? null : configType.GetField("_enabled", flags);
 	var configEntry = enabledField == null ? null : enabledField.GetValue(null);
 	var valueProperty = configEntry == null ? null : configEntry.GetType().GetProperty("Value", flags);
-	var scopeType = System.Type.GetType("CasualtiesUnknownOnline.PinyinSearch.Patches.RecipeSearchScope, CasualtiesUnknownOnline.PinyinSearch", false);
+	var scopeType = System.Type.GetType("PinyinSearch.Patches.RecipeSearchScope, PinyinSearch", false);
 	var comparisonProperty = scopeType == null ? null : scopeType.GetProperty("ComparisonCount", flags);
 	var activeQueryProperty = scopeType == null ? null : scopeType.GetProperty("Query", flags);
 	var rowsField = cameraType.GetField("recipeObjects", flags);

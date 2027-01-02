@@ -56,28 +56,28 @@ internal static class ProjectDirectionPolicy
 			["SkinSync"] = ["CasualtiesUnknownOnline.Abstractions", "CasualtiesUnknownOnline.BulkTransfer.Core"],
 			["CasualtiesCraft"] = ["CasualtiesUnknownOnline.Abstractions"],
 			["CasualtiesUnknownOnline.ModExample"] = ["CasualtiesUnknownOnline.Abstractions"],
-			["CasualtiesUnknownOnline.PinyinSearch.Core"] = ["CasualtiesUnknownOnline.Abstractions"],
-			["CasualtiesUnknownOnline.PinyinSearch"] = ["CasualtiesUnknownOnline.PinyinSearch.Core"],
+			["PinyinSearch.Core"] = ["CasualtiesUnknownOnline.Abstractions"],
+			["PinyinSearch"] = ["PinyinSearch.Core"],
 			// The bulk-transfer capability: plain C# over byte arrays, deliberately no reference at all — the mod
 			// that ships the player consumes it rather than owning it.
 			["CasualtiesUnknownOnline.BulkTransfer.Core"] = [],
 			// The MP3 item mod binds the native menu, the music manager and the packet service.
-			["CasualtiesUnknownOnline.Music"] =
+			["MusicShare"] =
 			[
-				"CasualtiesUnknownOnline.Music.Core",
+				"MusicShare.Core",
 				"CasualtiesUnknownOnline.Abstractions",
 			],
-			["CasualtiesUnknownOnline.Music.Core"] =
+			["MusicShare.Core"] =
 			[
 				"CasualtiesUnknownOnline.BulkTransfer.Core",
 				"CasualtiesUnknownOnline.Abstractions",
 			],
 			// The recursive-crafting satellite mod's game-free half: plain C# over its own model, so it takes no
 			// reference at all (not even the abstractions: the resolver promises nothing to CUO).
-			["CasualtiesUnknownOnline.RecursiveCrafting.Core"] = [],
-			["CasualtiesUnknownOnline.RecursiveCrafting"] =
+			["RecursiveCrafting.Core"] = [],
+			["RecursiveCrafting"] =
 			[
-				"CasualtiesUnknownOnline.RecursiveCrafting.Core",
+				"RecursiveCrafting.Core",
 				"CasualtiesUnknownOnline.Abstractions",
 			],
 		};
@@ -184,17 +184,40 @@ internal static class ProjectDirectionPolicy
 	internal static IReadOnlyDictionary<string, IReadOnlyList<string>> LoadSolutionGraph(string root)
 	{
 		var graph = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-		foreach (var (name, path) in SolutionProjects(root))
+		var projects = SolutionProjects(root);
+		var names = projects.Select(project => project.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		foreach (var (name, path) in projects)
 		{
-			var document = XDocument.Load(path);
-			graph[name] = [.. document.Descendants()
-				.Where(element => element.Name.LocalName == "ProjectReference"
-					|| (element.Name.LocalName == "Reference"
-						&& (element.Attribute("Include")?.Value ?? string.Empty).StartsWith("CasualtiesUnknownOnline.", StringComparison.Ordinal)))
-				.Select(element => element.Attribute("Include")?.Value ?? string.Empty)
-				.Select(include => Path.GetFileNameWithoutExtension(include.Replace('\\', Path.DirectorySeparatorChar)))];
+			graph[name] = ReadReferences(XDocument.Load(path), names);
 		}
 
 		return graph;
+	}
+
+	internal static IReadOnlyList<string> ReadReferences(XDocument document, IReadOnlySet<string> projects)
+	{
+		var references = new List<string>();
+		foreach (var element in document.Descendants())
+		{
+			var include = element.Attribute("Include")?.Value ?? string.Empty;
+			if (element.Name.LocalName == "ProjectReference")
+			{
+				references.Add(Path.GetFileNameWithoutExtension(include.Replace('\\', Path.DirectorySeparatorChar)));
+			}
+			else if (element.Name.LocalName == "Reference")
+			{
+				// Assembly names may include a dot without a file extension, as in MusicShare.Core.
+				var name = Path.GetFileName(include.Split(',')[0].Trim().Replace('\\', Path.DirectorySeparatorChar));
+				if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+				{
+					name = name[..^4];
+				}
+				if (projects.Contains(name) || name.StartsWith("CasualtiesUnknownOnline.", StringComparison.Ordinal))
+				{
+					references.Add(name);
+				}
+			}
+		}
+		return references;
 	}
 }

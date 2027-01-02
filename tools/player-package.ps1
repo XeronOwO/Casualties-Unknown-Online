@@ -44,7 +44,9 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         $note = @(
             "Casualties Unknown: Online | $Edition | $version"
             ''
-            'Install the matching CUO base first. Close the game and extract this ZIP next to CasualtiesUnknown.exe.'
+            'Install the matching CUO base first. Close the game.'
+            "Before updating, move BepInEx/plugins/$($mods[0].Folder)/ outside plugins as a backup."
+            'Extract this ZIP next to CasualtiesUnknown.exe.'
             'Keep the DLLs, matching PDBs and any license files together. No settings are included.'
             'New mods start enabled. Change this in Settings > Mods, then restart the game.'
             if ($Edition -eq 'Pinyin') {
@@ -61,7 +63,7 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         $noteZh = @(
             ($labelsZh.header -f $Edition, $labelsZh.layoutAddon, $version)
             ''
-            $labelsZh.addonInstall
+            ($labelsZh.addonInstall -f $mods[0].Folder)
             $labelsZh.addonFiles
             $labelsZh.addonStartup
             $labelsZh.$Edition

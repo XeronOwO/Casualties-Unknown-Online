@@ -30,6 +30,14 @@ in `CUO-install.txt` (English) and `CUO-install.zh-CN.txt` (Simplified Chinese).
 
 ## Install
 
+**Updating an existing install?** Close the game first. Move the existing
+`CasualtiesUnknownOnline`, `MusicShare`, `RecursiveCrafting` and `PinyinSearch` folders
+from `BepInEx/plugins/` to a backup outside `plugins` before extracting the new packages.
+Overwriting files alone can leave two versions of a mod installed. Keep `BepInEx/config/`,
+`BepInEx/plugins/CustomSprites/` and unrelated mods in place. Reinstall the add-ons you use
+from the same build as the base, or use **Complete**. Everyone needs the same CUO build
+and matching synchronized mods.
+
 1. Close the game and back up existing mods and settings. On a clean Windows x64 install,
    extract **Base-Full** or **Complete** beside `CasualtiesUnknown.exe`. Check that `BepInEx`, `winhttp.dll`,
    `doorstop_config.ini` and `steam_appid.txt` are next to the executable.
@@ -42,12 +50,6 @@ in `CUO-install.txt` (English) and `CUO-install.zh-CN.txt` (Simplified Chinese).
    in a world that uses it. **Addon-SkinSync** lets players who use it see each other’s skins.
 3. Start Steam and the game. Newly installed mods start enabled. To change which ones load,
    open **Settings → Mods**, then restart the game. Open CUO at the main menu.
-
-When upgrading from the older combined folder, close the game and move the old
-`BepInEx/plugins/CasualtiesUnknownOnline/` outside `plugins` as a backup before
-extracting the new base and selected add-ons. Keep your configuration, skin library
-and other mods. Subsequent updates can overwrite the matching folders. Everyone
-needs the same CUO build and matching synchronized mods.
 
 ## Wear a custom skin
 

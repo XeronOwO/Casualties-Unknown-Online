@@ -24,7 +24,7 @@ foreach ($name in @('MonoBleedingEdge\EmbedRuntime\mono-2.0-bdwgc.dll',
 
 $files = Get-CuoPluginFiles -Configuration $Configuration
 if (-not $Packed) {
-    $files = Get-CuoInstallFiles $Configuration @(Get-CuoBundledMods | Where-Object Project -eq 'Music')
+    $files = Get-CuoInstallFiles $Configuration @(Get-CuoSelectedMods 'Complete' -Release)
 }
 $dotnet = (Get-Command dotnet.exe).Source
 $root = Split-Path -Parent $dotnet

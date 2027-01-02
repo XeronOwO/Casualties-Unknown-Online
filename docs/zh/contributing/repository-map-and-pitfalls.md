@@ -16,19 +16,26 @@ src/CasualtiesUnknownOnline.Protocol/          # 只有线路 DTO 与编解码;�
 src/CasualtiesUnknownOnline.Application/       # 准入接缝 + 内核复制
 src/CasualtiesUnknownOnline.Runtime/           # DI、日志、BepInEx、Steam、会话;绝不碰游戏程序集
 src/CasualtiesUnknownOnline.GameAdapter/       # 框架的游戏程序集与 HarmonyX 绑定
-src/CasualtiesUnknownOnline.Music/             # 原版 MP3 选曲和随道具移动的音源
-src/CasualtiesUnknownOnline.Music.Core/        # 独立于 Unity 的 Opus 传输、缓冲和主机时钟
 src/CasualtiesUnknownOnline.BulkTransfer.Core/ # 无引擎依赖的文件传输
 src/CasualtiesUnknownOnline.Plugin/            # BepInEx 5 入口;很薄的生命周期驱动
 src/CasualtiesUnknownOnline.ModExample/        # 示例模组;只引用 Abstractions
-src/CasualtiesUnknownOnline.PinyinSearch/      # 卫星模组:绑游戏的那一半
-src/CasualtiesUnknownOnline.PinyinSearch.Core/ # 同一个模组:不碰游戏的那一半
+src/MusicShare/                               # 原版 MP3 选曲界面和随道具移动的音源
+src/MusicShare.Core/                          # 独立于 Unity 的 Opus 传输、缓冲和主机时钟
+src/PinyinSearch/                             # 原版合成搜索框的拼音匹配
+src/PinyinSearch.Core/                        # 拼音字典、搜索设置和控制台补全
+src/RecursiveCrafting/                        # 合成面板和原版制作操作
+src/RecursiveCrafting.Core/                   # 独立于游戏的合成步骤规划
+src/CasualtiesCraft/                          # 扩展物品、配方和医疗设备
+src/SkinSync/                                 # 皮肤预览和内存同步
 tools/CasualtiesUnknownOnline.ContractTool/    # 契约行生成器;只读元数据,不引用任何 src/ 工程
 CasualtiesUnknownOnline.slnx                   # 解决方案
 references/                                    # 游戏程序集,不进 git,按需放入
 reversing/                                     # 逆向工作区,不进 git,从不编辑
 artifacts/                                     # 门禁与工具产物,不进 git
 ```
+
+随包分发的五个模组各自用模组名命名工程目录和程序集。`.Core` 表示无需启动游戏就能运行的部分。
+BepInEx 按插件 GUID 确定配置文件名，CUO 按模组声明的 ID 记录启用状态，两者都独立于 DLL 文件名。
 
 ## 依赖方向是声明出来的，而且有门禁（gate）
 
@@ -44,8 +51,8 @@ artifacts/                                     # 门禁与工具产物,不进 gi
 新增一条引用——或者新增一个工程——就要在同一次改动里在那里声明，否则 `ProjectDirectionGateTests` 会失败；
 它的构造用例钉住了四种拒绝：向上引用、运行时（Runtime）绕过那一层、未登记的新工程、消费者向下伸手。
 
-卫星模组只有明确声明的游戏绑定工程能引用游戏程序集。比如 Music 负责接入原版 MP3 道具、选曲菜单和播放器。
-每台播放器使用独立的 Unity 音源。Music.Core 用 Concentus 完成 Opus 编解码和重采样，通过模组数据包接口分段传输，
+卫星模组只有明确声明的游戏绑定工程能引用游戏程序集。比如 `MusicShare` 负责接入原版 MP3 道具、选曲菜单和播放器。
+每台播放器使用独立的 Unity 音源。`MusicShare.Core` 用 Concentus 完成 Opus 编解码和重采样，通过模组数据包接口分段传输，
 按主机时钟安排播放。测试可以在不启动 Unity 的情况下模拟抖动、断流和恢复。
 
 ## 一个新系统该待在哪里
@@ -55,23 +62,24 @@ artifacts/                                     # 门禁与工具产物,不进 gi
 | 层 | 它是什么 | 随插件发布吗 | 例子 |
 |---|---|---|---|
 | 框架核心 | 框架自身运转需要的能力：它的控制面、它的管理与安全面、它自己的结果送到玩家那里、以及共享的模拟 | 是 | 控制台、存档层、会话／世界／实体各领域、模组加载器 |
-| 卫星模组 | 面向游戏、本身没有会话词汇的特性；CUO 没装它照样成立 | 否 —— 它自成模组 | 拼音搜索（`src/CasualtiesUnknownOnline.PinyinSearch*`） |
+| 卫星模组 | 有自己的入口，关闭后不影响框架运转 | 取决于安装包 | `PinyinSearch`、`MusicShare` |
 | 仓库工具 | 运行期不需要游戏，也不进插件的依赖图；它服务于开发与验证 | 否 —— 而且它不是模组 | 契约工具链（`tools/CasualtiesUnknownOnline.ContractTool`） |
 | 可复用组件 | 几处消费者能共用的机器部件，本身没有会话词汇 | 取决于它的消费者 | 控制台的输入／补全引擎；拼音匹配核心 |
 
 **那六个问题** —— 按顺序问，前两个自己就能定案：
 
-1. 它的词汇里有没有会话、权威、世界、存档或模组状态？有 → 框架核心。
+1. 它负责制定会话、权限、世界状态、存档或模组加载的规则吗？是 → 框架核心。
 2. 没有它，框架还转得动吗 —— 它的管理功能、它的安全面、它自己的结果送到玩家那里？转不动 → 框架核心。
-3. CUO 没装的时候它还成立吗？不成立 → 框架核心；成立 → 继续往下问。
+3. 没有 CUO 也能独立运行吗？如果可以，把独立运行的逻辑留在模组里。模组也可以依赖 CUO 提供的服务。
 4. 它是面向游戏的体验，还是面向会话的能力？面向会话 → 框架核心。
 5. 把它抽出去会不会造出双向依赖，或者逼框架公开一大片新契约？会 → 框架核心，或者做成组件而不是卫星。
 6. 它需要游戏自己的代码吗？需要 → 这个卫星按声明出来的层级去绑。
 
-两个现成的例子，免得下一位重新推导：
+可以对照现有的三个例子：
 
-- **拼音搜索** —— 1 否、2 否、3 是、4 面向游戏 → 卫星。它最后落成自己的一对工程，住在 CUO 里的那份实现被删掉了。
-- **控制台** —— 1 是（它的动词和它的输出缓冲区承载着这次会话自己的结果），2 是（没有它的主机就少了管理与会话存档动词，也看不到存档／恢复／起始补给那几笔账），3 否，5 是 → 框架核心。它的输入／补全引擎才是组件的候选，而[提升漏斗](../reference/modification-policy.md)说组件要等到第二个消费者出现。
+- **拼音搜索**能独立扩展原版合成搜索框，安装 CUO 后还会为控制台补全提供拼音匹配。
+- **随身听**借助 CUO 的数据包服务让附近玩家听到个人曲目。关闭它不影响联机会话，因此播放器和音频传输逻辑归模组所有。
+- **控制台**提供会话管理命令并显示存档结果，属于框架核心。输入和补全逻辑可以等到[第二个使用方](../reference/modification-policy.md)出现时再提取成可复用组件。
 
 拆出去从来不是免费的：每多一个交付物，就多一份构建、部署、验证与验收面；而一个把控制面做成可选附加件的框架，等于把治理也做成了可选项。
 

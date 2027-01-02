@@ -144,7 +144,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Icons\unknown.png" LogicalName="unknown.png" />
   </ItemGroup>
-  <!-- The codec uses System.Memory on Unity Mono, as in Music.Core. -->
+  <!-- The codec uses System.Memory on Unity Mono, as in MusicShare.Core. -->
   <Target Name="UseUnityCodecMemory" AfterTargets="ResolveTargetingPackAssets">
     <ItemGroup>
       <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'System.Memory' and '%(Reference.Aliases)' != 'CodecMemory'" />

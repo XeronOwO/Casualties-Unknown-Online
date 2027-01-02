@@ -60,7 +60,7 @@ public sealed class TextEncodingGateTests
 	/// <summary>Files whose glyphs are data, not prose: the pinyin table and the bilingual term table.</summary>
 	private static readonly string[] DataFiles =
 	[
-		"src/CasualtiesUnknownOnline.PinyinSearch.Core/Search/pinyin_data.txt",
+		"src/PinyinSearch.Core/Search/pinyin_data.txt",
 		"docs/standard/terminology.txt",
 	];
 

@@ -3,11 +3,14 @@ using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Logging;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -55,8 +58,9 @@ internal static class Probe
 		Run("SaveArchiveJson.HasProperties", Properties);
 		Run("SaveArchiveJson finite Single", FiniteSingle);
 		Run("ModValueCodec.TryEncode/TryDecode", ModCodec);
-		if (File.Exists("CasualtiesUnknownOnline.Music.Core.dll"))
+		if (File.Exists("CasualtiesUnknownOnline.Runtime.dll"))
 		{
+			Run("Bundled mod discovery and icons", BundledMods);
 			Run("MP3 streaming codec", MusicCodec);
 		}
 		Run("Mapster", Adapt);
@@ -198,12 +202,31 @@ internal static class Probe
 		Check((bool)RuntimeMethod(Codec, "TryDecode").Invoke(null, decode) && decode[3] is null && sample.Equals(decode[2]));
 	}
 
+	private static void BundledMods()
+	{
+		string[] projects = ["PinyinSearch", "PinyinSearch.Core", "RecursiveCrafting", "RecursiveCrafting.Core",
+			"MusicShare", "MusicShare.Core", "CasualtiesCraft", "SkinSync"];
+		var assemblies = projects.Select(Assembly.Load).ToArray();
+		var mods = new ModRegistry(NullLogger<ModRegistry>.Instance).Discover(assemblies);
+		string[] ids = ["cuo.pinyinsearch", "cuo.recursivecrafting", "cuo.music", "casualties_craft", "skin_sync"];
+		Check(mods.Count == ids.Length);
+		foreach (var id in ids)
+		{
+			var mod = mods.Single(entry => entry.Manifest.Id == id);
+			var assembly = mod.Type.Assembly;
+			Check(mod.Manifest.Url.EndsWith("/src/" + assembly.GetName().Name, StringComparison.Ordinal));
+			using var icon = assembly.GetManifestResourceStream(mod.Manifest.Icon);
+			Check(icon != null && icon.Length > 0);
+			Console.WriteLine($"Discovered {id} in {assembly.GetName().Name}");
+		}
+	}
+
 	private static void MusicCodec()
 	{
 		const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
-		var music = Assembly.Load("CasualtiesUnknownOnline.Music.Core");
-		var encoder = music.GetType("CasualtiesUnknownOnline.Music.MusicEncoder", true);
-		var decoder = music.GetType("CasualtiesUnknownOnline.Music.MusicDecoder", true);
+		var music = Assembly.Load("MusicShare.Core");
+		var encoder = music.GetType("MusicShare.Core.MusicEncoder", true);
+		var decoder = music.GetType("MusicShare.Core.MusicDecoder", true);
 		using var sender = (IDisposable)Activator.CreateInstance(encoder, flags, null, [32000, 1, 32000], null);
 		var track = encoder.GetProperty("Track", flags).GetValue(sender);
 		var page = encoder.GetMethod("Encode", flags).Invoke(sender, [new float[32000]]);

@@ -13,8 +13,14 @@ src/CasualtiesUnknownOnline.Application/   # admission seam + kernel replication
 src/CasualtiesUnknownOnline.Runtime/       # DI/Logging/BepInEx/Steam/session; never game assemblies
 src/CasualtiesUnknownOnline.GameAdapter/   # the ONLY framework project referencing game assemblies; HarmonyX
 src/CasualtiesUnknownOnline.Plugin/        # BepInEx 5 entry; thin lifecycle driver
-src/CasualtiesUnknownOnline.PinyinSearch/  # satellite mod, game-binding half (BepInEx shell + Harmony patch)
-src/…PinyinSearch.Core/                    # the same mod's game-free half (matcher, switch, console stage)
+src/PinyinSearch/                         # native recipe search
+src/PinyinSearch.Core/                    # matcher, settings and console completion
+src/RecursiveCrafting/                    # native recipe panel and crafting actions
+src/RecursiveCrafting.Core/               # recipe planning without the game
+src/MusicShare/                           # native MP3 menu and audio sources
+src/MusicShare.Core/                      # streaming, buffering and playback clock
+src/CasualtiesCraft/                      # optional items, recipes and medical equipment
+src/SkinSync/                             # local skins and in-memory sharing
 CasualtiesUnknownOnline.slnx               # solution
 references/                                # game assemblies, gitignored, copied on demand
 reversing/                                 # reverse-engineering workspace, gitignored

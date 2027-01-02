@@ -11,7 +11,7 @@
     "Folder": "RecursiveCrafting",
     "Deploy": true,
     "Release": true,
-    "Assemblies": ["CasualtiesUnknownOnline.RecursiveCrafting.dll", "CasualtiesUnknownOnline.RecursiveCrafting.Core.dll"]
+    "Assemblies": ["RecursiveCrafting.dll", "RecursiveCrafting.Core.dll"]
   },
   {
     "Project": "PinyinSearch",
@@ -19,7 +19,7 @@
     "Folder": "PinyinSearch",
     "Deploy": false,
     "Release": true,
-    "Assemblies": ["CasualtiesUnknownOnline.PinyinSearch.dll", "CasualtiesUnknownOnline.PinyinSearch.Core.dll"]
+    "Assemblies": ["PinyinSearch.dll", "PinyinSearch.Core.dll"]
   },
   {
     "Project": "CasualtiesCraft",
@@ -40,10 +40,10 @@
     "Dependencies": ["SkinSync.LICENSE"]
   },
   {
-    "Project": "Music",
+    "Project": "MusicShare",
     "Folder": "MusicShare",
     "Deploy": true,
     "Release": true,
-    "Assemblies": ["CasualtiesUnknownOnline.Music.dll", "CasualtiesUnknownOnline.Music.Core.dll"]
+    "Assemblies": ["MusicShare.dll", "MusicShare.Core.dll"]
   }
 ]

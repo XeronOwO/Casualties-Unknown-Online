@@ -28,9 +28,10 @@ try {
 	$exempt = @(
 		'^docs/zh/'
 		, '^README\.zh\.md$'
-		, '^tools/player-install\.zh-CN\.txt$'
+		, '^tools/player-install(-complete)?\.zh-CN\.txt$'
+		, '^tools/player-package\.zh-CN\.json$'
 		, '/zh\.json$'
-		, '^src/CasualtiesUnknownOnline\.PinyinSearch\.Core/Search/pinyin_data\.txt$'
+		, '^src/PinyinSearch\.Core/Search/pinyin_data\.txt$'
 		, '^docs/standard/terminology\.txt$'
 		, '^tests/CasualtiesUnknownOnline\.Tests/PinyinSearch/'
 		, '^tests/CasualtiesUnknownOnline\.Tests/Session/LocalFavouriteMarksTests\.cs$'
@@ -50,8 +51,15 @@ try {
 	}
 
 	$scope = if ($WorkingTree) { 'HEAD' } else { '--cached' }
-	$files = @(git -c core.quotePath=false diff $scope --name-only --diff-filter=ACMR)
+	$changes = @(git -c core.quotePath=false diff $scope --name-status --find-renames --diff-filter=ACMR)
 	if ($LASTEXITCODE) { throw 'Cannot list changed files.' }
+	# A pathspec with only the destination makes Git show every line as newly written.
+	$renamed = @{}
+	$files = @(foreach ($change in $changes) {
+		$parts = $change.Split("`t")
+		if ($parts[0].StartsWith('R')) { $renamed[$parts[2]] = $parts[1] }
+		$parts[-1]
+	})
 	$untracked = @()
 	if ($WorkingTree) {
 		$untracked = @(git -c core.quotePath=false ls-files --others --exclude-standard)
@@ -74,7 +82,9 @@ try {
 		if ($isNew) {
 			$lines = [IO.File]::ReadAllLines((Resolve-Path -LiteralPath $file), [Text.Encoding]::UTF8)
 		} else {
-			$lines = git --literal-pathspecs diff $scope --no-color --no-ext-diff --unified=0 -- $file
+			$paths = @($file)
+			if ($renamed.ContainsKey($file)) { $paths += $renamed[$file] }
+			$lines = git --literal-pathspecs diff $scope --find-renames --no-color --no-ext-diff --unified=0 -- @paths
 			if ($LASTEXITCODE) { throw "Cannot read the diff for $file" }
 		}
 		$number = if ($isNew) { 0 } else { -1 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
@@ -50,6 +51,25 @@ public class ProjectDirectionGateTests
 		var violations = ProjectDirectionPolicy.Violations(graph);
 		Assert.True(violations.Count == 0,
 			"project direction gate failed" + Environment.NewLine + string.Join(Environment.NewLine, violations));
+	}
+
+	[Fact]
+	public void DirectAssemblyReferences_IncludeStandaloneModsAndPreserveDottedNames()
+	{
+		var project = XDocument.Parse("""
+			<Project><ItemGroup>
+			  <Reference Include="MusicShare.Core" />
+			  <Reference Include="..\bin\PinyinSearch.dll" />
+			  <Reference Include="RecursiveCrafting.Core, Version=0.1.0.0" />
+			  <Reference Include="MusicShare.Tools" />
+			  <Reference Include="UnityEngine.CoreModule" />
+			</ItemGroup></Project>
+			""");
+		var names = ProjectDirectionPolicy.SolutionProjects(RepositoryPaths.Root)
+			.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var references = ProjectDirectionPolicy.ReadReferences(project, names);
+		Assert.Equal(["MusicShare.Core", "PinyinSearch", "RecursiveCrafting.Core"], references);
+		Assert.Equal(3, ProjectDirectionPolicy.Violations(Graph(("CasualtiesUnknownOnline.GameState", references.ToArray()))).Count);
 	}
 
 	[Fact]

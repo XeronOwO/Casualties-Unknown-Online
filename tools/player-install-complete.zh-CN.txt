@@ -1,6 +1,10 @@
-退出游戏，备份已有模组和配置。将本压缩包直接解压到 CasualtiesUnknown.exe 所在目录。
-包内已含 BepInEx 5.4.23.4 x64、steam_appid.txt、CUO、拼音搜索、CasualtiesCraft 和皮肤同步，无需另装扩展包。
-更新时覆盖同名文件，保留现有配置。请将同名 PDB 和 DLL 放在一起，方便从日志定位问题。
+退出游戏，备份已有模组和配置。
+更新前，请把 BepInEx/plugins/ 下已有的 CasualtiesUnknownOnline、MusicShare、
+RecursiveCrafting 和 PinyinSearch 文件夹移到 plugins 目录外备份，以免新旧 DLL 同时加载。
+保留 BepInEx/config、BepInEx/plugins/CustomSprites 和其他模组。
+将完整包解压到 CasualtiesUnknown.exe 所在目录。保留 DLL 旁的同名 PDB，方便定位问题。
+包内已含 BepInEx 5.4.23.4 x64、steam_appid.txt、CUO、随身听、连锁合成、
+拼音搜索、CasualtiesCraft 和皮肤同步，无需另装扩展包。
 
 启动 Steam 和游戏。新安装的模组默认启用。在「设置 → 模组」中调整启用状态后，重启游戏生效。
 拼音搜索只在本机生效。若世界启用了 CasualtiesCraft，所有玩家都需要启用相同版本。
@@ -8,9 +12,7 @@
 在主菜单打开 CUO。主机创建 Steam 大厅后开局或继续游戏，其他人输入大厅 ID 加入。
 所有人使用同一版 CUO 和相同的同步模组。
 
-各模组在 BepInEx/plugins/ 下各占一个文件夹。首次从旧版升级时，请先将原有的
-CasualtiesUnknownOnline 文件夹备份到 plugins 目录外，再解压新版和要保留的扩展。
-请保留 BepInEx/config 和 CustomSprites。安装皮肤同步后，将自己的皮肤文件夹放在
+安装皮肤同步后，将自己的皮肤文件夹放在
 BepInEx/plugins/CustomSprites/ 下，在联机窗口的「皮肤同步」页预览并应用。
 只有启用该扩展的玩家会看到自定义外观，收到的皮肤仅在内存中保留。
 

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
+using RecursiveCrafting.Core.Crafting;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Crafting;

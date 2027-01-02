@@ -33,7 +33,7 @@ dotnet build CasualtiesUnknownOnline.slnx
 ## 安装（玩家）
 
 1. 退出游戏。Windows x64 首次安装请把 **Base-Full** 或 **Complete** 解压到 `CasualtiesUnknown.exe` 所在目录。两者都含 BepInEx 5.4.23.4 和 `steam_appid.txt`。
-2. **Complete** 已含两个扩展，无需另装。使用 **Base-Full** 时，可按需将扩展包解压到同一目录。**Addon-Pinyin** 提供本机拼音搜索。要玩 **Addon-CasualtiesCraft**，所有人都要安装并启用相同版本。
+2. **Complete** 已含三个扩展，无需另装。使用 **Base-Full** 时，可按需将扩展包解压到同一目录。**Addon-Pinyin** 提供本机拼音搜索，**Addon-SkinSync** 用于同步玩家皮肤。要玩 **Addon-CasualtiesCraft**，所有人都要安装并启用相同版本。
 3. 启动游戏，在主菜单打开 CUO。更新或已有其他模组时，请先看[装起来玩](docs/zh/start/install-and-play.md)。
 
 两名玩家可以走 Steam 大厅（一人建房、另一人从联机界面加入），也可以走 IP：一方监听端口，另一方按地址加入。IP 方式不经过 Steam 大厅；游戏本身在两端仍会初始化 Steam。

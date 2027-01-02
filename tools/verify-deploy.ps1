@@ -66,7 +66,9 @@ function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected, [switch
     $owners = Get-CuoPluginOwners
     $installed = Get-CuoInstalledFiles $pluginsRoot $owners | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in $managed }
     foreach ($file in $installed) {
-        if ($owners.ContainsKey($file.Name) -and ($file.Directory.Name -ne $owners[$file.Name] -or -not $Expected.ContainsKey($file.Name))) {
+        $destination = Get-CuoPluginPath $owners $file.Name
+        if ($file.FullName -ne [IO.Path]::GetFullPath((Join-Path $pluginsRoot $destination)) -or
+            ($owners.ContainsKey($file.Name) -and -not $Expected.ContainsKey($file.Name))) {
             throw "Unexpected mod file: $($file.FullName)"
         }
     }

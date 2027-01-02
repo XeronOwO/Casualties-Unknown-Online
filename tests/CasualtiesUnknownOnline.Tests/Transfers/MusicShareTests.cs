@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.Music;
+using MusicShare.Core;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Transfers;

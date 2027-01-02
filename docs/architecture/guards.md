@@ -161,10 +161,10 @@ Game-assembly addendum:
 compiles against the game's own code. It scans every project `CasualtiesUnknownOnline.slnx` lists —
 through the one shared reader `ProjectDirectionPolicy.SolutionProjects`, so a new project is covered
 the moment the solution names it — for a `Reference` whose Include is exactly `Assembly-CSharp`, and
-allows it only for `CasualtiesUnknownOnline.GameAdapter` (the framework's only game-binding layer) and
-`CasualtiesUnknownOnline.PinyinSearch` (the satellite mod's game-binding half, advanced-modification
-policy §1.2); tests and tools stay unconstrained through the existing
-`ProjectDirectionPolicy.ConsumerProjects`. It carries a census floor (13 projects), a positive half
+allows it in the framework only for `CasualtiesUnknownOnline.GameAdapter`. The declared game-facing
+mods are `PinyinSearch`, `RecursiveCrafting`, `MusicShare`, `CasualtiesCraft` and `SkinSync`. Their
+`.Core` projects stay independent of game assemblies. The acceptance driver also binds the game.
+Tests and tools remain in `ProjectDirectionPolicy.ConsumerProjects`. It carries a census floor (13 projects), a positive half
 (every declared binder is still in the solution and still binds — the gate cannot pass because the
 reference disappeared or the project was renamed) and five synthetic matcher cases, including an
 `Assembly-CSharp-firstpass` sample that must NOT be dragged in by a prefix match. The plugin project's

@@ -100,7 +100,8 @@ rules. They are binding, not preferences:
   `ModValue` data. On Mono, `ReadOnlyMemory<byte>` from `mscorlib` and `System.Memory` are distinct types.
 - After changing packages, run `./tools/mono-smoke/Run.ps1 -GameDir "<game-dir>"` after the build.
   It checks the deployment set on the game's Mono in an isolated process without launching the game.
-  The loose build also resamples, encodes and decodes silence with Concentus. The codec uses the
+  The loose build also checks discovery, project links and embedded icons for all five bundled mods,
+  then resamples, encodes and decodes silence with Concentus. The codec uses the
   `System.Memory` assembly shipped by the plugin for its `Span` arguments. Mixing in Unity's
   `mscorlib` spans here causes a missing-method error that desktop tests cannot reproduce.
 
@@ -119,7 +120,8 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
   The core and shared libraries live in `BepInEx/plugins/CasualtiesUnknownOnline/`.
   Each mod has a sibling directory with its own DLLs, matching PDBs and notices.
   Development includes the example mod. `-Acceptance` adds the driver. Player ZIPs
-  include neither. Remove duplicate installations from the plugin tree before starting.
+  include neither. When moving to a build with renamed DLLs, follow the [update instructions](../start/install-and-play.md#install)
+  before deployment to prevent duplicate plugins.
 - Debug and Release both produce a matching portable PDB for each CUO assembly. These give
   [logs](../reference/logs.md) source locations without disabling Release optimizations.
   `verify-deploy.ps1` checks DLL and PDB hashes, exits `0` on success and prints `ProductVersion`.

@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using CasualtiesUnknownOnline.Abstractions;
-using CasualtiesUnknownOnline.PinyinSearch.Core;
+using PinyinSearch.Core;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;

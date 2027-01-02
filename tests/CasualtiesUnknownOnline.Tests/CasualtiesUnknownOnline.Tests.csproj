@@ -144,11 +144,11 @@
          binds the game assemblies and is therefore loaded REFLECTIVELY like the
          Game Adapter (only its build output is copied here). -->
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.BulkTransfer.Core\CasualtiesUnknownOnline.BulkTransfer.Core.csproj" />
-    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Music.Core\CasualtiesUnknownOnline.Music.Core.csproj" />
-    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.PinyinSearch.Core\CasualtiesUnknownOnline.PinyinSearch.Core.csproj" />
-    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.RecursiveCrafting.Core\CasualtiesUnknownOnline.RecursiveCrafting.Core.csproj" />
-    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.RecursiveCrafting\CasualtiesUnknownOnline.RecursiveCrafting.csproj" ExcludeAssets="compile" Private="true" />
-    <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.PinyinSearch\CasualtiesUnknownOnline.PinyinSearch.csproj" ExcludeAssets="compile" Private="true" />
+    <ProjectReference Include="..\..\src\MusicShare.Core\MusicShare.Core.csproj" />
+    <ProjectReference Include="..\..\src\PinyinSearch.Core\PinyinSearch.Core.csproj" />
+    <ProjectReference Include="..\..\src\RecursiveCrafting.Core\RecursiveCrafting.Core.csproj" />
+    <ProjectReference Include="..\..\src\RecursiveCrafting\RecursiveCrafting.csproj" ExcludeAssets="compile" Private="true" />
+    <ProjectReference Include="..\..\src\PinyinSearch\PinyinSearch.csproj" ExcludeAssets="compile" Private="true" />
     <!-- The game-update contract toolchain (tools/): its ContractTool tests drive
          both the tool's types and its built executable. The tool references no
          src/ project and is referenced by none, so this edge cannot make it a

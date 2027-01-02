@@ -6,9 +6,9 @@ using System.Reflection;
 using CasualtiesCraft;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameAdapter.Content;
-using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
+using RecursiveCrafting.Core.Crafting;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
-using ModelRecipe = CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting.CraftRecipe;
+using ModelRecipe = RecursiveCrafting.Core.Crafting.CraftRecipe;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -422,7 +422,7 @@ public class CraftingQualityLabelTests(NativeLiquids nativeLiquids)
 
 	private static void AssertScrapLoop()
 	{
-		const string assemblyName = "CasualtiesUnknownOnline.RecursiveCrafting";
+		const string assemblyName = "RecursiveCrafting";
 		var type = Assembly.Load(assemblyName).GetType(assemblyName + ".GameCraftingTable", throwOnError: true)!;
 		var rows = (IEnumerable)type.GetMethod("ReadRecipes", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!;
 		var recipes = rows.Cast<object>().Select(row => row.GetType()

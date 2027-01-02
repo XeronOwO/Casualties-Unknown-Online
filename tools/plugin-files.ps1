@@ -182,7 +182,9 @@ function Get-CuoInstalledFiles([string]$Root, [hashtable]$Owners) {
             throw "Redirected plugin directory: $path"
         }
         foreach ($file in Get-ChildItem -LiteralPath $path -File) {
-            if ($folder -eq 'CasualtiesUnknownOnline' -or $Owners.ContainsKey($file.Name)) {
+            # An overlay update may leave an obsolete framework-prefixed DLL beside a renamed mod.
+            if ($folder -eq 'CasualtiesUnknownOnline' -or $Owners.ContainsKey($file.Name) -or
+                $file.Name -like 'CasualtiesUnknownOnline.*.dll') {
                 if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Redirected file: $file" }
                 $file
             }

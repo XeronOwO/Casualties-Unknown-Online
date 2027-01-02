@@ -250,6 +250,8 @@ The save path is a projection of the authoritative checkpoint:
 - `LayerModifierDecided` commits the host's draw in `WireRunState.ModifierIndex` (14) and
   `ModifierInitializationState` (15). A miss has index -1 and the random state immediately after
   the roll. An absent index means no decision. Guests resume at the native draw once per generation.
+  Field 23 records the Dry exception for a Dune host. A true value requires a Dry draw.
+  Guests apply that choice before the first fluid update regardless of their own character.
   `MercenaryActivator` (16) identifies the scanner winner on this layer.
 - A completed ground census travels reliably as `WorldItemsSnapshotStream` to handshaken guests.
   `ItemSnapshotStream` carries the current table reliably on entry and periodically to in-world peers.

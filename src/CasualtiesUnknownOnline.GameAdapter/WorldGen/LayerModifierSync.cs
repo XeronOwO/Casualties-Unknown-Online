@@ -35,7 +35,8 @@ internal sealed class LayerModifierSync(RunDecisionService decisions, ILogger<La
 			log.LogWarning("[LayerMod] Local draw {Local} at {LocalState} differs from committed draw {Host} at {HostState}.",
 				native.Index, BitConverter.ToString(native.InitializationState), draw.Index, BitConverter.ToString(draw.InitializationState));
 		}
-		log.LogInformation("[LayerMod] picked={Index} initialize={State}", draw.Index, BitConverter.ToString(draw.InitializationState));
+		log.LogInformation("[LayerMod] picked={Index} initialize={State} preserveDryLiquids={PreserveDryLiquids}",
+			draw.Index, BitConverter.ToString(draw.InitializationState), draw.PreserveDryLiquids);
 		return draw;
 	}
 }

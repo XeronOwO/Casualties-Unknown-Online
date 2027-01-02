@@ -1,10 +1,11 @@
-using CasualtiesUnknownOnline.GameState.Domains.World;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CasualtiesUnknownOnline.GameAdapter.Content;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -86,7 +87,7 @@ internal sealed class NativeGameplay(ILogger<NativeGameplay> log, EntityPrefabCa
 					manager.fluid = original;
 				}
 			}
-			if (enabled && index == 6 && PlayerCamera.main.body.charType == 2)
+			if (enabled && index == LayerModifierDraw.Dry && LayerModifierApplyPatch.DuneKeepsLiquids(PlayerCamera.main.body.charType))
 			{
 				return null;
 			}

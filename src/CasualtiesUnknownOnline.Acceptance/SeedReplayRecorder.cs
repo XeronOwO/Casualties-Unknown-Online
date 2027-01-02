@@ -23,20 +23,31 @@ internal static class SeedReplayRecorder
 	private static bool _recording;
 	private static string[] _rows = [];
 
-	internal static void Arm()
+	// Unity may already have cached Awake and Start by the time a later
+	// case requests a recording. Install once, then only collect while armed.
+	internal static void Install(Harmony harmony)
 	{
-		if (_armed)
-		{
-			return;
-		}
-		var harmony = new Harmony("cuo.acceptance.seed-replay");
 		var adapter = AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.WorldGenPatchAdapter");
-		var generation = AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.WorldGen.WorldGenRandomIsolation");
-		harmony.Patch(AccessTools.Method(generation, "SetLayer"), prefix: Hook(nameof(Begin)));
+		var generation = AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.World.WorldParamsService");
+		harmony.Patch(AccessTools.Method(generation, "ResetGenStreamToBaseline"), prefix: Hook(nameof(Begin)));
 		harmony.Patch(AccessTools.Method(typeof(Item), "Awake"), postfix: Hook(nameof(ItemPlaced)));
 		harmony.Patch(AccessTools.Method(typeof(BuildingEntity), "Start"), prefix: Hook(nameof(BuildingPlaced)));
 		harmony.Patch(AccessTools.Method(adapter, "OnWorldGenerated"), prefix: Hook(nameof(End)));
+	}
+
+	internal static void Arm()
+	{
 		_armed = true;
+		_rows = [];
+	}
+
+	internal static void Stop()
+	{
+		_armed = false;
+		_recording = false;
+		Items.Clear();
+		Buildings.Clear();
+		_rows = [];
 	}
 
 	internal static string[] Read() => _rows;
@@ -45,6 +56,10 @@ internal static class SeedReplayRecorder
 
 	private static void Begin()
 	{
+		if (!_armed)
+		{
+			return;
+		}
 		_rows = [];
 		Items.Clear();
 		Buildings.Clear();
@@ -75,6 +90,10 @@ internal static class SeedReplayRecorder
 
 	private static void End()
 	{
+		if (!_recording)
+		{
+			return;
+		}
 		_recording = false;
 		var rows = new List<string>();
 		var world = WorldGeneration.world;
@@ -129,6 +148,13 @@ internal static class SeedReplayRecorder
 			if (item.TryGetComponent<NonDescriptCan>(out var can))
 			{
 				row += FormattableString.Invariant($" can={can.foodValue:R},{can.fatValue:R},{can.waterValue:R},{can.happinessValue:R},{can.sicknessValue:R}");
+				if (can.liquidIds != null && can.liquidWeights != null)
+				{
+					for (var i = 0; i < can.liquidIds.Count; i++)
+					{
+						row += FormattableString.Invariant($" {can.liquidIds[i]}={can.liquidWeights[i]:R}");
+					}
+				}
 			}
 			rows.Add(row);
 		}

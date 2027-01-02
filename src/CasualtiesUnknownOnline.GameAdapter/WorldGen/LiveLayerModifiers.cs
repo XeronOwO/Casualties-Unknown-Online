@@ -126,9 +126,8 @@ internal sealed class LiveLayerModifiers(ISessionControl session, RunDecisionSer
 				log.LogInformation("[LayerMod] Flood revision {Revision} added {Cells} water cells, found {Existing} already wet and protected {Skipped} other cells.",
 					change.Revision, placed, existing, skipped);
 				break;
-			case 6:
-				var grid = FluidManager.main.fluid;
-				Array.Clear(grid, 0, grid.Length);
+			case LayerModifierDraw.Dry:
+				LayerModifierApplyPatch.ApplyDry(FluidManager.main.fluid, preserve: false);
 				break;
 			case 8 or 9:
 				// Spawn once. The ordinary enemy, trap and item streams own the resulting objects.

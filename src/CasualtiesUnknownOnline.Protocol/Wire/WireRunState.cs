@@ -92,4 +92,7 @@ public sealed class WireRunState
 
 	[ProtoMember(22)]
 	public int GeneratorVersion { get; set; }
+
+	[ProtoMember(23)]
+	public bool PreserveDryLiquids { get; set; }
 }

@@ -73,7 +73,7 @@ public sealed class WorldRunFieldTests
 		var initial = Run(layerIndex: 0) with { BiomeDepth = 0, SkySample = 0x98765432u, Seed = new WorldSeed(1977, 2) };
 		Assert.True(fixture.Kernel.TryStartRun(HostId, initial, out _, out _));
 		var draw = new DecideLayerModifierCommand(fixture.Kernel.NextOperationId(), new ActorId(HostId), fixture.Kernel.CurrentRunEpoch,
-			0, new LayerModifierDraw(0, [4, 3, 2, 1]));
+			0, new LayerModifierDraw(LayerModifierDraw.Dry, [4, 3, 2, 1]) { PreserveDryLiquids = true });
 		Assert.True(fixture.Kernel.TryExecuteHostCommand(draw, HostId, "modifier", out _, out _));
 		if (activeAtCut)
 		{
@@ -93,7 +93,8 @@ public sealed class WorldRunFieldTests
 		Assert.Equal(initial.Seed, resumed.Seed);
 		Assert.False(resumed.IsMercRun);
 		Assert.Equal(activeAtCut, resumed.MercenaryActive);
-		Assert.Equal(0, resumed.Modifier!.Index);
+		Assert.Equal(LayerModifierDraw.Dry, resumed.Modifier!.Index);
+		Assert.True(resumed.Modifier.PreserveDryLiquids);
 		Assert.Equal(new byte[] { 4, 3, 2, 1 }, resumed.Modifier.InitializationState);
 		Assert.True(restored.TryWritePendingRunFields());
 		Assert.False(restored.IsMercRun);

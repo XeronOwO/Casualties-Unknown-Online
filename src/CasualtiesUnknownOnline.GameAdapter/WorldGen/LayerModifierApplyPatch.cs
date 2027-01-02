@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Run;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using HarmonyLib;
 using Random = UnityEngine.Random;
 
@@ -39,10 +40,11 @@ internal static class LayerModifierApplyPatch
 		code[miss].operand = resolve;
 		code[miss].opcode = OpCodes.Bge_Un;
 		code[draw].labels.Add(resolve);
-		code.InsertRange(draw + 1, [
-			new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(LayerModifierApplyPatch), nameof(Resolve))),
+		code[draw + 2].opcode = OpCodes.Call;
+		code[draw + 2].operand = AccessTools.Method(typeof(LayerModifierApplyPatch), nameof(ResolveAndInitialize));
+		code.InsertRange(draw + 3, [
 			new CodeInstruction(OpCodes.Stloc_0), new CodeInstruction(OpCodes.Ldloc_0),
-			new CodeInstruction(OpCodes.Brfalse, done), new CodeInstruction(OpCodes.Ldloc_0),
+			new CodeInstruction(OpCodes.Brfalse, done),
 		]);
 		code.InsertRange(0, [new CodeInstruction(OpCodes.Ldnull), new CodeInstruction(OpCodes.Stloc_0)]);
 		return code;
@@ -53,15 +55,44 @@ internal static class LayerModifierApplyPatch
 			? pool.Where(modifier => modifier is FoggyModifier || allowed(modifier))
 			: pool.Where(allowed);
 
-	private static LayerModifier? Resolve(LayerModifier? candidate)
+	private static LayerModifier? ResolveAndInitialize(LayerModifier? candidate, WorldGeneration world)
 	{
 		if (!WorldGenRandomIsolation.IsActive || PatchBridge.WorldGen is not { } bridge)
 		{
+			candidate?.Initialize(world);
 			return candidate;
 		}
 
-		var draw = bridge.ResolveModifierDraw(new(candidate?.modifierIndex ?? -1, RandomStateSerializer.Serialize(Random.state)));
+		var draw = bridge.ResolveModifierDraw(new(candidate?.modifierIndex ?? -1, RandomStateSerializer.Serialize(Random.state))
+		{
+			PreserveDryLiquids = candidate is DryModifier && DuneKeepsLiquids(PlayerCamera.main.body.charType),
+		});
 		Random.state = RandomStateSerializer.Deserialize(draw.InitializationState);
-		return draw.Index < 0 ? null : LayerModifier.availableModifiers[draw.Index];
+		if (draw.Index < 0)
+		{
+			return null;
+		}
+
+		var modifier = LayerModifier.availableModifiers[draw.Index];
+		if (modifier is DryModifier)
+		{
+			ApplyDry(FluidManager.main.fluid, draw.PreserveDryLiquids);
+		}
+		else
+		{
+			modifier.Initialize(world);
+		}
+		return modifier;
+	}
+
+	// DryModifier.Initialize normally reads the local body. The fluid grid belongs to the whole layer.
+	internal static bool DuneKeepsLiquids(int character) => character == 2;
+
+	internal static void ApplyDry(byte[,] grid, bool preserve)
+	{
+		if (!preserve)
+		{
+			Array.Clear(grid, 0, grid.Length);
+		}
 	}
 }

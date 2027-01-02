@@ -14,26 +14,35 @@ internal sealed class SeedReplayCase : AcceptanceCase
 	public override async Task RunAsync(CaseContext context, CancellationToken token)
 	{
 		Require(!string.IsNullOrEmpty(context.SaveRoot), "replay needs isolated saves");
-		foreach (var reading in await ReadAsync("arm"))
+		try
 		{
-			Require(Flag(reading, "ok"), "could not arm the pre-reconciliation capture " + reading);
+			foreach (var reading in await ReadAsync("arm"))
+			{
+				Require(Flag(reading, "ok"), "could not arm the pre-reconciliation capture " + reading);
+			}
+
+			const string code = "CUO1-0-42";
+			var original = await FreshAsync(code);
+			var next = await DescendAsync(1, code);
+			var replay = await FreshAsync(code);
+			Compare("new run", original, replay);
+
+			// One peer has a different draw history by the time the party descends.
+			var noise = await context.MemberRecipeAsync("seed-replay", token, ("mode", "advance-live-random"));
+			Require(Flag(noise, "ok"), "failed to vary guest random history");
+			Compare("after descent", next, await DescendAsync(1, code));
+
+			const string alternate = "CUO1-2-43";
+			var other = await FreshAsync(alternate);
+			Require(other["terrain"] != original["terrain"], "different public numbers produced identical terrain");
+			await DescendAsync(2, alternate);
 		}
-
-		const string code = "CUO1-0-42";
-		var original = await FreshAsync(code);
-		var next = await DescendAsync(1, code);
-		var replay = await FreshAsync(code);
-		Compare("new run", original, replay);
-
-		// One peer has a different draw history by the time the party descends.
-		var noise = await context.MemberRecipeAsync("seed-replay", token, ("mode", "advance-live-random"));
-		Require(Flag(noise, "ok"), "failed to vary guest random history");
-		Compare("after descent", next, await DescendAsync(1, code));
-
-		const string alternate = "CUO1-2-43";
-		var other = await FreshAsync(alternate);
-		Require(other["terrain"] != original["terrain"], "different public numbers produced identical terrain");
-		await DescendAsync(2, alternate);
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await Task.WhenAll(context.RecipeAsync("seed-replay", cleanup.Token, ("mode", "stop")),
+				context.MemberRecipeAsync("seed-replay", cleanup.Token, ("mode", "stop")));
+		}
 
 		async Task<JsonElement?[]> ReadAsync(string mode) =>
 			await Task.WhenAll(context.RecipeAsync("seed-replay", token, ("mode", mode)),
@@ -85,9 +94,22 @@ internal sealed class SeedReplayCase : AcceptanceCase
 			}
 			var host = World(pair[0]!.Value);
 			var guest = World(pair[1]!.Value);
-			Compare(label + "peers", host, guest);
-			Require(host.ContainsKey("terrain") && host.ContainsKey("fluid") && host.ContainsKey("item") && host.ContainsKey("building"),
-				"incomplete native world capture");
+			foreach (var table in new[] { "terrain", "fluid", "item", "building" })
+			{
+				Require(host.ContainsKey(table) && guest.ContainsKey(table), "missing native table " + table);
+			}
+			try
+			{
+				Compare(label + "peers", host, guest);
+			}
+			catch (AssertionException)
+			{
+				foreach (var dump in await ReadAsync("dump"))
+				{
+					context.Read("mismatched generation tables", dump);
+				}
+				throw;
+			}
 			return host;
 		}
 	}

@@ -38,6 +38,7 @@ public static class KernelDomainWireMapper
 			EndlessLoops = run.EndlessLoops,
 			IsMercRun = run.IsMercRun,
 			ModifierIndex = run.Modifier?.Index,
+			PreserveDryLiquids = run.Modifier?.PreserveDryLiquids ?? false,
 			ModifierInitializationState = run.Modifier?.InitializationState,
 			MercenaryActivator = run.MercenaryActivator,
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
@@ -75,8 +76,9 @@ public static class KernelDomainWireMapper
 			run.IsMercRun,
 			(run.ModifierIndex, run.ModifierInitializationState) switch
 			{
-				(null, null) => null,
-				(int index, byte[] state) => new LayerModifierDraw(index, state),
+				(null, null) when !run.PreserveDryLiquids => null,
+				(int index, byte[] state) when !run.PreserveDryLiquids || index == LayerModifierDraw.Dry =>
+					new LayerModifierDraw(index, state) { PreserveDryLiquids = run.PreserveDryLiquids },
 				_ => throw new InvalidOperationException("Incomplete layer modifier draw"),
 			},
 			run.MercenaryActivator)

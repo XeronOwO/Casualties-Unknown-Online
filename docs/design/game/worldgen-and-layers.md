@@ -97,7 +97,9 @@ The ascent deliberately sets a personal sky from the scarf check and clears rain
   On the other eligible layers the mercenary route excludes `UnchippedModifier`. The host records the index
   (-1 for a miss) and RNG continuation after mini-barrel placement and the fade. Guests wait at that fade,
   request missing history after 5 seconds and leave on a superseded layer or a 60-second timeout. Continue
-  reads the same draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
+  reads the same draw. A Dry roll retains liquid when the generating host is Dune.
+  DryModifier.cs checks character 2 before clearing the grid. Guests and a returning
+  host use the recorded outcome before fluid simulation starts. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
   The six-second modifier description delay starts when the title can be seen. A new layer or session
   end cancels the pending description, even when the camera survives the descent.

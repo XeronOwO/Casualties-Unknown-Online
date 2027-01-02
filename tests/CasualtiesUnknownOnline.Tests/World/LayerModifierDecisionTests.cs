@@ -56,6 +56,29 @@ public class LayerModifierDecisionTests
 	}
 
 	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void DryReplaysTheGeneratingHostsDecisionDespiteDifferentLocalCharacters(bool preserve)
+	{
+		using var w = ItemSimWorld.Create();
+		var world = World(w.Host);
+		world.PublishWorldParams(Start());
+		w.Driver.Tick(50);
+		var guest = World(w.G1).Decisions.BeginGeneration();
+		var local = Draw(LayerModifierDraw.Dry) with { PreserveDryLiquids = !preserve };
+		var original = Draw(LayerModifierDraw.Dry) with { PreserveDryLiquids = preserve };
+		world.Decisions.BeginGeneration().Resolve(original);
+		w.Driver.TickUntil(() => guest.Poll() == Status.Ready, 1_000);
+		Assert.Equal(preserve, guest.Resolve(local).PreserveDryLiquids);
+		var late = World(w.G2).Decisions.BeginGeneration();
+		Assert.Equal(Status.Ready, late.Poll());
+		Assert.Equal(preserve, late.Resolve(local).PreserveDryLiquids);
+		var replay = world.Decisions.BeginGeneration();
+		Assert.Equal(Status.Ready, replay.Poll());
+		Assert.Equal(preserve, replay.Resolve(local).PreserveDryLiquids);
+	}
+
+	[Theory]
 	[InlineData(9, 0)]
 	[InlineData(11, 0)]
 	[InlineData(0, 1)]
@@ -173,6 +196,13 @@ public class LayerModifierDecisionTests
 	[Fact]
 	public void MalformedDraw_IsNeverInterpretedAsAMiss()
 	{
+		Assert.Throws<InvalidOperationException>(() => KernelDomainWireMapper.FromWireRun(new WireRunState { PreserveDryLiquids = true }));
+		Assert.Throws<InvalidOperationException>(() => KernelDomainWireMapper.FromWireRun(new WireRunState
+		{
+			ModifierIndex = 0,
+			ModifierInitializationState = [1, 2, 3],
+			PreserveDryLiquids = true,
+		}));
 		Assert.Throws<InvalidOperationException>(() => KernelDomainWireMapper.FromWireRun(new WireRunState { ModifierIndex = -1 }));
 		Assert.Throws<InvalidOperationException>(() => KernelDomainWireMapper.FromWireRun(new WireRunState { ModifierInitializationState = [1] }));
 		using var w = ItemSimWorld.Create();
@@ -180,6 +210,7 @@ public class LayerModifierDecisionTests
 		world.PublishWorldParams(Start());
 		var generation = world.Decisions.Generation!.Value;
 		Assert.Null(world.Decisions.CommitDraw(generation, Draw(-2)));
+		Assert.Null(world.Decisions.CommitDraw(generation, Draw(0) with { PreserveDryLiquids = true }));
 		Assert.Null(world.Decisions.CommitDraw(generation, new LayerModifierDraw(-1, [1])));
 		Assert.Null(world.Decisions.Run!.Modifier);
 	}

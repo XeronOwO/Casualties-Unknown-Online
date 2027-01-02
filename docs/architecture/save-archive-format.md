@@ -141,8 +141,8 @@ including `lootRarityMultiplier`, `trapRarityMultiplier` and `isMercRun`. Its un
 keeps the original wall-hole sky and rain across layers and Continue.
 The aggregate `ending` records the surface outcome. The sorted `mercenaryEndingPlayers` Steam-ID set
 determines who sees the Merc sequence on Continue, including the host if listed.
-The same row carries `modifierIndex` and `modifierInitializationState` together after a roll, plus
-`mercenaryActivator` when a player activated the route on this layer. A miss has index -1.
+The roll stores `modifierIndex` (−1 on a miss), `modifierInitializationState` and `preserveDryLiquids` for Dune.
+The row also stores `mercenaryActivator` when a player activates the route on this layer.
 The **`native-run-fields`** row records the clock base and recipe table. A missing required property invalidates
 this native row and the restore reports the loss. Continue
 regenerates that layer using its original chip and modifier rules. At world entry it restores the

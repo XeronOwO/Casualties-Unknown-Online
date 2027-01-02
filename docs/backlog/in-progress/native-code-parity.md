@@ -42,9 +42,9 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 01 Metadata — `<Module> <PrivateImplementationDetails> UnitySourceGeneratedAssemblyMonoScriptTypes_v1 FastNoiseLite RangeF RangeI Units`
 - [x] 02 Entry — `SteamManager RPCManager DelayedAchievement PreRunScript PauseHandler RunSettings RunSettingsPreset RunSetting RunSettingBool RunSettingDropdown RunSettingFloat RunSettingDisplay SeasonalManager`
 - [x] 03 Persistence — `SaveSystem SaveInfo Saveable WorldSaveData SavedItem SavedRecipeData SettingSaveData`
-- [ ] 04 Terrain — `WorldGeneration LayerModifier BeautifulModifier ColdModifier DryModifier FloodedModifier FoggyModifier FreezingModifier HotModifier InfestedModifier IonizedModifier OxygenatedModifier RainyModifier RichModifier ShinyModifier StableModifier SterileModifier TurbulentModifier UnchippedModifier UnsightlyModifier WarmModifier BlockInfo BlockDamage ChunkScript ISimEntity ItemLootPool ItemDrop DestroyWithChance ExplosionParams`
-- [ ] 05 Travel — `BlueHeart DrillPod CargoDrillPod LifepodController LifepodPump LifepodShower LifepodButton ShuttleStartOpen EndLabScript CosmeticDoor SurgicalDeviceBehavior CargoMinigame`
-- [ ] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
+- [x] 04 Terrain — `WorldGeneration LayerModifier BeautifulModifier ColdModifier DryModifier FloodedModifier FoggyModifier FreezingModifier HotModifier InfestedModifier IonizedModifier OxygenatedModifier RainyModifier RichModifier ShinyModifier StableModifier SterileModifier TurbulentModifier UnchippedModifier UnsightlyModifier WarmModifier BlockInfo BlockDamage ChunkScript ISimEntity ItemLootPool ItemDrop DestroyWithChance ExplosionParams`
+- [x] 05 Travel — `BlueHeart DrillPod CargoDrillPod LifepodController LifepodPump LifepodShower LifepodButton ShuttleStartOpen EndLabScript CosmeticDoor SurgicalDeviceBehavior CargoMinigame`
+- [x] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
 - [ ] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
 - [ ] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
 - [ ] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
@@ -121,3 +121,56 @@ of 10.5 seconds. Both saw the host retain the can at 0.799 condition. The
 earlier drinks, meat and fruit checks passed too. Both clients exited and
 restored their configurations. The runner now resolves scratch saves when
 the staged host is also the plugin source.
+
+### 04 Terrain
+
+A mixed party should enter the same caves with the same liquid pools, including
+before the first viewport update and on re-entry. The native Dry modifier skips
+clearing the grid for Dune. The generation hook shared the roll and random
+continuation but ran that character check independently. Host fluid streaming
+starts only after generation and covers viewports. Preserve the host's original
+outcome in the layer draw, including a Dry roll with no clearing. Keep the
+stock banner, unrelated rolls and single-player behavior.
+
+The 19 initializers and resets cover world flags, fog, placements, temperature,
+gravity and character effects. Live commands already arbitrate the Dry check.
+The native comparison now runs all three characters. Decision tests exercise
+both host outcomes, contrary local choices, invalid payloads, replay and save
+restore. Check random streams at each generator yield, including delayed starts.
+Chunk tile variants stay local. Generation alone uses the unreported block writer.
+In play SetBlock covers lava cooling, quakes, blast holes and edits. Partial
+damage and loot have separate authority and recovery.
+
+Release based on 3bc699238, GameAdapter SHA-256
+7AB34ED74D9A636DB8AAD76B0E8064794210E5AEEA0BE0CD45DC6F1D2229C173.
+Both IP clients verified 413 targets on 2027-01-03. Run layer-modifiers before
+seed-replay. The first trial missed the item table on both clients and sampled
+moved buildings after an earlier world. Install placement probes before the
+first world and record only while armed, starting at the generator reset.
+With the same order both passed. All four seed and depth combinations reproduced
+the [reference tables](../done/seeded-world-generation.md) on both clients.
+Seed 42 at entry covered 1,884 buildings, 44 animals and 370 ground items.
+Live commands exercised both water modifiers and rejoining. The random draws
+were a miss or Beautiful. Mixed-character Dry was checked in code tests.
+
+### 05 Travel
+
+The pod and Blue Heart gates coordinate travel, the story barrier holds the
+last step and each ending plays for its participant. Cargo surgery runs the
+local minigame and publishes the resulting body. Check lab doors, alarm,
+guards and item grants against [the story review](../done/laboratory-story-visuals.md)
+and [layer lifetime](../done/cargo-layer-lifetime.md). The cosmetic door
+uses local collision. Heat and shower buttons publish device state. The remote
+shower deliberately disables its local treatment loop before playing the
+activation, so a distant teammate does not receive disinfectant.
+
+### 06 Environment
+
+LiquidFiller writes initial geometry. After the fade the host simulates
+the union of active views, pumps, oil and geysers. Region overwrites repair
+missed changes. Owners apply swimming, currents and exposure to their bodies.
+A guest cannot destroy a world item in lava. Drinking and scripted fills use
+the host grid. The radiation front uses the host clock, while individual
+emitters and the wearable pump test local distance and ownership. Confirmed
+the [liquid movement comparison](../done/liquid-movement.md) still matches
+the drag and buoyancy paths.

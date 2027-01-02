@@ -13,6 +13,7 @@
 	if (type == null) return "{\"ok\":false,\"error\":\"missing-recorder\"}";
 	const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
 	if (mode == "arm") type.GetMethod("Arm", all).Invoke(null, null);
+	if (mode == "stop") type.GetMethod("Stop", all).Invoke(null, null);
 	if (mode == "advance-live-random") {
 		for (int i = 0; i < 4111; i++) UnityEngine.Random.Range(0, 65536);
 	}

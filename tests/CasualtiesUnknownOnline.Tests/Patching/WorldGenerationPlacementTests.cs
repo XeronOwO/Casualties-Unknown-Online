@@ -9,7 +9,6 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Xunit;
 using Body = GameRef::Body;
-using LayerModifier = GameRef::LayerModifier;
 using NativeWorld = GameRef::WorldGeneration;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -22,6 +21,39 @@ public sealed class WorldGenerationPlacementTests
 	private static readonly Type Height = Adapter("WorldGen.GeneratedTrapHeight");
 	private static readonly Type Draw = Adapter("WorldGen.LayerModifierApplyPatch");
 
+	[Theory]
+	[InlineData(0, false)]
+	[InlineData(1, false)]
+	[InlineData(2, true)]
+	public void DryKeepsPoolsOnlyForTheNativeExemption(int character, bool keep)
+	{
+		var preserve = (bool)Draw.GetMethod("DuneKeepsLiquids", Static)!.Invoke(null, [character])!;
+		Assert.Equal(keep, preserve);
+		byte[,] grid = { { 0, 1 }, { 6, 4 } };
+		Draw.GetMethod("ApplyDry", Static)!.Invoke(null, [grid, preserve]);
+		Assert.Equal(keep ? new byte[] { 0, 1, 6, 4 } : new byte[4], grid.Cast<byte>());
+
+		var previousCamera = GameRef::PlayerCamera.main;
+		var previousManager = GameRef::FluidManager.main;
+		try
+		{
+			var camera = (GameRef::PlayerCamera)RuntimeHelpers.GetUninitializedObject(typeof(GameRef::PlayerCamera));
+			camera.body = (Body)RuntimeHelpers.GetUninitializedObject(typeof(Body));
+			camera.body.charType = character;
+			GameRef::PlayerCamera.main = camera;
+			var manager = (GameRef::FluidManager)RuntimeHelpers.GetUninitializedObject(typeof(GameRef::FluidManager));
+			manager.fluid = new byte[,] { { 0, 1 }, { 6, 4 } };
+			GameRef::FluidManager.main = manager;
+			new GameRef::DryModifier(6).Initialize(null!);
+			Assert.Equal(manager.fluid.Cast<byte>(), grid.Cast<byte>());
+		}
+		finally
+		{
+			GameRef::PlayerCamera.main = previousCamera;
+			GameRef::FluidManager.main = previousManager;
+		}
+	}
+
 	[Fact]
 	public void Draw_ResolvesBothHitAndMissBeforeNativeInitializationActivationAndBanner()
 	{
@@ -31,14 +63,16 @@ public sealed class WorldGenerationPlacementTests
 		Assert.Contains(code, op => op.LoadsField(typeof(NativeWorld).GetField("isMercRun")));
 		Assert.Contains(code, op => op.opcode == OpCodes.Ldstr && Equals(op.operand, "layermodifierchance"));
 		var miss = Assert.Single(code.Where(op => op.opcode == OpCodes.Bge_Un));
-		var resolve = Assert.Single(code.Where(op => op.Calls(Draw.GetMethod("Resolve", Static))));
-		var before = code.IndexOf(resolve) - 1;
+		var resolve = Assert.Single(code.Where(op => op.Calls(Draw.GetMethod("ResolveAndInitialize", Static))));
+		var before = code.IndexOf(resolve) - 2;
 		Assert.Equal(OpCodes.Ldloc_0, code[before].opcode);
 		Assert.Contains((Label)miss.operand, code[before].labels);
 		Assert.Equal(OpCodes.Ldnull, code[0].opcode);
 		Assert.Equal(OpCodes.Stloc_0, code[1].opcode);
-		Assert.Contains((Label)code[before + 4].operand, code[^1].labels);
-		Assert.True(code[before + 7].Calls(typeof(LayerModifier).GetMethod("Initialize")));
+		Assert.Equal(OpCodes.Ldarg_0, code[before + 1].opcode);
+		Assert.Equal(OpCodes.Stloc_0, code[before + 3].opcode);
+		Assert.Equal(OpCodes.Brfalse, code[before + 5].opcode);
+		Assert.Contains((Label)code[before + 5].operand, code[^1].labels);
 		Assert.Equal(["active", "layerPrefix", "layerDescription"], code.Where(op => op.opcode == OpCodes.Stfld)
 			.Select(op => ((FieldInfo)op.operand).Name));
 	}

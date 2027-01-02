@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Run;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 using UnityEngine;
 
@@ -9,6 +11,48 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 internal static class LabStoryPatches
 {
+	[HarmonyPatch(typeof(EndLabScript), "Start")]
+	internal static class Supplies
+	{
+		private static void Postfix(EndLabScript __instance)
+		{
+			if (PatchBridge.Impl is { IsSessionActive: true })
+			{
+				LayerSupplySite.PrepareInjector(__instance.injector);
+			}
+		}
+	}
+
+	// A faster teammate may already have collected the last injector. The
+	// escape coroutine must still enable surgery for the slower player.
+	[HarmonyPatch(typeof(EndLabScript), nameof(EndLabScript.EscapeCoroutine), MethodType.Enumerator)]
+	internal static class Highlight
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = new List<CodeInstruction>(instructions);
+			var injector = AccessTools.Field(typeof(EndLabScript), nameof(EndLabScript.injector));
+			var forceOn = AccessTools.Field(typeof(FreshItemDrop), nameof(FreshItemDrop.forceOn));
+			var read = code.FindIndex(op => op.LoadsField(injector));
+			if (read < 0 || read + 4 >= code.Count || !code[read + 4].StoresField(forceOn))
+			{
+				throw new InvalidOperationException("Cannot locate the laboratory injector highlight.");
+			}
+
+			code[read + 1] = new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Highlight), nameof(Show)));
+			code.RemoveRange(read + 2, 3);
+			return code;
+		}
+
+		private static void Show(WaterContainerItem injector)
+		{
+			if (injector != null && injector.GetComponent<FreshItemDrop>() == null)
+			{
+				injector.gameObject.AddComponent<FreshItemDrop>().forceOn = true;
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(EndLabScript), nameof(EndLabScript.BeginEscapeSequence))]
 	internal static class Escape
 	{

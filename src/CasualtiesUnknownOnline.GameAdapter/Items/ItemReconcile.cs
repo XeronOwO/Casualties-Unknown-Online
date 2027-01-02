@@ -23,7 +23,7 @@ internal sealed class ItemReconcile(
 	ItemApplication itemApplication,
 	StandingItemMaterializer standing,
 	DropProtectionGuard guard,
-	MercenaryChipSite chipSite,
+	LayerSupplySite supplySite,
 	ILogger<ItemReconcile> log)
 {
 	private readonly IItemControl _items = items;
@@ -233,7 +233,7 @@ internal sealed class ItemReconcile(
 				Land(w, ref spawned, ref notTaken);
 			}
 
-			chipSite.FinishReconciliation();
+			supplySite.FinishReconciliation();
 			if (killed > 0 || spawned > 0 || stray > 0 || notTaken > 0)
 			{
 				_log.LogInformation("[Reconcile] {Count} items: killed {Killed}, spawned {Spawned}, not taken {NotTaken}, dropped {Stray} late id-less world item(s).",
@@ -269,7 +269,7 @@ internal sealed class ItemReconcile(
 			{
 				// Join can deliver individual spawns just before the first snapshot.
 				StartingGift.Apply(existing, w.Item, session.LocalSteamId);
-				chipSite.Observe(w.ItemId, existing);
+				supplySite.Observe(w.ItemId, existing);
 				return;
 			}
 		}
@@ -282,7 +282,7 @@ internal sealed class ItemReconcile(
 			return;
 		}
 
-		chipSite.Observe(w.ItemId, landed);
+		supplySite.Observe(w.ItemId, landed);
 		spawned++;
 	}
 }

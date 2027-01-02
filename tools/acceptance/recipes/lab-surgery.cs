@@ -10,6 +10,18 @@
 	if (lab == null || body == null || WorldGeneration.world == null || WorldGeneration.world.biomeDepth != 11) {
 		return "{\"ok\":false,\"error\":\"no-live-lab\"}";
 	}
+	if (mode == "supplies") {
+		int doses = 0, exposed = 0, locked = 0;
+		var stacked = lab.injector != null;
+		foreach (var dose in UnityEngine.Object.FindObjectsOfType<WaterContainerItem>()) {
+			if (dose.transform.parent != null || dose.AmountOf("localanesthetic") != 347f) { continue; }
+			++doses;
+			stacked &= lab.injector != null && (dose.transform.position - lab.injector.transform.position).sqrMagnitude < 0.0001f;
+			if (dose.GetComponent<ItemLock>() != null && dose.GetComponent<Rigidbody2D>().constraints == RigidbodyConstraints2D.FreezeAll) { ++locked; }
+			if (dose.GetComponent<Collider2D>().enabled && dose.GetComponent<SpriteRenderer>().enabled) { ++exposed; }
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, doses, exposed, locked, stacked });
+	}
 	if (mode == "start" && !lab.doingEscape) {
 		body.EmbedCargo();
 		lab.BeginEscapeSequence();

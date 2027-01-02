@@ -8,7 +8,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 internal sealed class WorldCommandView : IWorldCommandView
 {
-	public int LayerIndex => HarmonyTraverse.ReadBiomeDepth();
+	public int BiomeDepth => HarmonyTraverse.ReadBiomeDepth();
 	public bool DebugKeyAvailable => IsDebugKeyAvailable();
 
 	internal static bool IsDebugKeyAvailable()

@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
@@ -14,7 +15,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 ///
 /// <para>
 /// The speaker key is a claim, and the bubble is replayed on the clone of the
-/// member it names (<c>SpeechSync.ReplayOnClone</c>), so it is refused by the same
+/// member it names (<c>SpeechSync</c>), so it is refused by the same
 /// rule a chat line claiming another author already meets: on the host, an inbound
 /// frame must name the member that sent it (<c>SpeechSync.OnSpeechReported</c>
 /// stamps <c>_session.LocalSteamId</c>; the local id never enters the presence
@@ -37,6 +38,12 @@ public sealed class SpeechHandler(ILogger<SpeechHandler> log) : PacketHandlerBas
 		if (ctx.Session.Role == SessionRole.Host && msg.SpeakerSteamId != sender)
 		{
 			_log.LogWarning("[Speech] dropped spoofed bubble from {Sender} claiming speaker {Speaker}.", sender, msg.SpeakerSteamId);
+			return;
+		}
+
+		if (WorldReportGeneration.Relate(ctx.World.Decisions.Generation, msg.Generation) != WorldGenerationRelation.Current)
+		{
+			_log.LogDebug("[Speech] discarded a bubble outside the current world generation.");
 			return;
 		}
 

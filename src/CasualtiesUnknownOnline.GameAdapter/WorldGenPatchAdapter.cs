@@ -36,11 +36,37 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 	}
 	public IEnumerator WrapLayerDescription(IEnumerator native) => domains.Gate.WrapLayerDescription(native);
 
+	// Native Clear removes buildings and terrain but leaves the free-standing
+	// Heart running. It owns a light, camera and music effects on the old map.
+	private static void ResetLayerEnvironment()
+	{
+		var heart = BlueHeart.main;
+		if (heart != null)
+		{
+			BlueHeart.main = null!;
+			heart.gameObject.SetActive(false);
+			Object.Destroy(heart.gameObject);
+			if (MusicManager.main != null)
+			{
+				MusicManager.main.cutsceneVolMult = 1f;
+			}
+		}
+
+		// Depth 8 introduces pressure below the surface and leads into 9.
+		// When leaving that region clear exposure, never the injuries it caused.
+		var camera = PlayerCamera.main;
+		if (camera != null && camera.body != null && HarmonyTraverse.ReadBiomeDepth() != 9)
+		{
+			camera.body.barotrauma = 0f;
+		}
+	}
+
 	public void OnWorldGenerate()
 	{
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.Run.OnWorldGenerate();
+		ResetLayerEnvironment();
 		domains.LiveLayerModifiers.Reset();
 		domains.FluidSync.ResetLayer();
 		domains.ItemPositionFollow.ResetTargets("layer changed");
@@ -48,6 +74,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 		domains.ItemWorldSync.ResetPending();
 		domains.EndingPlayback.ResetLayer();
 		domains.MercenaryRun.ResetLayer();
+		domains.GenItemAuthority.ResetLayer();
 		// Every enemy id and match hint names the layer being left: the roster state starts empty on BOTH roles, and the host holds snapshots until its new capture is complete.
 		domains.EnemySync.OnWorldGenerationStarted();
 		domains.Gate.AttachKeepLoading(); // both roles: while the gate waits for the others, the loading animation keeps playing

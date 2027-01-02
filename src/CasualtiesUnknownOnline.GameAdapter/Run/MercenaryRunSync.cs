@@ -1,5 +1,4 @@
 using CasualtiesUnknownOnline.GameAdapter.Items;
-using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Protocol.Wire;
@@ -12,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>The route belongs to the run. Only the player who triggered it gets the native UI and XP.</summary>
 internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionService decisions, ItemKernelAuthority kernel,
-	CarriedInventoryReporter carried, ITimeSource time, IItemControl items, MercenaryChipSite chipSite)
+	CarriedInventoryReporter carried, ITimeSource time)
 {
 	private sealed record Gesture(WorldReportGeneration Generation, ulong Id, Body Body, Item Item, ItemInfo.Use Use, long Started);
 	private Gesture? _pending;
@@ -21,13 +20,11 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 	internal void BindToSession()
 	{
 		decisions.CommandRejected += Rejected;
-		items.ItemPickedUp += chipSite.PickedUp;
 	}
 
 	internal void Unbind()
 	{
 		decisions.CommandRejected -= Rejected;
-		items.ItemPickedUp -= chipSite.PickedUp;
 		ResetLayer();
 	}
 
@@ -35,7 +32,6 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 	{
 		_pending = null;
 		_projected = null;
-		chipSite.Clear();
 	}
 
 	internal bool Handle(Body body, Item item)
@@ -88,7 +84,6 @@ internal sealed class MercenaryRunSync(ISessionControl session, RunDecisionServi
 		{
 			return;
 		}
-		chipSite.Refresh();
 		if (generation == _projected)
 		{
 			return;

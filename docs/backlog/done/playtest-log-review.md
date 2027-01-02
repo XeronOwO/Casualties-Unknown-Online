@@ -65,7 +65,7 @@ stacks during the optional [line ending cleanup](../todo/session-responsiveness.
 
 | Signal | Host | Guest | Disposition |
 | --- | ---: | ---: | --- |
-| Tiled sprites | 768 | 768 | Native background setup. Three bursts per peer of 256, each lasting 6 to 10 ms at internal depths 1, 9 and 9. The count matches a 16 by 16 chunk grid. Check visual seams on [layer changes](../todo/cargo-layer-lifetime.md). |
+| Tiled sprites | 768 | 768 | Native background setup. Three bursts per peer of 256, each lasting 6 to 10 ms at internal depths 1, 9 and 9. The count matches a 16 by 16 chunk grid. Check visual seams on [layer changes](cargo-layer-lifetime.md). |
 | Static body motion | 0 | 52 | 26 velocity and 26 angular velocity writes in half a second. The last pair immediately preceded an arrow pickup. Investigate the writer during [item pickup](../done/character-inventory-order.md). |
 | World drag release | 13 | 16 | The diagnostic runs before every native world gesture, including valid drops and ground container actions. All host and ten guest entries had a nearby drop start. A remaining gesture need not drop an item. No failed transaction is established by this marker. |
 | Pickup denied | 2 | 3 | Distance or occlusion explains the guard. One nearby magazine had an obstructed line of sight. Check why four [barrel interactions](../done/mini-barrel-generation.md) used distant coordinates. |

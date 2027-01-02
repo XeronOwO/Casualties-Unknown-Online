@@ -377,9 +377,17 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireTraderSwingReceived(ulong sender, TraderSwingMsg msg) => _channels.FireTraderSwingReceived(sender, msg);
 
-	public void SendSpeech(SpeechMsg msg) => _channels.SendSpeech(msg);
+	public void SendSpeech(SpeechMsg msg)
+	{
+		msg.Generation ??= CurrentGeneration;
+		_channels.SendSpeech(msg);
+	}
 
-	public void BroadcastSpeech(ulong excludeSteamId, SpeechMsg msg) => _channels.BroadcastSpeech(excludeSteamId, msg);
+	public void BroadcastSpeech(ulong excludeSteamId, SpeechMsg msg)
+	{
+		msg.Generation ??= CurrentGeneration;
+		_channels.BroadcastSpeech(excludeSteamId, msg);
+	}
 
 	public event Action<ulong, SpeechMsg>? SpeechReceived { add => _channels.SpeechReceived += value; remove => _channels.SpeechReceived -= value; }
 

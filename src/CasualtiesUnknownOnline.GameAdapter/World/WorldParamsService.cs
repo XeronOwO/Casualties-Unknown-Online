@@ -5,7 +5,6 @@ using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 using UnityEngine;
 using Microsoft.Extensions.Logging;
-using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -317,14 +316,6 @@ internal sealed class WorldParamsService(
 		var world = WorldGeneration.world;
 		if (world != null) // Unity object — ==
 		{
-			var heart = BlueHeart.main;
-			if (parameters.EndlessLoops > world.endlessLoops && heart != null) // Unity object — ==
-			{
-				// Native Cutscene destroys the host's Heart. Clear does not remove
-				// the guest's copy when it follows the reset without that cutscene.
-				Object.Destroy(heart.gameObject);
-			}
-
 			world.endlessLoops = parameters.EndlessLoops;
 		}
 

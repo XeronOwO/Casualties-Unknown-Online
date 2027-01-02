@@ -509,9 +509,9 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 	/// </summary>
 	private bool BindExistingItem(Item existing, WorldItem w)
 	{
-		// A loose chip dropped near the site cannot inherit the regenerated
+		// A loose item dropped near the site cannot inherit the regenerated
 		// site's lock, even when it is the first matching row to arrive.
-		if (WorldGeneration.world != null && MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, existing.id)
+		if (WorldGeneration.world != null && LayerSupplies.CanStack(WorldGeneration.world.biomeDepth, existing.id)
 			&& existing.GetComponent<ItemLock>() != null && !w.Item.Components.Exists(c => c.TypeName == nameof(ItemLock)))
 		{
 			return false;

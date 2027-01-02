@@ -209,7 +209,7 @@ internal static class ItemStateCodec
 			}
 
 			if (comp is ItemLock && item.transform.parent == null && WorldGeneration.world != null
-				&& MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id))
+				&& LayerSupplies.CanStack(WorldGeneration.world.biomeDepth, item.id))
 			{
 				states.Add(new ComponentStateMsg { TypeName = nameof(ItemLock) });
 				continue;
@@ -373,7 +373,7 @@ internal static class ItemStateCodec
 			if (state.TypeName == nameof(ItemLock))
 			{
 				if (item.transform.parent == null && WorldGeneration.world != null
-					&& MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id)
+					&& LayerSupplies.CanStack(WorldGeneration.world.biomeDepth, item.id)
 					&& item.GetComponent<ItemLock>() == null)
 				{
 					item.gameObject.AddComponent<ItemLock>();

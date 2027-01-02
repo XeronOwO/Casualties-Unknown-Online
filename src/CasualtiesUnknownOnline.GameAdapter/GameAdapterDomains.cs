@@ -375,8 +375,8 @@ internal sealed class GameAdapterDomains
 		StandingMaterializer = new StandingItemMaterializer(session, items, FactTable, loggerFactory.CreateLogger<StandingItemMaterializer>());
 		ItemApplication = new ItemApplication(items, world, session, guestCommands, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
 		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
-		var chipSite = new MercenaryChipSite();
-		ItemReconcile = new ItemReconcile(session, items, ItemApplication, StandingMaterializer, DropGuard, chipSite, loggerFactory.CreateLogger<ItemReconcile>());
+		var supplySite = new LayerSupplySite();
+		ItemReconcile = new ItemReconcile(session, items, ItemApplication, StandingMaterializer, DropGuard, supplySite, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());
 		var itemReports = new ItemReportCommitter(items, OperationTrace, loggerFactory.CreateLogger<ItemReportCommitter>());
 		var blockBreakState = new BlockBreakPendingState();
@@ -395,14 +395,14 @@ internal sealed class GameAdapterDomains
 		// One bind/materialize/drop algorithm, two authorities: the guest applies the
 		// host's generation snapshot with it, the host applies a restored cut's item set
 		// to the layer it just regenerated (GeneratedItemAuthority).
-		var itemReconcile = new GeneratedItemReconcile(ItemApplication, chipSite, loggerFactory.CreateLogger<GeneratedItemReconcile>());
-		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, chipSite, itemKernel, loggerFactory.CreateLogger<GeneratedItemAuthority>());
+		var itemReconcile = new GeneratedItemReconcile(ItemApplication, supplySite, loggerFactory.CreateLogger<GeneratedItemReconcile>());
+		GenItemAuthority = new GeneratedItemAuthority(session, items, ItemIds, itemReconcile, supplySite, itemKernel, loggerFactory.CreateLogger<GeneratedItemAuthority>());
 		GenItemApplication = new GeneratedItemApplication(items, itemReconcile, loggerFactory.CreateLogger<GeneratedItemApplication>());
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, itemKernel, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
 		LiveLayerModifiers = new(session, world.Decisions, localization, loggerFactory.CreateLogger<LiveLayerModifiers>());
-		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items, chipSite);
+		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, time, loggerFactory.CreateLogger<EnemySyncCoordinator>());
 		var buildingEntities = new WorldBuildingEntitySync(session, world, itemKernel, EnemySync, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
@@ -472,7 +472,7 @@ internal sealed class GameAdapterDomains
 		LayerPanel = new LayerPanelGate(this, remoteVitals, loggerFactory.CreateLogger<LayerPanelGate>());
 		CprButton = new CprButtonCoordinator(this);
 		Character.RemoteMedicalLocalControls.CprControl = CprButton.Update;
-		SpeechSync = new SpeechSync(world, session, loggerFactory.CreateLogger<SpeechSync>());
+		SpeechSync = new SpeechSync(world, session, Renderer, time, loggerFactory.CreateLogger<SpeechSync>());
 		CraftingSync = new CraftingSync(craft, ItemIds, itemReports, OperationTrace, loggerFactory.CreateLogger<CraftingSync>());
 		RecipeUnlockApply = new RecipeUnlockApply(craft, loggerFactory.CreateLogger<RecipeUnlockApply>());
 		HeaterCookSync = new HeaterCookSync(items, ItemIds, itemReports, OperationTrace, loggerFactory.CreateLogger<HeaterCookSync>());

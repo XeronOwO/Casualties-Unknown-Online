@@ -256,10 +256,11 @@ internal sealed class CargoPodCase : AcceptanceCase
 		async Task<JsonElement?> ReadAsync(bool member)
 		{
 			var label = (member ? "guest" : "host") + " after " + transition;
-			bool CargoAtDepthTen(JsonElement? row) => HasCargo(row) && Number(row, "depth") == 10 && !Flag(row, "regenerating");
+			bool CargoAtDepthTen(JsonElement? row) => HasCargo(row) && Number(row, "depth") == 10 && !Flag(row, "regenerating")
+				&& Flag(row, "remoteCargo") && Flag(row, "remoteCargoVisible");
 			var cargo = await WaitAsync(() => Probe(context, member, "read", token), CargoAtDepthTen, token).ConfigureAwait(false);
 			context.Read(label, cargo);
-			Require(CargoAtDepthTen(cargo), label + " did not retain cargo on its own living local body: " + cargo);
+			Require(CargoAtDepthTen(cargo), label + " did not display cargo on both bodies: " + cargo);
 			return cargo;
 		}
 	}

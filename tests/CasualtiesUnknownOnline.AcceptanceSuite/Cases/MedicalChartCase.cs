@@ -176,6 +176,13 @@ internal sealed class MedicalChartCase : AcceptanceCase
 				if (Boolean(sample, "viewOpen") && Boolean(sample, "remoteFocus") && Boolean(sample, "chartHasCargo") == expected
 					&& Boolean(sample, "cargoIconVisible") == expected)
 				{
+					var bodies = await context.RecipeAsync("cargo-pod", timeout.Token, ("mode", "read"));
+					if (!Boolean(bodies, "remoteBody") || Boolean(bodies, "remoteCargo") != expected
+						|| Boolean(bodies, "remoteCargoVisible") != expected || Boolean(bodies, "cargo"))
+					{
+						throw new AssertionException($"the treatment chart and world body disagree on cargo={expected}: {Raw(bodies)}");
+					}
+					context.Read($"same remote world body, cargo={expected}", bodies);
 					context.Read($"same remote chart, cargo={expected}", sample);
 					return;
 				}

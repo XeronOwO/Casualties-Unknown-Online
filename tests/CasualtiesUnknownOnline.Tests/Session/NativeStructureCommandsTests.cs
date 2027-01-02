@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -22,7 +23,7 @@ public sealed class NativeStructureCommandsTests
 	private sealed class Board : IWorldCommandView
 	{
 		internal NetVector2 Pointer { get; set; } = new(-3.5f, -2.5f);
-		public int LayerIndex { get; set; }
+		public int BiomeDepth { get; set; }
 		public bool DebugKeyAvailable => true;
 
 		public bool TryRead(out WorldCoordinates grid, out NetVector2 player, out NetVector2? cursor)
@@ -94,6 +95,17 @@ public sealed class NativeStructureCommandsTests
 	}
 
 	[Fact]
+	public void SkippingLayersDoesNotDisableStructurePlacement()
+	{
+		var (host, guest, structures) = Pair();
+		host.Services.GetRequiredService<IWorldControl>().PublishWorldParams(
+			new WorldStartParams { BiomeDepth = 7, RandomState = [1, 2, 3, 4] });
+		host.Services.GetRequiredService<Board>().BiomeDepth = 7;
+		Assert.True(guest.Services.GetRequiredService<ICommandControl>().TryExecute("/place structure casualties_unknown:steelbridge"));
+		Assert.Single(structures.Calls);
+	}
+
+	[Fact]
 	public void NativePlaceCommandHasHostRelayRoute()
 	{
 		var (host, _, _) = Pair();
@@ -144,7 +156,7 @@ public sealed class NativeStructureCommandsTests
 	public void StaleLayerViewRefusesBeforeTheHostPlacesAnything()
 	{
 		var (host, guest, structures) = Pair();
-		host.Services.GetRequiredService<Board>().LayerIndex = 1;
+		host.Services.GetRequiredService<Board>().BiomeDepth = 1;
 
 		Assert.True(guest.Services.GetRequiredService<ICommandControl>()
 			.TryExecute("/place structure casualties_unknown:steelbridge"));

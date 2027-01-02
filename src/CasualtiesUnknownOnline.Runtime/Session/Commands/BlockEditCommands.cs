@@ -51,7 +51,7 @@ internal sealed class BlockEditCommands(
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive || !session.LocalInWorld
 			|| world.CurrentGeneration is not { } generation || view is null || blocks is null
-			|| !view.TryRead(out var grid, out var local, out _) || view.LayerIndex != generation.LayerIndex
+			|| !view.TryRead(out var grid, out var local, out _) || view.BiomeDepth != world.Decisions.Run?.BiomeDepth
 			|| (requester != session.LocalSteamId && (!session.TryGetMember(requester, out var member)
 				|| !member.Handshaken || !member.InWorld)))
 		{

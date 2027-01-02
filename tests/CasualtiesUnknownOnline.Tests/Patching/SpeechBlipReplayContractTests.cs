@@ -89,11 +89,14 @@ public class SpeechBlipReplayContractTests
 		var replay = SpeechSync.GetMethod("Replay", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
 			?? throw new InvalidOperationException("SpeechSync.Replay not found.");
 		var parameters = replay.GetParameters();
-		Assert.True(parameters.Length == 2
+		Assert.True(parameters.Length == 3
 			&& parameters[0].Name == "talker"
 			&& parameters[0].ParameterType.FullName == "Talker"
 			&& parameters[1].Name == "text"
-			&& parameters[1].ParameterType == typeof(string),
-			$"SpeechSync.Replay must be (Talker talker, string text), got {parameters.Length} parameter(s)");
+			&& parameters[1].ParameterType == typeof(string)
+			&& parameters[2].Name == "age"
+			&& parameters[2].ParameterType == typeof(float)
+			&& parameters[2].DefaultValue is 0f,
+			$"SpeechSync.Replay must be (Talker talker, string text, float age = 0), got {parameters.Length} parameter(s)");
 	}
 }

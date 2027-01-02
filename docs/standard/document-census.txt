@@ -221,7 +221,7 @@ docs/backlog/done/layer-generation-and-arrival.md | keep | index | docs/backlog/
 docs/backlog/done/remote-inventory-actions.md | keep | index | docs/backlog/README.md
 docs/backlog/done/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/done/skin-sync.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/cargo-layer-lifetime.md | keep | index | docs/backlog/README.md
+docs/backlog/done/cargo-layer-lifetime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/carry-and-member-actions.md | keep | index | docs/backlog/README.md
 docs/backlog/done/command-result-audience.md | keep | index | docs/backlog/README.md
 docs/backlog/done/command-targets-and-give.md | keep | index | docs/backlog/README.md

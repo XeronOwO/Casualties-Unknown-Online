@@ -141,6 +141,7 @@ internal sealed class FrameTick(
 		using (latency.Measure("Renderer"))
 		{
 			domains.Renderer.Update(localBody);
+			domains.SpeechSync.AfterRender();
 		}
 		// Sample only after this frame's ground items, inventories and remote bodies have landed.
 		domains.ItemCustody.Tick(domains.Session, domains.WorldItemsPending);

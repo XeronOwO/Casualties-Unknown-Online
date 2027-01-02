@@ -9,6 +9,15 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 {
 	internal async Task RunAsync()
 	{
+		var supply = await Task.WhenAll(context.RecipeAsync("lab-surgery", cancellationToken, ("mode", "supplies")),
+			context.MemberRecipeAsync("lab-surgery", cancellationToken, ("mode", "supplies"))).ConfigureAwait(false);
+		foreach (var side in supply)
+		{
+			Require(Flag(side, "stacked") && Number(side, "doses") == 2 && Number(side, "locked") == 2 && Number(side, "exposed") == 1,
+				"expected two doses at the surgery point with a single pickup target", side);
+		}
+		context.Read("host surgery supplies", supply[0]);
+		context.Read("guest surgery supplies", supply[1]);
 		var hostBefore = await context.RecipeAsync("lab-surgery", cancellationToken, ("mode", "read")).ConfigureAwait(false);
 		var start = await new LabEscapeChecks(context, cancellationToken).StartAndCheckAsync().ConfigureAwait(false);
 		Require(Flag(hostBefore, "ok") && !Flag(hostBefore, "escape") && Flag(start, "escape") && Flag(start, "cargo"),

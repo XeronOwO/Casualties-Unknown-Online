@@ -4,7 +4,6 @@
 ### Todo
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
-- [Cargo and layer changes](todo/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 - [Party readiness](todo/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.
 - [Session responsiveness](todo/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
@@ -26,6 +25,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Cargo and layer changes](done/cargo-layer-lifetime.md) — **High** — Keep pressure, cargo, commands and patient visuals consistent across layers.
 - [Encounter audio](done/encounter-audio.md) — **High** — Respect impact distance and synchronize encounter music cues.
 - [World combat](done/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 - [Noclip](done/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.

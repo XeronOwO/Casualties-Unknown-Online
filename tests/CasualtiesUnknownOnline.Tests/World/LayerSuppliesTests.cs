@@ -5,7 +5,7 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.World;
 
-public sealed class MercenarySuppliesTests
+public sealed class LayerSuppliesTests
 {
 	[Fact]
 	public void ANewSiteCountsEachParticipantOnceDuringTheLayerTransition()
@@ -15,14 +15,25 @@ public sealed class MercenarySuppliesTests
 		var departed = new MemberPresenceTable.MemberPresence { SteamId = 4, Handshaken = true, CompletedWorldEntry = true };
 		var pending = new MemberPresenceTable.MemberPresence { SteamId = 5 };
 		var self = new MemberPresenceTable.MemberPresence { SteamId = 1, Handshaken = true, InWorld = true };
-		Assert.Equal(1, MercenarySupplies.ChipsPerSite(false, 1, [playing, loading]));
-		Assert.Equal(1, MercenarySupplies.ChipsPerSite(true, 1, []));
-		Assert.Equal(2, MercenarySupplies.ChipsPerSite(true, 1, [playing]));
-		Assert.Equal(3, MercenarySupplies.ChipsPerSite(true, 1, [playing, loading, self, playing, departed, pending]));
+		Assert.Equal(1, LayerSupplies.CopiesPerSite(false, 1, [playing, loading]));
+		Assert.Equal(1, LayerSupplies.CopiesPerSite(true, 1, []));
+		Assert.Equal(2, LayerSupplies.CopiesPerSite(true, 1, [playing]));
+		Assert.Equal(3, LayerSupplies.CopiesPerSite(true, 1, [playing, loading, self, playing, departed, pending]));
+	}
+
+	[Theory]
+	[InlineData(11, "saline", true)]
+	[InlineData(10, "saline", false)]
+	[InlineData(11, "waterbottle", false)]
+	[InlineData(11, "capacitorchip", false)]
+	public void OnlyTheLaboratoryCanStackSurgeryInjectors(int depth, string item, bool canStack)
+	{
+		Assert.Equal(canStack, LayerSupplies.CanStack(depth, item));
+		Assert.False(LayerSupplies.IsSiteChip(depth, item));
 	}
 
 	[Fact]
-	public void LargePartiesHaveOneChipPerDistinctMember()
+	public void LargePartiesHaveOneCopyPerDistinctMember()
 	{
 		var members = Enumerable.Range(1, 32).Select(id => new MemberPresenceTable.MemberPresence
 		{
@@ -30,7 +41,7 @@ public sealed class MercenarySuppliesTests
 			Handshaken = true,
 			InWorld = true,
 		});
-		Assert.Equal(32, MercenarySupplies.ChipsPerSite(true, 1, members.Reverse()));
+		Assert.Equal(32, LayerSupplies.CopiesPerSite(true, 1, members.Reverse()));
 	}
 
 	[Theory]
@@ -42,10 +53,11 @@ public sealed class MercenarySuppliesTests
 	[InlineData(8, "kineticchip")]
 	public void OnlyTheNativeIngredientForThisDepthCanBelongToTheSite(int depth, string id)
 	{
-		Assert.True(MercenarySupplies.IsSiteChip(depth, id));
-		Assert.False(MercenarySupplies.IsSiteChip(0, id));
-		Assert.False(MercenarySupplies.IsSiteChip(depth, "nanotechscanner"));
-		Assert.False(MercenarySupplies.IsSiteChip(depth, "manualdefibrillator"));
-		Assert.False(MercenarySupplies.IsSiteChip(depth, "mercscarf"));
+		Assert.True(LayerSupplies.IsSiteChip(depth, id));
+		Assert.True(LayerSupplies.CanStack(depth, id));
+		Assert.False(LayerSupplies.IsSiteChip(0, id));
+		Assert.False(LayerSupplies.IsSiteChip(depth, "nanotechscanner"));
+		Assert.False(LayerSupplies.IsSiteChip(depth, "manualdefibrillator"));
+		Assert.False(LayerSupplies.IsSiteChip(depth, "mercscarf"));
 	}
 }

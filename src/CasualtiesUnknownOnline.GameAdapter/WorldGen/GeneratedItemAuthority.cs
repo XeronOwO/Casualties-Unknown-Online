@@ -37,7 +37,7 @@ internal sealed class GeneratedItemAuthority(
 	IItemControl items,
 	ItemIdAllocator ids,
 	GeneratedItemReconcile reconcile,
-	MercenaryChipSite chipSite,
+	LayerSupplySite supplySite,
 	ItemKernelAuthority kernel,
 	ILogger<GeneratedItemAuthority> log)
 {
@@ -54,12 +54,21 @@ internal sealed class GeneratedItemAuthority(
 	{
 		_session.RemoteSceneChanged += OnRemoteSceneChanged;
 		_session.HostOpened += OnHostOpened;
+		_items.ItemPickedUp += supplySite.PickedUp;
 	}
 
 	internal void Unbind()
 	{
 		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
 		_session.HostOpened -= OnHostOpened;
+		_items.ItemPickedUp -= supplySite.PickedUp;
+		ResetLayer();
+	}
+
+	internal void ResetLayer()
+	{
+		_finishedWorld = null;
+		supplySite.Clear();
 	}
 
 	private void OnRemoteSceneChanged(ulong peer, bool inWorld) => _checkEntrants |= inWorld;
@@ -70,6 +79,7 @@ internal sealed class GeneratedItemAuthority(
 
 	internal void Update()
 	{
+		supplySite.Refresh();
 		var world = _finishedWorld;
 		_finishedWorld = null;
 		if (world != null && world == WorldGeneration.world && HarmonyTraverse.HasLiveWorld)
@@ -186,12 +196,12 @@ internal sealed class GeneratedItemAuthority(
 
 		// These copies have not had their first Start yet. Allocate and
 		// publish them now, before the ordinary runtime item hook runs.
-		foreach (var extra in MercenaryChipSite.ExtraChips(_session))
+		foreach (var extra in LayerSupplySite.ExtraCopies(_session))
 		{
 			entries.Add(BuildEntry(extra, slotIndex: -1));
 		}
 
-		chipSite.FinishReconciliation();
+		supplySite.FinishReconciliation();
 		_items.PublishGeneratedItems(entries);
 		_log.LogInformation("[GenItems] host published {Ground} ground items.", entries.Count);
 	}
@@ -224,7 +234,7 @@ internal sealed class GeneratedItemAuthority(
 		{
 			StartingGift.Bind(item, peer, _session.LocalSteamId);
 		}
-		chipSite.Observe(itemId, item);
+		supplySite.Observe(itemId, item);
 		NameContainerContents(item);
 		var pos = item.transform.position;
 		var vel = item.rb.velocity;

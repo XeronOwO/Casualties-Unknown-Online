@@ -1,4 +1,6 @@
 using System;
+using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.Runtime.Time;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -13,20 +15,43 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// out (the handler relays, source excluded); trader bubbles are host-broadcast
 /// (the host's trader is authoritative — the guests' traders are suppressed
 /// from talking on their own by TalkPatch and only replay). The replay writes
-/// the FINAL string into the peer's clone (currentString + timeSinceTalked = 0
+/// the FINAL string into the peer's clone (currentString + elapsed display time
 /// — the clone's own Update types it out and clears it exactly like the
 /// speaking side, Talker.cs:380-414), wrapped in the RemoteApply scope so a
 /// future talk path can never re-report it.
 /// </summary>
-internal sealed class SpeechSync(IWorldControl world, ISessionControl session, ILogger<SpeechSync> log)
+internal sealed class SpeechSync(IWorldControl world, ISessionControl session, RemotePlayerRenderer renderer, ITimeSource time, ILogger<SpeechSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
 	private readonly ILogger<SpeechSync> _log = log;
 
-	internal void BindToSession() => _world.SpeechReceived += OnSpeechReceived;
+	private readonly PendingPlayerSpeech _bubbles = new();
 
-	internal void Unbind() => _world.SpeechReceived -= OnSpeechReceived;
+	internal void BindToSession()
+	{
+		_world.SpeechReceived += OnSpeechReceived;
+		_session.MemberRemoved += OnMemberRemoved;
+		_session.RemoteSceneChanged += OnSceneChanged;
+	}
+
+	internal void Unbind()
+	{
+		_world.SpeechReceived -= OnSpeechReceived;
+		_session.MemberRemoved -= OnMemberRemoved;
+		_session.RemoteSceneChanged -= OnSceneChanged;
+		_bubbles.Clear();
+	}
+
+	private void OnMemberRemoved(ulong speaker) => _bubbles.Remove(speaker);
+
+	private void OnSceneChanged(ulong speaker, bool inWorld)
+	{
+		if (!inWorld)
+		{
+			_bubbles.Remove(speaker);
+		}
+	}
 
 	/// <summary>
 	/// How long an identical trader bubble is suppressed after it was broadcast. A trader's line is
@@ -113,23 +138,33 @@ internal sealed class SpeechSync(IWorldControl world, ISessionControl session, I
 			return;
 		}
 
-		ReplayOnClone(msg.SpeakerSteamId, msg.Text);
+		if (msg.Generation is { } visit)
+		{
+			_bubbles.Report(msg.SpeakerSteamId, new(visit.RunEpoch, visit.LayerIndex), msg.Text, time.NowMs);
+		}
 	}
 
-	/// <summary>The peer's clone of the speaker (named "Character_{SteamId:X}" by
-	/// RemoteBodyFactory) types out the bubble.</summary>
-	private void ReplayOnClone(ulong steamId, string text)
+	// The packet can precede the speaker's scene notification in the same
+	// poll. Resolve against the renderer after it has applied that poll.
+	internal void AfterRender()
 	{
-		var clone = GameObject.Find($"Character_{steamId:X}");
-		var body = clone?.GetComponentInChildren<Body>();
-		if (body == null || body.talker == null) // Unity objects — ==
+		if (_bubbles.HasPending)
 		{
-			_log.LogInformation("[Speech] clone of {Speaker} not found — dropped.", steamId);
-			return;
+			_bubbles.Update(_world.Decisions.Generation, time.NowMs, TryShow);
+		}
+	}
+
+	private bool TryShow(ulong speaker, string text, float age)
+	{
+		if (!_session.LocalInWorld || !HarmonyTraverse.HasLiveWorld || WorldGeneration.world.cutsceneActive
+			|| !renderer.TryGetRemoteBody(speaker, out var body) || !body.gameObject.activeInHierarchy || body.talker == null)
+		{
+			return false;
 		}
 
-		Replay(body.talker, text);
-		_log.LogInformation("[Speech] replayed on the clone of {Speaker}.", steamId);
+		Replay(body.talker, text, age);
+		_log.LogInformation("[Speech] replayed on the clone of {Speaker} at age {Age:F2}s.", speaker, age);
+		return true;
 	}
 
 	/// <summary>The trader at the position key (position-keyed like the trade
@@ -165,13 +200,13 @@ internal sealed class SpeechSync(IWorldControl world, ISessionControl session, I
 	/// side. Never calls Talk() — that would re-roll the line/distortion locally.
 	/// The TextMeshPro reference is touched dynamically (the TextMeshPro assembly
 	/// is not referenced).</summary>
-	private static void Replay(Talker talker, string text)
+	private static void Replay(Talker talker, string text, float age = 0f)
 	{
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
 			var fields = Traverse.Create(talker);
 			fields.Field("currentString").SetValue(text);
-			fields.Field("timeSinceTalked").SetValue(0f);
+			fields.Field("timeSinceTalked").SetValue(age);
 			var bubble = fields.Field("text").GetValue(); // the TextMeshPro — untouched if null (the bubble GameObject is lazily created)
 			if (bubble != null)
 			{

@@ -106,7 +106,7 @@ internal sealed class NativeStructureCommands(
 		x = 0;
 		y = 0;
 		if (_view is null || !_view.TryRead(out var grid, out _, out _)
-			|| _world.CurrentGeneration is not { } generation || _view.LayerIndex != generation.LayerIndex)
+			|| _view.BiomeDepth != _world.Decisions.Run?.BiomeDepth)
 		{
 			return false;
 		}

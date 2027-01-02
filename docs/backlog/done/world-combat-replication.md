@@ -117,7 +117,7 @@ See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-
   native cutter broke the support, reduced health from 500 to 350 on both
   and finished the moving fan in three more hits. After three removals
   and re-entry the same four mounts remained. The world command refusal
-  after skipping a depth is tracked [separately](../todo/cargo-layer-lifetime.md).
+  after skipping a depth is tracked [separately](cargo-layer-lifetime.md).
 - Release build, 9,051 functional tests, 1,010 normative checks and
   format passed. The first full run after the split exposed three stale
   documentation checks and one launcher pipe timeout. The documentation

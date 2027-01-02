@@ -23,7 +23,7 @@ public sealed class TravelCommandsTests
 		internal List<TravelInstructionMsg> Actions { get; } = [];
 		internal List<int> Layers { get; } = [];
 		internal NetVector2? Pointer { get; set; }
-		public int LayerIndex => 0;
+		public int BiomeDepth => 0;
 		public bool DebugKeyAvailable => true;
 
 		public bool TryRead(out WorldCoordinates grid, out NetVector2 player, out NetVector2? cursor)

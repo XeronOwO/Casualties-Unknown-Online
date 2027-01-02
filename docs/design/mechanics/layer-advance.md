@@ -76,6 +76,26 @@ local height, clears `forceWalk`, closes the panel, records the deepest layer an
   readiness comes from a current-entry character report stored by the host, not an old saved row; an in-world peer without
   a current body or report is still missing. A confirmed departure or death removes that player from the gate. A refusal
   leaves the pod usable for retry. One accepted use starts one shared descent and each body keeps its own cargo.
+- **Map conditions belong to a visit, implants belong to players.** Remove the old free-standing
+  Blue Heart, its light and its influence on music when replacing the map. Pressure can build below
+  the surface at internal depth 8 and throughout depth 9. Leaving for a shallower layer or moving
+  beyond 9 clears exposure without healing the injuries it has caused. Rebuilding a body, observing
+  it in the world and opening its chart all use the same owner's implant state. None of those
+  operations performs the implantation again.
+- **Map coordinates use the destination depth.** A skip, double descent or return advances the visit
+  number once, regardless of distance. Compare the native map with the run's physical biome depth
+  before editing blocks, placing structures or performing world actions. The on-screen depth adds one
+  to that value. Keep the visit number for deciding which messages belong to this map.
+- **Each participant gets a dose at the laboratory surgery station.** Count the native local
+  anaesthetic injector first, include players still entering the shared layer, and leave ordinary
+  saline alone. As with the guaranteed chips, the host publishes individual frozen copies in one
+  stack. Only the next pickup can draw or receive a click. Once picked up, each is an ordinary item.
+  Restoration and reconnection use the remaining items without replenishing the site. If the last
+  dose has been taken, the escape sequence can still proceed without highlighting an object.
+- **A player's current speech may precede their arrival.** Keep only the newest line for that
+  speaker in this visit. Show it on the visible body at its elapsed typing time. Discard it on
+  departure, replacement of the map or expiry. The native display budget is one second per
+  18 characters plus a three-second hold. A missing body never needs a substitute name label.
 - **A layer-relative request carries the generation it was made in.** `LayerAdvanceRequestMsg` "carries the requester's
   kernel generation stamp, the same (run epoch, layer index) identity every layer-relative world report carries, so the host
   arbitrates it against the identity it stamps its own". This refuses a request from a layer the host has already left.

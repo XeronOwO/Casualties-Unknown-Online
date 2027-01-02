@@ -8,7 +8,9 @@ using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
 using static CasualtiesUnknownOnline.Tests.Session.NativeGameplayFixture;
@@ -17,6 +19,26 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 public sealed class NativeGameplayTests
 {
+	[Fact]
+	public void ExplosionsFollowTheDestinationDepthAcrossSkipsAndReturns()
+	{
+		var (host, _, _) = Pair();
+		var world = host.Services.GetRequiredService<IWorldControl>();
+		foreach (var depth in new byte[] { 9, 7, 9, 10 })
+		{
+			world.PublishWorldParams(new WorldStartParams { BiomeDepth = depth, RandomState = [1, 2, 3, 4] });
+			Port(host).BiomeDepth = world.CurrentGeneration!.LayerIndex;
+			Assert.True(Console(host).TryExecute("/explode 0,1"));
+			Assert.Equal("travel.unavailable", Console(host).Lines[^1].Key);
+			Assert.Empty(Port(host).Actions);
+
+			Port(host).BiomeDepth = depth;
+			Assert.True(Console(host).TryExecute("/explode 0,1"));
+			Assert.Single(Port(host).Actions);
+			Port(host).Actions.Clear();
+		}
+	}
+
 	[Fact]
 	public void ADeclaredPositionUsesOnlyTheIssuersViewAndOnlyOnTheSelectedSyntax()
 	{

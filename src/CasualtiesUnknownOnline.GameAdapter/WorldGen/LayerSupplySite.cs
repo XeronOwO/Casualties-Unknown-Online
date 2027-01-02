@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 
-/// <summary>One generated site with individually collectible, host-owned chips.</summary>
-internal sealed class MercenaryChipSite
+/// <summary>One stack of independently collectible chips or anaesthetic doses at the native supply point.</summary>
+internal sealed class LayerSupplySite
 {
 	private static readonly AccessTools.FieldRef<WorldGeneration, Transform> NativeChip =
 		AccessTools.FieldRefAccess<WorldGeneration, Transform>("chip");
@@ -27,22 +27,48 @@ internal sealed class MercenaryChipSite
 		_target = null;
 	}
 
-	// Only the authority publishes a new site. The game's original chip
-	// counts as the first copy. Never advance the world generation random stream.
-	internal static IEnumerable<Item> ExtraChips(ISessionControl session)
+	// The native injector lives under the scene root. ItemLock interprets
+	// any parent as a pickup, so detach just that dose before binding ids.
+	internal static void PrepareInjector(WaterContainerItem injector)
+	{
+		if (injector != null && WorldGeneration.world != null
+			&& injector.TryGetComponent<Item>(out var item) && LayerSupplies.IsLabDose(WorldGeneration.world.biomeDepth, item.id)
+			&& injector.AmountOf("localanesthetic") > 0f && item.GetComponent<ItemLock>() == null)
+		{
+			item.transform.SetParent(null, true);
+			item.gameObject.AddComponent<ItemLock>();
+		}
+	}
+
+	// Only a fresh host publication creates copies. Reconciliation restores
+	// exactly what remained, even when everyone has already picked one up.
+	internal static IEnumerable<Item> ExtraCopies(ISessionControl session)
 	{
 		var world = WorldGeneration.world;
-		var original = NativeChip(world);
-		if (original == null || !world.isMercRun || !original.TryGetComponent<Item>(out var source)
-			|| !MercenarySupplies.IsSiteChip(world.biomeDepth, source.id) || source.GetComponent<ItemLock>() == null)
+		var lab = EndLabScript.instance;
+		var injector = world.biomeDepth == 11 && lab != null ? lab.injector : null;
+		var original = injector != null ? injector.transform : NativeChip(world);
+		if (original == null || !original.TryGetComponent<Item>(out var source) || source.GetComponent<ItemLock>() == null)
 		{
 			yield break;
 		}
 
-		var count = MercenarySupplies.ChipsPerSite(session.Role == SessionRole.Host, session.LocalSteamId, session.Members);
+		if (injector != null ? !LayerSupplies.IsLabDose(world.biomeDepth, source.id)
+			: !world.isMercRun || !LayerSupplies.IsSiteChip(world.biomeDepth, source.id))
+		{
+			yield break;
+		}
+
+		var count = LayerSupplies.CopiesPerSite(session.Role == SessionRole.Host, session.LocalSteamId, session.Members);
 		for (var index = 1; index < count; index++)
 		{
-			var copy = Utils.Create(source.id, original.position, 0f).GetComponent<Item>();
+			var copy = Utils.Create(source.id, original.position, original.eulerAngles.z).GetComponent<Item>();
+			if (injector != null)
+			{
+				var dose = copy.GetComponent<WaterContainerItem>();
+				dose.DrainAll();
+				dose.AddLiquid("localanesthetic", injector.AmountOf("localanesthetic"));
+			}
 			copy.gameObject.AddComponent<ItemLock>();
 			yield return copy;
 		}
@@ -50,7 +76,7 @@ internal sealed class MercenaryChipSite
 
 	internal void Observe(ulong id, Item item)
 	{
-		if (!MercenarySupplies.IsSiteChip(WorldGeneration.world.biomeDepth, item.id) || item.transform.parent != null
+		if (!LayerSupplies.CanStack(WorldGeneration.world.biomeDepth, item.id) || item.transform.parent != null
 			|| item.GetComponent<ItemLock>() == null || (_remaining.TryGetValue(id, out var known) && known.Item == item))
 		{
 			return;
@@ -91,7 +117,7 @@ internal sealed class MercenaryChipSite
 	internal void FinishReconciliation()
 	{
 		var world = WorldGeneration.world;
-		if (world != null && world.isMercRun && _remaining.Count == 0)
+		if (world != null && world.biomeDepth != 11 && world.isMercRun && _remaining.Count == 0)
 		{
 			// The regenerated original was already taken in the saved world.
 			NativeChip(world) = null!;
@@ -120,8 +146,8 @@ internal sealed class MercenaryChipSite
 		}
 
 		if (_target != null && _target.transform.parent == null && _target.GetComponent<ItemLock>() != null
-			&& NativeChip(world) == _target.transform
-			&& (!world.isMercRun || camera.chipHeight == (Vector2)_target.transform.position))
+			&& (world.biomeDepth == 11 || (NativeChip(world) == _target.transform
+				&& (!world.isMercRun || camera.chipHeight == (Vector2)_target.transform.position))))
 		{
 			return;
 		}
@@ -137,6 +163,19 @@ internal sealed class MercenaryChipSite
 				pickup.Expose(true);
 				_pointed = id;
 				_target = item;
+				if (world.biomeDepth == 11)
+				{
+					var lab = EndLabScript.instance;
+					if (lab != null)
+					{
+						lab.injector = item.GetComponent<WaterContainerItem>();
+						if (lab.doTimer && item.GetComponent<FreshItemDrop>() == null)
+						{
+							item.gameObject.AddComponent<FreshItemDrop>();
+						}
+					}
+					return;
+				}
 				NativeChip(world) = item.transform;
 				if (world.isMercRun)
 				{
@@ -149,7 +188,10 @@ internal sealed class MercenaryChipSite
 
 		_pointed = 0;
 		_target = null;
-		NativeChip(world) = null!;
-		camera.SetChipIndicatorPos(null);
+		if (world.biomeDepth != 11)
+		{
+			NativeChip(world) = null!;
+			camera.SetChipIndicatorPos(null);
+		}
 	}
 }

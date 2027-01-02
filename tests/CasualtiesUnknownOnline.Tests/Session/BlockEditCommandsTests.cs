@@ -20,7 +20,7 @@ public sealed class BlockEditCommandsTests
 	private sealed class Board : ICommandBlockAccess, IWorldCommandView
 	{
 		internal readonly Dictionary<(int, int, bool), ushort> Cells = [];
-		public int LayerIndex { get; set; }
+		public int BiomeDepth { get; set; }
 		public bool DebugKeyAvailable => true;
 		internal NetVector2 Pointer { get; set; } = new(-3.5f, -2.5f);
 		public IReadOnlyList<ResourceLocationEntry> Entries { get; } =
@@ -120,6 +120,17 @@ public sealed class BlockEditCommandsTests
 	}
 
 	[Fact]
+	public void ABlockEditUsesTheGeneratedMapAfterSkippingLayers()
+	{
+		var (host, guest) = Pair();
+		host.Services.GetRequiredService<IWorldControl>().PublishWorldParams(
+			new WorldStartParams { BiomeDepth = 7, RandomState = [1, 2, 3, 4] });
+		Map(host).BiomeDepth = 7;
+		Assert.True(Control(guest).TryExecute("/setblock 0 0 casualties_unknown:glass"));
+		Assert.Equal("edit.changed", Control(guest).Lines[^1].Key);
+	}
+
+	[Fact]
 	public void OverlappingCloneReadsAllSourceCellsBeforeWritingAndUsesTheIssuersOrigin()
 	{
 		var (host, guest) = Pair();
@@ -154,7 +165,7 @@ public sealed class BlockEditCommandsTests
 		var (host, guest) = Pair(false);
 		Control(guest).TryExecute("/setblock 0 0 casualties_unknown:glass");
 		Assert.Equal(ConsoleLineKind.Error, Control(guest).Lines[^1].Kind);
-		Map(host).LayerIndex++;
+		Map(host).BiomeDepth++;
 		Control(host).TryExecute("/setblockbg 0 0 casualties_unknown:glass");
 		Assert.Equal(ConsoleLineKind.Error, Control(host).Lines[^1].Kind);
 		Assert.Empty(Map(host).Cells);

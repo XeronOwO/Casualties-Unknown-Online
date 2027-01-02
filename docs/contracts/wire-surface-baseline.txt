@@ -1133,6 +1133,7 @@ member|SpectatorNoticeMsg|3|bool|single
 member|SpeechMsg|1|uint64|single
 member|SpeechMsg|2|NetVector2Msg|single
 member|SpeechMsg|3|string|single
+member|SpeechMsg|4|WorldGenerationMsg|single
 member|StoryDecisionMsg|1|WorldGenerationMsg|single
 member|StoryDecisionMsg|2|bool|single
 member|StoryDecisionMsg|3|bool|single

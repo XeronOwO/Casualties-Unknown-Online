@@ -46,7 +46,7 @@ internal static class NativeGameplayFixture
 		public string ModifierTitle(int index) => index == 10 ? "Solar-struck" : "Effect";
 		public LayerModifierChange? PlanModifier(int index, bool enabled, ulong revision) => new(index, enabled, revision);
 		internal NetVector2? Pointer { get; set; }
-		public int LayerIndex => 0;
+		public int BiomeDepth { get; set; }
 		public bool DebugKeyAvailable => true;
 
 		public bool TryRead(out WorldCoordinates grid, out NetVector2 player, out NetVector2? cursor)

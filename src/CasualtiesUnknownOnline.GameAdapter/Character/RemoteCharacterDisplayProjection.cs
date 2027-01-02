@@ -60,8 +60,25 @@ internal static class RemoteCharacterDisplayProjection
 
 	// ===== Apply: remote render clone =====
 
+	// Saved and remote bodies already have the owner's wounds. Replaying
+	// EmbedCargo or RemoveCargo would inflict injuries and dialogue again.
+	internal static void ApplyCargo(Body body, bool? state)
+	{
+		if (state is not { } implanted)
+		{
+			return;
+		}
+
+		body.hasCargo = implanted;
+		if (body.cargo != null && body.cargo.activeSelf != implanted)
+		{
+			body.cargo.SetActive(implanted);
+		}
+	}
+
 	internal static void ApplyRenderClone(Body clone, RemoteCharacterPresentation.State? presentation)
 	{
+		ApplyCargo(clone, presentation?.Source.HasCargo);
 		if (presentation?.Face is not { } faceState || presentation.BodyPose is not { } pose)
 		{
 			return;

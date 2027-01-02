@@ -27,4 +27,8 @@ public sealed class SpeechMsg
 	/// <summary>The final bubble string (localization + distortion applied on the speaking side).</summary>
 	[ProtoMember(3)]
 	public string Text { get; set; } = "";
+
+	/// <summary>Only replay a line in the visit in which it was spoken.</summary>
+	[ProtoMember(4)]
+	public WorldGenerationMsg? Generation { get; set; }
 }

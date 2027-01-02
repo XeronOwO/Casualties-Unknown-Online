@@ -53,7 +53,7 @@ internal sealed class WorldDebugReadout(IWorldCommandView view, ILocalizationSer
 		_canDraw = true;
 		if (_keys.Visible)
 		{
-			_layer = language.Format("debug.position.layer", view.LayerIndex + 1);
+			_layer = language.Format("debug.position.layer", view.BiomeDepth + 1);
 			_body = Format(body);
 			_pointer = cursor is { } point ? Format(point) : language.T("debug.position.off_map");
 		}

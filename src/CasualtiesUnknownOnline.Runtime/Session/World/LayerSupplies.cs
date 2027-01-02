@@ -2,10 +2,10 @@ using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
-/// <summary>Only the six guaranteed sites scale. Ordinary loot and incidental sites keep the native count.</summary>
-internal static class MercenarySupplies
+/// <summary>Count one supply per participant at a guaranteed site. A loose item of the same type is never a site.</summary>
+internal static class LayerSupplies
 {
-	internal static int ChipsPerSite(bool active, ulong local, IEnumerable<MemberPresenceTable.MemberPresence> members)
+	internal static int CopiesPerSite(bool active, ulong local, IEnumerable<MemberPresenceTable.MemberPresence> members)
 	{
 		if (!active)
 		{
@@ -23,6 +23,10 @@ internal static class MercenarySupplies
 
 		return participants.Count;
 	}
+
+	internal static bool IsLabDose(int depth, string id) => depth == 11 && id == "saline";
+
+	internal static bool CanStack(int depth, string id) => IsSiteChip(depth, id) || IsLabDose(depth, id);
 
 	internal static bool IsSiteChip(int depth, string id) => (depth, id) is
 		(1, "regenerationchip") or (2, "capacitorchip") or (3, "swapchip") or

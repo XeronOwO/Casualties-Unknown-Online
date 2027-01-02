@@ -219,7 +219,7 @@ internal sealed class NativeGameplayCommands(
 	private ConsoleAnswer WorldAction(string command, ulong requester, IReadOnlyList<CommandSelectorResolver.Target> players,
 		WorldGenerationMsg generation, IReadOnlyList<string> args)
 	{
-		if (view is null || !view.TryRead(out var grid, out var local, out _) || generation.LayerIndex != view.LayerIndex)
+		if (view is null || !view.TryRead(out var grid, out var local, out _) || world.Decisions.Run?.BiomeDepth != view.BiomeDepth)
 		{
 			return Unavailable();
 		}

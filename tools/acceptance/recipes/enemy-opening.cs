@@ -5,6 +5,19 @@
 	var prefab = {{s:prefab}};
 	var key = {{s:id}};
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	if (key == "crystal-mix") {
+		var camera = PlayerCamera.main;
+		var music = MusicManager.main;
+		var tracks = (System.Collections.Generic.List<AudioSource>)typeof(MusicManager).GetField("droneSources", flags).GetValue(music);
+		var track = tracks[18];
+		var crystal = UnityEngine.Object.FindObjectsOfType<CrystalEnemy>().FirstOrDefault(enemy =>
+			Vector2.Distance(enemy.transform.position, camera.body.transform.position) < 64f);
+		return System.Text.Json.JsonSerializer.Serialize(new {
+			ok = true, near = crystal != null, theme = camera.currentThreatTheme,
+			left = camera.threatMusicTime, mixed = track.isPlaying && !track.isVirtual,
+			volume = track.volume, configured = music.droneVolume
+		});
+	}
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var adapter = services.GetService(typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter));
 	var domains = adapter.GetType().GetField("_domains", flags).GetValue(adapter);

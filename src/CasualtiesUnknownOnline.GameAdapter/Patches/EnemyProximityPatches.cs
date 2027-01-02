@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
@@ -17,6 +19,60 @@ internal static class EnemyProximityPatches
 	[HarmonyPatch(typeof(ElderThornbackBehaviour), "Update")]
 	internal static class ElderThornbackUpdatePatch
 	{
+		// The proximity pulse is local, but the same Update also changes
+		// music unconditionally when *any* player crosses the boss threshold.
+		// Keep the stage change itself and let only nearby listeners switch.
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var start = AccessTools.Method(typeof(MusicManager), nameof(MusicManager.StartDrone));
+			var stop = AccessTools.Method(typeof(MusicManager), nameof(MusicManager.StopDrone));
+			var threat = AccessTools.Method(typeof(SpiderHandler), nameof(SpiderHandler.PlayThreatMusic));
+			foreach (var op in instructions)
+			{
+				if (op.Calls(start) || op.Calls(stop) || op.Calls(threat))
+				{
+					var listener = new CodeInstruction(OpCodes.Ldarg_0);
+					listener.labels.AddRange(op.labels);
+					op.labels.Clear();
+					yield return listener;
+					var replacement = op.Calls(start) ? nameof(Start) : op.Calls(stop) ? nameof(Stop) : nameof(Threat);
+					op.opcode = OpCodes.Call;
+					op.operand = AccessTools.Method(typeof(ElderThornbackUpdatePatch), replacement);
+				}
+
+				yield return op;
+			}
+		}
+
+		private static bool Nearby(ElderThornbackBehaviour elder) =>
+			PatchBridge.Impl?.IsSessionActive != true
+			|| (!NoClipFlight.Active && LocalBody() is { } body
+				&& Vector2.Distance(elder.transform.position, body.transform.position) < ElderThornbackBehaviour.maxDistance);
+
+		private static void Start(MusicManager music, int index, ElderThornbackBehaviour elder)
+		{
+			if (Nearby(elder))
+			{
+				music.StartDrone(index);
+			}
+		}
+
+		private static void Stop(MusicManager music, int index, ElderThornbackBehaviour elder)
+		{
+			if (Nearby(elder))
+			{
+				music.StopDrone(index);
+			}
+		}
+
+		private static void Threat(SpiderHandler spider, ElderThornbackBehaviour elder)
+		{
+			if (Nearby(elder))
+			{
+				spider.PlayThreatMusic();
+			}
+		}
+
 		private static void Prefix(ElderThornbackBehaviour __instance, out float __state) =>
 			__state = Traverse.Create(__instance).Field("timeChecked").GetValue<float>();
 

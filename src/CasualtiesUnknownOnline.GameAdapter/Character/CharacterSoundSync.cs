@@ -14,8 +14,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// <c>Sound.Play</c> call is captured by the patches (call-identity scope for
 /// the swings/exert/footstep/landing/vocalizations, the GunScript.Fire postfix
 /// for gun fire), the exact clip + position + volume/follow + recoil facts travel as
-/// one dedicated reliable <see cref="CharacterSoundMsg"/>, and every receiving
-/// side replays it on the owner's render clone. The receiver's replay runs
+/// one dedicated reliable <see cref="CharacterSoundMsg"/>. Each listener
+/// applies the contact range before playback. The receiver's replay runs
 /// inside a RemoteApply scope, so the capture patches can never echo the
 /// replay. No state is held across calls; a lost message is a lost one-shot
 /// presentation (acceptable degradation — there is no persistent fact to heal).
@@ -67,6 +67,12 @@ internal sealed class CharacterSoundSync(
 		});
 	}
 
+	internal static float ContactGain(Vector2 position)
+	{
+		var camera = PlayerCamera.main;
+		return camera == null ? 0f : CharacterSoundPolicy.ContactGain(Vector2.Distance(position, camera.transform.position));
+	}
+
 	/// <summary>
 	/// A report (host) or relay (guest) arrived — replay the exact sound on
 	/// the owner's clone. FollowOwner re-parents the played sound to the
@@ -84,6 +90,21 @@ internal sealed class CharacterSoundSync(
 		}
 
 		var pos = new Vector2(msg.Position.X, msg.Position.Y);
+		var volume = msg.Volume;
+		var twoDimensional = msg.TwoDimensional;
+		if (msg.Kind is CharacterSoundKind.AttackSwing or CharacterSoundKind.ThrowSwing or CharacterSoundKind.Exert)
+		{
+			volume *= ContactGain(pos);
+			if (volume <= 0f)
+			{
+				return;
+			}
+
+			// The owner's effort is dry on their own client. Other players
+			// hear a voice in the world, just like the swing beside it.
+			twoDimensional = false;
+		}
+
 		if (msg.Kind == CharacterSoundKind.Consume)
 		{
 			_log.LogInformation("[CharacterSound] replay consume {Clip} at ({X},{Y}) from {Owner}.", msg.Clip, pos.x, pos.y, msg.OwnerSteamId);
@@ -99,11 +120,11 @@ internal sealed class CharacterSoundSync(
 			var follow = msg.FollowOwner && hasBody && body != null ? body.transform : null; // Unity object — ==
 			if (clip != null) // Unity object — ==
 			{
-				Sound.Play(clip, pos, msg.TwoDimensional, true, follow, msg.Volume, 1f, false, false);
+				Sound.Play(clip, pos, twoDimensional, true, follow, volume, 1f, false, false);
 			}
 			else
 			{
-				Sound.Play(msg.Clip, pos, msg.TwoDimensional, true, follow, msg.Volume, 1f, false, false);
+				Sound.Play(msg.Clip, pos, twoDimensional, true, follow, volume, 1f, false, false);
 			}
 		}
 

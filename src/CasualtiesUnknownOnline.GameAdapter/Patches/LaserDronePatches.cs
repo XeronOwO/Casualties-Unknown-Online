@@ -49,7 +49,7 @@ internal static class LaserDronePatches
 				__instance.Close();
 			}
 
-			if (__instance.open && HostReady() && PlayerCamera.main is { } camera
+			if (__instance.open && (Guest || HostReady()) && PlayerCamera.main is { } camera && camera.body != null
 				&& (NoClipFlight.Active || ((Vector2)(camera.body.transform.position - __instance.transform.position)).sqrMagnitude > ShotRange * ShotRange))
 			{
 				__state = (camera.currentThreatTheme, camera.threatMusicTime);

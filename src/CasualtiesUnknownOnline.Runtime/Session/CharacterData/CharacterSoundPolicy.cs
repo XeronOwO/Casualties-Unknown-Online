@@ -78,10 +78,9 @@ public static class CharacterSoundPolicy
 	/// <summary>
 	/// The kind to report, or null when the call is not a reportable character
 	/// sound. An empty clip is never reportable (a null <c>AudioClip</c> load
-	/// plays nothing). Inside <c>Body.Attack</c>, every non-empty string sound
-	/// that reaches this policy (block sounds excluded by the innermost damage
-	/// scope) is either the swing sound or the exertion sound — the exertion
-	/// prefix is the discriminator. Inside the footstep scope every non-empty
+	/// plays nothing). The attacker's personal hit confirmation never travels.
+	/// The physical impact has a separate event at the struck entity.
+	/// Inside the footstep scope every non-empty
 	/// clip is a step (the fallback <c>BSFootstepN</c> or a material path under
 	/// <c>Sounds/footstep/…</c>); inside the landing-impact scope every non-empty
 	/// clip is a landing impact (the <c>bodyFallN</c> clips).
@@ -97,6 +96,7 @@ public static class CharacterSoundPolicy
 		{
 			Origin.Exert => CharacterSoundKind.Exert,
 			Origin.Throw => CharacterSoundKind.ThrowSwing,
+			Origin.Attack when clip == "animalhitsweet" => null,
 			Origin.Attack => IsExertClip(clip) ? CharacterSoundKind.Exert : CharacterSoundKind.AttackSwing,
 			Origin.Footstep => CharacterSoundKind.Footstep,
 			Origin.LandingImpact => CharacterSoundKind.LandingImpact,
@@ -172,6 +172,11 @@ public static class CharacterSoundPolicy
 	private static bool IsMedicalClip(string clip) =>
 		clip is "bandage" or "syringe" or "splint" or "goo" or "boneweld" or "drainuse" or "tweezeruse" or "spray" or "laser" or "wrenchhit" or "cream"
 			or "gore" or "gore1" or "gore2" or "gore3" or "gore4" or "gore5";
+
+	// Preserve the native spatial mix nearby, then fade the residual tail
+	// of attacks and impacts to silence outside the encounter.
+	internal static float ContactGain(float distance) =>
+		distance is >= 0f and < 64f ? distance <= 32f ? 1f : (64f - distance) / 32f : 0f;
 
 	private static bool IsExertClip(string clip) =>
 		clip.StartsWith("exert", StringComparison.Ordinal);

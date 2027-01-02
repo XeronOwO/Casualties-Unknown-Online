@@ -1,5 +1,7 @@
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -80,7 +82,44 @@ internal static class EnemyPatches
 	[HarmonyPatch(typeof(CrystalEnemy), "Update")]
 	internal static class CrystalEnemyUpdatePatch
 	{
-		private static bool Prefix(CrystalEnemy __instance) => __instance.GetComponentInParent<RemoteEnemyDriver>() == null;
+		private static bool Prefix(CrystalEnemy __instance, out (int Theme, float Time)? __state)
+		{
+			__state = null;
+			var replica = __instance.GetComponentInParent<RemoteEnemyDriver>() != null;
+			var camera = PlayerCamera.main;
+			if (PatchBridge.Impl is not { IsSessionActive: true, IsWaitingForReady: false }
+				|| camera == null || camera.body == null || WorldGeneration.world == null || WorldGeneration.world.generatingWorld)
+			{
+				return !replica;
+			}
+
+			const float range = EnemyCombatPolicy.CrystalCloseRange;
+			var delta = (Vector2)(__instance.transform.position - camera.body.transform.position);
+			var nearby = !NoClipFlight.Active && delta.sqrMagnitude < range * range;
+			if (replica && nearby)
+			{
+				// The guest skips native AI. Refresh only the native local cue.
+				camera.currentThreatTheme = WorldGeneration.world.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial ? 17 : 18;
+				camera.threatMusicTime = 2f;
+			}
+			else if (!replica && !nearby)
+			{
+				// CrystalEnemy.close tests the host's chosen target, which
+				// can be another player across the world.
+				__state = (camera.currentThreatTheme, camera.threatMusicTime);
+			}
+
+			return !replica;
+		}
+
+		private static void Postfix((int Theme, float Time)? __state)
+		{
+			if (__state is { } previous && PlayerCamera.main is { } camera)
+			{
+				camera.currentThreatTheme = previous.Theme;
+				camera.threatMusicTime = previous.Time;
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(CrystalEnemy), "FixedUpdate")]

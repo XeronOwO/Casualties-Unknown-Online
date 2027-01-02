@@ -5,7 +5,8 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Two duties on the string <c>Sound.Play</c> overload:
+/// Three duties on the string <c>Sound.Play</c> overload:
+/// Preserve music priority for the elder victory cue, plus the two capture paths below.
 /// 1. Spawn landing sound (WorldGeneration.cs:3673, the "lifePodHit" impact —
 /// played at the very end of generation, right before the start gate freezes
 /// the world). The AudioSource itself is unaffected by timeScale (Sound.cs
@@ -16,10 +17,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// TryExertSound / FootStep / PantSound.Update / PantSound.TryGrowl /
 /// LockpingMinigame.Update / local item use / Body.HandleVisuals /
 /// PlayerCamera.ApplyWoundItem / FluidManager.DrinkLiquid / Body.CombineLiquids /
-/// local body coroutine call-identity scopes, every real string sound is
-/// reported with its EXACT clip. Block hit sounds are excluded by the innermost
-/// DamageBlockOrigin scope (WorldGeneration.DamageBlock opens it around the
-/// native roll), and replays are excluded by the RemoteApply scope — the
+/// local body coroutine call-identity scopes, report the exact clip for shared
+/// sounds. Personal hit confirmation stays local. The innermost
+/// DamageBlockOrigin scope excludes block hits. RemoteApply excludes replay. The
 /// patch is a thin adapter, the classification is the pure
 /// CharacterSoundPolicy.
 /// The string overload internally calls the AudioClip overload, so after a
@@ -119,5 +119,13 @@ internal static class SoundPlayPatch
 	internal static bool IsOwnerPairSound(string clip) =>
 		CallContext.Current == CallContext.Origin.RemoteIntentApply && clip is "waterpour" or "combine" or "batteryinsert";
 
-	private static void Postfix() => SoundCaptureContext.ClearSkipAudioClipCapture();
+	private static void Postfix(string clip, AudioSource? __result)
+	{
+		SoundCaptureContext.ClearSkipAudioClipCapture();
+		// The elder's victory cue bypasses MusicManager.
+		if (clip == "music/thornbackDefeat" && __result != null)
+		{
+			EncounterMusicPatches.Prioritize(__result);
+		}
+	}
 }

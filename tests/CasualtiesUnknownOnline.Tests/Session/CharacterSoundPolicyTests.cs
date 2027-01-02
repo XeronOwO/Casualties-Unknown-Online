@@ -11,15 +11,33 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// scope reports its swing/exert sound, a throw scope reports the throw swing,
 /// an exert scope reports the exertion, a footstep scope reports the step clip
 /// and a landing-impact scope reports the bodyFall clip. Empty clips and
-/// unknown scopes are never reportable; inside the attack scope any non-empty
-/// non-exert string sound is the swing clip (block hit sounds never reach the
-/// policy — the innermost DamageBlockOrigin scope excludes them in the adapter).
+/// unknown scopes are never reportable. A hit confirmation is private to the
+/// attacker. Other block hit sounds never reach the
+/// policy because the innermost DamageBlockOrigin scope excludes them.
 /// The item-use and burp scopes are clip WHITELISTS instead: they wrap whole
 /// native methods (a local item use, Body.HandleVisuals), so only the ingest
 /// clips are Consume and every other sound in them stays unreported.
 /// </summary>
 public class CharacterSoundPolicyTests
 {
+	[Fact]
+	public void AnimalHitConfirmationBelongsOnlyToTheAttacker()
+	{
+		Assert.Null(CharacterSoundPolicy.Classify(CharacterSoundPolicy.Origin.Attack, "animalhitsweet"));
+	}
+
+	[Theory]
+	[InlineData(0f, 1f)]
+	[InlineData(32f, 1f)]
+	[InlineData(48f, 0.5f)]
+	[InlineData(64f, 0f)]
+	[InlineData(160f, 0f)]
+	[InlineData(float.NaN, 0f)]
+	public void DistantContactFallsSilentWithoutBoostingNearbyHits(float distance, float gain)
+	{
+		Assert.Equal(gain, CharacterSoundPolicy.ContactGain(distance));
+	}
+
 	[Fact]
 	public void AttackSwingClips_ClassifyAsAttackSwing()
 	{

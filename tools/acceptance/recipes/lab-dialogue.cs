@@ -25,7 +25,7 @@
 	var red = lab.lights.Count(l => l && l.GetComponent<SpriteRenderer>().color.r > 0.19f && l.GetComponent<SpriteRenderer>().color.g < 0.02f);
 	var songs = MusicManager.main.biomeMusic[11].songs;
 	var music = MusicManager.main.GetComponents<AudioSource>().Where(a => a && a.isPlaying && a.clip &&
-		(a.clip == songs[1] || a.clip == songs[2])).Select(a => new { a.clip.name, a.volume }).ToArray();
+		(a.clip == songs[1] || a.clip == songs[2])).Select(a => new { a.clip.name, a.volume, mixed = !a.isVirtual, priority = a.priority }).ToArray();
 	var scientist = lab.scientistAnim;
 	var collider = scientist.GetComponent<UnityEngine.Collider2D>();
 	var speakers = UnityEngine.Object.FindObjectsByType<Talker>(UnityEngine.FindObjectsSortMode.None)

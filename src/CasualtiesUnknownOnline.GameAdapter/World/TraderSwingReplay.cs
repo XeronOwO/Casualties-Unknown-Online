@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
 
@@ -39,7 +40,11 @@ internal static class TraderSwingReplay
 			go.transform.eulerAngles = new Vector3(0f, 0f, Vector2.SignedAngle(Vector3.right, direction));
 			go.transform.localScale = new Vector3(1f, direction.x > 0f ? 1f : -1f, 1f);
 			go.transform.position = trader.torso.position + trader.torso.up * 0.8f;
-			Sound.Play("BSSwing1", trader.transform.position, false, true, null, 1f, 1f, false, false);
+			var gain = CharacterSoundSync.ContactGain(trader.transform.position);
+			if (gain > 0f)
+			{
+				Sound.Play("BSSwing1", trader.transform.position, false, true, null, gain, 1f, false, false);
+			}
 			Object.Destroy(go, 2f);
 		}
 	}

@@ -97,7 +97,7 @@
 	var songs = MusicManager.main.biomeMusic[11].songs;
 	var music = MusicManager.main.GetComponents<UnityEngine.AudioSource>()
 		.Where(source => source != null && source.clip != null && (source.clip == songs[1] || source.clip == songs[2]))
-		.Select(source => new { clip = source.clip.name, playing = source.isPlaying, volume = source.volume }).ToArray();
+		.Select(source => new { clip = source.clip.name, playing = source.isPlaying, mixed = !source.isVirtual, priority = source.priority, volume = source.volume }).ToArray();
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, fired, prepared, cargo = body.hasCargo, target, ray, bodyId = body.GetInstanceID(), character = body.charType, escape = lab.doingEscape,
 		healthBeforeFire,

@@ -42,7 +42,7 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 		Require(Number(black.Host, "focusedLevel") >= 99 && Number(black.Member, "focusedLevel") >= 99,
 			"escape focus did not reach both local bodies: " + Raw(black.Host) + "; " + Raw(black.Member));
 		Require(MusicPlaying(black.Host) && MusicPlaying(black.Member),
-			"escape music was not audible on both clients: " + Raw(Property(black.Host, "music")) + "; " + Raw(Property(black.Member, "music")));
+			"escape music lacked a nonzero mixed source on one or both clients: " + Raw(Property(black.Host, "music")) + "; " + Raw(Property(black.Member, "music")));
 		Require(Flag(black.Host, "storyEscaping") && Flag(black.Member, "storyEscaping"),
 			"the host and guest did not report one replicated escape decision: " + Raw(black.Host) + "; " + Raw(black.Member));
 
@@ -248,7 +248,7 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 		&& Text(state, "phase") == "Escaping";
 
 	private static bool MusicPlaying(JsonElement? state) => Property(state, "music") is { ValueKind: JsonValueKind.Array } music
-		&& music.EnumerateArray().Any(item => Flag(item, "playing") && Number(item, "volume") > 0.01);
+		&& music.EnumerateArray().Any(item => Flag(item, "playing") && Flag(item, "mixed") && Number(item, "volume") > 0.01);
 
 	private static bool AllLightsRed(JsonElement? state) => Property(state, "lights") is { ValueKind: JsonValueKind.Object } lights
 		&& Number(lights, "total") > 0 && Number(lights, "red") == Number(lights, "total");

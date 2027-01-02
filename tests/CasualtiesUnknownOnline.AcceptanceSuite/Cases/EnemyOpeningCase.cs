@@ -33,6 +33,20 @@ internal sealed class EnemyOpeningCase : AcceptanceCase
 			await Verdict(prefab == "cavetick" ? 3 : 2);
 			await Verdict(1);
 			context.Note(prefab + " opening and bound actions each reached one local judgment.");
+			if (prefab == "crystalenemy")
+			{
+				foreach (var url in new[] { context.Session.HostUrl, context.Session.MemberUrl })
+				{
+					var mix = await UntilAsync(
+						() => fixture.ReadAsync(url, "enemy-opening", token, ("prefab", prefab), ("id", "crystal-mix")),
+						row => row.GetProperty("near").GetBoolean() && Number(row, "theme") == 18 && Number(row, "left") > 0
+							&& (Number(row, "configured") == 0
+								? Number(row, "volume") == 0
+								: row.GetProperty("mixed").GetBoolean() && Number(row, "volume") > 0),
+						"local crystal combat music", token);
+					context.Read(url == context.Session.HostUrl ? "host crystal music" : "member crystal music", mix);
+				}
+			}
 
 			async Task Verdict(int seq)
 			{

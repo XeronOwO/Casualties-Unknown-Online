@@ -57,11 +57,35 @@ public class EnemyCombatPatchTests
 	private static int Call(List<CodeInstruction> code, string name) =>
 		code.IndexOf(Assert.Single(code, op => op.operand is MethodInfo method && method.Name == name));
 
-	private static List<CodeInstruction> Apply(string method, string patchName)
+	[Theory]
+	[InlineData("AscentMusic", "Ascent")]
+	[InlineData("EscapeMusic", "Escape")]
+	public void LayerTrackVoicesHavePriorityBeforePlayback(string entry, string patch)
 	{
-		var spider = GameAssemblyHost.Game.GetType("SpiderHandler", throwOnError: true)!;
-		var native = spider.GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!;
-		var generator = new DynamicMethod(method, native.ReturnType, [spider, .. native.GetParameters().Select(p => p.ParameterType)]).GetILGenerator();
+		var code = Apply(entry, "EncounterMusicPatches+" + patch, "MusicManager", iterator: true);
+		Assert.Single(code, op => op.operand is MethodInfo { Name: "PlayLayer" });
+		Assert.DoesNotContain(code, op => op.operand is MethodInfo { Name: "Play", DeclaringType.Name: "AudioSource" });
+	}
+
+	[Fact]
+	public void ElderStageChangesKeepBothThreatPathsAndTheTrackSwitchLocal()
+	{
+		var code = Apply("Update", "EnemyProximityPatches+ElderThornbackUpdatePatch", "ElderThornbackBehaviour");
+		var cues = code.Where(op => op.operand is MethodInfo { DeclaringType.Name: "ElderThornbackUpdatePatch" }).ToArray();
+		Assert.Equal(["Threat", "Stop", "Start", "Threat"], cues.Select(op => ((MethodInfo)op.operand).Name));
+		Assert.All(cues, op => Assert.Equal(OpCodes.Ldarg_0, code[code.IndexOf(op) - 1].opcode));
+		Assert.Contains(code, op => op.operand is FieldInfo { Name: "stage" } && op.opcode == OpCodes.Stfld);
+	}
+
+	private static List<CodeInstruction> Apply(string method, string patchName, string owner = "SpiderHandler", bool iterator = false)
+	{
+		var type = GameAssemblyHost.Game.GetType(owner, throwOnError: true)!;
+		var native = AccessTools.Method(type, method);
+		if (iterator)
+		{
+			native = AccessTools.EnumeratorMoveNext(native);
+		}
+		var generator = new DynamicMethod(method, native.ReturnType, [native.DeclaringType!, .. native.GetParameters().Select(p => p.ParameterType)]).GetILGenerator();
 		var original = PatchProcessor.GetOriginalInstructions(native, generator);
 		var patch = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Patches." + patchName, throwOnError: true)!;
 		var transpile = patch.GetMethod("Transpiler", BindingFlags.Static | BindingFlags.NonPublic)!;

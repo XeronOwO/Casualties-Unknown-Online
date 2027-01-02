@@ -174,9 +174,9 @@ internal sealed class WorldBuildingEntitySync(
 
 	private void ReplayHit(BuildingEntity entity, BuildingEntityDamagedMsg message)
 	{
-		if (message.PlayHitSound)
+		if (message.PlayHitSound && CharacterSoundSync.ContactGain(entity.transform.position) is > 0f and var gain)
 		{
-			Sound.Play(entity.hitSound, entity.transform.position, false, true, null, 1f, 1f, false, false);
+			Sound.Play(entity.hitSound, entity.transform.position, false, true, null, gain, 1f, false, false);
 		}
 		if (message.PlayHitFlash)
 		{

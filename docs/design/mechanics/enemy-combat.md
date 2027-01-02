@@ -15,6 +15,21 @@ the host's, and every other client holds them as projections.
 
 ## Rules and states
 
+- A melee confirmation belongs to the attacker. Nearby listeners hear the
+  swing at the attacker and the impact at its target. Keep the native
+  spatial mix through 32 units and fade the remaining sound to zero at 64.
+  A distant hit still updates health, animation and drops.
+- An enemy's target does not choose the party's music. Each crystal inside
+  64 units refreshes the listener's own two-second threat cue. Remote copies
+  do this without running AI. The elder switches stages everywhere but only
+  changes tracks inside the native 45-unit field. A listener leaving a fight
+  keeps the game's own fade and any competing local threat.
+- The laboratory starts its two escape layers on the accepted scientist hit.
+  Guard and turret threats change their balance. Reaching the ventilation
+  route starts the next sequence. Give native music sources priority over
+  ambient voices when the mixer fills. Keep volume settings and silence
+  during cutscenes or unconsciousness under native control.
+
 - Each damaged turret owns its spatial countdown sound. The sound ends with that turret
   on every client, including after a remote hit or a layer change. Other turrets, shots,
   target acquisition sounds and actual detonations keep their normal playback.

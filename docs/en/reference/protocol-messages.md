@@ -263,6 +263,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 64 | `ItemIdWatermark` | both | guest → host the counter it allocated up to; host → guest the grant it must resume from |
 | 65 | `CarriedInventory` | guest → host | the guest's carried inventory with self-assigned ids |
 | 105 | `DynamiteExplosion` | report plus relay | a dynamite detonation (the terrain/building/item facts ride their own channels) |
+| 186 | `HazardPulse` | report plus relay | A cryogenic core, gravity bag or keypad affects nearby bodies once. Only the item owner or the keypad user reports the effect. Rejoining restores the aftermath. |
 | 97 | `PlayerInventoryTakeRequest` | guest → host | take one carried item from another in-world player |
 | 125 / 126 | `RemoteInventoryIntentRequest` / `RemoteInventoryIntent` | guest → host / host → owner | one NATIVE inventory intent captured from the viewer's own drag release — the native call plus its operand ids — and its replay on the owner's real items, with the game's own guards, animations and sounds |
 

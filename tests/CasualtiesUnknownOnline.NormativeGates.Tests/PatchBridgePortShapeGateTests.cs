@@ -281,6 +281,9 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("IWorldItemSimulationPatchPort", AdapterDir + "IWorldItemSimulationPatchPort.cs", false,
 		[
+			"UpdateCore",
+			"ReportCorePulse",
+			"ReportNativeBlast",
 			"HasRemoteViewer",
 			"ReportWorldItemHit",
 			"ShouldSimulate",

@@ -43,6 +43,55 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
+	public void CorePulseStaysInTheCurrentWorldAndExcludesItsSource()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(
+			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.Host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.Driver.Tick(100);
+
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var member = world.G1.Services.GetRequiredService<IWorldControl>();
+		var menu = world.G2.Services.GetRequiredService<IWorldControl>();
+		var reports = new List<ulong>();
+		var pulses = new List<HazardPulseMsg>();
+		host.Hazards.HazardPulseReceived += (sender, pulse) =>
+		{
+			reports.Add(pulse.ItemInstanceId);
+			host.Hazards.SendHazardPulse(pulse, sender);
+		};
+		member.Hazards.HazardPulseReceived += (_, pulse) => pulses.Add(pulse);
+		menu.Hazards.HazardPulseReceived += (_, _) => Assert.Fail("A menu client has no body to cool.");
+		var sample = new HazardPulseMsg { Kind = HazardPulseKind.CryogenicCore, ItemInstanceId = 26, Position = new NetVector2Msg(4f, 7f) };
+		host.Hazards.SendHazardPulse(sample);
+		Assert.Equal(26ul, Assert.Single(pulses).ItemInstanceId);
+		sample.ItemInstanceId = 27;
+		member.Hazards.SendHazardPulse(sample);
+		Assert.Equal(27ul, Assert.Single(reports));
+		sample.Generation!.LayerIndex++;
+		member.Hazards.FireHazardPulseReceived(world.Host.SteamId, sample);
+		sample.Generation.LayerIndex--;
+		member.Hazards.FireHazardPulseReceived(world.G2.SteamId, sample);
+		sample.ItemInstanceId = 0;
+		member.Hazards.FireHazardPulseReceived(world.Host.SteamId, sample);
+		sample.ItemInstanceId = 28;
+		sample.Kind = (HazardPulseKind)255;
+		member.Hazards.FireHazardPulseReceived(world.Host.SteamId, sample);
+		sample.Kind = HazardPulseKind.Keypad;
+		member.Hazards.FireHazardPulseReceived(world.Host.SteamId, sample);
+		sample.Kind = HazardPulseKind.GravityBag;
+		sample.Position.X = float.NaN;
+		member.Hazards.FireHazardPulseReceived(world.Host.SteamId, sample);
+		Assert.Single(pulses);
+	}
+
+	[Fact]
 	public void HazardMotionFollowsMountOrCreationAndRejectsInvalidSamplesAndOtherLayers()
 	{
 		using var world = ItemSimWorld.Create();

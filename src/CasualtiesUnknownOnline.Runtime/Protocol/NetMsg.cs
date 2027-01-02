@@ -525,4 +525,5 @@ public enum NetMsg : byte
 	HazardMotion = 183, // host → guests: moving fan or scanner capsule at its original mount or creation key
 	CharacterReady = 184, // guest → host: confirm or withdraw this menu's character
 	PartyReadiness = 185, // host → guests: menu roster, waiting state and final choices
+	HazardPulse = 186, // owner → host → other members, live contact with a spent item or keypad
 }

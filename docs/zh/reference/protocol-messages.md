@@ -207,6 +207,7 @@ Host: start normal Batch/Stream
 | 64 | `ItemIdWatermark` | 双向 | 客机 → 主机：它已分配到的计数；主机 → 客机：它必须从此续上的授权 |
 | 65 | `CarriedInventory` | 客机 → 主机 | 客机随身背包与它自己分配的 id |
 | 105 | `DynamiteExplosion` | 上报加转发 | 一次炸药起爆（地形／建筑／物品事实各走自己的通道） |
+| 186 | `HazardPulse` | 上报后转发 | 低温核心、重力背包或密码锁触发的范围效果由物品控制端或密码锁使用者上报。各端只结算一次，重连后不重放。 |
 | 97 | `PlayerInventoryTakeRequest` | 客机 → 主机 | 从另一名世界内玩家身上拿走一件随身物品 |
 | 125 / 126 | `RemoteInventoryIntentRequest` / `RemoteInventoryIntent` | 客机 → 主机／主机 → 本人 | 从操作者本地拖放中捕获的一次原生背包意图（原生调用加其操作数 id），以及物主在真实物品上重放该调用，沿用游戏自身的判定、动画与音效 |
 

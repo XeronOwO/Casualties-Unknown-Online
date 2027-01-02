@@ -54,6 +54,38 @@ public sealed class WorldHazardChannel
 		}
 	}
 
+	public event Action<ulong, HazardPulseMsg>? HazardPulseReceived;
+
+	public void SendHazardPulse(HazardPulseMsg message, ulong exclude = 0)
+	{
+		if (!_session.SessionActive || _generations.Stamp() is not { } stamp)
+		{
+			return;
+		}
+		message.Generation = stamp;
+		if (_session.Role == SessionRole.Host)
+		{
+			_session.BroadcastExcept(exclude, NetMsg.HazardPulse, message);
+		}
+		else
+		{
+			_sender.Send(_session.HostSteamId, NetMsg.HazardPulse, message);
+		}
+	}
+
+	public void FireHazardPulseReceived(ulong sender, HazardPulseMsg message)
+	{
+		if (_session is { SessionActive: true, LocalInWorld: true }
+			&& (_session.Role == SessionRole.Host ? _session.IsRemoteInWorld(sender) : sender == _session.HostSteamId)
+			&& WorldReportGeneration.Relate(_generations.Current, message.Generation) == WorldGenerationRelation.Current
+			&& message.Position is { } pos && float.IsFinite(pos.X) && float.IsFinite(pos.Y)
+			&& (message.Kind == HazardPulseKind.Keypad ? message.ItemInstanceId == 0
+				: message.ItemInstanceId != 0 && message.Kind is HazardPulseKind.CryogenicCore or HazardPulseKind.GravityBag))
+		{
+			HazardPulseReceived?.Invoke(sender, message);
+		}
+	}
+
 	public event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived;
 
 	public void SendCeilingTurretShot(CeilingTurretShotMsg msg)

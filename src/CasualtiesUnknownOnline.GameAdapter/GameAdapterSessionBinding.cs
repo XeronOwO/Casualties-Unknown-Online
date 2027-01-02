@@ -36,6 +36,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.ItemPositionFollow.BindToSession();
 		domains.WorldEventSync.BindToSession();
 		domains.EntityEventSync.BindToSession();
+		domains.HazardPulse.BindToSession();
 		domains.DynamiteExplosionSync.BindToSession();
 		domains.EntitySpawnSync.BindToSession();
 		domains.LabGuardDoors.BindToSession();
@@ -110,6 +111,7 @@ internal sealed class GameAdapterSessionBinding(
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.WorldEventSync.Unbind();
 		domains.EntityEventSync.Unbind();
+		domains.HazardPulse.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
 		domains.EntitySpawnSync.Unbind();
 		domains.LabGuardDoors.Unbind();

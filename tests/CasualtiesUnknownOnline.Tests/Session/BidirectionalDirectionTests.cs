@@ -42,6 +42,7 @@ public class BidirectionalDirectionTests(DirectionProbe probe) : IClassFixture<D
 		NetMsg.CharacterRagdoll,
 		NetMsg.WorldBloodSpawn,
 		NetMsg.DynamiteExplosion,
+		NetMsg.HazardPulse,
 		NetMsg.Chat,
 		NetMsg.PrivateChat,
 		NetMsg.VoiceFrame,

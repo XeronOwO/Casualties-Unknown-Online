@@ -51,9 +51,9 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
 - [x] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
 - [x] 12 Body — `Body Limb Skills SelfHarmer Vomiter ChilledLimb Eye AnimBody FacialExpression IKHandle IKSegment ScarfPhysics TailScript Climbable ClimbableGrabInfo HookPoint GrapplingHook BleedParticle GroundBlood SleepingBagUse`
-- [ ] 13 Items — `Item ItemInfo InventorySlot ItemLock Container ContainerUnloader CustomItemBehaviour FreshItemDrop BatteryInfo BatteryItem GunScript AmmoScript Wearable WearableExtension WearableSpriteSwap UnWearer NonDescriptCan PlushScript FlareScript LightItem LampScript NanoTechScanner ScannerScript EPdaScript MindwipeScript GeigeFruitScript`
-- [ ] 14 Fluids — `LiquidType Liquids WaterContainerItem LiquidTransfer Painkillers SleepingPills Antidepressants`
-- [ ] 15 Medicine — `Minigame MinigameBase WoundView WoundViewLimb OnLimbWound BandageMinigame AmputationMinigame AEDMinigame ManualDefibMinigame DislocationMinigame HandCrankMinigame LockpingMinigame KeypadMinigame ProsthesisRepairMinigame SelfHarmMinigame ShrapnelMinigame SyringeMinigame TourniquetScript SplintLimb ECGVisualizer`
+- [x] 13 Items — `Item ItemInfo InventorySlot ItemLock Container ContainerUnloader CustomItemBehaviour FreshItemDrop BatteryInfo BatteryItem GunScript AmmoScript Wearable WearableExtension WearableSpriteSwap UnWearer NonDescriptCan PlushScript FlareScript LightItem LampScript NanoTechScanner ScannerScript EPdaScript MindwipeScript GeigeFruitScript`
+- [x] 14 Fluids — `LiquidType Liquids WaterContainerItem LiquidTransfer Painkillers SleepingPills Antidepressants`
+- [x] 15 Medicine — `Minigame MinigameBase WoundView WoundViewLimb OnLimbWound BandageMinigame AmputationMinigame AEDMinigame ManualDefibMinigame DislocationMinigame HandCrankMinigame LockpingMinigame KeypadMinigame ProsthesisRepairMinigame SelfHarmMinigame ShrapnelMinigame SyringeMinigame TourniquetScript SplintLimb ECGVisualizer`
 - [ ] 16 Recipes — `Recipes Recipe RecipeItem RecipeItemButton RecipeBoxScript RecipeResult CraftingQuality BlueprintScript`
 - [ ] 17 Controls — `PlayerCamera InvButton AdaptiveButton AltHoverScript ScrollableText ItemLabel UIUtil UIHoverDescription UITooltip Recognition Shaker Utils CoUtils`
 - [ ] 18 Status — `GlobalDark VisionMask WWMRLight HitFlash DamageNumberScript FilledImagePP ImageCycle DuneMode MoodleManager Moodle BonusMoodleShowScript MoodChangeSounds`
@@ -296,3 +296,40 @@ does not independently run vomiting, self-harm or sleeping bag logic.
 Grappling acts on the user. Impact damage to terrain passes through the
 shared block hook. Bleed particles and persistent ground blood have
 different lifetimes.
+
+### 13 Items
+
+Trace item delegates through use, pickup, wear, locks, decay, containers,
+batteries, magazines, tools, scanners, flares and personal reading. Held
+state goes through ItemStateCodec. The host owns loose item destruction.
+
+A hot host consumed a core two units from a member whose temperature stayed
+above 37. The ground host or carrier now tests nearby heat. A remote heat
+sample can spend only one core. Replay cooling, clear the fluid disk and
+freeze lava on the host. A powered gravity bag breaking also lacked remote
+blast contact. The shared pulse validates generation, source and item.
+
+On 2027-01-03 cryogenic-core passed for host heat, member heat, subsequent
+pickup and use by the member, and direct activation in staged lava. Near
+bodies dropped about ten degrees each. In native-blasts the host expired
+a powered bag and the member gained 29.84 hearing loss. Both IP clients
+verified 420 targets on Release based on 1032125dd, GameAdapter SHA-256
+7C70127C64F940028AA38853E9CC34BF98CCC3432A72EEDCE2C9AD2436EF01E5.
+
+### 14 Fluids
+
+Follow liquid definitions and their effects on ingestion, injection and
+wound use. The transfer panel finishes through CombineLiquids. Owner and
+remote drag routes settle container contents. FluidAutoFillPatch waits for
+the map. PainkillersSync and MedicationComponentsSync handle active doses
+and component removal separately from persistent liquid stacks.
+
+### 15 Medicine
+
+Review wound selection, hand input, operation results, splints, tourniquets,
+ECG, self-treatment and the remote treatment paths including cancellation.
+Lock picking and keypad outcomes go through Openable. The hidden keypad
+explosion changed structures without reaching nearby bodies. Hook the actual
+native explosion. In native-blasts on the build above, ordinary input was
+quiet and a member trigger gave the host 33.89 hearing loss. Both blast
+checks measure body state in muted clients.

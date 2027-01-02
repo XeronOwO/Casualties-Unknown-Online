@@ -1606,6 +1606,8 @@ internal static class CaseRegistry
 		new RuptureCase(),
 		new CrystalBurnCase(),
 		new GunMineCase(),
+		new CryogenicCoreCase(),
+		new NativeBlastsCase(),
 		new GuardCombatCase(),
 		new SpentHazardCase(),
 		// save-continue leaves the world and restores it: it goes after every case that only needs

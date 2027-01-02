@@ -161,6 +161,7 @@ internal sealed class GameAdapterDomains
 	internal readonly IModExplosions ModExplosions;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
+	internal readonly HazardPulseSync HazardPulse;
 	internal readonly WorldItemSimulation WorldItemSimulation;
 	internal readonly GeyserStateSync GeyserStateSync;
 	internal readonly RadiationLineSync RadiationLineSync;
@@ -456,6 +457,7 @@ internal sealed class GameAdapterDomains
 		DynamiteExplosionSync = new DynamiteExplosionSync(world, session,
 			loggerFactory.CreateLogger<DynamiteExplosionSync>());
 		LabGuardDoors = new LabGuardDoorSync(world, session, loggerFactory.CreateLogger<LabGuardDoorSync>());
+		HazardPulse = new HazardPulseSync(world, session, entities, remoteVitals, itemKernel, CarriedInventoryReporter);
 		WorldItemSimulation = new WorldItemSimulation(session, entities, ItemUseSync);
 		HazardMotion = new HazardMotionSync(world, session, WorldItemSimulation);
 		GeyserStateSync = new GeyserStateSync(world, session, loggerFactory.CreateLogger<GeyserStateSync>());

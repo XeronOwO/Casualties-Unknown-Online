@@ -133,6 +133,7 @@ id|CommandApplied=182
 id|HazardMotion=183
 id|CharacterReady=184
 id|PartyReadiness=185
+id|HazardPulse=186
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -191,6 +192,7 @@ msg|HandshakeAckMsg
 msg|HandshakeMsg
 msg|HandshakeRefusedMsg
 msg|HazardMotionMsg
+msg|HazardPulseMsg
 msg|HealResetAppliedMsg
 msg|HealResetInstructionMsg
 msg|HealResetRequestMsg
@@ -716,6 +718,10 @@ member|HazardMotionMsg|8|float|single
 member|HazardMotionMsg|9|float|single
 member|HazardMotionMsg|10|float|single
 member|HazardMotionMsg|11|float|single
+member|HazardPulseMsg|1|WorldGenerationMsg|single
+member|HazardPulseMsg|2|uint64|single
+member|HazardPulseMsg|3|NetVector2Msg|single
+member|HazardPulseMsg|4|HazardPulseKind|single
 member|HealResetAppliedMsg|1|uint64|single
 member|HealResetAppliedMsg|2|uint64|single
 member|HealResetAppliedMsg|3|CharacterHealthMsg|single
@@ -1383,6 +1389,9 @@ enum|HandshakeDimension|SaveSchema=4
 enum|HandshakeDimension|ModSet=5
 enum|HandshakeDimension|ModVersion=6
 enum|HandshakeDimension|ModBinding=7
+enum|HazardPulseKind|CryogenicCore=1
+enum|HazardPulseKind|GravityBag=2
+enum|HazardPulseKind|Keypad=3
 enum|HeadMouthState|Closed=0
 enum|HeadMouthState|HalfOpen=1
 enum|HeadMouthState|Open=2

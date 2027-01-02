@@ -74,6 +74,12 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public bool HandleEndingDescent(WorldGeneration scene) => domains.EndingPlayback.HandleDescent(scene);
 	public bool HandleMercenaryScanner(Body body, Item item) => domains.MercenaryRun.Handle(body, item);
 
+	public bool UpdateCore(Item item, CustomItemBehaviour behavior) => domains.HazardPulse.Update(item, behavior);
+
+	public void ReportCorePulse(Item item) => domains.HazardPulse.Report(item);
+
+	public void ReportNativeBlast(Item? bag, Vector2 position) => domains.HazardPulse.ReportBlast(bag, position);
+
 	public bool HasRemoteViewer(Vector2 position) => domains.WorldItemSimulation.HasRemoteViewer(position);
 
 	public bool ShouldSimulate(Item item) => domains.WorldItemSimulation.ShouldSimulate(item);

@@ -29,6 +29,11 @@ internal static class ItemPatches
 		private static bool Prefix(CustomItemBehaviour __instance)
 		{
 			var item = NativeItem(__instance);
+			if (item != null && item.id == "cryogeniccore" && PatchBridge.Impl?.IsSessionActive == true)
+			{
+				return PatchBridge.WorldItemSimulation?.UpdateCore(item, __instance) ?? true;
+			}
+
 			if (item != null && item.id == DrillMotor.Definition && PatchBridge.Impl?.IsSessionActive == true)
 			{
 				return DrillMotor.AllowNative(item);
@@ -52,6 +57,65 @@ internal static class ItemPatches
 			}
 			// A discarded generated copy can still receive Update before Unity's deferred Destroy.
 			return (!session.IsSessionActive || session.IsHostMode) && item.GetComponentInParent<ItemInstanceId>() is { Id: > 0 };
+		}
+	}
+
+	// Observe the actual explosion call, including the stock biome, battery
+	// and code checks. A failed use never produces a remote pulse.
+	[HarmonyPatch(typeof(CustomItemBehaviour), nameof(CustomItemBehaviour.Update))]
+	internal static class BagBlastPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var blast = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.CreateExplosion));
+			var call = code.Single(op => op.Calls(blast));
+			code.Insert(code.IndexOf(call), new CodeInstruction(OpCodes.Ldarg_0));
+			call.operand = AccessTools.Method(typeof(BagBlastPatch), nameof(Bag));
+			return code;
+		}
+
+		private static void Bag(ExplosionParams blast, CustomItemBehaviour behavior)
+		{
+			if (behavior.TryGetComponent<Item>(out var item) && item.id == "gravbag")
+			{
+				PatchBridge.WorldItemSimulation?.ReportNativeBlast(item, blast.position);
+			}
+			WorldGeneration.CreateExplosion(blast);
+		}
+	}
+
+	[HarmonyPatch(typeof(KeypadMinigame), nameof(KeypadMinigame.CheckForMegalovania))]
+	internal static class KeypadBlastPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var blast = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.CreateExplosion));
+			code.Single(op => op.Calls(blast)).operand = AccessTools.Method(typeof(KeypadBlastPatch), nameof(Keypad));
+			return code;
+		}
+
+		private static void Keypad(ExplosionParams blast)
+		{
+			PatchBridge.WorldItemSimulation?.ReportNativeBlast(null, blast.position);
+			WorldGeneration.CreateExplosion(blast);
+		}
+	}
+
+	// Both body heat and lava enter the same native one-shot method.
+	[HarmonyPatch(typeof(CustomItemBehaviour), nameof(CustomItemBehaviour.CryoActivate))]
+	internal static class CorePulsePatch
+	{
+		private static void Prefix(Item ___item, out bool __state) =>
+			__state = ___item != null && ___item.condition > 0f && PatchBridge.Impl?.IsSessionActive == true;
+
+		private static void Postfix(Item ___item, bool __state)
+		{
+			if (__state && ___item != null && ___item.condition <= 0f)
+			{
+				PatchBridge.WorldItemSimulation?.ReportCorePulse(___item);
+			}
 		}
 	}
 

@@ -1,6 +1,6 @@
 // recipe: lab-escape-state
 // args: mode=s
-// returns: ok, fired, target, ray, escape, storyEscaping, phase, escapeClock, scientistShot, health, lights, music, focus, jump
+// returns: ok, fired, target, ray, escape, storyEscaping, phase, escapeClock, scientistShot, health, lights, pulse, music, focus, jump
 //
 // A safe shot uses the game's TurretScript.Shoot collision path and only fires
 // when a clear ray's first relevant target is the native Scientist collider.
@@ -94,6 +94,37 @@
 		.Select(light => light.GetComponent<UnityEngine.SpriteRenderer>().color).ToArray();
 	var redLights = lights.Count(color => color.r > 0.19f && color.g < 0.02f && color.b < 0.02f);
 	var blackLights = lights.Count(color => color.r < 0.02f && color.g < 0.02f && color.b < 0.02f);
+	// A frozen red fixture passes a colour check. Sample a whole native cycle
+	// after rendering, independently of the acceptance transport's poll rate.
+	const string pulseKey = "CUO.acceptance.lab.alarm";
+	var domain = System.AppDomain.CurrentDomain;
+	if (mode == "pulse" && lab.doingEscape && lights.Length > 0) {
+		var fixtures = lab.lights.Where(l => l).Select(l => l.GetComponent<SpriteRenderer>()).ToArray();
+		var meter = new int[] { lab.GetInstanceID(), 0, 255, 0, 0, 0 };
+		domain.SetData(pulseKey, meter);
+		System.Collections.IEnumerator WatchAlarm() {
+			var end = new WaitForEndOfFrame();
+			var start = Time.time;
+			while (Time.time - start < 3.2f) {
+				yield return end;
+				if (!lab || !lab.doingEscape || !fixtures[0]) yield break;
+				var red = ((Color32)fixtures[0].color).r;
+				meter[1]++;
+				meter[2] = Mathf.Min(meter[2], red);
+				meter[3] = Mathf.Max(meter[3], red);
+				foreach (var fixture in fixtures) {
+					if (fixture && ((Color32)fixture.color).r != red) {
+						meter[4]++;
+						break;
+					}
+				}
+			}
+			meter[5] = 1;
+		}
+		lab.StartCoroutine(WatchAlarm());
+	}
+	var sample = domain.GetData(pulseKey) as int[];
+	if (sample == null || sample[0] != lab.GetInstanceID()) sample = new int[6];
 	var songs = MusicManager.main.biomeMusic[11].songs;
 	var music = MusicManager.main.GetComponents<UnityEngine.AudioSource>()
 		.Where(source => source != null && source.clip != null && (source.clip == songs[1] || source.clip == songs[2]))
@@ -110,6 +141,7 @@
 			heartRate = body.heartRate, bloodOxygen = body.bloodOxygen
 		},
 		lights = new { total = lights.Length, red = redLights, black = blackLights },
+		pulse = new { frames = sample[1], low = sample[2], high = sample[3], split = sample[4], done = sample[5] == 1 },
 		music, focusedLevel = body.focusedLevel, horrifiedLevel = body.horrifiedLevel,
 		adrenaline = body.adrenaline,
 		jump = new {

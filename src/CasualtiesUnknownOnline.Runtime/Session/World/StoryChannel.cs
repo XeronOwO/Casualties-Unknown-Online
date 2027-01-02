@@ -18,6 +18,8 @@ public sealed class StoryChannel
 	private Decision? _decision;
 	private float _nextRefresh;
 	private readonly HashSet<ulong> _departed = [];
+	internal IReadOnlyList<ulong> Readers { get; private set; } = [];
+	internal IReadOnlyList<ulong> Pending { get; private set; } = [];
 
 	public bool HasDeparted(ulong id) => _departed.Contains(id);
 	public bool WaitingForSurfaceParty { get; private set; }
@@ -36,6 +38,8 @@ public sealed class StoryChannel
 		_decision = null;
 		_nextRefresh = 0;
 		_party.Reset();
+		Readers = [];
+		Pending = [];
 		_departed.Clear();
 		WaitingForSurfaceParty = false;
 	}
@@ -124,9 +128,17 @@ public sealed class StoryChannel
 		_party.Report(_session.LocalSteamId, own);
 		var decision = _party.Decide(own.InLab, living, mercenaryEndingPlayers);
 		WaitingForSurfaceParty = SurfaceFinished(own, mercenaryEndingPlayers) && !decision.PartyReady;
-		if (decision != _decision || !_departed.SetEquals(_party.Departed) || now >= _nextRefresh)
+		var rosterChanged = !Readers.SequenceEqual(_party.Readers) || !Pending.SequenceEqual(_party.Pending);
+		if (rosterChanged || decision != _decision || !_departed.SetEquals(_party.Departed) || now >= _nextRefresh)
 		{
 			_decision = decision;
+			// The view resets its scroll position only when the roster changes.
+			// Keep the same snapshot through periodic rebroadcasts on both ends.
+			if (rosterChanged)
+			{
+				Readers = [.. _party.Readers];
+				Pending = [.. _party.Pending];
+			}
 			_departed.Clear();
 			_departed.UnionWith(_party.Departed);
 			_nextRefresh = now + 3f;
@@ -141,6 +153,8 @@ public sealed class StoryChannel
 				RosterKnown = decision.RosterKnown,
 				AttacksOpen = decision.AttacksOpen,
 				Departed = [.. _departed],
+				Readers = [.. Readers],
+				Pending = [.. Pending],
 			});
 		}
 
@@ -170,6 +184,11 @@ public sealed class StoryChannel
 			_decision = new(message.InLab, message.Mixed, message.Escaping, message.PartyReady, message.EveryoneFinished, message.RosterKnown, message.AttacksOpen);
 			_departed.Clear();
 			_departed.UnionWith(message.Departed);
+			if (!Readers.SequenceEqual(message.Readers) || !Pending.SequenceEqual(message.Pending))
+			{
+				Readers = message.Readers;
+				Pending = message.Pending;
+			}
 		}
 	}
 }

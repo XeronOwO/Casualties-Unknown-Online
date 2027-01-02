@@ -24,7 +24,7 @@ internal static class LimbPresentation
 
 	internal static float SkinDamage(float skinHealth) => 100f - skinHealth;
 
-	internal static float MuscleDamage(float muscleHealth) => 100f - muscleHealth;
+	internal static float MuscleDamage(float muscleHealth, bool prosthetic) => (100f - muscleHealth) * (prosthetic ? 10f : 1f);
 
 	internal static float InfectionPercent(float infectionAmount) => infectionAmount * 0.01f;
 
@@ -36,7 +36,7 @@ internal static class LimbPresentation
 
 	internal static float DirtynessAmount(float dirtyness) => Clamp01(dirtyness * 0.02f);
 
-	internal static float WetnessAmount(float wetness) => wetness * 0.01f;
+	internal static float WetnessAmount(float wetness, bool fur, bool prosthetic) => fur && !prosthetic ? wetness * 0.01f : 0f;
 
 	internal static float BloodEmissionRate(float furBloodAmount) =>
 		furBloodAmount > BloodDripThreshold ? BloodDripRate : 0f;

@@ -12,6 +12,71 @@ namespace CasualtiesUnknownOnline.Tests.World;
 
 public sealed class StoryPartyTests
 {
+	[Fact]
+	public void OnlyReadersWhoCanHoldTheTransitionAppearInItsCount()
+	{
+		var party = new StoryParty();
+		var free = new Progress(true, true, false, false, 0);
+		party.Report(1, free with { Receipt = Progress.Escape });
+		party.Report(2, free);
+		party.Report(3, free with { Unchipped = false, ThroughDoor = true });
+		Assert.False(party.Decide(true, [1, 2, 3, 4, 5], [4]).PartyReady);
+		Assert.Equal([1UL, 2UL, 5UL], party.Readers);
+		Assert.Equal([2UL, 5UL], party.Pending);
+		party.Report(2, free with { Receipt = Progress.Escape });
+		Assert.True(party.Decide(true, [1, 2, 3, 4], [4]).PartyReady);
+		Assert.Empty(party.Pending);
+		Assert.Equal([1UL, 2UL], party.Readers);
+		party.Reset();
+		Assert.Empty(party.Readers);
+	}
+
+	[Fact]
+	[Trait("Category", "Integration")]
+	public void WaitingListTracksEachFinishEvenWhenTheBarrierIsStillClosed()
+	{
+		using var sim = ItemSimWorld.Create();
+		foreach (var node in new[] { sim.Host, sim.G1, sim.G2 })
+		{
+			WorldGenerationReports.CommitRun(node, layerIndex: 10);
+			node.Session.ReportSceneState(SceneStateType.InWorld, "Surface");
+		}
+		sim.Driver.Tick(33);
+		var host = sim.Host.Services.GetRequiredService<IWorldControl>().Story;
+		var guest = sim.G1.Services.GetRequiredService<IWorldControl>().Story;
+		var other = sim.G2.Services.GetRequiredService<IWorldControl>().Story;
+		ulong[] ids = [sim.Host.SteamId, sim.G1.SteamId, sim.G2.SteamId];
+		var start = new Progress(false, false, false, false, 0);
+		var read = start with { BreachRead = true };
+		guest.Update(read, [], [], 1f);
+		other.Update(start, [], [], 1f);
+		sim.Driver.Tick(33);
+		Assert.False(host.Update(start, ids, [], 1f).PartyReady);
+		sim.Driver.Tick(33);
+		Assert.Equal(ids, guest.Readers);
+		Assert.Equal([ids[0], ids[2]], guest.Pending);
+		Assert.False(host.Update(read, ids, [], 1.1f).PartyReady);
+		sim.Driver.Tick(33);
+		Assert.Equal([ids[2]], guest.Pending);
+		guest.Receive(ids[2], new StoryDecisionMsg { Generation = WorldGenerationReports.StampOf(sim.G1) });
+		guest.Receive(ids[0], new StoryDecisionMsg { Generation = WorldGenerationReports.StampOf(sim.G1, layerOverride: 9) });
+		Assert.Equal([ids[2]], guest.Pending);
+		var beforeRefresh = (host.Readers, host.Pending, GuestReaders: guest.Readers, GuestPending: guest.Pending);
+		Assert.False(host.Update(read, ids, [], 4.3f).PartyReady);
+		sim.Driver.Tick(33);
+		Assert.Same(beforeRefresh.Readers, host.Readers);
+		Assert.Same(beforeRefresh.Pending, host.Pending);
+		Assert.Same(beforeRefresh.GuestReaders, guest.Readers);
+		Assert.Same(beforeRefresh.GuestPending, guest.Pending);
+		host.Forget(ids[2]);
+		Assert.True(host.Update(read, [ids[0], ids[1]], [], 4.4f).PartyReady);
+		sim.Driver.Tick(33);
+		Assert.Empty(guest.Pending);
+		Assert.Equal([ids[0], ids[1]], guest.Readers);
+		guest.Reset();
+		Assert.Empty(guest.Readers);
+	}
+
 	[Theory]
 	[InlineData(true, false)]
 	[InlineData(false, true)]
@@ -49,6 +114,8 @@ public sealed class StoryPartyTests
 		}
 		Assert.False(party.Decide(false, [1, 2], mercPlayers).PartyReady);
 
+		Assert.Equal([1UL, 2UL], party.Readers);
+		Assert.Equal([2UL], party.Pending);
 		if (guestMerc)
 		{
 			party.Report(2, guestStart with { Receipt = Progress.Merc });

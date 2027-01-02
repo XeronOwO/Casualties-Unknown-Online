@@ -128,6 +128,13 @@ internal sealed class OnlineUiWorldOverlayView
 	/// differs from what is already shown.</summary>
 	internal void Apply(OnlineUiWorldOverlay overlay)
 	{
+		if (NativeWorldUi.StoryCoversWorld(PlayerCamera.main))
+		{
+			ApplyHud(null);
+			ApplySpectatorStrip(null);
+			HideMarkersFrom(0);
+			return;
+		}
 		ApplyHud(overlay.Hud);
 		ApplySpectatorStrip(overlay.SpectatorStrip);
 		ApplyMarkers(overlay.Markers);

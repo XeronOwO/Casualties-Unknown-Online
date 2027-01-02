@@ -19,9 +19,9 @@ public sealed class PartyReadinessTests
 	[Fact]
 	public void ATooltipCannotInterpretANicknameAsMarkupOrAnExtraRow()
 	{
-		Assert.Equal("＜size=50＞Guest", PartyReadyButton.DisplayName("<size=50>\r\nGuest", "Player"));
-		Assert.Equal("Player", PartyReadyButton.DisplayName("\t\r", "Player"));
-		Assert.Equal("0123456789ABCDEF…ABCDEFG", PartyReadyButton.DisplayName("0123456789ABCDEF🌱🪴📌ABCDEFG", "Player"));
+		Assert.Equal("＜size=50＞Guest", PartyNames.DisplayName("<size=50>\r\nGuest", "Player"));
+		Assert.Equal("Player", PartyNames.DisplayName("\t\r", "Player"));
+		Assert.Equal("0123456789ABCDEF…ABCDEFG", PartyNames.DisplayName("0123456789ABCDEF🌱🪴📌ABCDEFG", "Player"));
 	}
 
 	[Fact]

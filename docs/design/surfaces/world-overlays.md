@@ -17,6 +17,13 @@ Labels and markers drawn on the game's canvas at world positions, belonging to p
 - An overlay is a projection: it is drawn from state the client already holds and asserts nothing of its own.
 - A nameplate follows its player above the head, including when dead or carried.
   Its font, head clearance and edge padding stay consistent as the player moves.
+- A full-screen story replaces world labels, arrows, pings and readouts on that
+  screen. Ordinary dialogue and a teammate's independent play keep their cues.
+  When the last click finishes a shared story, leave its closing page or
+  personal result in place until the next screen takes over. Show the count
+  of finished readers at the lower right. Hover there for the remaining names
+  and use the wheel for longer lists. The host counts only living participants
+  on the relevant routes. A separate ending never holds up the escape group.
 - The readout describes the current connection. It excludes machine details.
 - An off-screen arrow points toward its subject. Its label stays inside the screen
   margin on all four sides and at the corners.

@@ -182,6 +182,8 @@ internal sealed class EndingCase : AcceptanceCase
 			var guestReading = await Read(context, true, cancellationToken).ConfigureAwait(false);
 			Require(Flag(waiting, "frozen") && Flag(guestReading, "frozen") && Flag(guestReading, "textVisible"),
 				$"the surface must keep both bodies still and the guest's text open: host={waiting}, guest={guestReading}");
+			await CheckStoryWaitAsync(context, member: false, cancellationToken).ConfigureAwait(false);
+			await Recipe(context, false, "story-screen", cancellationToken, ("mode", "watch")).ConfigureAwait(false);
 			await AdvanceEndingAsync(context, true, state => Flag(state, "waiting") || Number(state, "depth") == 11,
 				"the guest could not finish reading the surface breach", cancellationToken).ConfigureAwait(false);
 		}
@@ -208,6 +210,44 @@ internal sealed class EndingCase : AcceptanceCase
 			}
 		}
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
+		foreach (var member in new[] { false, true })
+		{
+			var restored = await WaitAsync(() => Recipe(context, member, "story-screen", cancellationToken, ("mode", "read")),
+				state => Number(state, "markers") > 0, TimeSpan.FromSeconds(8), cancellationToken).ConfigureAwait(false);
+			Require(Number(restored, "markers") > 0 && !Flag(restored, "covered") && !Flag(restored, "count") && !Flag(restored, "list"),
+				$"The world labels did not replace the story after loading: {restored}");
+			if (!member)
+			{
+				context.Read("surface transition frames", restored);
+				Require(Flag(restored, "loading") && Number(restored, "frames") > 0 && Number(restored, "gaps") == 0 && Number(restored, "leaks") == 0,
+					$"The closing page did not cover the wait until loading: {restored}");
+			}
+		}
+	}
+
+	internal static async Task CheckStoryWaitAsync(CaseContext context, bool member, CancellationToken token)
+	{
+		Task<JsonElement?> View(string mode) => Recipe(context, member, "story-screen", token, ("mode", mode));
+		static bool Held(JsonElement? state) => Flag(state, "covered") && Flag(state, "page") && Flag(state, "count")
+			&& Number(state, "markers") == 0 && Flag(state, "withinScreen");
+		var page = await WaitAsync(() => View("read"), Held, TimeSpan.FromSeconds(6), token).ConfigureAwait(false);
+		context.Read("shared story closing page", page);
+		Require(Held(page), "The completed page, count or world marker visibility was wrong: " + page);
+		try
+		{
+			await View("hover").ConfigureAwait(false);
+			var hover = await WaitAsync(() => View("read"), state => Flag(state, "showsPeer") && Held(state),
+				TimeSpan.FromSeconds(5), token).ConfigureAwait(false);
+			context.Read("remaining reader on hover", hover);
+			Require(Held(hover) && Flag(hover, "hovered") && Flag(hover, "showsPeer"), "Missing reader on hover: " + hover);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await Recipe(context, member, "story-screen", cleanup.Token, ("mode", "leave")).ConfigureAwait(false);
+		}
+		var left = await WaitAsync(() => View("read"), state => !Flag(state, "list"), TimeSpan.FromSeconds(3), token).ConfigureAwait(false);
+		Require(Held(left) && !Flag(left, "list"), "Reader names remained after pointer exit: " + left);
 	}
 
 	internal static async Task FinishPersonalRoutesAsync(CaseContext context, bool hostMerc, bool guestMerc, CancellationToken cancellationToken)
@@ -383,8 +423,10 @@ internal sealed class EndingCase : AcceptanceCase
 	private static async Task<JsonElement?> AdvanceEndingAsync(CaseContext context, bool member, Func<JsonElement?, bool> ready,
 		string error, CancellationToken cancellationToken)
 	{
+		// The last reveal can finish after this frame's observation. Allow both
+		// native fades and a subsequent frame confirming the receipt or descent.
 		var state = await WaitAsync(() => Recipe(context, member, "surface-ending", cancellationToken, ("mode", "advance")),
-			ready, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+			ready, TimeSpan.FromSeconds(65), cancellationToken).ConfigureAwait(false);
 		Require(ready(state), error + ": " + state);
 		return state;
 	}

@@ -2,15 +2,14 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
 
 /// <summary>
 /// The limb-presentation patch surface and the pure limb-visual formulas. The
-/// adapter is compile-excluded from the test project (it binds game/Unity
-/// assemblies), so the patch shapes and the formulas are exercised
-/// reflectively — the same host as the other contract tests. The Runtime half
+/// patch inventory uses the game assembly host. The Runtime half
 /// of the channel is covered by LimbStateSyncTests.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -60,8 +59,8 @@ public class LimbStatePatchTests
 	{
 		Assert.True(Math.Abs(InvokePresentation("SkinDamage", 67f) - 33f) < 0.001f,
 			"skin damage is 100 - skinHealth (Limb.cs:501)");
-		Assert.True(Math.Abs(InvokePresentation("MuscleDamage", 20f) - 80f) < 0.001f,
-			"muscle damage is 100 - muscleHealth (Limb.cs:502)");
+		Assert.Equal(80f, LimbPresentation.MuscleDamage(20f, false));
+		Assert.Equal(800f, LimbPresentation.MuscleDamage(20f, true));
 		Assert.True(Math.Abs(InvokePresentation("InfectionPercent", 45f) - 0.45f) < 0.001f,
 			"infection tint is infectionAmount * 0.01 (Limb.cs:503)");
 	}
@@ -75,8 +74,9 @@ public class LimbStatePatchTests
 			"snow shader = max(snowAmount, dirtyness*0.01) (Limb.cs:504)");
 		Assert.True(Math.Abs(InvokePresentation("DirtynessAmount", 40f) - 0.8f) < 0.001f,
 			"dirtyness shader = clamp01(dirtyness*0.02) (Limb.cs:505)");
-		Assert.True(Math.Abs(InvokePresentation("WetnessAmount", 45f) - 0.45f) < 0.001f,
-			"wetness shader = wetness*0.01 (Limb.cs:488)");
+		Assert.Equal(0.45f, LimbPresentation.WetnessAmount(45f, true, false), 4);
+		Assert.Equal(0f, LimbPresentation.WetnessAmount(45f, false, false));
+		Assert.Equal(0f, LimbPresentation.WetnessAmount(45f, true, true));
 	}
 
 	[Fact]

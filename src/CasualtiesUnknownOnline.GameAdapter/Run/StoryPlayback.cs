@@ -26,6 +26,27 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	private bool _mercObserver;
 	private int _receipt;
 	private float _nextPoll;
+	private readonly StoryWaitView _wait = new(session, channel, localization);
+	internal bool ShowingWait => _wait.Visible;
+	internal string WaitCaption => _wait.Caption;
+
+	internal void ObserveNote(WorldGeneration scene, ScrollableText note)
+	{
+		// The surface and escape stories open their final note over the preceding
+		// artwork. A Merc player sees the receipt before waiting. A personal
+		// biopod outcome or a split party's door never waits for another reader.
+		var overArt = scene.cutsceneUnder != null && scene.cutsceneUnder.gameObject.activeSelf;
+		var shared = scene.biomeDepth switch
+		{
+			10 => overArt && !world.MercenaryEndingPlayers.Contains(session.LocalSteamId),
+			11 => (_phase == LabPhase.Escaping && overArt) || (_normalDoor && !_decision.Mixed),
+			_ => false,
+		};
+		_wait.Observe(shared ? note : null);
+	}
+
+	internal bool RetainNote(ScrollableText note, string text) =>
+		session.SessionActive && session.LocalInWorld && _wait.Retain(note, text);
 
 	internal string? Hint
 	{
@@ -79,6 +100,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 
 	internal void Reset()
 	{
+		_wait.Clear();
 		_decision = default;
 		_breachRead = _sentDescent = _normalDoor = _mercObserver = Waiting = false;
 		_phase = LabPhase.Dialogue;
@@ -111,6 +133,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 
 	internal void Update(WorldGeneration scene, bool breach)
 	{
+		_wait.Refresh(scene, Waiting);
 		var lab = scene.biomeDepth == 11;
 		if ((!lab && !breach && _receipt == 0) || !scene.worldExists || scene.generatingWorld || !session.SessionActive
 			|| PlayerCamera.main == null || PlayerCamera.main.body == null || HarmonyTraverse.IsRegenerating())
@@ -428,6 +451,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 				}
 
 				Waiting = false;
+				_wait.Clear();
 				if (scene == null || _receipt == 0)
 				{
 					yield break;

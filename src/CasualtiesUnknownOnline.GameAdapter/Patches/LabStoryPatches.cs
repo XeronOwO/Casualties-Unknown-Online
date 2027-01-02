@@ -11,6 +11,31 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 internal static class LabStoryPatches
 {
+	// The native loop paints four lamps per frame. In a 46-lamp room a single
+	// lamp can miss an entire rise or fall on a slow client. Share the native
+	// sample across the room, including lamps just outside the camera that
+	// still light the visible walls. No scene search or second alarm clock.
+	[HarmonyPatch(typeof(EndLabScript), nameof(EndLabScript.SetLightsColor))]
+	internal static class Alarm
+	{
+		private static bool Prefix(EndLabScript __instance, Color color)
+		{
+			if (!__instance.doingEscape || PatchBridge.Impl is not { IsSessionActive: true })
+			{
+				return true;
+			}
+
+			foreach (var lamp in __instance.lights)
+			{
+				if (lamp != null)
+				{
+					lamp.SetColor(color);
+				}
+			}
+			return false;
+		}
+	}
+
 	[HarmonyPatch(typeof(EndLabScript), "Start")]
 	internal static class Supplies
 	{
@@ -57,6 +82,15 @@ internal static class LabStoryPatches
 	internal static class Escape
 	{
 		private static bool Prefix(EndLabScript __instance) => PatchBridge.Ending?.BeforeEscape(__instance) != false;
+
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) => LocalReactions(instructions);
+	}
+
+	// Everyone runs the same scripted reactions, including the line after the shot.
+	private static IEnumerable<CodeInstruction> LocalReactions(IEnumerable<CodeInstruction> instructions)
+	{
+		var subject = AccessTools.Method(typeof(Talker), nameof(Talker.Talk), [typeof(List<string>), typeof(Limb), typeof(bool), typeof(bool)]);
+		return instructions.MethodReplacer(subject, AccessTools.Method(typeof(TalkerPatch), nameof(TalkerPatch.PlayStoryLine)));
 	}
 
 	// Keep the native dialogue and door distance. Intercept the early item release in the same coroutine.
@@ -67,9 +101,7 @@ internal static class LabStoryPatches
 		{
 			var block = AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.blockItemUsage));
 			var store = AccessTools.Method(typeof(Dialogue), nameof(SetBlock));
-			var subject = AccessTools.Method(typeof(Talker), nameof(Talker.Talk), [typeof(List<string>), typeof(Limb), typeof(bool), typeof(bool)]);
-			var dialogue = instructions.MethodReplacer(subject, AccessTools.Method(typeof(TalkerPatch), nameof(TalkerPatch.PlayStoryLine)));
-			foreach (var code in dialogue.MethodReplacer(AccessTools.Method(typeof(Vector2), nameof(Vector2.Distance)),
+			foreach (var code in LocalReactions(instructions).MethodReplacer(AccessTools.Method(typeof(Vector2), nameof(Vector2.Distance)),
 				AccessTools.Method(typeof(Dialogue), nameof(DoorDistance))))
 			{
 				if (code.StoresField(block))
@@ -104,6 +136,33 @@ internal static class LabStoryPatches
 			{
 				StoryPlayback.Freeze(scene);
 			}
+		}
+
+		private static void Postfix(bool cover, GameObject ___textObj)
+		{
+			var scene = WorldGeneration.world;
+			if (cover && scene != null && scene.cutsceneActive && ___textObj != null && PatchBridge.Impl is { IsSessionActive: true })
+			{
+				PatchBridge.Ending?.ObserveStoryNote(scene, ___textObj.GetComponent<ScrollableText>());
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(ScrollableText), nameof(ScrollableText.Skip))]
+	internal static class ClosingNote
+	{
+		private static bool Prefix(ScrollableText __instance, int ___progress, List<int> ___positions, string ___desiredText, ref GameObject? ___textObj)
+		{
+			if (___textObj != __instance.gameObject || !__instance._onLastPanel || ___progress != ___positions[^1]
+				|| PatchBridge.Ending?.RetainStoryNote(__instance, ___desiredText) != true)
+			{
+				return true;
+			}
+
+			// Acknowledge the last click to the native coroutine. The wait view now owns the
+			// static page, including its cover, until loading or a receipt takes over.
+			___textObj = null;
+			return false;
 		}
 	}
 

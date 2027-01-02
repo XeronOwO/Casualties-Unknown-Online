@@ -11,6 +11,8 @@ internal interface IRunEndingPatchPort
 	bool BlockLabItemUsage(bool native);
 	float LabDoorDistance(float distance);
 	IEnumerator WaitForStory(int type, IEnumerator native);
+	void ObserveStoryNote(WorldGeneration scene, ScrollableText note);
+	bool RetainStoryNote(ScrollableText note, string text);
 	bool HandleEndingDescent(WorldGeneration scene);
 	bool HandleMercenaryScanner(Body body, Item item);
 	bool BeforeLabGuardSpawn(GuardSpawner door);

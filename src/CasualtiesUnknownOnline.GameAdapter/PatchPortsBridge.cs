@@ -62,6 +62,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public bool BlockLabItemUsage(bool native) => domains.Story.BlockItemUsage(native);
 	public float LabDoorDistance(float distance) => domains.Story.DoorDistance(distance);
 	public IEnumerator WaitForStory(int type, IEnumerator native) => domains.Story.Receipt(type, native);
+	public void ObserveStoryNote(WorldGeneration scene, ScrollableText note) => domains.Story.ObserveNote(scene, note);
+	public bool RetainStoryNote(ScrollableText note, string text) => domains.Story.RetainNote(note, text);
 
 	public bool BeforeLabGuardSpawn(GuardSpawner door) => domains.LabGuardDoors.BeforeNativeSpawn(door);
 

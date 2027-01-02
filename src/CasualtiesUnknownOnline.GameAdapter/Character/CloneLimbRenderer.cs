@@ -169,13 +169,14 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 			if (mat != null) // Unity object — ==
 			{
 				mat.SetFloat("_SkinDamage", LimbPresentation.SkinDamage(limbData.SkinHealth));
-				mat.SetFloat("_MuscleDamage", LimbPresentation.MuscleDamage(limbData.MuscleHealth));
+				var prosthetic = limb.prostheticInfo.hasProsthetic;
+				mat.SetFloat("_MuscleDamage", LimbPresentation.MuscleDamage(limbData.MuscleHealth, prosthetic));
 				mat.SetFloat("_InfectionPercent", LimbPresentation.InfectionPercent(limbData.InfectionAmount));
 				mat.SetFloat("_SnowAmount", LimbPresentation.SnowAmount(body?.SnowAmount ?? 0f, body?.Dirtyness ?? 0f));
 				mat.SetFloat("_Dirtyness", LimbPresentation.DirtynessAmount(body?.Dirtyness ?? 0f));
 				mat.SetFloat("_Pain", LimbPresentation.PainAmount(limbData.Pain, body?.Adrenaline ?? 0f));
 				mat.SetFloat("_BloodOverlay", limbData.FurBloodAmount);
-				mat.SetFloat("_Wetness", LimbPresentation.WetnessAmount(body?.Wetness ?? 0f));
+				mat.SetFloat("_Wetness", LimbPresentation.WetnessAmount(body?.Wetness ?? 0f, limb.body != null && limb.body.hasFur, prosthetic));
 			}
 		}
 

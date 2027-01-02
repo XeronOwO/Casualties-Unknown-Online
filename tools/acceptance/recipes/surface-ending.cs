@@ -65,7 +65,26 @@
 	var receiptPanelReady = PlayerCamera.main.endScreen.gameObject.activeSelf
 		&& receiptPosition.Equals(receiptTarget);
 	if (mode == "advance" && world.cutsceneActive) {
-		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
+		if (ScrollableText.textExists) {
+			var note = (GameObject)typeof(ScrollableText).GetField("textObj", staticFlags).GetValue(null);
+			var page = note.GetComponent<ScrollableText>();
+			// Walk the actual reveal and advance steps on separate rendered frames.
+			// Waiting for a transport round trip per step can exhaust the story budget.
+			const string key = "CUO.acceptance.story.advancing";
+			var domain = System.AppDomain.CurrentDomain;
+			if (domain.GetData(key) as int? != page.GetInstanceID()) {
+				domain.SetData(key, page.GetInstanceID());
+				System.Collections.IEnumerator Advance() {
+					var closing = HarmonyLib.Traverse.Create(page).Field("toClose");
+					var end = new WaitForEndOfFrame();
+					while (page && page.isActiveAndEnabled && world && world.cutsceneActive && !closing.GetValue<bool>()) {
+						page.Skip();
+						yield return end;
+					}
+				}
+				world.StartCoroutine(Advance());
+			}
+		}
 		else if (artworkVisible) { mode = world.biomeDepth == 11 ? "escape-press" : "press"; }
 	}
 	if (mode == "press" || mode == "escape-press" || mode == "release") {

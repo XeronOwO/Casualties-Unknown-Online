@@ -14,8 +14,26 @@ internal static class NativeWorldUi
 		MinigameBase.main != null && MinigameBase.main.currentMinigame != null || LiquidTransfer.instance != null;
 
 	internal static bool CoversWorld(PlayerCamera? camera) =>
-		BlocksInteraction ||
+		BlocksInteraction || StoryCoversWorld(camera) ||
 		camera != null && (camera.radialOpen || Visible(camera.containerMenu) || HasPlayerPanel(camera));
+
+	internal static bool StoryCoversWorld(PlayerCamera? camera)
+	{
+		var world = WorldGeneration.world;
+		// Descent clears cutsceneActive before the fade has given way to loading.
+		// The previous page still fills the screen during this handoff.
+		if (world == null)
+		{
+			return false;
+		}
+		if (world.generatingWorld || HarmonyTraverse.IsRegenerating() || Visible(world.loadingObject))
+		{
+			return true;
+		}
+		return world.cutsceneActive && (!SpectatorPresentationGate.IsActive || ScrollableText.textExists
+			|| world.cutsceneUnder != null && Visible(world.cutsceneUnder.gameObject)
+			|| camera != null && camera.endScreen != null && Visible(camera.endScreen.gameObject));
+	}
 
 	private static bool Visible(GameObject? panel) => panel != null && panel.activeInHierarchy;
 }

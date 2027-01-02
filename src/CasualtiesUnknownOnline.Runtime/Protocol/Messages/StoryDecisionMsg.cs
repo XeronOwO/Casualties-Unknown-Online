@@ -32,4 +32,10 @@ public sealed class StoryDecisionMsg
 
 	[ProtoMember(9)]
 	public List<ulong> Departed { get; set; } = [];
+
+	[ProtoMember(10)]
+	public List<ulong> Readers { get; set; } = [];
+
+	[ProtoMember(11)]
+	public List<ulong> Pending { get; set; } = [];
 }

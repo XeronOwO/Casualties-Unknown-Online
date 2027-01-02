@@ -236,7 +236,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 157 | `LayerDescent` | host → guest | generation, pod attempt, two-layer flag and optional target layer. Peers generate the same layer in parallel and wait for the host. |
 | 173 | `TravelInstruction` | host → guest | a permitted teleport, flight or chip change scoped to the current generation and applied by the target's client |
 | 174 | `StoryProgress` | guest → host | generation, scene, chip state, breach reading, door entry, escape and ending outcome, attributed to the actual sender |
-| 175 | `StoryDecision` | host → guest | party readiness, split route, departed members, attack permission, escape and reading barriers. Leaving through the door is distinct from finishing the story. |
+| 175 | `StoryDecision` | host → guest | Party readiness, route split, departed members, attack permission, escape state and the players taking part in the shared transition. A separate list identifies those still watching. Going through the door and finishing the story remain distinct. |
 | 176 | `GameplayInstruction` | host → guest | The host sends a permitted action to the selected player or each participant in the current layer, along with the issuer. |
 | 181 | `CommandFeedback` | host → guest | Confirmed shared result for observers or a delayed response for the issuer. Each reader renders the original keys and values. Only the issuer receives errors. |
 | 182 | `CommandApplied` | guest → host | One selected owner answers a travel or gameplay instruction (173 or 176) with its receipt ID and success flag. The host checks the sender, generation and deadline. |

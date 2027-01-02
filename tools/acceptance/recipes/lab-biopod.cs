@@ -19,7 +19,10 @@
 		HarmonyLib.AccessTools.Method(typeof(EndLabScript), "Update").Invoke(lab, null);
 	}
 	else if (mode == "dismiss") {
-		if (world.cutsceneActive && ScrollableText.textExists) { ScrollableText.ForceClose(); }
+		if (world.cutsceneActive && ScrollableText.textExists) {
+			var note = HarmonyLib.Traverse.Create(typeof(ScrollableText)).Field("textObj").GetValue<GameObject>();
+			note.GetComponent<ScrollableText>().Skip();
+		}
 	}
 	else if (mode != "read") {
 		return "{\"ok\":false,\"error\":\"bad-mode\"}";

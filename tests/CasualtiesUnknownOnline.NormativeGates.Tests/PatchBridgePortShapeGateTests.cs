@@ -268,13 +268,14 @@ public class PatchBridgePortShapeGateTests
 		[
 			"BeforeEscape",
 			"BeforeLabGuardSpawn",
-
-				"BlockLabItemUsage",
+			"BlockLabItemUsage",
 			"HandleEndingDescent",
 			"HandleMercenaryScanner",
 			"LabDoorDistance",
 			"LabGuardDoorRenderProgress",
+			"ObserveStoryNote",
 			"RedirectEnding",
+			"RetainStoryNote",
 			"UpdateEnding",
 			"WaitForStory",
 		]),

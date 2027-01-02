@@ -38,6 +38,8 @@ internal sealed class StoryParty
 	private bool _split;
 	private bool _attacksOpen;
 	internal HashSet<ulong> Departed { get; } = [];
+	internal List<ulong> Readers { get; } = [];
+	internal List<ulong> Pending { get; } = [];
 
 	internal void Report(ulong id, Progress report)
 	{
@@ -67,6 +69,8 @@ internal sealed class StoryParty
 	{
 		_players.Clear();
 		Departed.Clear();
+		Readers.Clear();
+		Pending.Clear();
 		_escaped = _split = _attacksOpen = false;
 	}
 
@@ -78,9 +82,8 @@ internal sealed class StoryParty
 		var unchipped = false;
 		var known = true;
 		var everyoneFinished = true;
-		var escapeReady = true;
-		var any = false;
-		var everyoneRead = true;
+		Readers.Clear();
+		Pending.Clear();
 		var endingStarted = false;
 		var waitingAtDoor = false;
 		var shot = false;
@@ -97,10 +100,11 @@ internal sealed class StoryParty
 				continue;
 			}
 
-			any = true;
+			Readers.Add(id);
 			if (!_players.TryGetValue(id, out var progress) || progress.InLab != inLab)
 			{
 				known = false;
+				Pending.Add(id);
 				continue;
 			}
 			if (!inLab)
@@ -112,6 +116,7 @@ internal sealed class StoryParty
 				if (!routeMatches)
 				{
 					known = false;
+					Pending.Add(id);
 					continue;
 				}
 			}
@@ -130,30 +135,30 @@ internal sealed class StoryParty
 			{
 				Departed.Add(id);
 			}
-			if (inLab)
+			var finished = inLab || mercenaryEndingPlayers.Contains(id) ? progress.Receipt != 0 : progress.BreachRead;
+			if (!finished)
 			{
-				everyoneRead &= progress.BreachRead;
-				everyoneFinished &= progress.Receipt != 0;
-			}
-			else
-			{
-				var routeFinished = mercenaryEndingPlayers.Contains(id)
-					? progress.Receipt == Progress.Merc
-					: progress.BreachRead;
-				everyoneRead &= routeFinished;
-				everyoneFinished &= routeFinished;
+				Pending.Add(id);
+				everyoneFinished = false;
 			}
 			endingStarted |= progress.LeftPlay;
-			escapeReady &= !progress.Unchipped || progress.Receipt != 0;
 		}
 
-		known &= any || (inLab && mercenaryEndingPlayers.Count != 0);
+		known &= Readers.Count != 0 || (inLab && mercenaryEndingPlayers.Count != 0);
 		// Once a route has started, losing its last player must not reclassify the other route.
 		var mixed = inLab && (chipped && unchipped || _split);
 		_attacksOpen = inLab && known && unchipped && !waitingAtDoor;
 		_escaped |= _attacksOpen && shot;
 		_split |= mixed && (_escaped || endingStarted);
-		var ready = inLab ? (mixed ? escapeReady : everyoneFinished) : everyoneRead;
-		return new(inLab, mixed, inLab && _escaped, known && ready, known && everyoneFinished, known, _attacksOpen);
+		if (mixed)
+		{
+			// The chipped route keeps its own ending. The escape barrier does not wait for its notes.
+			Readers.RemoveAll(IsIndependentReader);
+			Pending.RemoveAll(IsIndependentReader);
+		}
+		return new(inLab, mixed, inLab && _escaped, known && Pending.Count == 0, known && everyoneFinished, known, _attacksOpen);
 	}
+
+	private bool IsIndependentReader(ulong id) =>
+		_players.TryGetValue(id, out var row) && row is { InLab: true, Unchipped: false };
 }

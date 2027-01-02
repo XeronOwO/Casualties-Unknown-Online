@@ -39,10 +39,10 @@ internal sealed class LabPartyCase(LabPartyCase.Roster roster) : AcceptanceCase
 			host.PrepareAsync(roster is Roster.ChippedGuest or Roster.BothUnchipped),
 			guest.PrepareAsync(roster is Roster.ChippedHost or Roster.BothUnchipped)).ConfigureAwait(false);
 		var speaking = await LastLayerGateCase.WaitForLabDialogueRenderingAsync(context, token).ConfigureAwait(false);
-		Require(speaking.All(state => state is { } row && Hint(row) == ""), "Guidance obscured the researcher's dialogue.");
+		Require(speaking.All(state => Hint(state) == ""), "Guidance obscured the researcher's dialogue.");
 		foreach (var reading in speaking)
 		{
-			Require(reading is { } view && !HasDuplicateDialogue(view), "A remote story bubble overlapped the local conversation.");
+			Require(!HasDuplicateDialogue(reading), "A remote story bubble overlapped the local conversation.");
 		}
 		var ready = await Task.WhenAll(host.AfterDialogueAsync(mixed), guest.AfterDialogueAsync(mixed)).ConfigureAwait(false);
 		Require(ready.All(state => !Flag(state, "normal") && !Flag(state, "doingEscape") && !Flag(state, "frozen")),
@@ -55,6 +55,7 @@ internal sealed class LabPartyCase(LabPartyCase.Roster roster) : AcceptanceCase
 		{
 			await guest.DoorAsync().ConfigureAwait(false);
 			await guest.DismissAndWaitAsync().ConfigureAwait(false);
+			await EndingCase.CheckStoryWaitAsync(context, member: true, token).ConfigureAwait(false);
 			await host.WalkToDoorAndFinishAsync().ConfigureAwait(false);
 			await Task.WhenAll(host.FinishAsync(), guest.FinishAsync()).ConfigureAwait(false);
 		}
@@ -64,6 +65,7 @@ internal sealed class LabPartyCase(LabPartyCase.Roster roster) : AcceptanceCase
 			await guest.ShootAsync().ConfigureAwait(false);
 			await Task.WhenAll(host.EscapingAsync(), guest.EscapingAsync()).ConfigureAwait(false);
 			await host.FinishEscapeAsync(waiting: true).ConfigureAwait(false);
+			await EndingCase.CheckStoryWaitAsync(context, member: false, token).ConfigureAwait(false);
 			await guest.FinishEscapeAsync(waiting: false).ConfigureAwait(false);
 			await Task.WhenAll(host.FinishAsync(), guest.FinishAsync()).ConfigureAwait(false);
 		}

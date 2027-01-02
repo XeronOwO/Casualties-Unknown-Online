@@ -69,6 +69,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		RejectElevationCompatibilityLayer();
 		BuildClientList();
+		if (PreflightCommand.LaunchProfileIssue(_options.GameDir) is { } profileIssue)
+		{
+			throw new CommandFailure(2, profileIssue);
+		}
+
 		foreach (var client in _clients)
 		{
 			if (PreflightCommand.GameAssemblyIssue(RepoPaths.RepositoryRoot(), _options.GameDir, client.Boxed ? client.Root : null) is { } issue)
@@ -311,6 +316,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private string UnityArguments((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
+		if (PreflightCommand.LaunchProfileIssue(client.Boxed ? client.Root : _options.GameDir) is { } issue)
+		{
+			throw new CommandFailure(2, $"{client.Name} launch blocked. {issue}");
+		}
+
 		var arguments = "-cuo-acceptance -screen-fullscreen 0";
 		if (_options.SteamLobbyId is ulong lobby)
 		{

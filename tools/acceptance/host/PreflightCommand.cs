@@ -141,7 +141,11 @@ internal static class PreflightCommand
 		if (!string.IsNullOrWhiteSpace(gameDir))
 		{
 			var deployed = Path.Combine(gameDir, "BepInEx", "plugins", "CasualtiesUnknownOnline", "CasualtiesUnknownOnline.dll");
-			if (File.Exists(deployed))
+			if (LaunchProfileIssue(gameDir) is { } issue)
+			{
+				results.Add(new Row("deploy", "missing", issue));
+			}
+			else if (File.Exists(deployed))
 			{
 				var version = FileVersionInfo.GetVersionInfo(deployed).ProductVersion;
 				var head = HeadSha(repoRoot) ?? "unknown";
@@ -370,6 +374,23 @@ internal static class PreflightCommand
 	}
 
 	private static string? HeadSha(string repoRoot) => RunProcess("git", ["-C", repoRoot, "rev-parse", "HEAD"], repoRoot, out var output) ? output.Trim() : null;
+
+	// Unity launch arguments only cover startup. The game applies its own display
+	// and volume settings after the driver can already be listening.
+	internal static string? LaunchProfileIssue(string gameDir)
+	{
+		var directory = Path.Combine(gameDir, "BepInEx", "plugins", "CasualtiesUnknownOnline");
+		foreach (var name in new[] { "CasualtiesUnknownOnline.Acceptance.dll", "CasualtiesUnknownOnline.GameAdapter.dll", "CasualtiesUnknownOnline.dll" })
+		{
+			var path = Path.Combine(directory, name);
+			if (!File.Exists(path) || System.Reflection.AssemblyName.GetAssemblyName(path).Name != Path.GetFileNameWithoutExtension(name))
+			{
+				return $"The windowed, silent launch profile requires {name}. Deploy the acceptance build before launching.";
+			}
+		}
+
+		return null;
+	}
 
 	internal static string? GameAssemblyIssue(string repoRoot, string gameDir, string? boxRoot = null)
 	{

@@ -21,6 +21,10 @@ side effects.
    `dotnet test tests/CasualtiesUnknownOnline.Tests --no-build --filter "FullyQualifiedName~PatchContract|FullyQualifiedName~GameFieldContract|FullyQualifiedName~ContractDiffClassification|FullyQualifiedName~AdapterCapabilityCatalog"`.
    Confirm each client logged `Game Adapter patches installed and verified`
    before entering the world. A listening endpoint alone does not prove it.
+   Require the windowed, muted acceptance profile for interactive tests.
+   Initial window placement cannot protect against later game settings.
+   Run data-only native controls without a window or audio output in an
+   isolated copy. Verify isolation before sampling and stop on failure.
 3. Reuse one pair and world across compatible cases. Undo only the known
    effects of the prior case through native commands or the driver and read
    back the preconditions. Wait for game state or a product event, with a

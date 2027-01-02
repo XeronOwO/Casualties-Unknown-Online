@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
@@ -24,6 +26,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class WorldBuildingEntitySync(
 	ISessionControl session,
 	IWorldControl world,
+	ItemKernelAuthority kernel,
 	EnemySyncCoordinator enemies,
 	ItemIdAllocator itemIds,
 	ItemApplication itemApplication,
@@ -125,6 +128,13 @@ internal sealed class WorldBuildingEntitySync(
 		{
 			if (target is { } pending && message.Health is { } expected && QueueHealth(pending, expected))
 			{
+				return;
+			}
+
+			if (target is { } removed && kernel.QueryWorldEntities()?.BuildingHealth
+				.Any(fact => fact.Position == removed && fact.Health == 0f) == true)
+			{
+				_log.LogDebug("A hit arrived after the destruction of {Target}.", removed);
 				return;
 			}
 
@@ -239,7 +249,7 @@ internal sealed class WorldBuildingEntitySync(
 			return false;
 		}
 
-		if (!_pendingHealth.TryGetValue(target, out var previous) || !previous.Open)
+		if (!_pendingHealth.TryGetValue(target, out var previous) || (!previous.Open && (previous.Health > 0f || open)))
 		{
 			// A late Start must retain the source of the write after the projection scope closes.
 			_pendingHealth[target] = (health, open, CallContext.IsWithin(CallContext.Origin.WorldSnapshot));

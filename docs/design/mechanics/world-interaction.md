@@ -182,6 +182,18 @@ Clearing the decoration reveals the original backdrop. Only the foreground
 participates in mining reports. Both planes share the layer's reliable
 `WorldBlockState` channel, reconnect table, save cut and restore path.
 
+### Fixed buildings and wrecks
+
+A named, stationary building keeps its prefab and exact mount for damage
+and restoration. This also covers wall lights whose pivot can return a
+terrain collider. Runtime creation keys take precedence at the same point.
+An accepted removal is terminal for that identity. A pending member-side
+health write applies as soon as the corresponding object starts.
+
+Every client places the spent high-powered pod on arrival at the ascent.
+This single shared wreck belongs to the layer. Only the successful rider
+creates the ordinary broken drill pod, which still needs its runtime report.
+
 ### Explosion commands
 
 The host resolves the issuer's coordinates and runs the native action once.

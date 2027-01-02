@@ -66,6 +66,7 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 			}
 		}
 
-		_log.LogInformation("Building entity damaged at {Pos} for {Damage} by {Sender}.", msg.Position, msg.Damage, sender);
+		_log.LogInformation("Building hit at ({X}, {Y}) for {Damage}, prefab {Prefab}, committed health {Health}.",
+			msg.Position.X, msg.Position.Y, msg.Damage, msg.Target?.PrefabId, msg.Health);
 	}
 }

@@ -15,10 +15,15 @@ internal static class GeneratedBuildingMount
 	private static readonly ConditionalWeakTable<BuildingEntity, Anchor> Anchors = [];
 
 	internal static bool IsMountedPrefab(string id) => id is "fan" or "laserdrone" or "drillpod";
+
+	// Static props can sit in a wall, have an offset collider or share
+	// their pivot with another type. Capture the mount before animation.
+	// A runtime creation key always takes precedence over this address.
 	internal static bool HasStablePlacement(BuildingEntity building) =>
-		!string.IsNullOrEmpty(building.id) && (IsMountedPrefab(building.id) || building.id == "sawblade"
-			|| building.TryGetComponent<Openable>(out _) || building.specialShatter
-			|| (building.requireGround && !building.animal));
+		!building.animal && !string.IsNullOrEmpty(building.id)
+		&& (IsMountedPrefab(building.id) || building.id == "sawblade" || building.requireGround
+			|| building.specialShatter || building.TryGetComponent<Openable>(out _)
+			|| !building.TryGetComponent<Rigidbody2D>(out _));
 
 	// GenerationFinished applies the prefab's height offset immediately before SetUpEffects.
 	// Start can run earlier, and several effects animate the transform from the next tick on.

@@ -23,11 +23,11 @@ See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-
 
 - [ ] **38** — A flying rotating blade can damage blocks and make sound while invisible to a guest. Preserve flight and track spawn, visibility, movement and destruction on both clients.
 
-- [ ] **44** — Attack a damaged pod with a plasma cutter as a guest. Reconcile sustained damage, displayed health and breakage with host state and check comparable damageable objects.
+- [x] **44** — Attack a damaged pod with a plasma cutter as a guest. Reconcile sustained damage, displayed health and breakage with host state and check comparable damageable objects.
 
 ### Log findings
 
-- [ ] Investigate three unaddressed building hits whose fallback lookup
+- [x] Investigate three unaddressed building hits whose fallback lookup
   missed. The guest missed two at one location before receiving a bulb
   from the destroyed fixture. The host missed a separate hit. Compare
   intact, destroyed and not-yet-materialized targets for both roles.
@@ -61,3 +61,33 @@ See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-
   clients reported its creation at the same landing point with different
   keys. The host accepted both reports. Two separate targets at one
   position can show different health even when a hit is delivered.
+- **44, verified fix.** Only the native ascent creation site marks the
+  wreck as a shared layer fixture. The ordinary rider's wreck and explicit
+  creations keep their runtime identities. Two fresh clients at depth 10
+  each had one wreck at the same position and angle. The member's plasma
+  cutter landed nine hits and took both readings from 100,000 to 98,650.
+  Rejoining retained one wreck at that health. Six further hits produced
+  97,750 on both sides. With both copies staged at 225 for a short lethal
+  test, two more hits removed both copies. The native wreck has no item
+  drops. It stayed absent after the member left and returned again.
+- **Unresolved hit reports.** All three previous misses map to two laboratory
+  lights. At both reported positions the collider covered its pivot but
+  the single-point query selected the terrain chunk first on both clients.
+  This can lose real damage before destruction. The historical packets
+  lacked identities, so they cannot prove each target's lifetime at receipt.
+  Static buildings now use their exact mount and prefab. A late hit for a
+  known destroyed target cannot redirect to a neighbour.
+- Repeat at depth 11 with one player cutting the ceiling light at (317, 250)
+  and the other cutting the wall light at (379, 177). Both copies of each
+  fell from 50 to 35 and then 20. Deactivating the host's light did not
+  block the second hit. Temporarily withholding the other light's identity
+  queued one health write on the guest. Binding it drained the queue and
+  applied 20. Two further strikes each removed the lights and produced two
+  loose bulbs on each client. An additional guest hit sent after destruction
+  produced no new drop or unresolved-target warning. Both lights remained
+  gone and both bulbs remained present on rejoin.
+- These checks used two isolated Direct IP clients based on b037da708,
+  plugin F6D8ECC71983, adapter 3F8F5D98CB2A, runtime D73E37ACA7A5 with
+  396 verified patch targets. The build and 400 focused tests passed.
+  The follow-up diagnostic now prints coordinates, prefab and committed
+  health instead of the message type name.

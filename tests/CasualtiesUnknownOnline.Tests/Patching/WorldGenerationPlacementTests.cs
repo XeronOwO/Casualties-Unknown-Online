@@ -82,6 +82,21 @@ public sealed class WorldGenerationPlacementTests
 	}
 
 	[Fact]
+	public void TheAscentWreckBelongsToTheLayerButTheOrdinaryRidersPodIsStillSharedAtRuntime()
+	{
+		var iterator = AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(NativeWorld), "FinishWorldGeneration"));
+		var patch = Adapter("Patches.WorldGenPlacementProbePatch+AscentWreck");
+		var code = Transpile(iterator, patch);
+		var placed = Assert.Single(code.Where(op => op.Calls(patch.GetMethod("Mark", Static))));
+		var at = code.IndexOf(placed);
+		Assert.Equal(OpCodes.Dup, code[at - 1].opcode);
+		Assert.Equal("Create", ((MethodInfo)code[at - 2].operand).Name);
+		Assert.Equal("highpowereddrillpodbroken", code.Take(at).Last(op => op.opcode == OpCodes.Ldstr).operand);
+		Assert.Equal(OpCodes.Pop, code[at + 1].opcode);
+		Assert.Contains(code.Take(at), op => Equals(op.operand, "drillpodbroken"));
+	}
+
+	[Fact]
 	public void ElderPlacement_CapturesOnlyTheNativeSpawnAndGuardsOnlyItsExcavation()
 	{
 		var iterator = AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(NativeWorld), "WorldPlaceEntities"));

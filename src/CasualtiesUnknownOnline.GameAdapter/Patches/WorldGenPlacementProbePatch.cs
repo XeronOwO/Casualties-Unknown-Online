@@ -112,6 +112,48 @@ internal static class WorldGenPlacementProbePatch
 		}
 	}
 
+	// Every client creates one ascent wreck after the generation flag falls.
+	// The ordinary pod is different. Only the winning rider creates that wreck.
+	[HarmonyPatch(typeof(WorldGeneration), "FinishWorldGeneration", MethodType.Enumerator)]
+	internal static class AscentWreck
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var create = AccessTools.Method(typeof(Utils), nameof(Utils.Create), [typeof(string), typeof(Vector2), typeof(float)]);
+			var mark = AccessTools.Method(typeof(AscentWreck), nameof(Mark));
+			var wreck = false;
+			var sites = 0;
+			foreach (var instruction in instructions)
+			{
+				yield return instruction;
+				if (instruction.opcode == OpCodes.Ldstr)
+				{
+					wreck = Equals(instruction.operand, "highpowereddrillpodbroken");
+				}
+				else if (wreck && instruction.Calls(create))
+				{
+					wreck = false;
+					sites++;
+					yield return new CodeInstruction(OpCodes.Dup);
+					yield return new CodeInstruction(OpCodes.Call, mark);
+				}
+			}
+
+			if (sites != 1)
+			{
+				throw new InvalidOperationException($"Expected one ascent wreck placement, found {sites}.");
+			}
+		}
+
+		private static void Mark(GameObject root)
+		{
+			if (root != null && root.TryGetComponent<BuildingEntity>(out var wreck))
+			{
+				MarkDistributedComponents(wreck, null, generating: true);
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(ElderThornbackBehaviour), "Start")]
 	internal static class ElderStartPatch
 	{

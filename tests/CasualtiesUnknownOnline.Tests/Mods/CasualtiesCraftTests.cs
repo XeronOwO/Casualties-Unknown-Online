@@ -248,7 +248,9 @@ public sealed class CasualtiesCraftTests
 			}
 		}
 
-		var liquids = Catalog.Liquids(k => text[k], new BloodReserve()).ToArray();
+		var reserve = new BloodReserve();
+		CheckSprite(reserve.WallSprite);
+		var liquids = Catalog.Liquids(k => text[k], reserve).ToArray();
 		var buildings = Catalog.Buildings(k => text[k]).ToArray();
 		Assert.Equal(3, liquids.Length);
 		Assert.All(liquids.SelectMany(liquid => liquid.Qualities), q => Assert.True(ModContentPolicy.TryReference(q.Id, out _)));
@@ -270,8 +272,9 @@ public sealed class CasualtiesCraftTests
 
 		void CheckSprite(string path)
 		{
-			Assert.True(ModSprite.TryParseEmbedded(path, out var name, out _));
+			Assert.True(ModSprite.TryParseEmbedded(path, out var name, out var pixelsPerUnit));
 			Assert.Contains(name, art);
+			Assert.Equal(8, pixelsPerUnit);
 		}
 	}
 

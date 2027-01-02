@@ -86,15 +86,15 @@ internal sealed class ItemSpec
 			DecayConditions = (ModItemDecayCondition)Decay & ModItemDecayCondition.All,
 			Visual = new ModItemVisual
 			{
-				BaseSpritePath = ModSprite.Embedded(Art),
-				LiquidMaskPath = Mask.Length == 0 ? "" : ModSprite.Embedded(Mask),
-				WornSpritePath = WornSprite.Length == 0 ? "" : ModSprite.Embedded(WornSprite),
+				BaseSpritePath = Catalog.WorldSprite(Art),
+				LiquidMaskPath = Mask.Length == 0 ? "" : Catalog.WorldSprite(Mask),
+				WornSpritePath = WornSprite.Length == 0 ? "" : Catalog.WorldSprite(WornSprite),
 				WornSpriteOffsetX = OffsetX,
 				WornSpriteOffsetY = OffsetY,
 				MultiWornSprites = [.. LimbArt.Select(pair => new ModItemLimbWornSprite
 				{
 					LimbName = pair.Key,
-					SpritePath = ModSprite.Embedded(pair.Value)
+					SpritePath = Catalog.WorldSprite(pair.Value)
 				})]
 			},
 			Qualities = Catalog.Qualities(Qualities),

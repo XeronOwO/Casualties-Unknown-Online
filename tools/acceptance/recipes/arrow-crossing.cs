@@ -1,6 +1,6 @@
 // recipe: arrow-crossing
 // args: action=s shaft=s
-// serves: casualtiescraft-integration
+// serves: casualtiescraft-integration, craft-artwork-scale
 // returns: ok, frames, error, watching
 // Observe one flight before LateUpdate. In a disposable lane 'before' or 'after' stages a vertical
 // displacement on first sight or immediately after the local contact. This substitutes for a dodge.
@@ -58,7 +58,12 @@
 					"{0} x{1:F2} y{2:F2} to {3:F2} shaft{4:F2}",action,start.x,start.y,body.transform.position.y,point.x));
 				shifted = true;
 			}
-			var mark = string.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2},{1:F2} v{2:F0} s{3} n{4}{5}{6}",point.x,point.y,arrow.rb.velocity.magnitude,serial,count,waiting ? " wait" : "",report ? " report" : "");
+			var art = arrow.GetComponent<UnityEngine.SpriteRenderer>();
+			var length = art && art.enabled && art.sprite
+				? art.sprite.bounds.size.y * UnityEngine.Mathf.Abs(art.transform.lossyScale.y) : 0f;
+			var mark = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+				"{0:F2},{1:F2} v{2:F0} s{3} n{4}{5}{6} length={7:F2}", point.x, point.y,
+				arrow.rb.velocity.magnitude, serial, count, waiting ? " wait" : "", report ? " report" : "", length);
 			var elapsed = unchecked(System.Environment.TickCount - first);
 			if (mark != previous) rows.Add(elapsed.ToString() + " " + mark);
 			previous = mark;

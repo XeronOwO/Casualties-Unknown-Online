@@ -13,6 +13,9 @@ internal static class Catalog
 	internal const string ModId = "casualties_craft";
 	internal const string Domain = ModId + ".";
 
+	// The source art uses the game's eight-pixel world grid, including wearable layers and masks.
+	internal static string WorldSprite(string name) => ModSprite.Embedded(name, pixelsPerUnit: 8);
+
 	internal static string Read(string name)
 	{
 		using var stream = typeof(Catalog).Assembly.GetManifestResourceStream(name)
@@ -67,7 +70,7 @@ internal static class Catalog
 			Id = name,
 			DisplayName = text(Domain + "building." + name),
 			Description = text(Domain + "building." + name + "dsc"),
-			SpritePath = ModSprite.Embedded(art),
+			SpritePath = WorldSprite(art),
 			Solid = solid,
 			SpawnComponents = name switch
 			{

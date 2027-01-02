@@ -17,7 +17,7 @@ internal sealed class BloodReserve : IModBloodAppearance
 	internal float Volume { get; private set; }
 	internal float StoredOxygen { get; private set; }
 	internal bool Active => Volume > 0f || StoredOxygen > 0f;
-	public string WallSprite { get; } = ModSprite.Embedded("wallblood_blue.png");
+	public string WallSprite { get; } = Catalog.WorldSprite("wallblood_blue.png");
 	public bool AppliesToLocalPlayer => IsBlue(Volume);
 
 	// The visible stain threshold is absolute. The gauge and transplant

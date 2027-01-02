@@ -16,6 +16,11 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class ModStatusMoodlePatches
 {
+	internal static float IconScale(float width, float height, float frameWidth, float frameHeight) =>
+		width > 0 && height > 0 && frameWidth > 0 && frameHeight > 0
+			? Math.Min(1f, Math.Min(frameWidth / width, frameHeight / height))
+			: 1f;
+
 	[HarmonyPatch(typeof(MoodleManager), "AddAllMoodles")]
 	internal static class ModMoodlePatch
 	{
@@ -36,12 +41,8 @@ internal static class ModStatusMoodlePatches
 				return;
 			}
 
-			if (!TryGetAnimation(__instance.type, out var frames, out var framesPerSecond, out var loop))
-			{
-				return;
-			}
-
-			if (__instance.transform.childCount == 0)
+			if (!__instance.type.StartsWith(ModStatusMoodleProjection.IconPrefix, StringComparison.Ordinal)
+				|| __instance.transform.childCount == 0)
 			{
 				return;
 			}
@@ -52,6 +53,21 @@ internal static class ModStatusMoodlePatches
 				return;
 			}
 
+			// Native SetNativeSize uses the sprite's world density. Fit mod art once
+			// before drawing, leaving the frame, its flash and the tooltip hit area intact.
+			var frame = __instance.GetComponent<RectTransform>().rect;
+			var size = image.rectTransform.rect.size;
+			var scale = IconScale(size.x, size.y, frame.width, frame.height);
+			if (scale < 1f)
+			{
+				image.rectTransform.sizeDelta = size * scale;
+			}
+			image.preserveAspect = true;
+
+			if (!TryGetAnimation(__instance.type, out var frames, out var framesPerSecond, out var loop))
+			{
+				return;
+			}
 			var animator = image.GetComponent<CustomImageAnimator>();
 			if (animator == null) // Unity object — ==
 			{

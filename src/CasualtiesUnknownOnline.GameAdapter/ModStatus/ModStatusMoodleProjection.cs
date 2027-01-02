@@ -32,6 +32,7 @@ internal sealed class ModStatusMoodleProjection(
 	GameAdapterMoodleContentProvider moodleContent,
 	ILogger<ModStatusMoodleProjection> log)
 {
+	internal const string IconPrefix = "cuo.moodle.";
 	private readonly ModStatusStore _statusStore = statusStore;
 	private readonly ModStatusProjectionReadModel _readModel = readModel;
 	private readonly ISessionControl _session = session;
@@ -106,7 +107,7 @@ internal sealed class ModStatusMoodleProjection(
 				var icon = _moodleContent.LoadSprite(moodleId, iconKey);
 				if (icon != null)
 				{
-					iconKey = "cuo.moodle." + moodleId;
+					iconKey = IconPrefix + moodleId;
 					manager.icons[iconKey] = icon;
 				}
 			}
@@ -123,7 +124,7 @@ internal sealed class ModStatusMoodleProjection(
 
 				if (frames.Length > 0)
 				{
-					iconKey = "cuo.moodle." + moodleId;
+					iconKey = IconPrefix + moodleId;
 					manager.icons[iconKey] = frames[0];
 					MoodleAnimationRegistry.Register(
 						iconKey,

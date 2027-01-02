@@ -77,7 +77,21 @@ public class ModStatusProjectionContractTests
 		Assert.NotNull(patch.GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic));
 	}
 
-
+	[Theory]
+	[InlineData(125, 125, 60, 60, 0.48f)]
+	[InlineData(120, 50, 60, 60, 0.5f)]
+	[InlineData(50, 120, 60, 30, 0.25f)]
+	[InlineData(15, 24, 60, 60, 1)]
+	[InlineData(0, 0, 60, 60, 1)]
+	public void ModIconsShrinkUniformlyToFitTheirOwnFrame(float width, float height, float frameWidth,
+		float frameHeight, float expected)
+	{
+		var patches = GameAssemblyHost.Adapter.GetType(
+			"CasualtiesUnknownOnline.GameAdapter.Patches.ModStatusMoodlePatches", throwOnError: true)!;
+		var scale = patches.GetMethod("IconScale", BindingFlags.Static | BindingFlags.NonPublic);
+		Assert.NotNull(scale);
+		Assert.Equal(expected, Assert.IsType<float>(scale.Invoke(null, [width, height, frameWidth, frameHeight])), 5);
+	}
 
 	[Fact]
 	public void MoodleAnimationPatch_HasPostfix()

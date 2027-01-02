@@ -205,6 +205,7 @@ internal sealed class ModCommandService(
 		try
 		{
 			var context = new ModCommandContext(name, arguments, requester, BuildSessionSnapshot(), mod.Context.Logger);
+			using var assembly = new ModItemAssembly();
 			var output = ModCommandPolicy.ClampOutput(command.Handler(context));
 			return new CommandResultData(requestId, name, requester, true, output, null);
 		}

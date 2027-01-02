@@ -237,6 +237,7 @@ internal sealed class StandingItemMaterializer
 		// the custody projection (ticket item-custody-single-authority, stage 2), with the snapshot walk as the fallback for the frames the
 		// kernel has not answered yet.
 		var plan = StandingItemPlan.BuildFromRows(owner, data.Items, _items.IsWorldItemRegistered, _items.QueryJudgedItems());
+		using var landing = WorldItemLandingLookup.EnterReconcile();
 		foreach (var id in plan.Ids)
 		{
 			Ensure(id, plan);
@@ -291,7 +292,7 @@ internal sealed class StandingItemMaterializer
 			_objects.Remove(itemId);
 		}
 
-		if (RemoteItemSceneOps.FindWorldItem(itemId) != null) // Unity object — ==
+		if (WorldItemLandingLookup.Contains(itemId))
 		{
 			_log.LogDebug("[StandingItem] {Type} (id {ItemId}) already has a local object that this side did not create — not incarnated.", data.ItemId, itemId);
 			return;

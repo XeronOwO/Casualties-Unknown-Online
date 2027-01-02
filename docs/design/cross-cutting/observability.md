@@ -45,8 +45,12 @@ measure the whole dose and its terminal report. Keep the first increment and ter
   Save after two healthy readings or 30 seconds of slow updates. A stopped or timed-out episode
   remains suppressed until recovery. A subsequent freeze can still start a recording.
 - While armed the worker retains 50 readings at roughly 10 Hz.
-  On an automatic or manual start it samples Mono's managed thread stacks and Windows resource counters,
-  waiting 50 ms between rounds. Use the player's own Mono unwinder and Perfetto's packet stream.
+  On an automatic or manual start it samples managed thread stacks and Windows resource counters,
+  waiting 50 ms between rounds. Mono's all-thread unwinder can crash the player during generation.
+  Before a scene load or regeneration, finish the current walk and prevent new ones. Keep CPU,
+  memory, GC and heartbeat readings in the same Perfetto file and mark the gap in stack coverage.
+  Resume walks after a full frame in a stable menu or world. A load that never finishes still has
+  an independent watchdog and stop control.
   Intern each method and stack before its first use and flush every round. Keep earlier samples
   readable without shutdown, an index or a second file. A manual segment owns the writer until
   stopped. Stopping a freeze recording suppresses just that heartbeat. Recheck free space at

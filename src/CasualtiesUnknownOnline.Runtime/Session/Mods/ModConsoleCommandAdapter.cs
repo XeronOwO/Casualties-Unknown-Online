@@ -153,6 +153,7 @@ internal sealed class ModConsoleCommandAdapter(
 			}
 			return receipts.Run(executor, command.Name, stamp, [player], success, (_, id) => send(id), manifest.Id);
 		}
+		using var assembly = new ModItemAssembly();
 		return command.Invoke(new CommandInvocation(
 			command.Name,
 			alias,

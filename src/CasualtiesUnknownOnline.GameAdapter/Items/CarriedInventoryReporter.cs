@@ -61,6 +61,15 @@ internal sealed class CarriedInventoryReporter(
 	/// <summary>Generation arms registration one frame before the first capture can assign item ids.</summary>
 	internal bool RegistrationPending { get; private set; } = true;
 
+	internal void RegisterNewGear()
+	{
+		if (_session.Role == SessionRole.Guest && _session.SessionActive && PlayerCamera.main?.body != null
+			&& supplies.CanPublishInventory() && !HarmonyTraverse.IsGenerating())
+		{
+			_items.SendCarriedInventory(CaptureItems());
+		}
+	}
+
 	/// <summary>Pump: detect the generation-finished falling edge and open the
 	/// registration opportunity — the report itself goes out on the next frame, when
 	/// the runtime's cadence asks for it (that extra frame keeps the enumeration

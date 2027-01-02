@@ -326,6 +326,12 @@ internal static class OnlineUiHomeDrawer
 				},
 				width: PortFieldWidth));
 
+		if (ctx.CancelIpJoin is { } cancel)
+		{
+			page.Button("ip.cancel_join", ctx.T("ip.cancel_join"), cancel);
+			return;
+		}
+
 		page.Button(
 			"ip.join",
 			ctx.T("ip.join"),

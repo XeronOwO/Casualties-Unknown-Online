@@ -25,6 +25,11 @@ materials from the crafting body's items and hands the product over.
   recipe also updates when it gains or loses only some ingredients. The name and
   frame use green/red or white/gray. The intelligence indicator retains its own failure risk.
 
+- For text searches, apply the native name predicate to the visible recipes before sorting by
+  availability. Only matches need the inventory and nearby material scan. Keep the native item
+  filter, empty search and final selection path intact. The optional pinyin extension prepares
+  its embedded readings on a worker when enabled. Both search surfaces share the same complete
+  table, including a query that arrives during preparation.
 - On a native result refresh, CUO keeps prior result-row objects inactive under the list and reuses
   them at the native row-creation site. The game still chooses recipe visibility and order, then
   fills each row's position, text, image, color, tooltip and click binding. Reuse clears the prior

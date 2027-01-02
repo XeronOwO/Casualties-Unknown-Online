@@ -102,6 +102,13 @@ the item in place. A new run clears the window. Descent also retires outstanding
 The host projects carried sets from the accepted roots after registering their children. A child follows
 its current outermost container. An old holder's stamp cannot authorize a move after a handover.
 
+When a mod creates, fills and equips a new bag in one synchronous command or message handler,
+send the carried set before any later edit or drop. The host may commit the whole bag together
+only when every ID is new, distinct, nonzero and free of a previous refusal. Otherwise the
+ordinary registration rules protect existing ownership. Loose bags and interrupted operations
+keep their individual placements. A batch of world spawns and world-to-world relocations
+cannot change carried ownership, so those batches need no carried table rebuild.
+
 A normal use publishes the remaining portion. When native use exhausts a usable item that breaks at zero, the actor
 reports its destruction once through the regular removal path. Publishing zero first would also trigger native destruction on
 observers. During the gap before native removal and while the matching removal awaits a verdict, a correction for an earlier

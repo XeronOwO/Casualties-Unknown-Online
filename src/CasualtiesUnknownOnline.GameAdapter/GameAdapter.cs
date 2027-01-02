@@ -58,6 +58,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	private readonly GameAdapterDomains _domains;
 	internal NativeConsoleInput ConsoleInput => _domains.ConsoleInput;
+	internal ProfileStackWindow ProfileStacks => _domains.ProfileStacks;
 	private readonly GameAdapterBridge _bridge;
 	private readonly PlayerInteractionApply _playerInteraction;
 	private readonly RemoteIntentApplier _remoteInventoryApply;

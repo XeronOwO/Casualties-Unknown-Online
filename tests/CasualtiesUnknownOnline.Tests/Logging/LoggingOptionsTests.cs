@@ -90,6 +90,27 @@ public class LoggingOptionsTests
 		return reader.ReadToEnd();
 	}
 
+	[Theory]
+	[InlineData("\r\n")]
+	[InlineData("\n")]
+	[InlineData("")]
+	public void RollingFileProvider_SeparatesRecordsOnceAndPreservesStackFrames(string terminator)
+	{
+		var directory = NewLogDirectory();
+		var options = new MutableOptionsMonitor<LoggingOptions>(new LoggingOptions());
+		using (var provider = new RollingFileLoggerProvider(directory, legacyLogPath: null, options))
+		{
+			var logger = provider.CreateLogger("Test");
+			logger.LogError("Unity error\nfirst\n\nlast{End}", terminator);
+			logger.LogInformation("resumed");
+		}
+
+		var text = File.ReadAllText(Path.Combine(directory, "latest.log"));
+		var end = terminator.Length == 0 ? Environment.NewLine : terminator;
+		Assert.Contains("Unity error\nfirst\n\nlast" + end + "[", text);
+		Assert.Contains("resumed", text);
+	}
+
 	[Fact]
 	public void RollingFileProvider_DefaultInformation_SuppressesDebug_WritesInformation()
 	{

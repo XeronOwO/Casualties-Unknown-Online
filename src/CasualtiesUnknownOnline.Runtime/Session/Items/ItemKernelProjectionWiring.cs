@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session.ProjectionHealth;
 using Microsoft.Extensions.Logging;
@@ -104,8 +105,26 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 		_projectionHealth.Run("items", batch.GlobalRevision, () =>
 		{
 			_kernelBatchProjection.Apply(batch);
-			_arbitration.RebuildCarriedTableFromKernel();
+			if (!OnlyWorldPlacements(batch.Events))
+			{
+				_arbitration.RebuildCarriedTableFromKernel();
+			}
 		});
+	}
+
+	// Filling a loose bag used to rebuild every player's carried tree twice per
+	// child. Both the spawn and its world-to-world placement leave custody alone.
+	internal static bool OnlyWorldPlacements(IReadOnlyList<GameEvent> events)
+	{
+		foreach (var change in events)
+		{
+			if (change is not (ItemSpawnedEvent { Location.Kind: ItemLocationKind.World }
+				or ItemRelocatedEvent { OldLocation.Kind: ItemLocationKind.World, NewLocation.Kind: ItemLocationKind.World }))
+			{
+				return false;
+			}
+		}
+		return events.Count != 0;
 	}
 
 	/// <summary>Guest: a batch broadcast by the host was replayed into the local kernel — the items and the heater conversion it carries are surfaced here.</summary>

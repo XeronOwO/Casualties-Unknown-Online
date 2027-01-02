@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using Microsoft.Extensions.Logging;
@@ -107,29 +108,78 @@ public sealed class IpDirectSteamService(IpDirectTransport transport, ILogger<Ip
 		return true;
 	}
 
+	private IpDirectDial? _pending;
+
+	internal bool Joining => _pending != null;
+	internal bool JoinCompleted => _pending is { Completed: true };
+
+	internal bool BeginJoin(string host, int port, out string error)
+	{
+		if (!CanJoin(out error) || !transport.TryDial(host, port, out var attempt, out error))
+		{
+			return false;
+		}
+
+		_pending = attempt;
+		_ = Task.Run(attempt.Run);
+		return true;
+	}
+
+	internal void CancelJoin()
+	{
+		if (_pending is { } attempt)
+		{
+			_pending = null;
+			transport.CancelConnect(attempt);
+		}
+	}
+
+	internal bool FinishJoin(out string error)
+	{
+		if (_pending is not { Completed: true } attempt)
+		{
+			error = "No completed IP-direct join.";
+			return false;
+		}
+
+		_pending = null;
+		if (!transport.FinishConnect(attempt, out error))
+		{
+			return false;
+		}
+
+		EnterGuest(attempt.Host);
+		return true;
+	}
+
 	public bool Connect(string host, int port, out string error)
 	{
-		if (_isActive)
+		if (!CanJoin(out error) || !transport.Connect(host, port, out error))
+		{
+			return false;
+		}
+
+		EnterGuest(host);
+		return true;
+	}
+
+	private bool CanJoin(out string error)
+	{
+		if (_isActive || Joining)
 		{
 			error = "An IP-direct session is already active.";
 			return false;
 		}
 
-		if (!IpDisplayNamePolicy.TryValidate(_localDisplayName, out error))
-		{
-			return false;
-		}
+		return IpDisplayNamePolicy.TryValidate(_localDisplayName, out error);
+	}
 
-		if (!transport.Connect(host, port, out error))
-		{
-			return false;
-		}
-
+	private void EnterGuest(string host)
+	{
 		_isActive = true;
 		transport.PeerDisconnected += OnGuestConnectionClosed;
 		log.LogInformation("IP-direct lobby identity: joined host {Host} as peer {Peer}.", host, transport.LocalPeerId);
 		LobbyEntered?.Invoke(IpDirectTransport.HostPeerId);
-		return true;
 	}
 
 	/// <summary>Leaving the IP-direct lobby is ending the transport: the roster is the connection.</summary>
@@ -137,6 +187,7 @@ public sealed class IpDirectSteamService(IpDirectTransport transport, ILogger<Ip
 
 	public void Disconnect()
 	{
+		CancelJoin();
 		if (!_isActive)
 		{
 			return;

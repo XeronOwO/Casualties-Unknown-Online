@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading.Tasks;
 using CasualtiesUnknownOnline.PinyinSearch.Core.Search;
 using Xunit;
 
@@ -13,6 +14,18 @@ public class PinyinDictionaryTests
 {
 	/// <summary>The table is vendored whole (26k+ characters); a floor keeps a truncated or missing resource from passing.</summary>
 	private const int ReadingTableFloor = 20000;
+
+	[Fact]
+	public async Task PreparationAndEarlySearchShareTheCompleteTable()
+	{
+		var preparation = PinyinDictionary.PrepareAsync();
+		var readings = PinyinDictionary.Syllables('纤');
+		Assert.Same(preparation, PinyinDictionary.PrepareAsync());
+		await preparation;
+		Assert.True(PinyinDictionary.IsLoaded);
+		Assert.Equal(2, readings.Length);
+		Assert.Same(readings, PinyinDictionary.Syllables('纤'));
+	}
 
 	[Fact]
 	public void Syllables_LoadsTheEmbeddedReadingTable()

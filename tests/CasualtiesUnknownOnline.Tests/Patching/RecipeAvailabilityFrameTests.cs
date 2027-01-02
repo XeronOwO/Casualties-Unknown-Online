@@ -83,7 +83,10 @@ public sealed class RecipeAvailabilityFrameTests
 		Assert.Equal(OpCodes.Ldloc, code[add - 2].opcode);
 		Assert.Same(code[index - 1].operand, code[add - 2].operand);
 		Assert.True(code[add - 1].Calls(AccessTools.Method(typeof(RecipeAvailabilityFrame), nameof(RecipeAvailabilityFrame.Bind))));
-		Assert.Equal(original.Count + 5, code.Count);
+		var search = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(CraftingPatches.RecipeFramePatch), nameof(CraftingPatches.RecipeFramePatch.SearchCandidates))));
+		Assert.InRange(search, 1, create - 1);
+		Assert.Equal(OpCodes.Ldarg_0, code[search - 1].opcode);
+		Assert.Equal(original.Count + 6, code.Count);
 	}
 
 	[Fact]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 
 namespace CasualtiesUnknownOnline.PinyinSearch.Core.Search;
 
@@ -26,25 +27,26 @@ internal static class PinyinDictionary
 	private static readonly string[] ReadingSeparator = [", "];
 
 	private static readonly PinyinSyllable[] NoSyllables = [];
-	private static Dictionary<char, PinyinSyllable[]>? _map;
+	private static readonly Lazy<Dictionary<char, PinyinSyllable[]>> Table = new(Load);
+	private static readonly Lazy<Task> Preparation = new(() => Task.Run(() => { _ = Table.Value; }));
+
+	// The worker reads only the embedded data. An early query shares its load and
+	// never sees a partial character table. The first real search owns logging.
+	internal static Task PrepareAsync() => Preparation.Value;
+	internal static bool IsLoaded => Table.IsValueCreated;
 
 	/// <summary>Number of characters that carry at least one reading — 0 when the embedded table is missing.</summary>
-	public static int Count => Load().Count;
+	public static int Count => Table.Value.Count;
 
 	/// <summary>
 	/// The readings of one character (empty for anything that is not a
 	/// character in the table, including plain ASCII and digits).
 	/// </summary>
 	public static PinyinSyllable[] Syllables(char c) =>
-		Load().TryGetValue(c, out var found) ? found : NoSyllables;
+		Table.Value.TryGetValue(c, out var found) ? found : NoSyllables;
 
 	private static Dictionary<char, PinyinSyllable[]> Load()
 	{
-		if (_map is not null)
-		{
-			return _map;
-		}
-
 		var map = new Dictionary<char, PinyinSyllable[]>();
 		var assembly = typeof(PinyinDictionary).Assembly;
 		var resource = FindResource(assembly);
@@ -62,7 +64,6 @@ internal static class PinyinDictionary
 			}
 		}
 
-		_map = map;
 		return map;
 	}
 

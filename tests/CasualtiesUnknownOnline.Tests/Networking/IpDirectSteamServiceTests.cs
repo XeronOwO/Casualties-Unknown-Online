@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Steam;
@@ -27,6 +29,54 @@ public class IpDirectSteamServiceTests : IDisposable
 		_guestTransport = new IpDirectTransport(NullLogger<IpDirectTransport>.Instance);
 		_host = new IpDirectSteamService(_hostTransport, NullLogger<IpDirectSteamService>.Instance);
 		_guest = new IpDirectSteamService(_guestTransport, NullLogger<IpDirectSteamService>.Instance);
+	}
+
+	[Fact]
+	public void PendingJoin_CanBeCancelledDuringHandshakeAndRetriedBeforeTheOriginalTimeout()
+	{
+		using var silent = new TcpListener(IPAddress.Loopback, 0);
+		silent.Start();
+		_host.SetDisplayName("Alice");
+		_guest.SetDisplayName("Bob");
+		var enteredOn = 0;
+		_guest.LobbyEntered += _ => enteredOn = Environment.CurrentManagedThreadId;
+		Assert.True(_guest.BeginJoin("127.0.0.1", ((IPEndPoint)silent.LocalEndpoint).Port, out var error), error);
+		Assert.True(SpinWait.SpinUntil(silent.Pending, 3000));
+		using var socket = silent.AcceptTcpClient();
+		Assert.True(_guest.Joining);
+		Assert.False(_guest.JoinCompleted);
+		Assert.False(_guest.FinishJoin(out _));
+		Assert.False(_guest.BeginJoin("127.0.0.1", 0, out _));
+		Assert.False(_guestTransport.StartHost(0, out _));
+		_guest.CancelJoin();
+		Assert.False(_guest.Joining);
+		Assert.True(socket.Client.Poll(3000000, SelectMode.SelectRead));
+		Assert.True(_host.StartHost(0, out error), error);
+		Assert.True(_guest.BeginJoin("127.0.0.1", _hostTransport.BoundPort, out error), error);
+		Assert.True(SpinWait.SpinUntil(() => _guest.JoinCompleted, 5000));
+		Assert.False(_guest.IsActive);
+		Assert.False(_guestTransport.IsRunning);
+		Assert.Equal(0, enteredOn);
+		Assert.True(_guest.FinishJoin(out error), error);
+		Assert.Equal(Environment.CurrentManagedThreadId, enteredOn);
+		Assert.True(_guest.IsActive);
+		Assert.False(_guest.FinishJoin(out _));
+	}
+
+	[Fact]
+	public void LeavingBeforeTheMenuPumpsACompletedJoin_CannotEnterTheRoomLater()
+	{
+		_host.SetDisplayName("Alice");
+		_guest.SetDisplayName("Bob");
+		Assert.True(_host.StartHost(0, out var error), error);
+		Assert.True(_guest.BeginJoin("127.0.0.1", _hostTransport.BoundPort, out error), error);
+		Assert.True(SpinWait.SpinUntil(() => _guest.JoinCompleted, 5000));
+		_guest.Disconnect();
+		Assert.False(_guest.FinishJoin(out _));
+		Assert.False(_guest.IsActive);
+		Assert.False(_guestTransport.IsRunning);
+		Assert.Empty(_guestTransport.ActiveRemotePeers);
+		Assert.True(_guest.StartHost(0, out error), error);
 	}
 
 	[Fact]

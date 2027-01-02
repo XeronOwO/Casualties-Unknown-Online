@@ -16,6 +16,21 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 [Trait("Category", "Integration")]
 public class RemoteMedicalContractTests
 {
+	[Theory]
+	[InlineData(1.09f, 1f)]
+	[InlineData(-1.1f, -1f)]
+	[InlineData(0.15f, 0.15f)]
+	[InlineData(float.NaN, 0f)]
+	[InlineData(float.PositiveInfinity, 1f)]
+	[InlineData(float.NegativeInfinity, -1f)]
+	public void EcgDisplaySample_PreservesNormalSignalsAndClipsAtTheGraphEdges(float sample, float expected)
+	{
+		var patch = GameAssemblyHost.Adapter.GetType(
+			"CasualtiesUnknownOnline.GameAdapter.Patches.RemoteMedicalPatches+EcgGraphPatch", throwOnError: true)!;
+		var display = patch.GetMethod("DisplaySample", BindingFlags.NonPublic | BindingFlags.Static)!;
+		Assert.Equal(expected, (float)display.Invoke(null, [sample])!);
+	}
+
 	[Fact]
 	public void IRemoteMedicalPresentation_ExposesNativeMedicalSurface()
 	{

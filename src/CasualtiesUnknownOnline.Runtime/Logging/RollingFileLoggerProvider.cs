@@ -155,7 +155,14 @@ public sealed class RollingFileLoggerProvider : ILoggerProvider
 		{
 			lock (_sync)
 			{
-				_writer?.WriteLine(line);
+				if (line.EndsWith("\n", StringComparison.Ordinal))
+				{
+					_writer?.Write(line);
+				}
+				else
+				{
+					_writer?.WriteLine(line);
+				}
 			}
 		}
 		catch

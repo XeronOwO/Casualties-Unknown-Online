@@ -128,6 +128,36 @@ public class StandingItemPlanTests
 	}
 
 	[Fact]
+	public void AFullPackReadsItsSnapshotOnceAndKeepsTheFirstPayload()
+	{
+		var shells = Enumerable.Range(1, 60).Select(i => Row((ulong)i, "shell")).ToArray();
+		var pack = Row(61, "belt", shells);
+		var snapshot = new CountingSnapshot([pack, Row(1, "duplicate"), Row(62, "stale")]);
+		var rows = shells.Select(s => (s.InstanceId, 61UL)).Append((61UL, 0UL)).ToArray();
+		var plan = PlanOfRows(11, snapshot, rows);
+
+		Assert.Equal(61, Count(plan));
+		Assert.Equal(61UL, Ids(plan)[0]);
+		Assert.Same(shells[0], RowOf(plan, 1));
+		Assert.Same(shells[59], RowOf(plan, 60));
+		Assert.False(Contains(plan, 62));
+		Assert.Equal(1, snapshot.Walks);
+	}
+
+	private sealed class CountingSnapshot(CharacterItemMsg[] source) : IReadOnlyList<CharacterItemMsg>
+	{
+		internal int Walks { get; private set; }
+		public int Count => source.Length;
+		public CharacterItemMsg this[int index] => source[index];
+		public IEnumerator<CharacterItemMsg> GetEnumerator()
+		{
+			Walks++;
+			return ((IEnumerable<CharacterItemMsg>)source).GetEnumerator();
+		}
+		IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+	}
+
+	[Fact]
 	public void TheSwitchedPlan_FallsBackToTheSnapshotWhenTheKernelHasNoRow()
 	{
 		var snapshot = new[] { Row(301, "trashbag", Row(302, "waterbottle")) };

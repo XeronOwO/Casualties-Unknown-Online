@@ -44,8 +44,41 @@ internal sealed class IpDirectActions
 	/// <summary>The last action's user-facing error, or null when the last action succeeded or no action ran.</summary>
 	internal string? LastError { get; private set; }
 
+	private (string Address, int Port, string Name) _destination;
+	internal bool Joining => _ipSteam.Joining;
+
+	internal void CancelJoin() => _ipSteam.CancelJoin();
+
+	internal void Update(bool joiningFromHome)
+	{
+		if (!Joining)
+		{
+			return;
+		}
+
+		if (!joiningFromHome || _destination != (_config.JoinAddress.Trim(), _config.JoinPort, _config.DisplayName) || !CanJoinHost())
+		{
+			CancelJoin();
+			return;
+		}
+
+		if (!_ipSteam.JoinCompleted)
+		{
+			return;
+		}
+
+		_router.UseIpDirect();
+		if (!_ipSteam.FinishJoin(out var error))
+		{
+			_router.UseSteam();
+			_logger.LogWarning("IP-direct join failed: {Error}", error);
+			LastError = _localization.T("ip.join_failed");
+		}
+	}
+
 	internal bool CreateHost()
 	{
+		CancelJoin();
 		if (!CanCreateHost())
 		{
 			return false;
@@ -90,14 +123,14 @@ internal sealed class IpDirectActions
 		}
 
 		_ipSteam.SetDisplayName(_config.DisplayName);
-		_router.UseIpDirect();
-		if (!_ipSteam.Connect(address.Trim(), port, out var error))
+		if (!_ipSteam.BeginJoin(address.Trim(), port, out var error))
 		{
-			LastError = error;
-			_router.UseSteam();
+			_logger.LogWarning("Could not start IP-direct join: {Error}", error);
+			LastError = _localization.T("ip.join_failed");
 			return false;
 		}
 
+		_destination = (address.Trim(), port, _config.DisplayName);
 		LastError = null;
 		return true;
 	}

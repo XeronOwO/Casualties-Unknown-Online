@@ -30,6 +30,22 @@ internal static class CraftingPatches
 
 		internal static bool RowPoolingReady { get; private set; }
 
+		// An availability check enumerates every carried item and scans nearby colliders.
+		// Drop unrelated names before the native sort asks for availability. Leave its
+		// final predicate, item-filter path, visibility rules and selection untouched.
+		internal static List<Recipe> SearchCandidates(Item? itemFilter, PlayerCamera camera)
+		{
+			var candidates = Recipes.GetVisibleRecipes(itemFilter);
+			var query = camera.recipeFilter;
+			if (itemFilter || string.IsNullOrEmpty(query))
+			{
+				return candidates;
+			}
+
+			// The optional Pinyin extension participates through this same native overload.
+			return candidates.FindAll(recipe => recipe.simpleName.Contains(query, StringComparison.OrdinalIgnoreCase));
+		}
+
 		private static void Prefix(PlayerCamera __instance)
 		{
 			if (!RowPoolingReady || __instance.recipeListContent == null || RecipeObjectsField?.FieldType != typeof(List<GameObject>))
@@ -99,6 +115,13 @@ internal static class CraftingPatches
 				new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(code[read]),
 				new CodeInstruction(OpCodes.Stloc, recipe)
 			]);
+			var visible = AccessTools.Method(typeof(Recipes), nameof(Recipes.GetVisibleRecipes), [typeof(Item)]);
+			var scan = code.FindIndex(op => op.Calls(visible));
+			if (scan >= 0 && scan < read && scan == code.FindLastIndex(op => op.Calls(visible)))
+			{
+				code[scan].operand = AccessTools.Method(typeof(RecipeFramePatch), nameof(SearchCandidates));
+				code.Insert(scan, new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(code[scan]));
+			}
 			return code;
 		}
 	}

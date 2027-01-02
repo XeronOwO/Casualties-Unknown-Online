@@ -96,18 +96,24 @@ internal sealed class CraftCommandsCase : AcceptanceCase
 				Require(xs.Max() - xs.Min() > 3, "both tables appeared at a stale position");
 				context.Read(peer == host ? "host tables" : "guest tables", sites);
 			}
-			Task<JsonElement> Bags(string side) => fixture.ReadAsync(side, "grant-census", token,
-				("id", "largegravbag"), ("member", member));
-			static string[] Ids(JsonElement row) => [.. row.GetProperty("ids").EnumerateArray().Select(id => id.GetString()!).Order()];
-			var original = Ids(await Bags(host));
+			Task<JsonElement> Gear(string side) => fixture.ReadAsync(side, "craft-loadout", token);
+			var original = (await Gear(host)).GetProperty("roots").EnumerateArray().Select(x => Text(x, "id")).ToHashSet();
+			async Task<int> Unclaimed()
+			{
+				var result = await context.Session.LogTailAsync(guest, "ItemContainerSync refused", 1, token);
+				return result is { } log && int.TryParse(Text(log, "count"), out var count) && count >= 0
+					? count : throw new AssertionException("missing guest log");
+			}
+			var refusals = await Unclaimed();
 			await Run(guest, "/oploots @a", token);
 			await Pair("expedition equipment", r => Number(r, "intelligence") == 25 && HasItem(r, "materialpouch")
 				&& HasItem(r, "brainsurgerykit"));
-			// An occupied hand leaves the new bag on the ground. Count both carried and loose identities.
-			var hostBags = await UntilAsync(() => Bags(host), row => Ids(row).Except(original).Count() == 6, "six new bags", token);
-			var guestBags = await UntilAsync(() => Bags(guest), row => Ids(row).SequenceEqual(Ids(hostBags)), "same bags", token);
-			context.Read("host loadout bags", hostBags);
-			context.Read("guest loadout bags", guestBags);
+			var hostGear = await UntilAsync(() => Gear(host), row => Complete(row, original), "host packed gear", token);
+			var guestGear = await UntilAsync(() => Gear(guest), row => Complete(row, original), "guest packed gear", token);
+			Require(Facts(hostGear, original).SequenceEqual(Facts(guestGear, original)), "gear ownership or contents differ");
+			Require(await Unclaimed() == refusals, "the host refused a new container before later inventory repair");
+			context.Read("host loadout", hostGear);
+			context.Read("guest loadout", guestGear);
 		}
 		finally
 		{
@@ -121,5 +127,28 @@ internal sealed class CraftCommandsCase : AcceptanceCase
 				await Run(host, "/gamerule allowMemberCheatVerbs false", cleanup.Token);
 			}
 		}
+	}
+
+	private static IEnumerable<JsonElement> Added(JsonElement state, HashSet<string> original) =>
+		state.GetProperty("roots").EnumerateArray().Where(row => !original.Contains(Text(row, "id")));
+
+	private static IEnumerable<string> Facts(JsonElement state, HashSet<string> original) =>
+		Added(state, original).Select(row => row.GetRawText()).Order(StringComparer.Ordinal);
+
+	private static bool Complete(JsonElement state, HashSet<string> original)
+	{
+		// Starting slots may be full. A loose pack and a worn pack have different custody,
+		// but both must have every child in the scene as well as in the replicated state.
+		if (state.GetProperty("mismatches").EnumerateArray().Any(x => !original.Contains(x.GetString()!.Split('/')[0])))
+		{
+			return false;
+		}
+		var gear = Added(state, original).ToArray();
+		var expected = new[] { 1, 6, 7, 9, 9, 10, 16, 21, 38, 60 };
+		return gear.Select(row => row.GetProperty("children").GetArrayLength()).Order()
+				.SequenceEqual(expected.Concat(expected).Order())
+			&& gear.Count(row => Text(row, "name") == "largegravbag") == 6
+			&& new[] { "host", "guest" }.All(owner => gear.Any(row => Text(row, "name") == "materialpouch"
+				&& Text(row, "owner") == owner && row.GetProperty("children").GetArrayLength() == 38));
 	}
 }

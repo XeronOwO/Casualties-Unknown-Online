@@ -67,15 +67,6 @@ internal sealed class OnlineMenuInputGuard(
 		}
 	}
 
-	/// <summary>Pump: pick up menu buttons created after the modal opened.</summary>
-	internal void Update()
-	{
-		if (_modal)
-		{
-			CaptureAdaptiveButtons();
-		}
-	}
-
 	private void BeginModal()
 	{
 		var buttonCount = CaptureAdaptiveButtons();

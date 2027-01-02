@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -36,6 +37,59 @@ public class CarriedInventoryRegistrationTests
 
 	private static void Register(TestNode guest, params CharacterItemMsg[] items) =>
 		guest.Services.GetRequiredService<IItemControl>().SendCarriedInventory(items);
+
+	[Fact]
+	public void NewPackedGear_RegistersAsOneTreeAndKeepsItsOwnerOnBothPeers()
+	{
+		using var w = ItemSimWorld.Create();
+		Register(w.G1, Item(101));
+		w.Driver.Tick(50);
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var commits = 0;
+		kernel.BatchCommitted += _ => commits++;
+		var belt = Item(202, "bandolier");
+		belt.SlotIndex = -3;
+		for (ulong i = 1; i <= 60; i++)
+		{
+			belt.Contents.Add(Item(202 + i, "12gauge"));
+		}
+		Register(w.G1, Item(101), belt);
+		w.Driver.Tick(100);
+		Assert.Equal(1, commits);
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			var facts = node.Services.GetRequiredService<ItemKernelAuthority>();
+			Assert.Equal(ItemLocationKind.Carried, facts.FindItem(202)!.Value.Location.Kind);
+			foreach (var shell in belt.Contents)
+			{
+				var location = facts.FindItem(shell.InstanceId)!.Value.Location;
+				Assert.Equal(ItemLocationKind.Contained, location.Kind);
+				Assert.Equal(202UL, location.ParentItemId);
+				Assert.Equal(w.G1.SteamId, location.Owner.Value);
+			}
+		}
+		Register(w.G1, belt);
+		w.Driver.Tick(100);
+		Assert.Equal(1, commits);
+	}
+
+	[Fact]
+	public void NewBagCannotClaimAnExistingOrRefusedChildAlongsideNewContents()
+	{
+		using var w = ItemSimWorld.Create();
+		Register(w.G2, Item(302));
+		w.Driver.Tick(50);
+		w.Host.Services.GetRequiredService<RefusedItemCreations>().Record(303, RejectionReason.Conflict);
+		var bag = Item(301, "trashbag");
+		bag.Contents.AddRange([Item(302), Item(303), Item(304), Item(304), Item(0)]);
+		Register(w.G1, bag);
+		w.Driver.Tick(100);
+		Assert.Equal(w.G2.SteamId, w.KernelRow(302)!.Value.Location.Owner.Value);
+		Assert.Null(w.KernelRow(303));
+		Assert.Null(w.KernelRow(0));
+		var child = Assert.Single(Transferred(w, w.G1, 301)!.Contents);
+		Assert.Equal(304UL, child.InstanceId);
+	}
 
 	private static CharacterItemMsg? Transferred(ItemSimWorld world, TestNode guest, ulong itemId)
 	{

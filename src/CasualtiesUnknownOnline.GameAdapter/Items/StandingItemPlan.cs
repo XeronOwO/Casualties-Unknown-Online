@@ -95,15 +95,15 @@ internal sealed class StandingItemPlan
 		}
 
 		var plan = new StandingItemPlan(owner);
+		plan.IndexPayloads(items, owned);
 		foreach (var id in ParentsFirst(owned))
 		{
-			if (!plan.TryFindRow(items, id, out var payload))
+			if (!plan._rows.ContainsKey(id))
 			{
 				continue;
 			}
 
 			var parent = owned[id];
-			plan._rows[id] = payload;
 			plan._parents[id] = owned.ContainsKey(parent) ? parent : 0;
 			plan._ids.Add(id);
 		}
@@ -116,53 +116,41 @@ internal sealed class StandingItemPlan
 	{
 		var ordered = new List<ulong>(owned.Count);
 		var placed = new HashSet<ulong>();
+		var chain = new List<ulong>();
 		foreach (var id in owned.Keys)
 		{
-			var chain = new List<ulong>();
+			chain.Clear();
 			var cursor = id;
-			while (owned.ContainsKey(cursor) && placed.Add(cursor))
+			while (cursor != 0 && owned.TryGetValue(cursor, out var parent) && placed.Add(cursor))
 			{
 				chain.Add(cursor);
-				var parent = owned[cursor];
-				if (parent == 0 || !owned.ContainsKey(parent))
-				{
-					break;
-				}
-
 				cursor = parent;
 			}
 
 			for (var i = chain.Count - 1; i >= 0; i--)
 			{
-				if (!ordered.Contains(chain[i]))
-				{
-					ordered.Add(chain[i]);
-				}
+				ordered.Add(chain[i]);
 			}
 		}
 
 		return ordered;
 	}
 
-	/// <summary>The snapshot's own row for an id, at any depth of the carried tree.</summary>
-	private bool TryFindRow(IReadOnlyList<CharacterItemMsg> items, ulong instanceId, out CharacterItemMsg row)
+	/// <summary>Walk the snapshot once, keeping the first payload for each authoritative id.</summary>
+	private void IndexPayloads(IReadOnlyList<CharacterItemMsg> items, IReadOnlyDictionary<ulong, ulong> owned)
 	{
 		foreach (var item in items)
 		{
-			if (item.InstanceId == instanceId)
+			if (item.InstanceId != 0 && owned.ContainsKey(item.InstanceId))
 			{
-				row = item;
-				return true;
+				_rows.TryAdd(item.InstanceId, item);
 			}
 
-			if (TryFindRow(item.Contents, instanceId, out row))
+			if (item.Contents.Count > 0)
 			{
-				return true;
+				IndexPayloads(item.Contents, owned);
 			}
 		}
-
-		row = null!;
-		return false;
 	}
 
 	/// <summary>Whether the data asks for this id.</summary>

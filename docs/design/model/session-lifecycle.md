@@ -10,6 +10,10 @@ rejoined party to find the same world, the same items and the same progress.
 
 ## Rules and states
 
+- Direct joins dial and negotiate on a worker. Join becomes Cancel while pending. Editing the
+  destination or display name, leaving the page, switching transport or starting a different
+  activity discards the pending socket. Only the game thread can accept the current result
+  and publish the session. On failure the address remains editable for a retry.
 - The direct transport knows when a socket has closed. While the roster waits for confirmation, the sender skips
   that link before encoding a frame or counting an attempt. Other members still receive each update. A new link
   is immediately eligible for handshake and entry repair. A lobby omission alone never suppresses delivery on

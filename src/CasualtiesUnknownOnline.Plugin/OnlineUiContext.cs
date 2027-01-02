@@ -119,6 +119,7 @@ internal sealed class OnlineUiContext
 
 	internal string? LastJoinError;
 	internal string? LastIpError;
+	internal Action? CancelIpJoin;
 
 	internal OnlineUiWindowState State = null!;
 

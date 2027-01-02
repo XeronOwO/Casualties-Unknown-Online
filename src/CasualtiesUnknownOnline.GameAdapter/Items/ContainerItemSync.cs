@@ -2,6 +2,7 @@ using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using CommitStatus = CasualtiesUnknownOnline.GameAdapter.Items.ItemReportCommitter.CommitStatus;
@@ -79,6 +80,25 @@ internal sealed class ContainerItemSync(
 			departure = source;
 		}
 
+		var kind = ContainerLoadClassifier.Classify(ItemWorldSync.IsWorldItem(item), departure, wasWorldItem);
+		if (ModItemAssembly.Current is { } assembly && item.transform.parent != null && item.transform.parent.GetComponent<Item>() is { } bag)
+		{
+			// Only a first placement can be folded into a newly equipped bag.
+			// A real departure still reports its move in this bracket.
+			if (departure == null && kind == ContainerLoadClassifier.Kind.WorldContainerDrop
+				&& unregisteredPosition.HasValue && bag.GetComponent<ItemInstanceId>() == null
+				&& assembly.Stage(bag, item, () => ReportPlacement(item, kind, unregisteredPosition)))
+			{
+				return;
+			}
+			assembly.Flush(bag);
+		}
+
+		ReportPlacement(item, kind, unregisteredPosition);
+	}
+
+	private void ReportPlacement(Item item, ContainerLoadClassifier.Kind kind, Vector2? unregisteredPosition)
+	{
 		var itemId = _ids.EnsureId(item);
 		if (itemId == 0)
 		{
@@ -87,7 +107,7 @@ internal sealed class ContainerItemSync(
 
 		var op = _trace.NextOperationId();
 
-		switch (ContainerLoadClassifier.Classify(ItemWorldSync.IsWorldItem(item), departure, wasWorldItem))
+		switch (kind)
 		{
 			case ContainerLoadClassifier.Kind.Pickup:
 				ReportWorldItemIntoBodyContainer(item, itemId, op, unregisteredPosition);

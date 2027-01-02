@@ -44,7 +44,7 @@ internal sealed class ItemCookReplayApplier(
 			// object would otherwise answer the check and keep the steak from ever being materialized.
 			_standing.Retire(cooked.ItemId, "the cooked row is a world fact");
 
-			if (ItemApplication.FindWorldItem(cooked.ItemId) != null) // Unity object — ==; reliable-channel duplicate
+			if (WorldItemLandingLookup.Contains(cooked.ItemId))
 			{
 				_log.LogInformation("[ItemCook] cooked item {Cooked} already present — duplicate event ignored.", cooked.ItemId);
 				return;

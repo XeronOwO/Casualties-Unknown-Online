@@ -21,6 +21,7 @@ internal sealed class PlayProfiler : IDisposable
 	private readonly string _build;
 	private readonly int _mainId = Thread.CurrentThread.ManagedThreadId;
 	private readonly Func<Dictionary<Thread, StackTrace>>? _capture;
+	private readonly ProfileStackWindow? _window;
 	private readonly AutoResetEvent _wake = new(false);
 	private readonly ConcurrentQueue<ProfileNotice> _notices = new();
 	private readonly ProfileTrigger _trigger = new();
@@ -37,11 +38,13 @@ internal sealed class PlayProfiler : IDisposable
 	private int _request;
 	private uint _nativeId;
 
-	internal PlayProfiler(string directory, string build, Func<Dictionary<Thread, StackTrace>>? capture = null)
+	internal PlayProfiler(string directory, string build, Func<Dictionary<Thread, StackTrace>>? capture = null,
+		ProfileStackWindow? window = null)
 	{
 		_directory = directory;
 		_build = build;
 		_capture = capture;
+		_window = window;
 	}
 
 	internal ProfileSegment? Active => _active;
@@ -237,7 +240,7 @@ internal sealed class PlayProfiler : IDisposable
 		var initial = Read(meter, start, beat, rate);
 		// Take the first sample before paying for directory creation and serializer warmup.
 		var beforeFirst = Stopwatch.GetTimestamp();
-		var first = capture();
+		var first = Capture();
 		var cost = Elapsed(beforeFirst);
 		Directory.CreateDirectory(_directory);
 		var volume = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(_directory))!);
@@ -258,6 +261,7 @@ internal sealed class PlayProfiler : IDisposable
 		}
 		_history.Clear();
 		trace.Mark(start, slowdown?.Description ?? (manual ? "Manual start" : $"Stall detected at {initial.Gap:F0} ms"));
+		var countersOnly = false;
 		Append(initial, first, cost);
 		_notices.Enqueue(new ProfileNotice(segment, "start"));
 
@@ -296,7 +300,7 @@ internal sealed class PlayProfiler : IDisposable
 			}
 			var sample = Read(meter, Stopwatch.GetTimestamp(), current, _rate);
 			var before = Stopwatch.GetTimestamp();
-			var stacks = capture();
+			var stacks = Capture();
 			Append(sample, stacks, Elapsed(before));
 		}
 
@@ -320,9 +324,21 @@ internal sealed class PlayProfiler : IDisposable
 		_active = null;
 		_notices.Enqueue(new ProfileNotice(segment, reason));
 
-		void Append(ProfileMetrics metrics, Dictionary<Thread, StackTrace> stacks, double elapsed)
+		Dictionary<Thread, StackTrace>? Capture() =>
+			_window == null ? capture() : _window.Capture(capture);
+
+		void Append(ProfileMetrics metrics, Dictionary<Thread, StackTrace>? stacks, double elapsed)
 		{
+			if (countersOnly != (stacks == null))
+			{
+				countersOnly = stacks == null;
+				trace.Mark(metrics.Time, countersOnly ? "Loading - counters only" : "Managed stack sampling resumed");
+			}
 			trace.Observe(metrics, stacks, elapsed);
+			if (countersOnly)
+			{
+				file.Flush();
+			}
 			segment.TotalCostMs += elapsed;
 			segment.PeakCostMs = Math.Max(elapsed, segment.PeakCostMs);
 			segment.Samples++;

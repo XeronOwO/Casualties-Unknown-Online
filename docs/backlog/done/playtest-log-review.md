@@ -59,7 +59,7 @@ The [storefront](../done/trader-shop-layout.md) and
 [trader state](../done/trader-session-consistency.md) records cover the
 reproduction, item lookup correction and actual two-client checks.
 The follow-up also verified bargaining agreement. Preserve full exception
-stacks during the optional [line ending cleanup](../todo/session-responsiveness.md).
+stacks during the optional [line ending cleanup](session-responsiveness.md).
 
 ## All warnings
 
@@ -81,7 +81,7 @@ stacks during the optional [line ending cleanup](../todo/session-responsiveness.
 | Turret drop rejection | 0 | 8 | One turret, four rejected duplicate items reported at two layers. The guest materialized the host's three scrap and one circuit board before removing the four local copies. Correct duplicate prevention. |
 | Pod not ready | 0 | 2 | The host independently recorded one member missing on both attempts. The subsequent attempt proceeded. The proximity rule worked. |
 | Old run state | 1 | 0 | A packet for an earlier run was discarded. Two further debug records describe the same guard. It protected the new run. |
-| Crafting refresh | 0 | 1 | Guest loader only. The 81.1 ms search was followed by a 103.8 ms frame gap. Check first and repeat searches in [session responsiveness](../todo/session-responsiveness.md). |
+| Crafting refresh | 0 | 1 | Guest loader only. The 81.1 ms search was followed by a 103.8 ms frame gap. Check first and repeat searches in [session responsiveness](session-responsiveness.md). |
 | Total | 794 | 872 | No unassigned warning or error records in the supplied streams. |
 
 ## Profiling and limits
@@ -91,7 +91,7 @@ build. None contained error, fatal or warning markers. The joint stall
 has its own [reproduction and correction](../done/stall-during-shared-play.md).
 The five host slow-frame captures, four guest connection waits and
 three guest gaps without managed stacks belong to
-[session responsiveness](../todo/session-responsiveness.md). The absent
+[session responsiveness](session-responsiveness.md). The absent
 stacks prevent assigning a cause to the latter gaps.
 
 The surrounding lower-severity records also revealed eight discarded

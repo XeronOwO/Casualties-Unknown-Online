@@ -240,7 +240,9 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 			{
 				return "the suite started a fresh run (" + dispatch + "; host in-world after " + startDeadline.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s)";
 			}
-			if (driveGuest && !IsTrue(state, "inWorld") && state.TryGetProperty("members", out var members) && members.GetArrayLength() != 0)
+			// The host waits for choices before loading. The in-world roster is
+			// necessarily empty while a handshaken guest still needs to confirm.
+			if (driveGuest && !IsTrue(state, "inWorld") && MembersOf(state, "handshakenMembers") is { Length: > 0 })
 			{
 				await ReadJoiningMemberAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
 			}
@@ -368,8 +370,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 
 		if (IsTrue(state, "inWorld"))
 		{
-			await TryActionAsync(url, "leave-world", cancellationToken).ConfigureAwait(false);
-			await WaitWorldExitAsync(url, cancellationToken).ConfigureAwait(false);
+			await LeavePreviousRunAsync(url, state, cancellationToken).ConfigureAwait(false);
 		}
 
 		var deadline = Stopwatch.StartNew();
@@ -550,12 +551,13 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 	}
 
 	/// <summary>Leaves the member at the menu before a case starts the next world or join.</summary>
-	public async Task LeaveMemberSessionAndWorldAsync(CancellationToken cancellationToken)
+	public async Task LeaveMemberSessionAndWorldAsync(CancellationToken cancellationToken, string? memberUrl = null)
 	{
-		var state = await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		var url = memberUrl ?? _options.MemberUrl;
+		var state = await ClearMemberSessionAsync(cancellationToken, url).ConfigureAwait(false);
 		if (!IsAtMenu(state))
 		{
-			state = await WaitUntilAsync(_options.MemberUrl, IsAtMenu, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+			state = await WaitUntilAsync(url, IsAtMenu, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
 		}
 
 		if (!IsAtMenu(state))
@@ -567,6 +569,21 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 
 		static bool IsAtMenu(JsonElement reading) =>
 			IsTrue(reading, "ok") && !IsTrue(reading, "inWorld") && !IsTrue(reading, "active") && StringValue(reading, "role") == "None";
+	}
+
+	private async Task LeavePreviousRunAsync(string url, JsonElement state, CancellationToken cancellationToken)
+	{
+		// A connected guest that only loads the menu immediately follows the old host
+		// back into the previous world. Drop that session before the next handshake.
+		if (IsTrue(state, "active") || StringValue(state, "role") == "Guest")
+		{
+			await LeaveMemberSessionAndWorldAsync(cancellationToken, url).ConfigureAwait(false);
+		}
+		else if (IsTrue(state, "inWorld"))
+		{
+			await TryActionAsync(url, "leave-world", cancellationToken).ConfigureAwait(false);
+			await WaitWorldExitAsync(url, cancellationToken).ConfigureAwait(false);
+		}
 	}
 	/// <summary>
 	/// Joins the IP-direct session before the host opens its world. The host's start message is sent
@@ -780,8 +797,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 			// joiner refuses while THIS client is still generating a world ("IP-direct start
 			// refused: a world is running or generating"), so the wait is the judge.
 			runNote = $"the member was in the world on run {memberRunId} while the host was on run {hostRunId}, so it left that world";
-			await TryActionAsync(_options.MemberUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-			await WaitWorldExitAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
+			await LeavePreviousRunAsync(_options.MemberUrl, state, cancellationToken).ConfigureAwait(false);
 			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
 		}
 		// The window can be closed (a case pressed Escape) or the client can still be loading after
@@ -838,8 +854,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 				if (memberRun != hostRun)
 				{
 					runNote ??= $"the member was in the world on run {memberRun} while the host was on run {hostRun}, so it left that world";
-					await TryActionAsync(_options.MemberUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-					await WaitWorldExitAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
+					await LeavePreviousRunAsync(_options.MemberUrl, state, cancellationToken).ConfigureAwait(false);
 					continue;
 				}
 
@@ -1250,22 +1265,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 		// pair whose handshake is visible on the current host can skip the pairing.
 		if (!reuseSession && memberState is { } previousMember)
 		{
-			if (IsTrue(previousMember, "inWorld"))
-			{
-				// A member left in an older world is asked to leave it through its own game path. The
-				// client is NEVER restarted for this: a restart throws away the session being measured
-				// and hides the defect that left it there (the user's rule, 2026-11-14).
-				await TryActionAsync(_options.MemberUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-				await WaitWorldExitAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
-			}
-
-			// Leaving the world does not clear a Guest session: the role and `active` stay behind while
-			// the host's new run knows nothing of that member. The suite starts a fresh pair, so it
-			// clears the stale session through the game's own Home > Leave control before joining.
-			if (IsTrue(previousMember, "active") || string.Equals(StringValue(previousMember, "role"), "Guest", StringComparison.Ordinal))
-			{
-				await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
-			}
+			await LeavePreviousRunAsync(_options.MemberUrl, previousMember, cancellationToken).ConfigureAwait(false);
 		}
 
 		// The default overlaps the host's generation with the member's join. Serial pairing made the

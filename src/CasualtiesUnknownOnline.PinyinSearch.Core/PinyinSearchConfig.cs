@@ -1,5 +1,6 @@
 using System;
 using BepInEx.Configuration;
+using CasualtiesUnknownOnline.PinyinSearch.Core.Search;
 
 namespace CasualtiesUnknownOnline.PinyinSearch.Core;
 
@@ -44,8 +45,22 @@ internal static class PinyinSearchConfig
 	/// </summary>
 	internal static ConfigEntry<bool> Bind(ConfigFile config, bool defaultEnabled)
 	{
+		if (_enabled is not null)
+		{
+			_enabled.SettingChanged -= PrepareIfEnabled;
+		}
 		_enabled = config.Bind(Section, Key, defaultEnabled, Description);
+		_enabled.SettingChanged += PrepareIfEnabled;
+		PrepareIfEnabled(_enabled, EventArgs.Empty);
 		Bound?.Invoke(_enabled);
 		return _enabled;
+	}
+
+	private static void PrepareIfEnabled(object? sender, EventArgs args)
+	{
+		if (IsEnabled)
+		{
+			_ = PinyinDictionary.PrepareAsync();
+		}
 	}
 }

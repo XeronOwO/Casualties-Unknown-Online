@@ -241,7 +241,7 @@ docs/backlog/done/spectator-scene-bounds.md | keep | index | docs/backlog/README
 docs/backlog/done/stall-during-shared-play.md | keep | index | docs/backlog/README.md
 docs/backlog/done/party-character-readiness.md | keep | index | docs/backlog/README.md
 docs/backlog/done/playtest-log-review.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/session-responsiveness.md | keep | index | docs/backlog/README.md
+docs/backlog/done/session-responsiveness.md | keep | index | docs/backlog/README.md
 docs/backlog/done/trader-session-consistency.md | keep | index | docs/backlog/README.md
 docs/backlog/done/trader-shop-layout.md | keep | index | docs/backlog/README.md
 docs/backlog/done/world-combat-replication.md | keep | index | docs/backlog/README.md

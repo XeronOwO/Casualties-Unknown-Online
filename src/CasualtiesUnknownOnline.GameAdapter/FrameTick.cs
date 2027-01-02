@@ -23,10 +23,14 @@ internal sealed class FrameTick(
 
 	internal void Run()
 	{
+		var menu = PreRunScript.instance;
+		var stable = menu != null
+			? !HarmonyTraverse.HasStartedLoading(menu)
+			: domains.Run.IsInWorld && HarmonyTraverse.HasLiveWorld && !HarmonyTraverse.IsRegenerating();
+		domains.ProfileStacks.ObserveFrame(stable && !domains.Run.IsEnteringWorld);
 		var frameStopwatch = latency.IsEnabled ? Stopwatch.StartNew() : null;
 		domains.GuestMenu.Update();
 		domains.RunSettingsRange.Update();
-		domains.MenuInput.Update();
 		if (!domains.SaveCutSeam.LeaveGuestWorldBeforeTick())
 		{
 			TickRunAndWorld();

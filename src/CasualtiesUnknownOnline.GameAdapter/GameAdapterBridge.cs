@@ -7,10 +7,11 @@ using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using Microsoft.Extensions.Logging;
@@ -147,6 +148,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void OnSceneLoadBegin()
 	{
+		domains.ProfileStacks.Pause();
 		domains.ItemWorldSync.SuppressDestroys();
 		domains.EntitySpawnSync.ForgetScene();
 		// A scene change destroys the PlayerCamera the drag lived on: no while-dragging frame will clear the
@@ -214,8 +216,18 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	}
 
 	/// <summary>Report the item event first. The publisher keeps the request until any deferred drop settles.</summary>
-	public void OnInventoryChanged() =>
+	public void OnInventoryChanged()
+	{
+		if (ModItemAssembly.Current != null)
+		{
+			// The mod may equip several pieces before returning. Their item events
+			// still go first, followed by one fresh snapshot in the same frame pump.
+			domains.CharacterDataSync.QueueGrantReport();
+			return;
+		}
+
 		domains.CharacterDataSync.ReportInventoryChanged(domains.Run.LocalBody);
+	}
 
 	public bool IsOnlineUiModalOpen => domains.MenuInput.IsOnlineUiModalOpen;
 
@@ -231,6 +243,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void ResetGenStreamToBaseline()
 	{
+		domains.ProfileStacks.Pause();
 		domains.WorldParams.ResetGenStreamToBaseline();
 		domains.LayerModifierSync.Begin();
 		// This runs in the generation coroutine's first step, after the guest's params hold has ended:
@@ -395,7 +408,11 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void OnItemPickedUp(Item item) => domains.PickupSync.OnPickedUp(item);
 
-	public void OnItemDropped(Item item) => domains.ItemWorldSync.OnItemDropped(item);
+	public void OnItemDropped(Item item)
+	{
+		ModItemAssembly.Current?.Flush(item);
+		domains.ItemWorldSync.OnItemDropped(item);
+	}
 
 	public void OnItemThrown(Item item) => domains.ItemWorldSync.OnItemThrown(item);
 

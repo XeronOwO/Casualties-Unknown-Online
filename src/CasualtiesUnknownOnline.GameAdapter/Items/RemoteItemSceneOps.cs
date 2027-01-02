@@ -479,9 +479,10 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		}
 
 		_log.LogInformation("[ItemSpawn] {Type} (id {ItemId}) carries {Count} row(s) — materializing its contents from the authority.", w.Item.ItemId, w.ItemId, children.Count);
+		using var landing = WorldItemLandingLookup.EnterReconcile();
 		foreach (var child in children)
 		{
-			if (FindWorldItem(child.Identity.InstanceId) != null) // Unity object — ==
+			if (WorldItemLandingLookup.Contains(child.Identity.InstanceId))
 			{
 				continue;
 			}

@@ -78,7 +78,7 @@ final live pair shared SHA-256 prefixes `918F32D195DA` for the plugin,
   received a material pouch and level 25. Six new gravity bags had
   identical identities across peers. Occupied slots left them on the
   ground. The observed hitch is tracked in the
-  [responsiveness ticket](../todo/session-responsiveness.md).
+  [responsiveness ticket](session-responsiveness.md).
 - Explicit placement produced a third table at (10, 500) on both
   clients. Repeating preparation at the occupied sites reported two
   distinct failures and left the count unchanged. The starting-layer

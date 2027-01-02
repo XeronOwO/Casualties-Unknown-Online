@@ -41,7 +41,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(PreRunScriptStartPatch), typeof(PreRunScriptStartRunPatch), typeof(PreRunScriptLoadRunPatch),
 				typeof(PreRunScriptIntroSkipPatch), typeof(PreRunScriptCharacterGateViewPatch), typeof(DesolateTooltipPatch),
 				typeof(WorldGenerationSetGameWonPatch), typeof(SceneLoadPatches), typeof(PauseHandlerUpdatePatch),
-				typeof(PauseHandlerTogglePausePatch), typeof(PlayerCameraHandleInputPatch), typeof(PlayerCameraMenuExitPatches),
+				typeof(AdaptiveButtonInputPatch), typeof(PauseHandlerTogglePausePatch), typeof(PlayerCameraHandleInputPatch), typeof(PlayerCameraMenuExitPatches),
 				typeof(NativeConsolePatches),
 				typeof(PlayerCameraSetTimeScalePatch), typeof(PlayerCameraAutoTimeScaleSetPatch),
 				typeof(PlayerCameraLastStandTimeScalePatch), typeof(PlayerCameraBrainFlashTimeScalePatch), typeof(PlayerCameraBriefFlashTimeScalePatch),

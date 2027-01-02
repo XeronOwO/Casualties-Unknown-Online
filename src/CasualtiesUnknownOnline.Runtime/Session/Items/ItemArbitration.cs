@@ -50,8 +50,8 @@ public sealed class ItemArbitration(
 	/// idempotency family as the spawn/drop duplicate guards.
 	///
 	/// <para>
-	/// The table is a DERIVED view — `RebuildCarriedTableFromKernel` rebuilds it from the kernel's Carried rows after every committed
-	/// batch, so this answer and `ItemService.OwnsCarriedItem` cannot disagree. Production asks the rows
+	/// The table is a derived view. Batches that can affect custody rebuild it from the kernel's carried rows.
+	/// Production asks the rows
 	/// (`CraftSyncService.ApplyGuestReport`); this method survives for the acceptance recipes that read the table by name, and for the
 	/// guard's own log line (ticket item-custody-single-authority, stage 4).
 	/// </para>
@@ -256,11 +256,15 @@ public sealed class ItemArbitration(
 	{
 		foreach (var item in items)
 		{
-			if (item.InstanceId == 0 || !roots.Add(item.InstanceId) || !TryAdoptCarried(guest, item))
+			if (item.InstanceId == 0 || !roots.Add(item.InstanceId))
 			{
 				continue;
 			}
-			AdoptCarriedContents(guest, item);
+			if (!CarriedTreeRegistration.TryCreate(guest, item, _kernelAuthority, refusedCreations)
+				&& TryAdoptCarried(guest, item))
+			{
+				AdoptCarriedContents(guest, item);
+			}
 		}
 	}
 

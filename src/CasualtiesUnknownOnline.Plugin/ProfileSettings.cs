@@ -34,7 +34,7 @@ internal sealed class ProfileSettings : IDisposable
 	private int _changed = 1;
 	private int _shellFailed;
 
-	internal ProfileSettings(ConfigFile file, ILocalizationService text)
+	internal ProfileSettings(ConfigFile file, ILocalizationService text, ProfileStackWindow stacks)
 	{
 		_file = file;
 		_text = text;
@@ -48,7 +48,8 @@ internal sealed class ProfileSettings : IDisposable
 		_dropPercent = file.Bind("Diagnostics", "ProfileDropPercent", ProfileFrameRate.DefaultDrop, new ConfigDescription(
 			"Record a sustained drop of at least this percentage from the recent median FPS. Zero disables this test.",
 			new AcceptableValueRange<int>(0, MaximumDrop)));
-		Recorder = new PlayProfiler(Path.Combine(Paths.BepInExRootPath, "logs", "profiles"), BuildIdentity.Of(typeof(Plugin).Assembly));
+		Recorder = new PlayProfiler(Path.Combine(Paths.BepInExRootPath, "logs", "profiles"), BuildIdentity.Of(typeof(Plugin).Assembly),
+			window: stacks);
 		_automatic.SettingChanged += Changed;
 		_threshold.SettingChanged += Changed;
 		_minimumFps.SettingChanged += Changed;
@@ -181,7 +182,7 @@ internal sealed class ProfileSettings : IDisposable
 					console.AddKeyedHistoryLine("profile.stall", "No game update for {0} ms (threshold {1} ms). Recording stops on recovery.",
 						segment.InitialGapMs.ToString("F0", CultureInfo.InvariantCulture), segment.Threshold.ToString(CultureInfo.InvariantCulture));
 				}
-				console.AddKeyedHistoryLine("profile.impact", "Sampling managed stacks, CPU and memory every {0} ms or more. Sampling and disk writes can lower frame rate.",
+				console.AddKeyedHistoryLine("profile.impact", "Recording CPU, memory and managed stacks at least {0} ms apart. Stack sampling pauses during loading. Recording may reduce frame rate.",
 					PlayProfiler.SampleIntervalMs.ToString(CultureInfo.InvariantCulture));
 				if (!segment.Manual || Automatic)
 				{

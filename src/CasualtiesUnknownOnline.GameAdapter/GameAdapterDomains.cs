@@ -9,6 +9,7 @@ using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -16,8 +17,8 @@ using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
-using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.Tutorial;
@@ -39,6 +40,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal sealed class GameAdapterDomains
 {
+	internal readonly ProfileStackWindow ProfileStacks = new();
 	internal readonly ISessionControl Session;
 	internal readonly IWorldControl World;
 	internal readonly RunEndingPlayback EndingPlayback;
@@ -386,7 +388,7 @@ internal sealed class GameAdapterDomains
 		LimbItemTransform = new LimbItemTransform(session, items, loggerFactory.CreateLogger<LimbItemTransform>());
 		ItemSlotSync = new ItemSlotSync(items, session, itemDropState, ItemIds, OperationTrace, loggerFactory.CreateLogger<ItemSlotSync>());
 		ItemCustody = new ItemCustodyProjection(items, localRestore, loggerFactory.CreateLogger<ItemCustodyProjection>());
-		PickupSync = new PickupSync(items, session, itemDropState, ItemIds, OperationTrace, itemReports, ItemSlotSync);
+		PickupSync = new PickupSync(items, session, itemDropState, ItemIds, OperationTrace, itemReports, ItemSlotSync, CarriedInventoryReporter);
 		ContainerSync = new ContainerItemSync(items, itemDropState, ItemIds, OperationTrace, itemReports, session, loggerFactory.CreateLogger<ContainerItemSync>());
 		ItemUseSync = new ItemUseSync(items, session, ItemIds, playerInteraction, solidFoodSemantics, loggerFactory.CreateLogger<ItemUseSync>());
 		GunStateSync = new GunStateSync(ItemUseSync, loggerFactory.CreateLogger<GunStateSync>());

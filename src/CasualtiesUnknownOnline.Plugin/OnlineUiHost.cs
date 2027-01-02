@@ -323,6 +323,8 @@ internal sealed class OnlineUiHost
 		// Keep the modal guard through that one closing frame regardless of callback order.
 		var consoleOpen = _onlineUi.IsCommandConsoleOpen;
 		var windowVisible = _onlineUi.IsWindowVisible;
+		_ipActions.Update(windowVisible && _onlineUi.Window.State is
+		{ Page: OnlineUiPage.Home, TransportMode: OnlineUiTransportMode.IpDirect });
 		var escCloseFrame = _escCloseSuppression.Update(consoleOpen, windowVisible);
 		_worldDebug.Update(_session.SessionActive, _session.LocalInWorld, CanOpenConsole,
 			!windowVisible && _gateState?.IsWaitingForReady != true && !pending,
@@ -430,6 +432,7 @@ internal sealed class OnlineUiHost
 		WorldLibrary = _worldLibrary,
 		LastJoinError = _lobby.LastError,
 		LastIpError = _ipActions.LastError,
+		CancelIpJoin = _ipActions.Joining ? _ipActions.CancelJoin : null,
 		State = _onlineUi.Window.State,
 		JoinLobby = _onlineUi.JoinLobby,
 		CreateLobby = _onlineUi.CreateLobby,

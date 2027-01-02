@@ -20,7 +20,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	public const ulong HostPeerId = 1;
 
 	private const int MaxFrameSize = 1024 * 1024;
-	private const int ConnectTimeoutMs = 5000;
+	private IpDirectDial? _pending;
 	private string? _keyFile;
 	private IpDirectIdentity? _identity;
 
@@ -93,7 +93,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	{
 		lock (_sync)
 		{
-			if (_running)
+			if (_running || _pending != null)
 			{
 				error = "IP direct session is already running.";
 				return false;
@@ -136,62 +136,83 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 	public bool Connect(string host, int port, out string error)
 	{
+		if (!TryDial(host, port, out var attempt, out error))
+		{
+			return false;
+		}
+
+		attempt.Run();
+		return FinishConnect(attempt, out error);
+	}
+
+	internal bool TryDial(string host, int port, out IpDirectDial attempt, out string error)
+	{
 		lock (_sync)
 		{
-			if (_running)
+			attempt = null!;
+			if (_running || _pending != null)
 			{
 				error = "IP direct session is already running.";
 				return false;
 			}
+
+			try
+			{
+				_pending = attempt = new IpDirectDial(host, port, Identity);
+				error = "";
+				return true;
+			}
+			catch (Exception ex)
+			{
+				error = ex.Message;
+				return false;
+			}
+		}
+	}
+
+	internal void CancelConnect(IpDirectDial attempt)
+	{
+		lock (_sync)
+		{
+			if (attempt != _pending)
+			{
+				return;
+			}
+
+			_pending = null;
 		}
 
-		var client = new TcpClient();
-		try
+		attempt.Client.Close();
+	}
+
+	internal bool FinishConnect(IpDirectDial attempt, out string error)
+	{
+		lock (_sync)
 		{
-			var async = client.BeginConnect(host, port, null, null);
-			if (!async.AsyncWaitHandle.WaitOne(ConnectTimeoutMs))
+			if (attempt != _pending || !attempt.Completed)
 			{
-				client.Close();
-				error = $"Connection to {host}:{port} timed out.";
+				error = "Connection is no longer pending.";
 				return false;
 			}
 
-			client.EndConnect(async);
-		}
-		catch (Exception ex)
-		{
-			client.Close();
-			error = ex.Message;
-			return false;
-		}
-
-		try
-		{
-			_identity ??= IpDirectIdentity.Open(_keyFile);
-			client.NoDelay = true;
-			var stream = client.GetStream();
-			var fingerprint = IpDirectHandshake.Connect(stream, _identity);
-			var connection = new IpConnection(HostPeerId, client, stream);
-			lock (_sync)
+			_pending = null;
+			if (attempt.Fingerprint is not { } fingerprint)
 			{
-				_connections[HostPeerId] = connection;
-				_authenticated[HostPeerId] = fingerprint;
-				_isHost = false;
-				_localPeerId = _identity.PeerId;
-				HostPort = port;
-				_running = true;
+				error = attempt.Error;
+				return false;
 			}
 
+			var connection = new IpConnection(HostPeerId, attempt.Client, attempt.Client.GetStream());
+			_connections[HostPeerId] = connection;
+			_authenticated[HostPeerId] = fingerprint;
+			_isHost = false;
+			_localPeerId = Identity.PeerId;
+			HostPort = attempt.Port;
+			_running = true;
 			StartReadLoop(connection);
 		}
-		catch (Exception ex)
-		{
-			client.Close();
-			error = ex.Message;
-			return false;
-		}
 
-		log.LogInformation("IP direct connected to {Host}:{Port} as peer {Peer}.", host, port, _localPeerId);
+		log.LogInformation("IP direct connected to {Host}:{Port} as peer {Peer}.", attempt.Host, attempt.Port, _localPeerId);
 		error = "";
 		return true;
 	}
@@ -281,6 +302,8 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		lock (_sync)
 		{
 			_running = false;
+			_pending?.Client.Close();
+			_pending = null;
 			listener = _listener;
 			_listener = null;
 			connections = [.. _connections.Values];

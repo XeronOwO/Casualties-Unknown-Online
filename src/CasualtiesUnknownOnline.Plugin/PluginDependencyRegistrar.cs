@@ -335,7 +335,8 @@ internal static class PluginDependencyRegistrar
 				},
 				latencyEnabled.Definition, latencyInterval.Definition, latencySlowFrameThreshold.Definition)));
 		services.AddSingleton<LatencyInstrumentation>();
-		services.AddSingleton(p => new ProfileSettings(config, p.GetRequiredService<ILocalizationService>()));
+		services.AddSingleton(p => new ProfileSettings(config, p.GetRequiredService<ILocalizationService>(),
+			p.GetRequiredService<ProfileStackWindow>()));
 
 		// The Game Adapter — its singleton, its capability ports and every service it
 		// owns — registers through its own composition (review/plugin-host-shell.md),

@@ -63,6 +63,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 
 	public void OnWorldGenerate()
 	{
+		domains.ProfileStacks.Pause();
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.Run.OnWorldGenerate();

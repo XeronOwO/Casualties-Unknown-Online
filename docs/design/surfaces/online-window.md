@@ -122,6 +122,9 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   offered rather than offered and refused.
 - The window's pointer handling never blocks the game's own input outside its own rect, and its own controls are reachable
   while the world is being played.
+- A modal captures native buttons once on open. A title button created later checks the modal
+  at its input handler, so opening a window over a live world needs no per-frame scene search.
+  Closing the window restores the original controls subject to the current role's restrictions.
 - Opening a modal clears the local body's movement direction while native camera input is suspended. Releasing a
   key in settings leaves the character at rest on close. Physics still owns velocity and knockback.
 - The status line reads the transport and role together after a click. Joining an IP host must never announce a Steam lobby.

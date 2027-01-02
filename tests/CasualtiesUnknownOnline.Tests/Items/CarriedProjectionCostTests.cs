@@ -20,6 +20,21 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 public class CarriedProjectionCostTests(ITestOutputHelper output)
 {
 	[Fact]
+	public void OnlyLoosePlacementsCanSkipTheCarriedProjection()
+	{
+		var item = new ItemIdentity(2, "shell");
+		var ground = ItemLocation.World(1, 2);
+		var bag = ItemLocation.World(1, 2, 3);
+		var hand = ItemLocation.Carried(new ActorId(7));
+		var spawn = new ItemSpawnedEvent(item, 1, ground);
+		var move = new ItemRelocatedEvent(item, 1, 2, ground, bag);
+		Assert.True(ItemKernelProjectionWiring.OnlyWorldPlacements([spawn, move]));
+		Assert.False(ItemKernelProjectionWiring.OnlyWorldPlacements([spawn, move with { OldLocation = hand }]));
+		Assert.False(ItemKernelProjectionWiring.OnlyWorldPlacements([move with { NewLocation = hand }, spawn]));
+		Assert.False(ItemKernelProjectionWiring.OnlyWorldPlacements([spawn with { Location = hand }]));
+	}
+
+	[Fact]
 	public void Rebuild_OrdersEveryChildOnce_AndPreservesIndependentRoots()
 	{
 		var (host, _) = TestNode.CreatePair(1001, 2001, 9001);

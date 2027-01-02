@@ -5,10 +5,9 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// The spawn guard needs to know whether the id already has a local copy, not
-/// which copy to operate on. Consult the live id index first; on a miss, reuse
-/// the candidates of the old two scans for this synchronous landing batch.
-/// Other callers still use the full live lookup, including same-frame pickup.
+/// Before creating a world or carried object, check the live index and share
+/// fallback candidates within the current synchronous batch. Operations that
+/// need a particular object still use the full lookup, including same-frame pickup.
 /// </summary>
 internal static class WorldItemLandingLookup
 {
@@ -27,7 +26,7 @@ internal static class WorldItemLandingLookup
 		_candidates = null;
 	}
 
-	/// <summary>Generation may complete from a native coroutine, outside the plugin pump.</summary>
+	/// <summary>Generation and inventory callbacks can run outside the plugin pump.</summary>
 	internal static Scope EnterReconcile()
 	{
 		if (_inServiceUpdate)

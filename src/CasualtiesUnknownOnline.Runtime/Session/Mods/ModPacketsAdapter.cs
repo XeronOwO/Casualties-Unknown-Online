@@ -359,6 +359,7 @@ internal sealed class ModPacketsAdapter(
 			context.Stage = handler.Stage;
 			try
 			{
+				using var assembly = new ModItemAssembly();
 				handler.Handler(context);
 			}
 			catch (Exception e)

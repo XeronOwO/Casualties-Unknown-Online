@@ -2,6 +2,7 @@ using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using UnityEngine;
 using CommitStatus = CasualtiesUnknownOnline.GameAdapter.Items.ItemReportCommitter.CommitStatus;
 
@@ -30,7 +31,8 @@ internal sealed class PickupSync(
 	ItemIdAllocator ids,
 	OperationTrace trace,
 	ItemReportCommitter reports,
-	ItemSlotSync slotSync)
+	ItemSlotSync slotSync,
+	CarriedInventoryReporter carried)
 {
 	private readonly IItemControl _items = items;
 	private readonly ISessionControl _session = session;
@@ -135,6 +137,28 @@ internal sealed class PickupSync(
 			// delay, caught by the divergence monitor).
 			_slotSync.OnItemRehomed(item);
 			return;
+		}
+
+		if (ModItemAssembly.Current is { } assembly && assembly.HasContents(item))
+		{
+			var slot = ItemStateCodec.SlotOf(item);
+			if (slot != -1 && item.GetComponent<ItemInstanceId>() == null
+				&& _session.SessionActive && _ids.EnsureId(item) != 0)
+			{
+				CarriedInventoryReporter.EnsureContentsAreNamed(item, _ids);
+				if (_session.Role == SessionRole.Host)
+				{
+					_items.SendItemCarriedSync(_session.LocalSteamId, ItemStateCodec.CaptureItem(item, slot));
+					assembly.Carried(item);
+				}
+				else
+				{
+					assembly.Carried(item, carried.RegisterNewGear);
+				}
+				return;
+			}
+
+			assembly.Flush(item);
 		}
 
 		var op = _trace.NextOperationId();

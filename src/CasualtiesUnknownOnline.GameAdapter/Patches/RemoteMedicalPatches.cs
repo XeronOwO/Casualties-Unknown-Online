@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 using UnityEngine;
@@ -15,6 +18,24 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class RemoteMedicalPatches
 {
+	// Fibrillation may amplify the heartbeat beyond the graph. Bound only the sample
+	// used for pixel coordinates, leaving both the original signal and body untouched.
+	[HarmonyPatch(typeof(ECGVisualizer), "Update")]
+	internal static class EcgGraphPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var sample = AccessTools.Field(typeof(ECGVisualizer), nameof(ECGVisualizer.writeHeight));
+			var read = code.Single(op => op.LoadsField(sample));
+			code.Insert(code.IndexOf(read) + 1, new CodeInstruction(OpCodes.Call,
+				AccessTools.Method(typeof(EcgGraphPatch), nameof(DisplaySample))));
+			return code;
+		}
+
+		private static float DisplaySample(float value) => float.IsNaN(value) ? 0f : Math.Clamp(value, -1f, 1f);
+	}
+
 	[HarmonyPatch(typeof(WoundView), "Update")]
 	internal static class RemoteMedicalWoundViewBodyPatch
 	{

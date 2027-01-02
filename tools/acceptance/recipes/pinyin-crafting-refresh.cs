@@ -1,5 +1,6 @@
 // recipe: pinyin-crafting-refresh
 // args: query=s enabled=n
+// Set enabled to 0 to measure the native path, including when the mod is absent.
 // serves: pinyin-crafting-search-freezes-and-crashes — exercise one real crafting search-field change per game-thread eval
 // returns: ok, fieldChanged, pinyinEnabled, filterApplied, rowsBefore, rows, reusedRows, clickedIndex, selectedIndex, comparisons, elapsedMs, queryLength, error
 //
@@ -24,10 +25,11 @@
 	var comparisonProperty = scopeType == null ? null : scopeType.GetProperty("ComparisonCount", flags);
 	var activeQueryProperty = scopeType == null ? null : scopeType.GetProperty("Query", flags);
 	var rowsField = cameraType.GetField("recipeObjects", flags);
-	if (input == null || textProperty == null || valueProperty == null || rowsField == null) { return "{\"ok\":false,\"error\":\"native-search-field-unavailable\"}"; }
+	if (input == null || textProperty == null || rowsField == null) { return "{\"ok\":false,\"error\":\"native-search-field-unavailable\"}"; }
+	if (valueProperty == null && (requestedEnabled != 0 || scopeType != null)) { return "{\"ok\":false,\"error\":\"pinyin-setting-unavailable\"}"; }
 	var oldText = (string)textProperty.GetValue(input, null);
 	if (string.Equals(oldText, query, System.StringComparison.Ordinal)) { return "{\"ok\":false,\"error\":\"unchanged-search-field\"}"; }
-	var oldEnabled = (bool)valueProperty.GetValue(configEntry, null);
+	var oldEnabled = valueProperty != null && (bool)valueProperty.GetValue(configEntry, null);
 	var oldRowCount = 0;
 	var ids = new System.Collections.Generic.HashSet<int>();
 	var initialRows = rowsField.GetValue(camera) as System.Collections.IEnumerable;
@@ -46,7 +48,7 @@
 	var completed = false;
 	try
 	{
-		valueProperty.SetValue(configEntry, requestedEnabled == 1, null);
+		if (valueProperty != null) { valueProperty.SetValue(configEntry, requestedEnabled == 1, null); }
 		var timer = System.Diagnostics.Stopwatch.StartNew();
 		textProperty.SetValue(input, query, null);
 		timer.Stop();
@@ -87,7 +89,7 @@
 	}
 	finally
 	{
-		if (!completed) { try { valueProperty.SetValue(configEntry, oldEnabled, null); } catch { } }
+		if (!completed && valueProperty != null) { try { valueProperty.SetValue(configEntry, oldEnabled, null); } catch { } }
 	}
 	return "{\"ok\":" + (error.Length == 0 ? "true" : "false")
 		+ ",\"fieldChanged\":true,\"pinyinEnabled\":" + (requestedEnabled == 1 ? "true" : "false")

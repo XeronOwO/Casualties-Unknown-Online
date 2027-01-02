@@ -14,6 +14,49 @@ namespace CasualtiesUnknownOnline.Tests.Diagnostics;
 
 public sealed class PlayProfileTests
 {
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void LoadingRecordsCountersWithoutCallingTheNativeUnwinder(bool manual)
+	{
+		var directory = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));
+		var window = new ProfileStackWindow();
+		var calls = 0;
+		using var recorder = new PlayProfiler(directory, "test", () =>
+		{
+			Interlocked.Increment(ref calls);
+			return ReadStacks();
+		}, window);
+		if (manual)
+		{
+			recorder.Manual(true);
+		}
+		else
+		{
+			recorder.Arm(100);
+		}
+		WaitFor(() => recorder.Active?.Samples >= 2);
+		var segment = recorder.Active!;
+		Assert.Equal(0, Volatile.Read(ref calls));
+		window.ObserveFrame(true);
+		window.ObserveFrame(true);
+		WaitFor(() => Volatile.Read(ref calls) > 0);
+		window.Pause();
+		var samples = segment.Samples;
+		var last = Volatile.Read(ref calls);
+		window.ObserveFrame(true);
+		window.ObserveFrame(false);
+		WaitFor(() => segment.Samples >= samples + 3);
+		Assert.Equal(last, Volatile.Read(ref calls));
+		recorder.Stop(segment);
+		WaitFor(() => recorder.Active == null);
+		var trace = ReadPrefix(File.ReadAllBytes(Path.Combine(directory, segment.Name)));
+		var markers = trace.Where(p => p.Event?.Kind == 3).Select(p => p.Event!.Name).ToList();
+		Assert.Equal(2, markers.Count(name => name == "Loading - counters only"));
+		Assert.Contains("Managed stack sampling resumed", markers);
+		Assert.True(trace.Count(p => p.Event?.Track == 16) >= 5);
+	}
+
 	[Fact]
 	public void FrameReferencesUsePerfettosUnpackedWireFormat()
 	{

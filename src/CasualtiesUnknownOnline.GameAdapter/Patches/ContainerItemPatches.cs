@@ -1,6 +1,6 @@
-using HarmonyLib;
-
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -25,8 +25,18 @@ internal static class ContainerItemPatches
 		// container (a bag in your inventory) loads it without PickUpItem, so
 		// the world-item copy would stay on the peer unless the adapter knows it
 		// left the world.
-		private static void Prefix(Item item, out LoadState __state)
+		private static void Prefix(Container __instance, Item item, out LoadState __state)
 		{
+			if (ModItemAssembly.Current is { } batch)
+			{
+				// Register equipped gear before editing it. A bag becoming a child
+				// is no longer an independent candidate for pickup.
+				if (__instance.GetComponent<Item>() is { } bag)
+				{
+					batch.BeforeEdit(bag);
+				}
+				batch.Flush(item);
+			}
 			var wasWorldItem = ItemWorldSync.IsWorldItem(item);
 			var unregistered = wasWorldItem && item.GetComponent<ItemInstanceId>() == null;
 			__state = new LoadState(wasWorldItem, unregistered ? (Vector2)item.transform.position : null);
@@ -73,8 +83,14 @@ internal static class ContainerItemPatches
 		// classifies the container-to-container move the rest of the bracket may
 		// complete (PlayerCamera.cs:1589-1590), because after SetParent(null)
 		// the scene can no longer answer where the item came from.
-		private static void Prefix(Container __instance, Item item, out UnloadState __state) =>
+		private static void Prefix(Container __instance, Item item, out UnloadState __state)
+		{
 			__state = new UnloadState(item.transform.parent == __instance.transform, ItemWorldSync.IsWorldItem(item));
+			if (__state.WasInside && ModItemAssembly.Current is { } assembly && __instance.GetComponent<Item>() is { } bag)
+			{
+				assembly.Flush(bag);
+			}
+		}
 
 		private static void Postfix(Container __instance, Item item, UnloadState __state)
 		{
@@ -91,6 +107,14 @@ internal static class ContainerItemPatches
 	[HarmonyPatch(typeof(Container), "UnloadAllItems")]
 	internal static class ContainerUnloadAllItemsPatch
 	{
+		private static void Prefix(Container __instance)
+		{
+			if (ModItemAssembly.Current is { } assembly && __instance.GetComponent<Item>() is { } bag)
+			{
+				assembly.Flush(bag);
+			}
+		}
+
 		private static void Postfix(Container __instance)
 		{
 			if (!RemoteCloneContainerGuard.IsDisplayProxy(__instance))

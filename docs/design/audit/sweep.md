@@ -34,7 +34,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 45 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Patches` | 215 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Patches` | 216 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Run` | 45 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/World` | 106 | read |
@@ -67,11 +67,11 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Composition` | 12 | read |
 | `CasualtiesUnknownOnline.Runtime/Configuration` | 19 | read |
 | `CasualtiesUnknownOnline.Runtime/Data` | 20 | read |
-| `CasualtiesUnknownOnline.Runtime/Diagnostics` | 15 | read |
+| `CasualtiesUnknownOnline.Runtime/Diagnostics` | 16 | read |
 | `CasualtiesUnknownOnline.Runtime/GameAdapter` | 83 | read |
 | `CasualtiesUnknownOnline.Runtime/Localization` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Logging` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Networking` | 20 | read |
+| `CasualtiesUnknownOnline.Runtime/Networking` | 21 | read |
 | `CasualtiesUnknownOnline.Runtime/OnlineUi` | 58 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Persistence` | 72 | read |
@@ -87,8 +87,8 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 131 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 21 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Items` | 72 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 103 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Items` | 73 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Mods` | 104 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Persistence` | 47 | read |

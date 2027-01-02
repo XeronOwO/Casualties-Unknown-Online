@@ -71,7 +71,15 @@ rejoined party to find the same world, the same items and the same progress.
 - The save is independent of the game's own save file: CUO never writes it and never reads it.
 - A mid-run cut is armed by the event that asks for it and taken by the host's pump at one seam, never inside the
   callback that asked for it.
-- **The start gate pauses the world while the party loads together.** The host forces release after 30 s.
+- **Character selection happens before loading a new game.** A guest can confirm in advance and close Play.
+  Changing the selected portrait withdraws that confirmation. Start confirms the host's choice and asks anyone
+  still choosing to finish. While the party waits, guests cannot dismiss the invitation. The host can cancel
+  with the same button or go back to the run settings. Cancellation keeps confirmed guest choices. The native
+  buttons show confirmed players over total players. Hover to see outstanding names, including the host.
+  The host counts each handshaken member once and updates the group on arrival or departure. Only a full group
+  commits. The committed snapshot precedes `WorldJoin` and supplies the initial loading portraits. A new menu
+  starts a fresh selection. Tutorial, saved characters and late entry keep their own paths.
+- **The start gate pauses the world while the party loads together.** The 30 s recovery timer starts at the load gate, never during character selection.
   `StartGateCoordinator` pauses world time and keeps the loading screen visible. The camera input and local body physics
   read the live gate. The game's own movement permission stays with the body even if readiness arrives before body tracking.
 - **Continue retries stop for each member on arrival.** `GameAdapter/Run/StartGateJoinPump.cs` retries while the
@@ -139,7 +147,7 @@ and world diff a restore delivers.
 
 The lobby lists the party. During loading each participant has a seat inside the opening pod or on the ground
 of the next layer. The host sends the group as players enter or leave, so teammates appear before their bodies
-are ready. Each client uses the character choices it knows and shades an unknown seat. The game's own image
+are ready. A seat with no known character remains empty until its portrait is known. The game's own image
 remains in place for one person. These figures follow the original animation and take no input. They have no
 effect on readiness. After a continue each player returns to their own body.
 

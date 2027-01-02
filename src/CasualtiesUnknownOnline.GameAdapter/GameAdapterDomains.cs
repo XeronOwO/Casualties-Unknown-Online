@@ -487,7 +487,7 @@ internal sealed class GameAdapterDomains
 		WorldBloodSync = new WorldBloodSync(world, session, liquidContent, loggerFactory.CreateLogger<WorldBloodSync>());
 		WorldItemImpactSync = new WorldItemImpactSync(items, session, loggerFactory.CreateLogger<WorldItemImpactSync>());
 		LifePod = new LifePodPresentation(loggerFactory.CreateLogger<LifePodPresentation>());
-		GuestMenu = new GuestMenuGuard(session, localization, loggerFactory.CreateLogger<GuestMenuGuard>());
+		GuestMenu = new GuestMenuGuard(session, world.Readiness, localization, loggerFactory.CreateLogger<GuestMenuGuard>());
 		CharacterUnlock = new CharacterUnlockView(session, loggerFactory.CreateLogger<CharacterUnlockView>());
 		RunSettingsRange = new RunSettingsRangeService(session, hostRules, loggerFactory.CreateLogger<RunSettingsRangeService>());
 		MenuInput = new OnlineMenuInputGuard(session, loggerFactory.CreateLogger<OnlineMenuInputGuard>());

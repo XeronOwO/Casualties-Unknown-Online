@@ -131,6 +131,8 @@ id|VoiceMember=180
 id|CommandFeedback=181
 id|CommandApplied=182
 id|FanMotion=183
+id|CharacterReady=184
+id|PartyReadiness=185
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -153,6 +155,7 @@ msg|CharacterLandingVisualMsg
 msg|CharacterLimbMsg
 msg|CharacterNativeFieldsMsg
 msg|CharacterRagdollMsg
+msg|CharacterReadyMsg
 msg|CharacterSkillsMsg
 msg|CharacterSoundMsg
 msg|ChatMsg
@@ -225,6 +228,8 @@ msg|ModRuleValueMsg
 msg|NetColorRgbaMsg
 msg|NetVector2Msg
 msg|NetworkEntityIdMsg
+msg|PartyChoiceMsg
+msg|PartyReadinessMsg
 msg|PingMsg
 msg|PlayerCarryStartRequestMsg
 msg|PlayerCarryStateMsg
@@ -517,6 +522,8 @@ member|CharacterNativeFieldsMsg|2|int32|single
 member|CharacterNativeFieldsMsg|3|int32|repeated
 member|CharacterRagdollMsg|1|uint64|single
 member|CharacterRagdollMsg|2|NetVector2Msg|single
+member|CharacterReadyMsg|1|uint32|single
+member|CharacterReadyMsg|2|int32|single
 member|CharacterSkillsMsg|1|int32|single
 member|CharacterSkillsMsg|2|int32|single
 member|CharacterSkillsMsg|3|int32|single
@@ -916,6 +923,13 @@ member|NetVector2Msg|2|float|single
 member|NetworkEntityIdMsg|1|uint64|single
 member|NetworkEntityIdMsg|2|uint32|single
 member|NetworkEntityIdMsg|3|uint32|single
+member|PartyChoiceMsg|1|uint64|single
+member|PartyChoiceMsg|2|string|single
+member|PartyChoiceMsg|3|int32|single
+member|PartyReadinessMsg|1|uint32|single
+member|PartyReadinessMsg|2|bool|single
+member|PartyReadinessMsg|3|bool|single
+member|PartyReadinessMsg|4|PartyChoiceMsg|repeated
 member|PingMsg|1|int64|single
 member|PlayerCarryStartRequestMsg|1|uint64|single
 member|PlayerCarryStartRequestMsg|2|bool|single

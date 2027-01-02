@@ -38,6 +38,8 @@ public sealed class GuestCharacterChoiceTests
 		Assert.True(choice.Confirm(2, true));
 		Assert.False(choice.NeedsPicker(2, false, false));
 		Assert.True(choice.NeedsPicker(1, false, false));
+		Assert.True(choice.NeedsPicker(2, false, false));
+		Assert.True(choice.Confirm(2, true));
 		choice.Reset();
 		Assert.True(choice.NeedsPicker(2, false, false));
 	}

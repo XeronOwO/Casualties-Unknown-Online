@@ -241,6 +241,8 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 181 | `CommandFeedback` | host → guest | Confirmed shared result for observers or a delayed response for the issuer. Each reader renders the original keys and values. Only the issuer receives errors. |
 | 182 | `CommandApplied` | guest → host | One selected owner answers a travel or gameplay instruction (173 or 176) with its receipt ID and success flag. The host checks the sender, generation and deadline. |
 | 177 | `LoadingParty` | host → guest | The players appearing on the loading screen, including those still entering the world. This list cannot release the start gate. |
+| 184 | `CharacterReady` | guest → host | Confirm a character or withdraw a choice in the current menu. Zero withdraws the choice. The sender identifies the seat. |
+| 185 | `PartyReadiness` | host → guest | The party, player names and confirmed choices for a fresh run. The host can cancel the wait until it commits the final selection before world entry. |
 | 178 | `PlayerStrike` | attacker → host → target | One instant hit per sequence. The attacker selects the nearest clear limb. The host checks the rule, scene, identities and reported path. Only the original body applies the wound. |
 
 **Fluid, world time and the tutorial**

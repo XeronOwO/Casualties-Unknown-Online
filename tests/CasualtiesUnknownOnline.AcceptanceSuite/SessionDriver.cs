@@ -193,8 +193,8 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 	/// </summary>
 	public long WorldStartLogOffset { get; private set; }
 
-	/// <summary>Starts the run on the host's existing IP session and waits for the host's world.</summary>
-	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false)
+	/// <summary>Dispatch the host's start. Cases that select a specific guest portrait must do so before waiting for a world.</summary>
+	public async Task<string> RequestHostStartAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false)
 	{
 		WorldStartLogOffset = await LogOffsetAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
 		JsonElement? selection;
@@ -220,6 +220,12 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 		var startDispatch = Stopwatch.StartNew();
 		await ActionAsync(_options.HostUrl, "start-run", cancellationToken).ConfigureAwait(false);
 		startDispatch.Stop();
+		return "start-run dispatch " + startDispatch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms";
+	}
+
+	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false, bool driveGuest = true)
+	{
+		var dispatch = await RequestHostStartAsync(cancellationToken, preset, enableSetting, guaranteeTrader).ConfigureAwait(false);
 
 		// Poll from the suite side. The in-client wait-state loop sleeps on the game thread, which is
 		// what made a normal 20 s scene transition look like a frozen host (2026-11-15).
@@ -228,9 +234,15 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 		{
 			await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
 			var state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (IsTrue(state, "inWorld"))
+			// The loading scene already has a body. Only the session's scene
+			// report means a subsequent menu return can take a world save.
+			if (IsTrue(state, "sessionInWorld"))
 			{
-				return "the suite started a fresh run (start-run dispatch " + startDispatch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms; host in-world after " + startDeadline.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s)";
+				return "the suite started a fresh run (" + dispatch + "; host in-world after " + startDeadline.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s)";
+			}
+			if (driveGuest && !IsTrue(state, "inWorld") && state.TryGetProperty("members", out var members) && members.GetArrayLength() != 0)
+			{
+				await ReadJoiningMemberAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
 			}
 		}
 
@@ -1306,7 +1318,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 		string memberNote;
 		if (_options.ParallelSetup)
 		{
-			var startTask = StartHostRunAsync(cancellationToken);
+			var startTask = StartHostRunAsync(cancellationToken, driveGuest: false);
 			var memberTask = sessionNote.StartsWith("session-first join failed", StringComparison.Ordinal)
 				? EnsureMemberAsync(cancellationToken)
 				: WaitMemberWorldAsync(sessionNote, cancellationToken);

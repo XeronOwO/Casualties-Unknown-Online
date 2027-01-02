@@ -120,7 +120,8 @@ internal sealed class RunCoordinator(
 	/// <summary>The local body while in the world (Unity object — == null when scene-reload-destroyed).</summary>
 	internal Body? LocalBody => _sceneBody.Current;
 
-	internal bool GuestEntryPending => _phase == RunPhase.JoinPending;
+	internal bool GuestEntryPending => _phase == RunPhase.JoinPending
+		|| (_session.Role == SessionRole.Guest && _world.Readiness.Waiting);
 
 	/// <summary>A world exists or is generating — the lobby-switch guard's window (menu-only lobby switches).</summary>
 	internal bool IsInWorldOrGenerating => _inWorld || HarmonyTraverse.IsGenerating();
@@ -188,6 +189,7 @@ internal sealed class RunCoordinator(
 	/// <summary>The exact reverse of <see cref="BindToSession"/>: every edge the run follows is released here, in the same set.</summary>
 	internal void Unbind()
 	{
+		_guestMenu.Reset();
 		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
 		_session.SessionEnded -= OnSessionEnded;
 		_session.SessionActivated -= OnSessionActivated;

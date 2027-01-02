@@ -248,7 +248,7 @@ internal sealed class WorldJoinFollow(
 		}
 
 		var restoring = !freshRun && hasGuestCharacterRestore();
-		if (!guestMenu.Ready(menu, joinIsTutorial, restoring, joinEpoch))
+		if (!guestMenu.Ready(menu, joinIsTutorial, restoring, joinEpoch, freshRun))
 		{
 			return;
 		}

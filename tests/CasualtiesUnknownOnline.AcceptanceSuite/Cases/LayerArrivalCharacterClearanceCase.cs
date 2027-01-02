@@ -122,7 +122,7 @@ internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : 
 			"the native host picker did not select Dune: " + hostPick);
 
 		context.Note(await memberSession);
-		context.Note(await context.Session.StartHostRunAsync(token, preset));
+		context.Note(await context.Session.RequestHostStartAsync(token, preset));
 		var memberPick = await CharacterChoiceCase.ConfirmMemberChoiceAsync(context, MemberCharacter, token);
 		context.Read("guest native character confirmation", memberPick);
 		Require(Flag(memberPick, "visible") && Flag(memberPick, "confirmed") && Number(memberPick, "selected") == MemberCharacter,

@@ -18,8 +18,15 @@ internal sealed class GuestCharacterChoice
 		return true;
 	}
 
-	internal bool NeedsPicker(int selected, bool tutorial, bool restoring) =>
-		!tutorial && !restoring && !IsConfirmed(selected);
+	internal bool NeedsPicker(int selected, bool tutorial, bool restoring)
+	{
+		if (!IsConfirmed(selected))
+		{
+			Reset();
+		}
+
+		return !tutorial && !restoring && !IsConfirmed(selected);
+	}
 
 	internal void OnEntry(bool loading)
 	{

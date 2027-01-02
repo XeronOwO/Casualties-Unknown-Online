@@ -21,6 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable, ISessionReset
 {
 	public StoryChannel Story { get; }
+	public PartyReadiness Readiness { get; }
 	public WorldHazardChannel Hazards { get; }
 	private readonly ISessionControl _session;
 	private readonly WorldChannelRelay _channels;
@@ -89,6 +90,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		// WorldFactLifecycle shares this instance so saves read the live tables.
 		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, playerStatus, nativeWorldFacts);
 		Story = new(session, sender, _messages.Generations);
+		Readiness = new(session, sender);
 		Hazards = new(session, sender, _messages.Generations);
 		_kernelProtocol = kernelProtocol;
 		// A continued run can arrive by checkpoint before any entry instruction.
@@ -105,6 +107,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_runProjection.Bind();
 		session.SessionEnded += ResetSessionState;
 		_messages.Loading.Bind();
+		Readiness.Bind();
 	}
 
 	public IReadOnlyList<ulong> LoadingParticipants => _messages.Loading.Participants;
@@ -161,6 +164,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	// ---- Session reset ----
 	public void ResetSessionState()
 	{
+		Readiness.Reset();
 		_startGate.Reset();
 		_reportFallbacks.Reset();
 		_channels.ResetRuntimeEntities();
@@ -173,15 +177,9 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_blockReports.ResetPendingReports();
 	}
 
-
 	/// <summary>
-	/// The world facts the kernel does not own, exposed for the save system's cut
-	/// and restore. The facade implements the port and delegates to the
-	/// world-fact lifecycle, which sequences capture and the reset-then-apply
-	/// restore over the tables the message surface owns — this type holds none of
-	/// them itself. The GAME's own tables are deliberately NOT part of this port:
-	/// only the adapter can read them, and they travel through
-	/// <see cref="INativeWorldFacts"/>.
+	/// The world-fact lifecycle owns capture and reset before restore. The adapter
+	/// supplies the game's own tables through <see cref="INativeWorldFacts"/>.
 	/// </summary>
 	public IReadOnlyList<BlockStateEntryMsg> CaptureBlockStates() => _facts.CaptureBlockStates();
 
@@ -213,6 +211,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_kernelProtocol.RunAdoptedWithoutInstruction -= FireEntryNamesAnotherRun;
 		_session.SessionEnded -= ResetSessionState;
 		_messages.Loading.Unbind();
+		Readiness.Unbind();
 		_reportFallbacks.Unbind();
 	}
 

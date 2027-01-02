@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using TMPro;
 using UnityEngine;
@@ -11,19 +12,22 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>The native Play screen selects the guest's character. Only an invitation may load a world.</summary>
-internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationService localization, ILogger<GuestMenuGuard> log)
+internal sealed class GuestMenuGuard(ISessionControl session, PartyReadiness party, ILocalizationService localization, ILogger<GuestMenuGuard> log)
 {
 	private readonly GuestCharacterChoice _choice = new();
 	private readonly List<Selectable> _blocked = [];
 	private PreRunScript? _menu;
 	private AdaptiveButton? _tutorial;
-	private TMP_Text? _caption;
-	private UITooltip? _startTip;
+	private PartyReadyButton? _ready;
+	private bool _startedFromButton;
+	private bool _resuming;
+	private bool _backWasEnabled;
+	private TMP_Text? _backText;
+	private Color _backColor;
 	private GameObject? _portraitPage;
 	private readonly List<GameObject> _hidden = [];
 	private Button? _back;
 	private GuestPickerInput? _opening;
-	private string _original = "";
 	private bool _startRunAuthorized;
 	private ulong? _promptedRun;
 
@@ -33,6 +37,30 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 	internal static bool Allows(ISessionControl current, AdaptiveButton.MenuAction action) =>
 		!IsGuest(current) || action != AdaptiveButton.MenuAction.Tutorial;
+
+	private bool OnHostStartAttempt(PreRunScript menu)
+	{
+		if (session.Role != SessionRole.Host || !session.SessionActive)
+		{
+			return true;
+		}
+
+		EnsureBound(menu);
+		if (party.Waiting && !_resuming)
+		{
+			party.Cancel();
+			RefreshCaption();
+			return false;
+		}
+
+		if (!_resuming)
+		{
+			_startedFromButton = _ready?.Visible == true;
+			party.RequestStart(PreRunScript.characterSelected);
+		}
+		RefreshCaption();
+		return party.Commit();
+	}
 
 	internal bool OnGuestStartAttempt(PreRunScript? picker)
 	{
@@ -44,20 +72,21 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 		if (!Guest)
 		{
-			return true;
+			return picker == null || OnHostStartAttempt(picker);
 		}
 
 		if (picker != null && picker == PreRunScript.instance
 			&& _choice.Confirm(PreRunScript.characterSelected, picker.charImages.Count > 0 && picker.charImages[0].gameObject.activeInHierarchy))
 		{
 			log.LogInformation("[Character] Guest confirmed character {Index}; waiting for the host's world.", PreRunScript.characterSelected);
+			party.Report(PreRunScript.characterSelected);
 			RefreshCaption();
 		}
 
 		return false;
 	}
 
-	internal bool Ready(PreRunScript menu, bool tutorial, bool restoring, ulong runEpoch)
+	internal bool Ready(PreRunScript menu, bool tutorial, bool restoring, ulong runEpoch, bool freshRun)
 	{
 		if (!Guest || (menu.contentWarning != null && menu.contentWarning.activeSelf))
 		{
@@ -70,6 +99,14 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			ScrollableText.ForceClose();
 		}
 
+		// A changed portrait can cross the final host packet. Load exactly the confirmed seat.
+		var character = party.Character(session.LocalSteamId);
+		if (freshRun && !tutorial && party.Committed && character != CharacterIndex.Unknown)
+		{
+			PreRunScript.characterSelected = character;
+			return true;
+		}
+
 		if (!_choice.NeedsPicker(PreRunScript.characterSelected, tutorial, restoring))
 		{
 			return true;
@@ -78,7 +115,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		EnsureBound(menu);
 		if (_promptedRun != runEpoch && _portraitPage != null)
 		{
-			// Back dismisses this invitation until the guest opens Play or the host starts a new run.
+			// A late join can still be dismissed. The party chose before a fresh group entry.
 			_promptedRun = runEpoch;
 			menu.runSettingsScreen.SetActive(true);
 			log.LogInformation("[Character] Host invited this guest. Waiting for a character selection.");
@@ -112,7 +149,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 	internal void Update()
 	{
 		var menu = PreRunScript.instance;
-		if (!Guest || menu == null)
+		if (!session.SessionActive || (!Guest && session.Role != SessionRole.Host) || menu == null)
 		{
 			if (_menu is not null)
 			{
@@ -122,10 +159,77 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			return;
 		}
 
+		if (HarmonyTraverse.HasStartedLoading(menu))
+		{
+			if (party.Open)
+			{
+				party.Reset();
+			}
+			return;
+		}
+
 		EnsureBound(menu);
+		if (Guest)
+		{
+			UpdateGuest(menu);
+		}
+		else if (party.Waiting)
+		{
+			if ((_startedFromButton && _ready?.Visible != true)
+				|| party.Character(session.LocalSteamId) != PreRunScript.characterSelected)
+			{
+				party.Cancel();
+			}
+			else if (party.CanStart)
+			{
+				_resuming = true;
+				try
+				{
+					menu.StartRun();
+				}
+				finally
+				{
+					_resuming = false;
+				}
+				return;
+			}
+		}
+
 		if (menu.runSettingsScreen.activeSelf)
 		{
 			RefreshCaption();
+		}
+	}
+
+	private void UpdateGuest(PreRunScript menu)
+	{
+		var needsChoice = _choice.NeedsPicker(PreRunScript.characterSelected, false, false);
+		party.Report(needsChoice ? CharacterIndex.Unknown : PreRunScript.characterSelected);
+		var required = party.Waiting;
+		if (_back != null && _backWasEnabled && _back.interactable == required)
+		{
+			_back.interactable = !required;
+			if (_backText != null)
+			{
+				_backText.color = required ? Color.Lerp(_backColor, Color.black, .55f) : _backColor;
+			}
+		}
+		if (!required || _portraitPage == null || (menu.contentWarning != null && menu.contentWarning.activeSelf))
+		{
+			return;
+		}
+
+		if (needsChoice && !HarmonyTraverse.HasWorld)
+		{
+			if (ScrollableText.textExists)
+			{
+				ScrollableText.ForceClose();
+			}
+			if (!_portraitPage.activeSelf || !menu.runSettingsScreen.activeSelf)
+			{
+				_portraitPage.SetActive(true);
+				menu.runSettingsScreen.SetActive(true);
+			}
 		}
 	}
 
@@ -138,6 +242,10 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 		Reset();
 		_menu = menu;
+		if (!Guest)
+		{
+			party.OpenHostMenu();
+		}
 		Bind(menu);
 		RefreshCaption();
 	}
@@ -183,7 +291,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		if (_menu != null && _portraitPage != null)
 		{
 			// The native Back action has just hidden the portraits. Re-arm them behind the closed screen.
-			_menu.runSettingsScreen.SetActive(false);
+			_menu.runSettingsScreen.SetActive(party.Waiting);
 			_portraitPage.SetActive(true);
 		}
 	}
@@ -203,19 +311,17 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 			_tutorial.enabled = true;
 		}
 
-		if (_caption != null)
-		{
-			_caption.text = _original;
-		}
-
-		if (_startTip != null)
-		{
-			_startTip.enabled = true;
-		}
+		_ready?.Restore();
+		_ready = null;
 
 		if (_back != null)
 		{
 			_back.onClick.RemoveListener(ClosePicker);
+			_back.interactable = _backWasEnabled;
+			if (_backText != null)
+			{
+				_backText.color = _backColor;
+			}
 		}
 
 		if (_opening != null)
@@ -239,11 +345,10 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 		_hidden.Clear();
 		_back = null;
+		_backText = null;
 		_opening = null;
-		_startTip = null;
 		_portraitPage = null;
 		_blocked.Clear();
-		_caption = null;
 		_tutorial = null;
 		_menu = null;
 		_choice.Reset();
@@ -253,17 +358,20 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 
 	private void Bind(PreRunScript menu)
 	{
-		foreach (var entry in Object.FindObjectsOfType<AdaptiveButton>())
+		if (Guest)
 		{
-			if (!Allows(session, entry.action))
+			foreach (var entry in Object.FindObjectsOfType<AdaptiveButton>())
 			{
-				_tutorial = entry;
-				entry.enabled = false;
+				if (!Allows(session, entry.action))
+				{
+					_tutorial = entry;
+					entry.enabled = false;
+				}
 			}
-		}
 
-		Block(menu.loadButton);
-		PreparePicker(menu);
+			Block(menu.loadButton);
+			PreparePicker(menu);
+		}
 		foreach (var button in menu.mainCanvas.GetComponentsInChildren<Button>(true))
 		{
 			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
@@ -273,6 +381,12 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 					&& button.onClick.GetPersistentMethodName(i) == nameof(GameObject.SetActive))
 				{
 					_back = button;
+					_backWasEnabled = button.interactable;
+					_backText = button.GetComponentInChildren<TMP_Text>(true);
+					if (_backText != null)
+					{
+						_backColor = _backText.color;
+					}
 					button.onClick.AddListener(ClosePicker);
 					break;
 				}
@@ -285,13 +399,10 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 				switch (button.onClick.GetPersistentMethodName(i))
 				{
 					case nameof(PreRunScript.StartRun):
-						_caption = button.GetComponentInChildren<TMP_Text>(true);
-						_original = _caption == null ? "" : _caption.text;
-						var tip = button.GetComponent<UITooltip>();
-						if (tip != null && tip.enabled)
+						if (_ready == null && button.transform.IsChildOf(menu.runSettingsScreen.transform)
+							&& button.GetComponentInChildren<TMP_Text>(true) is { } caption)
 						{
-							_startTip = tip;
-							tip.enabled = false;
+							_ready = new PartyReadyButton(button, caption);
 						}
 						break;
 					case nameof(PreRunScript.ToggleSaveMenu):
@@ -300,10 +411,18 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 					case nameof(PreRunScript.ToggleCustomSettings):
 					case nameof(PreRunScript.ApplyPreset):
 					case nameof(PreRunScript.PasteFromClipboard):
-						Block(button);
+						if (Guest)
+						{
+							Block(button);
+						}
 						break;
 				}
 			}
+		}
+
+		if (!Guest)
+		{
+			return;
 		}
 
 		foreach (var control in menu.customSettingsMenu.GetComponentsInChildren<Selectable>(true))
@@ -321,15 +440,6 @@ internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationServi
 		}
 	}
 
-	private void RefreshCaption()
-	{
-		if (_caption != null)
-		{
-			var text = localization.T(_choice.IsConfirmed(PreRunScript.characterSelected) ? "character.wait" : "character.confirm");
-			if (_caption.text != text)
-			{
-				_caption.text = text;
-			}
-		}
-	}
+	private void RefreshCaption() =>
+		_ready?.Refresh(session, party, localization, _choice.IsConfirmed(PreRunScript.characterSelected));
 }

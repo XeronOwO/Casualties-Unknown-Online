@@ -13,6 +13,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 public interface IWorldControl : IWorldSocialControl
 {
 	StoryChannel Story { get; }
+	PartyReadiness Readiness { get; }
 	WorldHazardChannel Hazards { get; }
 
 	/// <summary>The host's current loading artwork roster, including players without bodies yet.</summary>

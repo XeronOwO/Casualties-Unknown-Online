@@ -98,6 +98,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			context.Read("member:pick", memberPick);
 			Require(Boolean(memberPick, "visible") == true && Boolean(memberPick, "confirmed") == true && Int(memberPick, "selected") == memberChoice,
 				"the guest could not confirm character " + memberChoice + " through the visible native picker: " + Raw(memberPick));
+			await CheckLoadingPortraitsAsync(context, hostChoice, memberChoice, cancellationToken);
 			await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 			var hostBody = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 			context.Read("host:body", hostBody);
@@ -143,7 +144,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 				cancellationToken,
 				("-Argument", hostChoice.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 			Require(Int(hostRepick, "selected") == hostChoice, "the host's character did not remain selectable for the next run: " + Raw(hostRepick));
-			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
+			context.Note(await context.Session.RequestHostStartAsync(cancellationToken, "unchipped").ConfigureAwait(false));
 			var nextMemberPick = await ConfirmMemberChoiceAsync(context, nextMemberChoice, cancellationToken).ConfigureAwait(false);
 			context.Read("member:second-run-pick", nextMemberPick);
 			Require(Boolean(nextMemberPick, "visible") == true && Boolean(nextMemberPick, "confirmed") == true
@@ -182,6 +183,21 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		}
 	}
 
+	private static async Task CheckLoadingPortraitsAsync(CaseContext context, int host, int guest, CancellationToken token)
+	{
+		var fixture = new RemoteInventoryFixture(context);
+		await Task.WhenAll(ReadAsync(context.Session.HostUrl, "host"), ReadAsync(context.Session.MemberUrl, "guest"));
+
+		async Task ReadAsync(string url, string side)
+		{
+			var view = await RemoteInventoryFixture.UntilAsync(() => fixture.ReadAsync(url, "loading-party", token),
+				row => Boolean(row, "visible") == true && Int(row, "seats") == 2, side + " loading seats", token, 25);
+			context.Read(side + ":loading", view);
+			Require(StringValue(view, "characters") == $"{host},{guest}" && Boolean(view, "interactive") == false,
+				"loading seats did not match the confirmed choices " + view);
+		}
+	}
+
 	private static async Task CheckGuestEntryAndStartHostAsync(CaseContext context, CancellationToken token)
 	{
 		var url = context.Session.MemberUrl;
@@ -205,8 +221,34 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			await OpenAsync(invitation: false);
 			await BackAsync();
 			await OpenAsync(invitation: true);
+			var invitation = await Entry("back");
+			Require(Boolean(invitation, "back") == false && Boolean(invitation, "enabled") == false
+				&& Boolean(invitation, "visible") == true, "Back dismissed the party's choice " + invitation);
+			var host = context.Session.HostUrl;
+			var start = Stopwatch.StartNew();
+			using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+			do
+			{
+				var state = await context.Session.ActionAsync(host, "state", token);
+				Require(Boolean(state, "inWorld") == false && Boolean(state, "gateWaiting") == false,
+					"host started a world before the guest confirmed " + state);
+			} while (start.Elapsed < TimeSpan.FromSeconds(31) && await timer.WaitForNextTickAsync(token));
+			context.Note($"Host still at the menu after {start.Elapsed.TotalSeconds:F1} s");
+			var current = await Entry("read");
+			Require(Boolean(current, "visible") == true && StringValue(current, "caption")?.Contains("(1/2)", StringComparison.Ordinal) == true,
+				"the invitation did not survive the entry deadline " + current);
+			await fixture.ReadAsync(url, "virtual-input", token, ("mode", "move"), ("button", "0"),
+				("x", current.GetProperty("startX").ToString()), ("y", current.GetProperty("startY").ToString()));
+			var hover = await RemoteInventoryFixture.UntilAsync(() => Entry("read"), row => Boolean(row, "hover") == true
+				&& row.GetProperty("tipBottom").GetDouble() > row.GetProperty("startY").GetDouble() && !string.IsNullOrEmpty(StringValue(row, "missing")),
+				"outstanding guest tooltip", token);
+			context.Read("guest:wait", hover);
+			await context.Session.ActionAsync(host, "start-run", token);
+			await RemoteInventoryFixture.UntilAsync(() => Entry("read"), row => Boolean(row, "enabled") == true
+				&& Boolean(row, "hover") == true && StringValue(row, "caption")?.Contains("(0/2)", StringComparison.Ordinal) == true
+				&& StringValue(row, "missing") != StringValue(hover, "missing"), "host cancellation under stationary pointer", token);
 			await BackAsync();
-			await OpenAsync(invitation: false);
+			await OpenAsync(invitation: true);
 		}
 		finally
 		{
@@ -221,7 +263,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			Require(Boolean(before, "open") == false, "guest picker reopened after Back " + before);
 			if (invitation)
 			{
-				context.Note(await context.Session.StartHostRunAsync(token, "unchipped"));
+				context.Note(await context.Session.RequestHostStartAsync(token, "unchipped"));
 			}
 			else
 			{

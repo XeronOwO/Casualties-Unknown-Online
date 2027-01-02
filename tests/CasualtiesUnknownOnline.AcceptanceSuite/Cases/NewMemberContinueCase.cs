@@ -54,6 +54,8 @@ internal sealed class NewMemberContinueCase : AcceptanceCase
 			Require(Character(joined) == milky && joined?.GetProperty("selected").GetInt32() == milky, "Continue ignored the guest's selection.");
 
 			var consumed = await context.MemberRecipeAsync("world-invitation", token, ("mode", "read")).ConfigureAwait(false);
+			// A recovered entry can finish before the BepInEx log writer flushes the request.
+			await AcceptanceLog.WaitAsync(context.HostLogPath, mark, request, TimeSpan.FromSeconds(10), token).ConfigureAwait(false);
 			var requests = AcceptanceLog.Count(context.HostLogPath, mark, request);
 			context.Note($"Host received {requests} request(s) after the missing invitation.");
 			Require(consumed?.GetProperty("remaining").GetInt32() == 0 && requests is >= 1 and <= 12,

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
@@ -71,10 +70,15 @@ internal sealed class LoadingPartyView(ISessionControl session, IWorldControl wo
 			var local = people[i] == session.LocalSteamId;
 			var choice = characters.CloneData.TryGetValue(people[i], out var data)
 				? CharacterIndex.FromWire(data.Character) : CharacterIndex.Unknown;
-			var index = (pod ? 0 : sprites.Length / 2) + Math.Max(0, choice);
-			seat.sprite = local || sprites[index] == null ? _native.sprite : sprites[index];
-			var light = _native.color;
-			seat.color = local || choice != CharacterIndex.Unknown ? light : new Color(light.r * .6f, light.g * .6f, light.b * .65f, light.a);
+			if (choice == CharacterIndex.Unknown && world.Readiness.Committed)
+			{
+				choice = world.Readiness.Character(people[i]);
+			}
+			var sprite = local ? _native.sprite : choice == CharacterIndex.Unknown
+				? null : sprites[(pod ? 0 : sprites.Length / 2) + choice];
+			seat.enabled = sprite != null;
+			seat.sprite = sprite;
+			seat.color = _native.color;
 		}
 
 		for (var i = people.Count; i < _seats.Count; i++)

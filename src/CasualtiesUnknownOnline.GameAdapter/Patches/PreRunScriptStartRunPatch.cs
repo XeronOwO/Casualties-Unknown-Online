@@ -8,9 +8,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// Run-start gates: StartRun/LoadRun/StartTutorial are the three ways to enter
 /// a world. In a session only the host may do so — a guest's world must follow
 /// the host's (WorldJoin is the only entry); starting on its own would create
-/// a world the host does not know. On the HOST, the entry ALSO fires the
-/// WorldJoin instruction immediately — the guest starts its transition
-/// animation and loading together with the host (not one animation late).
+/// a world the host does not know. A fresh host start waits in the menu
+/// until the party has chosen. Only then send WorldJoin and enter the native transition.
 /// The native pre-run menu owns the selected settings, including custom edits.
 /// This hook observes them for multiplayer; it does not change them.
 /// </summary>
@@ -25,13 +24,14 @@ internal static class PreRunScriptStartRunPatch
 			return true;
 		}
 
-		if (!bridge.OnGuestStartAttempt(__instance))
+		// The first-play warning precedes the host's offer. A guest always
+		// reaches the portrait confirmation, even without a solo course.
+		var warning = CourseCompleted("didbasiccourse") == 0;
+		if (!bridge.OnGuestStartAttempt(warning ? null : __instance))
 		{
 			return false;
 		}
-
-		// Let native StartRun display its own warning without starting a CUO run.
-		if (CourseCompleted("didbasiccourse") == 0)
+		if (warning)
 		{
 			return true;
 		}

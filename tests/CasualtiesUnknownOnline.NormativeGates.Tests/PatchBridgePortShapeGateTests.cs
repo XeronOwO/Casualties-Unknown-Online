@@ -288,6 +288,7 @@ public class PatchBridgePortShapeGateTests
 		[
 			"HandleFanBladeBreak",
 			"OnFanStarted",
+			"OnFanUpdate",
 		]),
 		("IGroundGlassPatchPort", AdapterDir + "IGroundGlassPatchPort.cs", false,
 		[

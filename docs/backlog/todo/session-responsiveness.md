@@ -41,3 +41,10 @@ Build `3791e917d` exposed three distinct signals outside the paired liquid fill 
   1,128 ms with 1,033 messages, including 904 ms in KernelEnvelope.
   Only one stack sample fell inside the host capture. Measure traffic,
   dispatch work and GC separately. Check other bulk equipment grants.
+- [ ] After repeated joins to internal depth 2 during the fan check,
+  the guest logged six consecutive index errors in native
+  `ECGVisualizer.Update` over 92 ms. This followed loss of consciousness,
+  healing and another rejoin. The failure stopped on its own. Check
+  restored body values and the graph's pixel bounds before attributing
+  the fault. Reproduce with the host still in the world and verify that
+  the trace continues without exceptions. Adapter A8C9B2859DA6.

@@ -86,6 +86,17 @@ their original position. A runtime fan retains its creation key even
 when it moves. The [blade ticket](../../backlog/done/1.0-fan-blade-break-is-local.md)
 records the live cases.
 
+The host owns lift-off, thrust and impacts that deflect the housing.
+The blade phase still drives native contact on the player's own machine.
+A guest waits for the host to release the mount. Once airborne the housing
+follows the host's position and orientation, with at most one sample of
+velocity prediction. At normal speed the host sends up to 20 moving samples
+per second plus changes of motion. It refreshes settled fans twice per second
+and sends mounted fan phase only near a remote viewer. Samples carry the
+layer stamp and original mount or creation key. They cannot create a fan,
+break a blade or replay a hit. A later sample can therefore correct drift
+or supply the current pose to someone who just joined.
+
 ## What the mod must respect
 
 - Crystal properties are rolled at generation on the generating client; a mod that replicates a crystal must replicate

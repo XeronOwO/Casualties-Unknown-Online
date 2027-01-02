@@ -1,7 +1,6 @@
 # CUO Backlog
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
-- [World combat](in-progress/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 ### Todo
 - [Casualties Craft artwork](todo/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
@@ -28,6 +27,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [World combat](done/world-combat-replication.md) — **High** — Reconcile explosions, flying traps and damage to wrecks.
 - [Noclip](done/noclip-state-and-hazards.md) — **High** — Prevent unintended falls, targeting and interactions while passing through terrain.
 - [Member actions](done/carry-and-member-actions.md) — **High** — Remove redundant item actions and keep carried bodies attached.
 - [Mini barrels](done/mini-barrel-generation.md) — **High** — Check Paradise counts and exclude unintended liquid contents.

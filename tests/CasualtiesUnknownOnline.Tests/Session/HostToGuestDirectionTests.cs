@@ -25,8 +25,6 @@ public class HostToGuestDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.WorldReady,
 		NetMsg.LayerDescent,
 		NetMsg.StoryDecision,
-		NetMsg.TravelInstruction,
-		NetMsg.GameplayInstruction,
 		NetMsg.PlayerJoin,
 		NetMsg.PlayerLeave,
 		NetMsg.WorldBlockState,
@@ -57,6 +55,7 @@ public class HostToGuestDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.PlayerVitals,
 		NetMsg.RunEnded,
 		NetMsg.CeilingTurretShot,
+		NetMsg.FanMotion,
 	};
 
 	[Theory]

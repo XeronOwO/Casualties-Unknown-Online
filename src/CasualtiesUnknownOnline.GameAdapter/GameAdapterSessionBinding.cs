@@ -69,6 +69,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Session.SessionEnded += OnSessionEnded;
 		domains.GenItemApplication.BindToSession();
 		domains.TrapLayoutApplication.BindToSession();
+		domains.FanMotion.Bind();
 		domains.Items.ItemCarriedSyncReceived += OnItemCarriedSync; // the owner's clone re-renders the moment a carried fact changes
 		domains.Items.ItemDropped += OnCarriedItemDropped; // a carried item leaving into the world leaves the fact table (recursive)
 		domains.Items.CarriedItemRetired += OnCarriedItemRetired; // a craft report's destroyed carried row leaves the fact table before the post-craft snapshot can announce it
@@ -141,6 +142,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Session.SessionEnded -= OnSessionEnded;
 		domains.GenItemApplication.Unbind();
 		domains.TrapLayoutApplication.Unbind();
+		domains.FanMotion.Unbind();
 		domains.Items.ItemCarriedSyncReceived -= OnItemCarriedSync;
 		domains.Items.ItemDropped -= OnCarriedItemDropped;
 		domains.Items.CarriedItemRetired -= OnCarriedItemRetired;
@@ -185,6 +187,7 @@ internal sealed class GameAdapterSessionBinding(
 		// geyser liquid types and partial block damage.
 		domains.NativeWorldFacts.CancelPendingRestore();
 		domains.TrapLayoutApplication.Reset();
+		domains.FanMotion.Reset();
 		domains.GeyserStateSync.Reset();
 		domains.EntityEventSync.ResetSessionState();
 		domains.EnemySync.ResetSessionState();

@@ -13,6 +13,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 public interface IWorldControl : IWorldSocialControl
 {
 	StoryChannel Story { get; }
+	WorldHazardChannel Hazards { get; }
 
 	/// <summary>The host's current loading artwork roster, including players without bodies yet.</summary>
 	IReadOnlyList<ulong> LoadingParticipants { get; }
@@ -400,12 +401,6 @@ public interface IWorldControl : IWorldSocialControl
 	void FireLabGuardDoorReceived(ulong sender, LabGuardDoorMsg msg);
 
 	event Action<ulong, LabGuardDoorMsg>? LabGuardDoorReceived;
-
-	void SendCeilingTurretShot(CeilingTurretShotMsg msg);
-
-	void FireCeilingTurretShotReceived(CeilingTurretShotMsg msg);
-
-	event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived;
 
 	/// <summary>An entity-creation report arrived — the receiver creates its own copy (host: then relays; guest: remote apply).</summary>
 	event Action<ulong, EntitySpawnedMsg>? EntitySpawnedReceived;

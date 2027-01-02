@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1173,
+  "count": 1176,
 
   "entries": [
 
@@ -13931,10 +13931,28 @@
     {
       "cluster": "inline",
       "row": "E8",
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStateMessageService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldHazardChannel.cs",
       "quote": "WorldReportGeneration.Relate(_generations.Current, msg.Generation) == WorldGenerationRelation.Current"
     },
 
+    {
+      "cluster": "inline",
+      "row": "E8",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldHazardChannel.cs",
+      "quote": "_sender.SendToAll(_session.InWorldRemoteSteamIds(), NetMsg.FanMotion, message, reliable: false);"
+    },
+    {
+      "cluster": "inline",
+      "row": "E8",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FanMotionSync.cs",
+      "quote": "rotor.NextSend = now + (moving ? MovingInterval : 0.5f);"
+    },
+    {
+      "cluster": "inline",
+      "row": "E8",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FanMotionSync.cs",
+      "quote": "var age = Mathf.Clamp(Time.time - sample.Time, 0f, MovingInterval);"
+    },
     {
       "cluster": "inline",
       "row": "E8",

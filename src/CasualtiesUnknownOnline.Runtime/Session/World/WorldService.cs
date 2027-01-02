@@ -21,6 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable, ISessionReset
 {
 	public StoryChannel Story { get; }
+	public WorldHazardChannel Hazards { get; }
 	private readonly ISessionControl _session;
 	private readonly WorldChannelRelay _channels;
 	private readonly WorldStateMessageService _messages;
@@ -88,6 +89,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		// WorldFactLifecycle shares this instance so saves read the live tables.
 		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, playerStatus, nativeWorldFacts);
 		Story = new(session, sender, _messages.Generations);
+		Hazards = new(session, sender, _messages.Generations);
 		_kernelProtocol = kernelProtocol;
 		// A continued run can arrive by checkpoint before any entry instruction.
 		kernelProtocol.RunAdoptedWithoutInstruction += FireEntryNamesAnotherRun;
@@ -269,16 +271,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public void FireLabGuardDoorReceived(ulong sender, LabGuardDoorMsg msg) => _messages.LabGuardDoors.Receive(sender, msg);
 
 	public void SendLabGuardDoor(LabGuardDoorMsg msg, ulong requester = 0) => _messages.LabGuardDoors.Send(msg, requester);
-
-	public event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived
-	{
-		add => _messages.CeilingTurretShotReceived += value;
-		remove => _messages.CeilingTurretShotReceived -= value;
-	}
-
-	public void SendCeilingTurretShot(CeilingTurretShotMsg msg) => _messages.SendCeilingTurretShot(msg);
-
-	public void FireCeilingTurretShotReceived(CeilingTurretShotMsg msg) => _messages.FireCeilingTurretShotReceived(msg);
 
 	public void ReportEntitySpawnUnmaterialized(ulong sender, EntitySpawnedMsg msg) => _channels.ReportEntitySpawnUnmaterialized(sender, msg);
 

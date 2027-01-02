@@ -28,3 +28,14 @@ See [`docs/design/mechanics/layer-advance.md`](../../design/mechanics/layer-adva
   the remote speaker had no visible body at entry or layer changes.
   Check which lines still matter when the speaker appears. Avoid
   replaying old dialogue or exposing names during a cutscene.
+
+### Additional reproduction for case 42
+
+On the two-client Release acceptance build with runtime 8F2F9BEDE8DC,
+skip directly from depth 0 to depth 2. After the member rejoins, the
+host can still teleport both players. The native world and command view
+both report depth 2 and the view is readable. The shared generation
+reports layer index 1 on both machines. The host rejects an in-bounds
+`/explode` with `travel.unavailable`. Check how the layer index is
+defined, then audit every comparison with native depth, including skips,
+returns, ordinary travel and restore. Keep stale-layer rejection intact.

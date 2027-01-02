@@ -41,6 +41,7 @@ internal static class FanTrapPatches
 
 		private static void Postfix(FanTrap __instance)
 		{
+			PatchBridge.FanBlades?.OnFanUpdate(__instance);
 			if (PatchBridge.Impl is not { IsHostMode: true, IsWaitingForReady: false }
 				|| PatchBridge.WorldItemSimulation is not { } simulation || Time.deltaTime <= 0f || SpeedMultiplier(__instance) <= 0f
 				|| Sprite(__instance) == null || Sprite(__instance).isVisible || Front(__instance) is not { Length: 2 } front
@@ -75,12 +76,41 @@ internal static class FanTrapPatches
 		}
 	}
 
+	private static bool Guest => PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false };
+
+	[HarmonyPatch(typeof(FanTrap), "FixedUpdate")]
+	internal static class FlightPatch
+	{
+		private static bool Prefix(bool ___dislodged, Rigidbody2D ___rb)
+		{
+			if (!Guest)
+			{
+				return true;
+			}
+
+			if (___dislodged)
+			{
+				// A local blade impact can kick the housing during rendering.
+				___rb.velocity = Vector2.zero;
+				___rb.angularVelocity = 0f;
+			}
+
+			return false;
+		}
+	}
+
+	// A guest waits for the host's lift-off. Leave the other block read
+	// inside the attack ray intact so local cover still works.
+	private static ushort ReadSupport(WorldGeneration world, Vector2Int seat) => Guest ? (ushort)1 : world.GetBlock(seat);
+
 	[HarmonyPatch(typeof(FanTrap), "OnWillRenderObject")]
 	internal static class RenderPatch
 	{
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
 			var code = instructions.ToList();
+			var support = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.GetBlock), [typeof(Vector2Int)]);
+			Redirect(code.Single(instruction => instruction.Calls(support)), nameof(ReadSupport));
 			var condition = AccessTools.Method(typeof(Item), nameof(Item.SetCondition));
 			var itemBody = AccessTools.Field(typeof(Item), nameof(Item.rb));
 			var velocity = AccessTools.PropertySetter(typeof(Rigidbody2D), nameof(Rigidbody2D.velocity));
@@ -155,7 +185,7 @@ internal static class FanTrapPatches
 	{
 		var hits = Physics2D.RaycastAll(origin, direction, distance, layerMask);
 		var offscreen = ReferenceEquals(_offscreenSweep, fan);
-		var guest = PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false };
+		var guest = Guest;
 		if (!offscreen && !guest)
 		{
 			return hits;

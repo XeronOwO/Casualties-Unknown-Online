@@ -43,6 +43,67 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
+	public void FanMotionFollowsMountOrCreationAndRejectsInvalidSamplesAndOtherLayers()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(
+			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.Driver.Tick(100);
+
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var member = world.G1.Services.GetRequiredService<IWorldControl>();
+		var menu = world.G2.Services.GetRequiredService<IWorldControl>();
+		var received = new List<(EntityPosition Target, FanMotionMsg Sample)>();
+		member.Hazards.FanMotionReceived += (target, sample) => received.Add((target, sample));
+		menu.Hazards.FanMotionReceived += (_, _) => Assert.Fail("A menu client has no fan.");
+		host.Hazards.FanMotionReceived += (_, _) => Assert.Fail("The host owns flight.");
+
+		var mount = EntityPosition.FromPlacement(4.125f, 12.75f) with { PrefabId = "fan" };
+		var created = new EntityPosition(4, 12) { PrefabId = "fan", CreatorId = world.Host.SteamId, CreationSequence = 17 };
+		var motion = new FanMotionMsg
+		{
+			Target = KernelDomainWireMapper.ToWireEntityPosition(mount),
+			Position = new(22, 67),
+			Velocity = new(3, -4),
+			Angle = 78,
+			AngularVelocity = 90,
+			Detached = true,
+			Phase = 0.75f,
+			Speed = 4,
+			Sequence = 132,
+		};
+		host.Hazards.SendFanMotion(motion);
+		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(created);
+		host.Hazards.SendFanMotion(motion);
+		member.Hazards.SendFanMotion(motion);
+		world.Driver.Tick(100);
+		Assert.Equal([mount, created], received.ConvertAll(pair => pair.Target));
+		var sample = received[0].Sample;
+		Assert.True(sample.Detached);
+		Assert.Equal(132u, sample.Sequence);
+		Assert.Equal((22f, 67f, 3f, -4f), (sample.Position.X, sample.Position.Y, sample.Velocity.X, sample.Velocity.Y));
+		Assert.Equal((78f, 90f, 0.75f, 4f), (sample.Angle, sample.AngularVelocity, sample.Phase, sample.Speed));
+
+		motion.Generation = new WorldGenerationMsg { RunEpoch = host.CurrentGeneration!.RunEpoch, LayerIndex = 3 };
+		member.Hazards.FireFanMotionReceived(motion);
+		motion.Generation = sample.Generation;
+		motion.Target = KernelDomainWireMapper.ToWireEntityPosition(created with { PrefabId = "drillpod" });
+		member.Hazards.FireFanMotionReceived(motion);
+		motion.Target = sample.Target;
+		motion.Phase = float.NaN;
+		member.Hazards.FireFanMotionReceived(motion);
+		motion.Phase = 0;
+		motion.Velocity.X = float.PositiveInfinity;
+		member.Hazards.FireFanMotionReceived(motion);
+		Assert.Equal(2, received.Count);
+	}
+
+	[Fact]
 	public void CeilingTurretShot_ReachesAnInWorldGuestInTheCurrentGeneration()
 	{
 		using var world = ItemSimWorld.Create();
@@ -59,14 +120,14 @@ public class WorldEventRelayTests
 		var member = world.G1.Services.GetRequiredService<IWorldControl>();
 		var menu = world.G2.Services.GetRequiredService<IWorldControl>();
 		var received = new List<CeilingTurretShotMsg>();
-		member.CeilingTurretShotReceived += received.Add;
-		menu.CeilingTurretShotReceived += _ => Assert.Fail("A menu client has no body to test.");
-		host.CeilingTurretShotReceived += _ => Assert.Fail("The host already runs the shot.");
+		member.Hazards.CeilingTurretShotReceived += received.Add;
+		menu.Hazards.CeilingTurretShotReceived += _ => Assert.Fail("A menu client has no body to test.");
+		host.Hazards.CeilingTurretShotReceived += _ => Assert.Fail("The host already runs the shot.");
 
 		var ray = new CeilingTurretShotMsg { Muzzle = new(20f, 30f), Direction = new(0f, -1f), TurretPosition = new(20f, 32f) };
-		host.SendCeilingTurretShot(ray);
-		member.SendCeilingTurretShot(ray);
-		member.FireCeilingTurretShotReceived(new CeilingTurretShotMsg
+		host.Hazards.SendCeilingTurretShot(ray);
+		member.Hazards.SendCeilingTurretShot(ray);
+		member.Hazards.FireCeilingTurretShotReceived(new CeilingTurretShotMsg
 		{
 			Generation = new WorldGenerationMsg { RunEpoch = host.CurrentGeneration!.RunEpoch, LayerIndex = 3 },
 		});

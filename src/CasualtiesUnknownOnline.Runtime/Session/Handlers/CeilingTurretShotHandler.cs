@@ -7,5 +7,5 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 internal sealed class CeilingTurretShotHandler : PacketHandlerBase<CeilingTurretShotMsg, IWorldHandlerContext>
 {
 	protected override void Handle(ulong sender, CeilingTurretShotMsg msg, IWorldHandlerContext ctx) =>
-		ctx.World.FireCeilingTurretShotReceived(msg);
+		ctx.World.Hazards.FireCeilingTurretShotReceived(msg);
 }

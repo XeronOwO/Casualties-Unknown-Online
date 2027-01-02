@@ -1,6 +1,6 @@
 # World combat
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Playtest 2027-01-01 · Cases 28, 38, 44
 
@@ -21,7 +21,7 @@ See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-
 
 - [x] **28** — A host explosion command can remove terrain without guest sound or visuals. Test near and far listeners and verify damage at controlled distances. The reported absence of damage is unconfirmed.
 
-- [ ] **38** — A flying rotating blade can damage blocks and make sound while invisible to a guest. Preserve flight and track spawn, visibility, movement and destruction on both clients.
+- [x] **38** — A flying rotating blade can damage blocks and make sound while invisible to a guest. Preserve flight and track spawn, visibility, movement and destruction on both clients.
 
 - [x] **44** — Attack a damaged pod with a plasma cutter as a guest. Reconcile sustained damage, displayed health and breakage with host state and check comparable damageable objects.
 
@@ -91,3 +91,35 @@ See [`docs/design/mechanics/world-interaction.md`](../../design/mechanics/world-
   396 verified patch targets. The build and 400 focused tests passed.
   The follow-up diagnostic now prints coordinates, prefab and committed
   health instead of the message type name.
+- **38, flying blades.** The flying trap is the fan. The fixed saw does
+  not propel itself. Before the fix a single command created a fan with
+  different initial speeds (2.50 and 4.82). Independent lift and recoil
+  put it near (16, 488) on the host and (28, 508) outside the guest's view.
+  Synchronizing broken blades alone could not keep the housing visible.
+  The host now controls takeoff and motion. Each client still tests wounds
+  against its own body. See [fan motion](../../design/game/traps-and-events.md).
+- Direct IP, same retail build, Release acceptance based on 14d719d60.
+  Both installs matched plugin 5F2055A2A1EE, adapter B931C51AB16F and
+  runtime BF0EEFC19A48. Spawn a fan, move the host out of view, remove
+  the support and watch from the member. The guest rendered blades on
+  326 sampled frames, then saw the fan leave the view. Across 500 guest
+  frames paired with a preceding host frame at most 45 ms older, median
+  separation was 0.32 units and p95 was 2.14. Fast turns can still differ
+  for several frames. Both reached (48.37, 428.46) at 258.87 degrees.
+  Returning to the area and rejoining showed one fan on each client.
+  A structural blast removed it on both, including after another join.
+- After moving the two hazard messages to their own channel both clients
+  matched 0086A0127C1A, A8C9B2859DA6 and 8F2F9BEDE8DC respectively
+  (397 patch targets). At internal depth 2 both saw seven generated fans.
+  The fan seated at (525, 124) lifted in the guest's view with the host
+  absent. Rejoin retained all seven and placed that fan at (19.54, -410.70)
+  on both. Breaking one blade left one on each. On a different fan the
+  native cutter broke the support, reduced health from 500 to 350 on both
+  and finished the moving fan in three more hits. After three removals
+  and re-entry the same four mounts remained. The world command refusal
+  after skipping a depth is tracked [separately](../todo/cargo-layer-lifetime.md).
+- Release build, 9,051 functional tests, 1,010 normative checks and
+  format passed. The first full run after the split exposed three stale
+  documentation checks and one launcher pipe timeout. The documentation
+  now identifies the channel and its recovery policy. The launcher test
+  passed in both subsequent normative runs without a code change.

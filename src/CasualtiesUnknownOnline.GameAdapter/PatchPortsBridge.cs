@@ -80,6 +80,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public void OnFanStarted(FanTrap fan) => domains.FanBlades.OnStarted(fan);
 
+	public void OnFanUpdate(FanTrap fan) => domains.FanMotion.Update(fan);
+
 	public void OnGroundGlassConsumed(BuildingEntity entity) => domains.EntitySpawnSync.OnGroundGlassConsumed(entity);
 
 	public bool HandleFanBladeBreak(FanTrap fan, int bladeIndex) => domains.FanBlades.HandleBreak(fan, bladeIndex);

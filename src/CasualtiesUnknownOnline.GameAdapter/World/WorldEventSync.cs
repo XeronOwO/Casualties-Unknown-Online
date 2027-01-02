@@ -55,7 +55,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamagedReceived += _blockBreaks.OnRemoteBlockDamaged;
 		_world.BlockDamageSnapshotReceived += _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived += _buildingEntities.OnRemoteBuildingEntityDamaged;
-		_world.CeilingTurretShotReceived += CeilingTurretPatches.Replay;
+		_world.Hazards.CeilingTurretShotReceived += CeilingTurretPatches.Replay;
 		_world.BuildingOpenRequested += WorldBuildingEntitySync.CanOpen;
 		_world.BuildingEntityOpenedReceived += _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived += OnRemoteBlockState;
@@ -73,7 +73,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamagedReceived -= _blockBreaks.OnRemoteBlockDamaged;
 		_world.BlockDamageSnapshotReceived -= _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived -= _buildingEntities.OnRemoteBuildingEntityDamaged;
-		_world.CeilingTurretShotReceived -= CeilingTurretPatches.Replay;
+		_world.Hazards.CeilingTurretShotReceived -= CeilingTurretPatches.Replay;
 		_world.BuildingOpenRequested -= WorldBuildingEntitySync.CanOpen;
 		_world.BuildingEntityOpenedReceived -= _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived -= OnRemoteBlockState;
@@ -109,7 +109,7 @@ internal sealed partial class WorldEventSync(
 
 	internal void OnBuildingStarted(BuildingEntity entity) => _buildingEntities.OnBuildingStarted(entity);
 
-	internal void BroadcastCeilingTurretShot(CeilingTurretShotMsg shot) => _world.SendCeilingTurretShot(shot);
+	internal void BroadcastCeilingTurretShot(CeilingTurretShotMsg shot) => _world.Hazards.SendCeilingTurretShot(shot);
 
 	/// <summary>A member (re)entered the world — re-broadcast the keypad codes so
 	/// a reconnect gets them immediately instead of waiting up to 60 s for the

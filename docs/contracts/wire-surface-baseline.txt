@@ -130,6 +130,7 @@ id|VoiceFrame=179
 id|VoiceMember=180
 id|CommandFeedback=181
 id|CommandApplied=182
+id|FanMotion=183
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -174,6 +175,7 @@ msg|EnemySpawnEntryMsg
 msg|EnemyStateMsg
 msg|EntityEventMsg
 msg|EntitySpawnedMsg
+msg|FanMotionMsg
 msg|FluidInteractionMsg
 msg|FluidPresentationMsg
 msg|FluidRegionMsg
@@ -634,6 +636,16 @@ member|EntitySpawnedMsg|10|uint64|single
 member|EntitySpawnedMsg|11|uint32|single
 member|EntitySpawnedMsg|12|WorldGenerationMsg|single
 member|EntitySpawnedMsg|13|GuardSpawnSettingsMsg|single
+member|FanMotionMsg|1|WorldGenerationMsg|single
+member|FanMotionMsg|2|WireEntityPosition|single
+member|FanMotionMsg|3|uint32|single
+member|FanMotionMsg|4|bool|single
+member|FanMotionMsg|5|NetVector2Msg|single
+member|FanMotionMsg|6|NetVector2Msg|single
+member|FanMotionMsg|7|float|single
+member|FanMotionMsg|8|float|single
+member|FanMotionMsg|9|float|single
+member|FanMotionMsg|10|float|single
 member|FluidInteractionMsg|1|uint32|single
 member|FluidInteractionMsg|2|int32|single
 member|FluidInteractionMsg|3|int32|single

@@ -2,7 +2,6 @@
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
 ### Todo
-- [Liquid movement](todo/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
 - [Story presentation](todo/laboratory-story-visuals.md) — **Medium** — Restore body tint, alert lighting and appropriate nameplate visibility.
 - [Seeded world generation](todo/seeded-world-generation.md) — **Medium** — Recreate the same world from a public seed while preserving native distributions.
 ### Future
@@ -22,6 +21,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Liquid movement](done/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
 - [Casualties Craft artwork](done/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.
 - [Session responsiveness](done/session-responsiveness.md) — **High** — Keep connection attempts responsive and investigate remaining frame stalls.
 - [Party readiness](done/party-character-readiness.md) — **High** — Wait for character confirmation before the party starts loading.

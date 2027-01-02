@@ -232,7 +232,7 @@ docs/backlog/done/craft-command-contract.md | keep | index | docs/backlog/README
 docs/backlog/done/encounter-audio.md | keep | index | docs/backlog/README.md
 docs/backlog/done/turret-warning-lifetime.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/laboratory-story-visuals.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/liquid-movement.md | keep | index | docs/backlog/README.md
+docs/backlog/done/liquid-movement.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mini-barrel-generation.md | keep | index | docs/backlog/README.md
 docs/backlog/done/noclip-state-and-hazards.md | keep | index | docs/backlog/README.md
 docs/backlog/done/recursive-canteen.md | keep | index | docs/backlog/README.md

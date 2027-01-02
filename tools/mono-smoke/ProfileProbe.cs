@@ -16,7 +16,15 @@ internal static class ProfileProbe
 	internal static void Run()
 	{
 		var type = Assembly.Load("CasualtiesUnknownOnline.Runtime").GetType("CasualtiesUnknownOnline.Runtime.Diagnostics.PlayProfiler", true);
-		using var recorder = (IDisposable)Activator.CreateInstance(type, Instance, null, new object[] { ".", "mono-smoke", null }, null);
+		var windowType = type.Assembly.GetType("CasualtiesUnknownOnline.Runtime.Diagnostics.ProfileStackWindow", true);
+		var window = Activator.CreateInstance(windowType, nonPublic: true);
+		using var recorder = (IDisposable)Activator.CreateInstance(type, Instance, null, new object[] { ".", "mono-smoke", null, window }, null);
+
+		// The game opens managed sampling after two consecutive stable frames.
+		var observeFrame = windowType.GetMethod("ObserveFrame", Instance);
+		observeFrame.Invoke(window, new object[] { true });
+		observeFrame.Invoke(window, new object[] { true });
+
 		object Active() => type.GetProperty("Active", Instance).GetValue(recorder);
 		void Set(string method, object value) => type.GetMethod(method, Instance).Invoke(recorder, new[] { value });
 		void Exercise(bool manual)

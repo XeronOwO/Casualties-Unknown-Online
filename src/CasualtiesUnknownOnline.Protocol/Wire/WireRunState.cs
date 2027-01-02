@@ -83,4 +83,13 @@ public sealed class WireRunState
 
 	[ProtoMember(19)]
 	public List<WireLayerModifierChange> ModifierChanges { get; set; } = [];
+
+	[ProtoMember(20)]
+	public uint WorldSeed { get; set; }
+
+	[ProtoMember(21)]
+	public byte GenerationSeason { get; set; }
+
+	[ProtoMember(22)]
+	public int GeneratorVersion { get; set; }
 }

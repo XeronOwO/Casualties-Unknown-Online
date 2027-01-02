@@ -5,9 +5,8 @@ namespace CasualtiesUnknownOnline.GameState.Domains.World;
 
 /// <summary>
 /// The authoritative run identity and world-generation baseline owned by the
-/// kernel. The raw <c>RandomState</c> is the game's only seed carrier (the game
-/// has no numeric seed); run settings are typed so every domain can replay the
-/// same run without reading Unity globals.
+/// kernel. The public seed identifies the world. The native state positions
+/// the current layer's generator before the first draw.
 ///
 /// The two rarity multipliers belong here because world generation CONSUMES
 /// them: the game accumulates them during generation (<c>WorldGeneration.cs:1061-1062</c>
@@ -35,6 +34,8 @@ public sealed record RunState(
 	LayerModifierDraw? Modifier = null,
 	ulong? MercenaryActivator = null)
 {
+	public WorldSeed Seed { get; init; } = new(0, 0);
+
 	/// <summary>Stable identities assigned to the personal Merc story at the surface exit.</summary>
 	public IReadOnlyList<ulong> MercenaryEndingPlayers { get; init; } = [];
 

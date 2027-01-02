@@ -255,6 +255,7 @@ internal sealed class RunCoordinator(
 		if (_session.Role != SessionRole.Guest)
 		{
 			_world.ResetRunState();
+			_params.BeginFreshWorld(isTutorial ? null : _guestMenu.Seed.Selected);
 		}
 
 		// Host AND solo: this run gets its own world folder before any content

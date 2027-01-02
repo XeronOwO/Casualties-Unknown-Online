@@ -20,13 +20,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 /// (WorldStartParams.RandomState) but the stream they continue from is
 /// polluted by frame-rate-dependent consumers in between.
 ///
-/// The fix is isolation, not a seed: Wrap() runs the game's own GenerateWorld
-/// coroutine and snapshots Random.state around every
-/// suspension, so the generation stream advances purely from generation code.
-/// Nested coroutines (e.g. WorldGenerateTerrain → WorldGenerateStructures,
-/// WorldGeneration.cs:2819) are driven recursively and need no wrapping of
-/// their own — their random consumption is a natural continuation of the
-/// outer segment.
+/// Wrap drives native generation and preserves its random state across
+/// suspension. Each named pass starts on a stable stream so a change
+/// inside a structure cannot reroll the cave or the next layer.
 /// </summary>
 internal static class WorldGenRandomIsolation
 {
@@ -58,6 +54,15 @@ internal static class WorldGenRandomIsolation
 	/// <summary>True while a wrapped generation is driving — the window in which the placement probe
 	/// records what the generator placed (see <c>WorldGenPlacementProbePatch</c>).</summary>
 	internal static bool IsActive { get; private set; }
+	private static WorldStartParams? _layer;
+	private static Random.State _generation;
+	internal static bool InStep { get; private set; }
+
+	internal static void SetLayer(WorldStartParams layer) => _layer = layer;
+	internal static byte? Season => InStep ? _layer?.Seed.Season : null;
+
+	internal static int? Stream(uint pass) =>
+		_layer is { } layer ? layer.Seed.Stream(layer.EndlessLoops, layer.BiomeDepth, pass) : null;
 
 	private static void Save()
 	{
@@ -99,6 +104,33 @@ internal static class WorldGenRandomIsolation
 	/// </summary>
 	private static IEnumerator Drive(IEnumerator sub, IPatchBridge adapter, bool resetFirst)
 	{
+		// Only the body of a generation step may use its private stream. In particular,
+		// frame effects and the first gameplay tick after a yield keep their own draws.
+		var steps = GenerateSteps(sub, adapter, resetFirst);
+		while (true)
+		{
+			var live = Random.state;
+			try
+			{
+				InStep = true;
+				Random.state = _generation;
+				if (!steps.MoveNext())
+				{
+					yield break;
+				}
+			}
+			finally
+			{
+				InStep = false;
+				_generation = Random.state;
+				Random.state = live;
+			}
+			yield return steps.Current;
+		}
+	}
+
+	private static IEnumerator GenerateSteps(IEnumerator sub, IPatchBridge adapter, bool resetFirst)
+	{
 		var finishing = sub.GetType().Name.Contains("FinishWorldGeneration");
 		if (resetFirst)
 		{
@@ -106,10 +138,12 @@ internal static class WorldGenRandomIsolation
 			// immediately before the first generation segment consumes any
 			// Random. The reset and the first consumption share one coroutine
 			// step — no frame boundary — so whatever the scene consumed in
-			// between (a nested-coroutine launch is NOT same-stack in Unity 5.6)
-			// is overwritten. Nested drives continue the stream and must not
-			// reset (their consumption is the outer segment's continuation).
+			// between is overwritten.
 			adapter.ResetGenStreamToBaseline();
+		}
+		else if (Pass(sub.GetType()) is { } pass && Stream(pass) is { } seed)
+		{
+			Random.InitState(seed);
 		}
 
 		while (sub.MoveNext())
@@ -120,15 +154,10 @@ internal static class WorldGenRandomIsolation
 			if (kind == GenerationYield.Kind.Nested)
 			{
 				var nestedBefore = StateHex();
-				// The borders and the chip are launched as nested coroutines whose body
-				// runs in ONE step (neither yields internally before it ends, except the
-				// chip's own yield break), so the outer segment (the `yield return null`
-				// after them) records their joint consumption as one number. Bracket
-				// each launch as its own segment so the measured split can name the
-				// step that produced it (2026-11-14: segments 16->17 differ by eight
-				// bytes while the borders/chip have no segment of their own).
+				// Resume the parent at its own next draw, including when a
+				// structure pass interrupts terrain generation.
 				var nestedName = nested!.GetType().Name;
-				var ownSegment = IsGenerationStage(nestedName);
+				var ownSegment = Pass(nested.GetType()).HasValue;
 				if (ownSegment)
 				{
 					_activeFrame = nestedName;
@@ -193,16 +222,31 @@ internal static class WorldGenRandomIsolation
 	}
 
 	/// <summary>
-	/// The two nested coroutines whose whole body runs in one step (no internal
-	/// yield before it ends) and therefore have no segment of their own in the
-	/// strapped log: the world borders and the chip. Their launch is bracketed
-	/// so the split between the terrain segments and the `yield return null`
-	/// after them can be attributed to one of the two.
+	/// Stable pass IDs for the supported native build. Compiler-generated ordinal
+	/// suffixes can change without changing the generator. The border pass wraps
+	/// native generation with mod structures and consumes one continuous stream.
 	/// </summary>
-	private static bool IsGenerationStage(string nestedTypeName)
+	private static uint? Pass(Type type)
 	{
-		return nestedTypeName.Contains("WorldGenerateWorldBorders")
-			|| nestedTypeName.Contains("WorldPlaceChip");
+		if (type.DeclaringType == typeof(StructureWorldGenDistribution))
+		{
+			return 5;
+		}
+		var name = type.Name;
+		var end = name.IndexOf('>');
+		return end <= 1 ? null : name.Substring(1, end - 1) switch
+		{
+			"WorldPreprocess" => 1U,
+			"WorldCreateBackground" => 2U,
+			"WorldGenerateTerrain" => 3U,
+			"WorldGenerateStructures" => 4U,
+			"WorldGenerateWorldBorders" => 5U,
+			"WorldPlaceChip" => 6U,
+			"WorldPlacePlayer" => 7U,
+			"WorldPlaceEntities" => 8U,
+			"FinishWorldGeneration" => 9U,
+			_ => null,
+		};
 	}
 
 	/// <summary>
@@ -238,6 +282,7 @@ internal static class WorldGenRandomIsolation
 
 			// Drive resets the stream in the same coroutine step as the first native read.
 			_segments = 0;
+			_generation = Random.state;
 			IsActive = true;
 			try
 			{
@@ -251,6 +296,9 @@ internal static class WorldGenRandomIsolation
 				GeneratedElders.Release(completed && adapter.IsSessionActive && !adapter.IsHostMode);
 				GeneratedStructureBodies.Release();
 				GeneratedTrapHeight.End();
+				SeededObjectStarts.EndLayer();
+				_layer = null;
+				_genStates.Clear();
 				IsActive = false;
 			}
 		}

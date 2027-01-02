@@ -26,7 +26,8 @@ public class WorldRunStateProjectionTests
 		var world = host.Services.GetRequiredService<IWorldControl>();
 		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
 		byte[] entry = [18, 52, 86, 254, 1, 2, 3, 4];
-		world.PublishWorldParams(new WorldStartParams { RandomState = entry });
+		var seed = new WorldSeed(12345, 2);
+		world.PublishWorldParams(new WorldStartParams { RandomState = entry, Seed = seed });
 		var first = Assert.IsType<RunState>(authority.QueryRun());
 		Assert.Equal(0xfe563412u, first.SkySample);
 		Assert.Equal(new byte[] { 18, 52, 86, 254, 1, 2, 3, 4 }, first.RandomState);
@@ -35,11 +36,14 @@ public class WorldRunStateProjectionTests
 		world.PublishWorldParams(new WorldStartParams { RandomState = layer, BiomeDepth = 1 });
 		var next = Assert.IsType<RunState>(authority.QueryRun());
 		Assert.Equal(first.SkySample, next.SkySample);
+		Assert.Equal(seed, next.Seed);
 		Assert.Equal(layer, next.RandomState);
 
 		guest.Steam.FireLobbyEntered(LobbyId);
 		var late = Assert.IsType<RunState>(guest.Services.GetRequiredService<ItemKernelAuthority>().QueryRun());
 		Assert.Equal(first.SkySample, late.SkySample);
+		Assert.Equal(seed, late.Seed);
+		Assert.Equal(seed, guest.Services.GetRequiredService<IWorldControl>().WorldParams!.Seed);
 		Assert.Equal(layer, late.RandomState);
 	}
 

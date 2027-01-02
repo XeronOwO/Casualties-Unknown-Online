@@ -5,10 +5,8 @@ using Random = UnityEngine.Random;
 namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 
 /// <summary>
-/// Binary serialization of UnityEngine.Random.State. The struct is a sequential
-/// fixed-buffer blob (256 uints + index), so a raw memory copy round-trips it —
-/// the same trick KrokMP uses (SerializableRandomState + memcpy). Size is taken
-/// from Marshal at runtime instead of hardcoding the layout.
+/// Round-trip the native generation state within one supported engine build.
+/// The current build uses 16 bytes. The public seed is independent of this layout.
 /// </summary>
 internal static class RandomStateSerializer
 {

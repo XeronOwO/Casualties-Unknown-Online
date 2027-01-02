@@ -90,6 +90,7 @@ internal static class ItemPatches
 	{
 		private static void Postfix(Item __instance)
 		{
+			WorldGen.SeededObjectStarts.ItemCreated(__instance);
 			ModItemAssembly.Current?.Created(__instance);
 			// A limb component's own TakeOff instantiates the item it revives, and that object
 			// must wear the instance id the APPLIED ROW carries. Awake is the hook because it

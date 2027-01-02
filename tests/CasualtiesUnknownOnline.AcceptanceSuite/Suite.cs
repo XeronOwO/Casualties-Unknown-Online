@@ -1552,6 +1552,7 @@ internal static class CaseRegistry
 		new LayerPanelCase(),
 		new LoadingPartyCase(),
 		new LayerArrivalCase(),
+		new SeedReplayCase(),
 		new WorldBackdropCase(),
 		new LayerArrivalCharacterClearanceCase(),
 		new LayerArrivalCharacterClearanceCase(replay: true),

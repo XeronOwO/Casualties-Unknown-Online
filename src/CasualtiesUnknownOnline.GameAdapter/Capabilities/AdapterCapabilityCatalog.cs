@@ -71,6 +71,9 @@ internal static class AdapterCapabilityCatalog
 				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch), typeof(GeneratedStructureBodiesPatch),
 				// The native spawn height is a generation input, not the later physics pose.
 				typeof(BodyPlaceBodyPatch), typeof(WorldGenPlacementProbePatch),
+				typeof(SeededGenerationPatches.SeasonPatch), typeof(SeededGenerationPatches.CorpseCreatedPatch),
+				typeof(SeededGenerationPatches.CorpseScriptDraw), typeof(SeededGenerationPatches.PlushScriptDraw),
+				typeof(SeededGenerationPatches.NonDescriptCanDraw), typeof(SeededGenerationPatches.SurvivorNoteDraw),
 				// The end-of-layer choice: the panel's own click and the descent sink it
 				// reaches (a member's choice is reported; the pod's and the console's own
 				// descents keep the game's semantics), and the panel's "Save and exit",

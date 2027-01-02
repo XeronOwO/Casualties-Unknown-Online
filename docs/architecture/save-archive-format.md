@@ -295,7 +295,9 @@ There are exactly two seams:
 
 - `layer-boundary` — taken when the kernel COMMITS a layer advance (the host's generation
   boundary). The cut therefore holds the run baseline of the layer being entered: the layer index
-  and the generation random state a restore must replay to regenerate the same layer. Taking it
+  and the generation random state a restore must replay to regenerate the same layer. The
+  [run record](protocol.md) also retains the public seed, season and generator revision.
+  Continue ignores the new-world field and refuses unsupported generator revisions. Taking it
   before the commit would store the previous layer's baseline and regenerate a different world. A
   layer-end cut records no IN-LAYER fact (§3.4), so no in-flight state can be lost by one and the
   transient policy below does not apply to it — but it DOES carry the native run fields, because the

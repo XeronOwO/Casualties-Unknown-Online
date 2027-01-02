@@ -238,6 +238,11 @@ The save path is a projection of the authoritative checkpoint:
   modifier pool use that value on entry, Continue and reconnect.
   `MercenaryEndingPlayers` (17) records the stable identities assigned to the
   personal Merc sequence at the surface exit.
+- `WireRunState.WorldSeed` (20), `GenerationSeason` (21) and `GeneratorVersion` (22)
+  belong to the whole run. The host retains them on descent. A checkpoint
+  carries both the public code and the layer's native state. A missing or
+  unsupported generator revision or unknown season invalidates the run before
+  replay. See [world generation](../design/game/worldgen-and-layers.md).
 - `WireRunState.SkySample` (18) carries the first four bytes of the original host generation
   state as a little-endian unsigned integer. Its low and high halves select the wall-hole
   gradient and rain respectively. A layer advance retains both. Checkpoints and saves carry

@@ -79,8 +79,14 @@ internal static class WorldGenPlacementProbePatch
 		}
 	}
 
-	// WorldPlaceEntities also places some objects directly. A physics step between PlaceBody
-	// and MoveNext can shift the first ray and the random draws that follow it on rejoin.
+	// All candidate bounds use the entrance height even when the body has moved since placement.
+	[HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.DistributeMiniBarrels))]
+	internal static class BarrelHeightPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+			UseSpawnHeight(instructions, expected: 1);
+	}
+
 	[HarmonyPatch(typeof(WorldGeneration), "WorldPlaceEntities", MethodType.Enumerator)]
 	internal static class DirectPlacementPatch
 	{

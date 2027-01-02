@@ -16,6 +16,33 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - Depth in metres and units: `PlayerLayerDepthMeters()`, `PlayerTotalDepthMeters()` add `totalTraveled`
   (`:182-220`) — the same travelled distance is what the radiation line reads.
 
+## Replay a world
+
+In the custom run settings, leave **World seed** empty for a fresh world.
+Enter a number from 0 to 4294967295 for the current seasonal event. To
+replay a different season, paste the complete code from `/seed`. For example,
+`CUO1-2-42` means generator 1, the holiday event and seed 42. Events 0 and 1
+select an ordinary day and Halloween. The code never overrides the difficulty
+preset. Use the same game build, generation rules, enabled content and mod
+order, run settings and route. A guest follows the host automatically.
+Continue always uses the stored run.
+
+The native generator still chooses the caves, structures, loot and dangers.
+Its independent inputs are the number, endless cycle, native depth and
+generation pass. Keep pass numbers stable across maintenance releases.
+Changes to an earlier pass can affect later placement through the terrain
+it produced. Unused random draws in that pass cannot shift a later pass.
+Each generation step restores the live random state before handing control
+back to the game. A corpse, can, plush or note that starts later gets a
+separate draw for its kind, initial coordinates and copy at that point.
+The creator's season only replaces the calendar during generation.
+
+The effective loot and trap multipliers, route and biome overrides still
+matter. Achievements can affect route eligibility. Personal supplies and
+party-size grants follow the participants. Replaying the code starts afresh.
+Joining or loading an existing run also applies the host's saved changes.
+The code cannot replay combat, injuries or events during play.
+
 ## Scenery through open cells
 
 On build `27388784`, `WorldGeneration.Start` draws a gradient colour and a rain flag for the

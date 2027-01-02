@@ -281,7 +281,7 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 	/// `.acceptance/poison-1`). The member leaves its session first, which is what makes its next join a first entry; the
 	/// host leaves the world it holds and starts a new one, so the archive is not what the row reads.
 	/// </remarks>
-	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false)
+	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false, string? seed = null)
 	{
 		await LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var host = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
@@ -296,6 +296,26 @@ internal sealed class SessionDriver(Options options, DriverConnections connectio
 
 		var hosting = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
 		var paired = await JoinMemberSessionAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
+		if (seed is not null)
+		{
+			var deadline = Stopwatch.StartNew();
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+			JsonElement? entry;
+			do
+			{
+				entry = await RecipeAtAsync(_options.HostUrl, "seed-menu", new Dictionary<string, string>
+				{
+					["mode"] = "set",
+					["code"] = seed,
+				}, cancellationToken).ConfigureAwait(false);
+			}
+			while ((entry is null || StringValue(entry.Value, "value") != seed)
+				&& deadline.Elapsed < StartBudget && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+			if (entry is not { } field || StringValue(field, "value") != seed || IsTrue(field, "invalid"))
+			{
+				throw new InvalidOperationException($"The native run menu did not accept seed {seed}. {entry}");
+			}
+		}
 		var started = await StartHostRunAsync(cancellationToken, preset, enableSetting, guaranteeTrader).ConfigureAwait(false);
 		var joined = await WaitMemberWorldAsync(paired, cancellationToken).ConfigureAwait(false);
 		await WaitUntilAsync(_options.HostUrl, state => IsTrue(state, "inWorld") && !IsTrue(state, "gateWaiting"),

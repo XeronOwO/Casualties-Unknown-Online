@@ -11,6 +11,7 @@ member the host has granted cheat verbs. A player expects a refusal to say which
 
 | Family | Purpose |
 |---|---|
+| `/seed` | show this world's [replay code](../game/worldgen-and-layers.md) locally for any player |
 | `/heal`, `/reset` | restore a player's body (health, condition) |
 | `/give <player> <item>` | create one item in a player's inventory, with its own state |
 | `/data` | inspect an item or edit its state with `modify`, `merge` or `remove` |

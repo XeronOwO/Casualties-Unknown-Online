@@ -5,16 +5,8 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// World-generation boundary hook. GenerateWorld is the coroutine that starts
-/// procedural generation — the only correct point to capture/apply the host's
-/// Random.state: anything the game consumes from Random before this moment
-/// (scene loading, menu/update-time randomness) is already baked into the
-/// captured state, so host and guest continue from identical RNG streams.
-///
-/// In a live session the returned coroutine is wrapped (never replaced) by
-/// WorldGenRandomIsolation, which holds the generation flag while waiting for
-/// the host baseline and seals the random stream across yields. The original
-/// coroutine still handles loading, generation and completion.
+/// Resolve the layer baseline for solo, host and guest before driving the native
+/// generation coroutine. The adapter isolates generation from real-time draws.
 /// </summary>
 [HarmonyPatch(typeof(WorldGeneration), "GenerateWorld")]
 internal static class WorldGenerationGenerateWorldPatch

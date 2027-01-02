@@ -41,11 +41,34 @@ internal sealed class WorldParamsService(
 
 	/// <summary>Host: params captured at the run-start entry — the first GenerateWorld must not re-capture.</summary>
 	private bool _entryParamsCaptured;
+	private WorldSeed? _freshSeed;
+
+	internal void BeginFreshWorld(WorldSeed? requested)
+	{
+		_freshSeed = requested ?? FreshSeed();
+	}
+
+	private static WorldSeed FreshSeed() =>
+		new(BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0), (byte)SeasonalManager.GetSeasonalEvent());
+
+	private static byte[] LayerState(WorldSeed seed, int cycle, byte depth)
+	{
+		var live = Random.state;
+		try
+		{
+			Random.InitState(seed.Stream(cycle, depth, 0));
+			return RandomStateSerializer.Serialize(Random.state);
+		}
+		finally
+		{
+			Random.state = live;
+		}
+	}
 
 	/// <summary>Host: a CUO world restore owns the next generation boundary — replay the RESTORED baseline, never capture a new one.</summary>
 	private bool _restorePending;
 
-	/// <summary>Guest: the params instance whose Random.state is currently restored (a new instance = a new world/layer = re-apply).</summary>
+	/// <summary>The guest applies each new layer's settings once.</summary>
 	private WorldStartParams? _appliedWorldParams;
 
 	/// <summary>Guest: the "generation holding for params" log fired for this wait.</summary>
@@ -70,7 +93,9 @@ internal sealed class WorldParamsService(
 		// A fresh run supersedes any native restore still waiting for the previous scene.
 		_nativeWorldFacts.CancelPendingRestore();
 
-		var randomState = RandomStateSerializer.Serialize(Random.state);
+		var seed = _freshSeed ?? FreshSeed();
+		_freshSeed = null;
+		var randomState = LayerState(seed, 0, 0);
 		var runSettings = isTutorial ? null : HarmonyTraverse.ReadPreRunRunSettings();
 		if (!isTutorial && (runSettings == null || runSettings.Count == 0))
 		{
@@ -86,6 +111,7 @@ internal sealed class WorldParamsService(
 		_world.PublishWorldParams(new WorldStartParams
 		{
 			RandomState = randomState,
+			Seed = seed,
 			RunSettings = runSettings,
 			BiomeOverride = isTutorial ? (byte)WorldGeneration.OverrideSceneType.Tutorial : (byte)WorldGeneration.OverrideSceneType.None,
 			BiomeDepth = 0,
@@ -163,6 +189,7 @@ internal sealed class WorldParamsService(
 		}
 
 		Apply(parameters);
+		_freshSeed = null;
 		_restorePending = true; // the boundary re-applies it, idempotently, after the scene swap
 		_log.LogInformation("Applied the RESTORED run baseline at the continue click ({StateBytes} RNG bytes, depth {Depth}).",
 			parameters.RandomState.Length, parameters.BiomeDepth);
@@ -178,9 +205,7 @@ internal sealed class WorldParamsService(
 			return;
 		}
 
-		// The guest side's application path (proven by the two-side generation
-		// match): world-defining fields + run settings, then the RNG state, which
-		// the generation wrapper re-forces at the coroutine start.
+		// Apply the same settings as a guest. Only a generation step enters the seeded stream.
 		Apply(parameters);
 		_log.LogInformation("Applied the RESTORED run baseline (depth {Depth}, override {Override}, traveled {Traveled}, {StateBytes} RNG bytes).",
 			parameters.BiomeDepth, parameters.BiomeOverride, parameters.TotalTraveled, parameters.RandomState.Length);
@@ -195,7 +220,8 @@ internal sealed class WorldParamsService(
 		// an armed restore is never cancelled here by mistake).
 		_nativeWorldFacts.CancelPendingRestore();
 
-		var randomState = RandomStateSerializer.Serialize(Random.state);
+		var seed = _freshSeed ?? _world.Decisions.Run?.Seed ?? FreshSeed();
+		_freshSeed = null;
 		var runSettings = HarmonyTraverse.ReadRunSettings();
 		var biomeOverride = (byte)HarmonyTraverse.ReadBiomeOverride();
 		var biomeDepth = (byte)HarmonyTraverse.ReadBiomeDepth();
@@ -221,14 +247,17 @@ internal sealed class WorldParamsService(
 			_log.LogWarning("World params captured with no live world: the rarity multipliers are not part of this baseline, and a peer generating from it would use the game's fresh values.");
 		}
 
+		var cycle = world != null ? world.endlessLoops : 0;
+		var randomState = LayerState(seed, cycle, biomeDepth);
 		_world.PublishWorldParams(new WorldStartParams
 		{
 			RandomState = randomState,
+			Seed = seed,
 			RunSettings = runSettings,
 			BiomeOverride = biomeOverride,
 			BiomeDepth = biomeDepth,
 			TotalTraveled = totalTraveled,
-			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
+			EndlessLoops = cycle,
 			IsMercRun = _world.Decisions.Run?.MercenaryActive == true || (world != null && world.isMercRun),
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,
@@ -290,13 +319,15 @@ internal sealed class WorldParamsService(
 	/// </summary>
 	internal void ResetSessionState()
 	{
+		_freshSeed = null;
 		_entryParamsCaptured = false;
 		_restorePending = false;
 		_appliedWorldParams = null;
 		_guestParamsWaitLogged = false;
 	}
 
-	/// <summary>Guest side: restore the host's RNG state + run settings + world-defining fields so local world generation produces the same world. A new params instance IS a new world/layer, so the guest's unacknowledged reports (block state, partial damage and break drops alike) from the previous world are dropped here — the host reset its own difference table at the same generation boundary.</summary>
+	/// <summary>Apply the layer inputs and retire reports for the previous world.
+	/// Leave the live stream alone, including the native earthquake timer at scene load.</summary>
 	internal void Apply(WorldStartParams parameters)
 	{
 		_world.BlockReports.ResetPendingBlockReports();
@@ -304,7 +335,6 @@ internal sealed class WorldParamsService(
 		_world.BlockReports.ResetPendingBreakDropReports();
 		_world.ResetPendingEntityReports();
 
-		Random.state = RandomStateSerializer.Deserialize(parameters.RandomState);
 		if (parameters.RunSettings is not null)
 		{
 			HarmonyTraverse.WriteRunSettings(parameters.RunSettings);
@@ -385,6 +415,7 @@ internal sealed class WorldParamsService(
 		}
 
 		// This is the first point with both a live world and this layer's baseline on every role.
+		WorldGenRandomIsolation.SetLayer(parameters);
 		ApplyMercRunState(WorldGeneration.world, parameters.IsMercRun);
 		if (_world.Decisions.Run is { } run)
 		{

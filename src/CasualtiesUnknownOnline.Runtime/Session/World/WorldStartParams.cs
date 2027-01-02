@@ -1,16 +1,17 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
 /// World-start parameters captured by the host at run start and applied by
-/// guests before their own world generation. The game's world gen is fully
-/// non-deterministic (no seed, Unity global Random everywhere) — restoring the
-/// host's Random.state plus run settings is the only way to produce the same
-/// world on both sides (see docs/en/internals/game-internals.md).
+/// guests before their own world generation. The seed spans the run. The
+/// native state and accumulated multipliers are specific to this layer.
 /// </summary>
 public sealed class WorldStartParams
 {
+	public WorldSeed Seed { get; init; } = new(0, 0);
+
 	public byte[] RandomState { get; init; } = [];
 
 	public byte BiomeOverride { get; init; }

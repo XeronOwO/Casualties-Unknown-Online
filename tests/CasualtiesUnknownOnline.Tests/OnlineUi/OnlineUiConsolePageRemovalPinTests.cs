@@ -408,6 +408,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.save.usage",
 		"console.cmd.saveandquit.desc",
 		"console.cmd.saveandquit.usage",
+		"console.cmd.seed.desc",
+		"console.cmd.seed.usage",
 		"console.cmd.setblock.desc",
 		"console.cmd.setblock.usage",
 		"console.cmd.setblockbg.desc",

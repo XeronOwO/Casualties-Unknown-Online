@@ -43,10 +43,12 @@ public sealed class WorldGenerationPlacementTests
 			.Select(op => ((FieldInfo)op.operand).Name));
 	}
 
-	[Fact]
-	public void Placement_UsesOneCapturedHeightAndKeepsTheNativeFiveUnitMargin()
+	[Theory]
+	[InlineData(nameof(NativeWorld.DistributeEntities), "Patches.WorldGenPlacementProbePatch")]
+	[InlineData(nameof(NativeWorld.DistributeMiniBarrels), "Patches.WorldGenPlacementProbePatch+BarrelHeightPatch")]
+	public void Placement_UsesOneCapturedHeightAndKeepsTheNativeFiveUnitMargin(string method, string patch)
 	{
-		var code = Transpile(nameof(NativeWorld.DistributeEntities), Adapter("Patches.WorldGenPlacementProbePatch"));
+		var code = Transpile(method, Adapter(patch));
 		var read = Assert.Single(code.Where(op => op.Calls(Height.GetMethod("Read", Static))));
 		var index = code.IndexOf(read);
 		Assert.Equal(5f, code[index + 1].operand);

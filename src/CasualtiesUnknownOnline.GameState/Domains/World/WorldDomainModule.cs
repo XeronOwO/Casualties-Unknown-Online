@@ -67,6 +67,11 @@ internal sealed class WorldDomainModule : IDomainModule
 			throw new InvalidOperationException("run must carry a non-empty Random.state baseline");
 		}
 
+		if (!run.Seed.Supported)
+		{
+			throw new InvalidOperationException("unsupported world generation version or season");
+		}
+
 		if (run.LayerIndex < 0)
 		{
 			throw new InvalidOperationException($"run {run.RunId} has negative layer index {run.LayerIndex}");
@@ -129,6 +134,7 @@ internal sealed class WorldDomainModule : IDomainModule
 			// A layer advance carries the surface decision forward. It cannot
 			// create or rewrite the personal route roster on its own.
 			Ending = state.Run.Ending,
+			Seed = state.Run.Seed,
 			SkySample = state.Run.SkySample,
 			MercenaryEndingPlayers = state.Run.MercenaryEndingPlayers,
 			IsMercRun = state.Run.MercenaryActive || command.Run.IsMercRun,

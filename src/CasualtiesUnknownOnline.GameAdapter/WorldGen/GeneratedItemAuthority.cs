@@ -180,7 +180,7 @@ internal sealed class GeneratedItemAuthority(
 			// Only the native, still unnamed present from the holiday generation
 			// pass establishes a site. Runtime drops and the restored cut bypass it.
 			if (item.id == "present" && kernel.Gifts.Site is null && IsStartingLayer()
-				&& SeasonalManager.GetSeasonalEvent() == SeasonalManager.SeasonalEventType.Holidays)
+				&& kernel.QueryRun()?.Seed.Season == (byte)SeasonalManager.SeasonalEventType.Holidays)
 			{
 				var point = item.transform.position;
 				kernel.Gifts.Start(point.x, point.y);

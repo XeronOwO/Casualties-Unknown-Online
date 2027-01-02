@@ -15,6 +15,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 internal sealed class GuestMenuGuard(ISessionControl session, PartyReadiness party, ILocalizationService localization, ILogger<GuestMenuGuard> log)
 {
 	private readonly GuestCharacterChoice _choice = new();
+	internal WorldSeedEntry Seed { get; } = new(localization);
 	private readonly List<Selectable> _blocked = [];
 	private PreRunScript? _menu;
 	private AdaptiveButton? _tutorial;
@@ -72,7 +73,7 @@ internal sealed class GuestMenuGuard(ISessionControl session, PartyReadiness par
 
 		if (!Guest)
 		{
-			return picker == null || OnHostStartAttempt(picker);
+			return picker == null || (party.Waiting || Seed.Validate(picker)) && OnHostStartAttempt(picker);
 		}
 
 		if (picker != null && picker == PreRunScript.instance
@@ -149,6 +150,10 @@ internal sealed class GuestMenuGuard(ISessionControl session, PartyReadiness par
 	internal void Update()
 	{
 		var menu = PreRunScript.instance;
+		if (menu != null)
+		{
+			Seed.Update(menu, Guest, party.Waiting);
+		}
 		if (!session.SessionActive || (!Guest && session.Role != SessionRole.Host) || menu == null)
 		{
 			if (_menu is not null)

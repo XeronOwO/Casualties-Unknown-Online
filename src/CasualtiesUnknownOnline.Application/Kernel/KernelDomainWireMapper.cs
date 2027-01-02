@@ -22,6 +22,9 @@ public static class KernelDomainWireMapper
 		new()
 		{
 			RunId = run.RunId,
+			WorldSeed = run.Seed.Number,
+			GenerationSeason = run.Seed.Season,
+			GeneratorVersion = run.Seed.Version,
 			RandomState = run.RandomState,
 			BiomeOverride = run.BiomeOverride,
 			BiomeDepth = run.BiomeDepth,
@@ -78,6 +81,7 @@ public static class KernelDomainWireMapper
 			},
 			run.MercenaryActivator)
 		{
+			Seed = new WorldSeed(run.WorldSeed, run.GenerationSeason, run.GeneratorVersion),
 			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
 			SkySample = run.SkySample,
 			ModifierChanges = [.. run.ModifierChanges.Select(c => new LayerModifierChange(c.Index, c.Enabled, c.Revision, c.Seed,

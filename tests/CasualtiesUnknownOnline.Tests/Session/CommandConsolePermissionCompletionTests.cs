@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -32,6 +33,23 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsolePermissionCompletionTests
 {
+	[Fact]
+	public void SeedIsReadOnlyAndAvailableWithoutCheatPermission()
+	{
+		var (host, guest) = CreateSession(switchOpen: false, grant: false);
+		foreach (var player in new[] { host, guest })
+		{
+			var world = player.Services.GetRequiredService<IWorldControl>();
+			world.WorldParams = null;
+			Assert.DoesNotContain("CUO1-", Run(player, "/seed"));
+			var parameters = new WorldStartParams { Seed = new(42, 2) };
+			world.WorldParams = parameters;
+			Assert.Contains("CUO1-2-42", Run(player, "/seed"));
+			Assert.DoesNotContain("CUO1-2-42", Run(player, "/seed 987"));
+			Assert.Same(parameters, world.WorldParams);
+		}
+	}
+
 	[Fact]
 	public void PlainMember_CommandMetadata_DoesNotNameHiddenCommands()
 	{

@@ -2,7 +2,6 @@
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
 ### Todo
-- [Seeded world generation](todo/seeded-world-generation.md) — **Medium** — Recreate the same world from a public seed while preserving native distributions.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
 ### Resolved
@@ -20,6 +19,7 @@
 - [The item identity bridge](resolved/item-identity-bridge.md) — **Low** — resolved without code: the index already runs both ways.
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 ### Done
+- [Seeded world generation](done/seeded-world-generation.md) — **Medium** — Replay a public seed with native world distributions.
 - [Story presentation](done/laboratory-story-visuals.md) — **Medium** — Lab lighting, cinematic overlays and shared story waits.
 - [Liquid movement](done/liquid-movement.md) — **Medium** — Compare water and other liquid resistance with native movement.
 - [Casualties Craft artwork](done/craft-artwork-scale.md) — **Medium** — Fit status icons and restore intended world item scale.

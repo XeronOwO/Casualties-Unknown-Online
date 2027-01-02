@@ -35,7 +35,10 @@ public static class WorldRunStateMapper
 			parameters.LootRarityMultiplier ?? RunRarityMultipliers.Neutral,
 			parameters.TrapRarityMultiplier ?? RunRarityMultipliers.Neutral,
 			EndlessLoops: parameters.EndlessLoops,
-			IsMercRun: parameters.IsMercRun);
+			IsMercRun: parameters.IsMercRun)
+		{
+			Seed = parameters.Seed,
+		};
 	}
 
 	public static WorldStartParams ToWorldStartParams(RunState run)
@@ -60,6 +63,7 @@ public static class WorldRunStateMapper
 
 		return new WorldStartParams
 		{
+			Seed = run.Seed,
 			RandomState = run.RandomState,
 			BiomeOverride = run.BiomeOverride,
 			BiomeDepth = run.BiomeDepth,

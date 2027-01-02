@@ -88,3 +88,9 @@ Both isolated Direct IP installs matched plugin 86A97E610B25, adapter
   passed. The functional assembly ran from a separate build directory
   because the previous test DLL and its reference copy could not be
   replaced. MSBuild warned about cleaning the old reference copy.
+
+The subsequent full functional suite exposed a catalog omission that
+the focused run missed. The three installed music hooks for track
+initialization, ascent and escape now belong to the required session
+capability. All patch ownership and contract coverage checks passed
+in the 9,070-test run. This changed capability accounting only.

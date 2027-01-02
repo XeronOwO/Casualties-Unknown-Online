@@ -53,7 +53,7 @@ internal static class ItemCapabilityStateComparer
 			foreach (var leftField in left.Fields)
 			{
 				var rightField = right.Fields.FirstOrDefault(f => f.Name == leftField.Name);
-				if (rightField is null || !SameField(leftField, rightField))
+				if (rightField is null || !ItemStateEquality.FieldEquals(leftField, rightField))
 				{
 					return false;
 				}
@@ -62,15 +62,4 @@ internal static class ItemCapabilityStateComparer
 
 		return true;
 	}
-
-	private static bool SameField(ComponentFieldMsg a, ComponentFieldMsg b) => a.Kind switch
-	{
-		1 => Math.Abs(a.FloatValue - b.FloatValue) < 0.01f,
-		2 => a.IntValue == b.IntValue,
-		3 => a.BoolValue == b.BoolValue,
-		4 => a.StringValue == b.StringValue,
-		5 => a.StringList.SequenceEqual(b.StringList),
-		6 => a.IntValue == b.IntValue,
-		_ => false,
-	};
 }

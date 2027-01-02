@@ -1,7 +1,7 @@
 # CUO Backlog
 ## [Workflow](../development/review-triage.md#workflow)
 ### In progress
-### Todo
+- [Native code parity](in-progress/native-code-parity.md) — **High** — Audit the full retail game assembly and repair multiplayer gaps.
 ### Future
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — Let players decide who may change their inventory, equipment or body.
 ### Resolved

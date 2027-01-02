@@ -153,6 +153,8 @@ internal static class ItemStateDocument
 			SlotIndex = capture.SlotIndex,
 			Condition = condition,
 			Favourited = favourited,
+			Label = capture.Label,
+			ColorSwatch = capture.ColorSwatch,
 			Liquids = liquids,
 			Components = components,
 			Contents = capture.Contents,
@@ -340,6 +342,11 @@ internal static class ItemStateDocument
 				fields.Add(bound);
 			}
 
+			if (captured.TypeName == nameof(NonDescriptCan) && !CanContents.Validate(fields, out refusal))
+			{
+				return false;
+			}
+
 			components.Add(new ComponentStateMsg { TypeName = captured.TypeName, Fields = fields });
 		}
 
@@ -367,6 +374,18 @@ internal static class ItemStateDocument
 
 			case SaveableFieldKind.String when value is SnbtString text:
 				bound.StringValue = text.Value;
+				return true;
+
+			case SaveableFieldKind.FloatList when value is SnbtList numbers:
+				bound.FloatList = new float[numbers.Items.Count];
+				for (var i = 0; i < numbers.Items.Count; i++)
+				{
+					if (!ItemStateScalarShape.TryFloat(numbers.Items[i], out bound.FloatList[i]))
+					{
+						refusal = new GrantRefusal($"{path}[{i}] needs a finite number.", "item.answer.field_type", $"{path}[{i}]", "float");
+						return false;
+					}
+				}
 				return true;
 
 			case SaveableFieldKind.StringList when value is SnbtList list && list.Items.All(item => item is SnbtString):
@@ -444,6 +463,7 @@ internal static class ItemStateDocument
 		SaveableFieldKind.Int or SaveableFieldKind.Enum => new SnbtInteger(field.IntValue),
 		SaveableFieldKind.Bool => new SnbtBool(field.BoolValue),
 		SaveableFieldKind.String => new SnbtString(field.StringValue),
+		SaveableFieldKind.FloatList => new SnbtList([.. field.FloatList.Select(item => (SnbtValue)new SnbtFloat(item, Single: true))]),
 		SaveableFieldKind.StringList => new SnbtList([.. field.StringList.Select(item => (SnbtValue)new SnbtString(item))]),
 		_ => new SnbtString(""),
 	};
@@ -453,6 +473,7 @@ internal static class ItemStateDocument
 		SaveableFieldKind.Int or SaveableFieldKind.Enum => new ItemStateScalarShape(ItemStateValueKind.Integer),
 		SaveableFieldKind.Bool => new ItemStateScalarShape(ItemStateValueKind.Bool),
 		SaveableFieldKind.String => new ItemStateScalarShape(ItemStateValueKind.String),
+		SaveableFieldKind.FloatList => new ItemStateListShape(new ItemStateScalarShape(ItemStateValueKind.Float)),
 		SaveableFieldKind.StringList => new ItemStateListShape(new ItemStateScalarShape(ItemStateValueKind.String)),
 		_ => new ItemStateScalarShape(ItemStateValueKind.Float),
 	};
@@ -471,7 +492,8 @@ internal static class ItemStateDocument
 					field.IntValue,
 					field.BoolValue,
 					field.StringValue,
-					[.. field.StringList]))]))]);
+					[.. field.StringList],
+					[.. field.FloatList]))]))]);
 
 	private static ComponentSnapshot Component(ItemComponentState component) =>
 		new(
@@ -483,7 +505,8 @@ internal static class ItemStateDocument
 				field.IntValue,
 				field.BoolValue,
 				field.StringValue,
-				[.. field.StringList]))]);
+				[.. field.StringList],
+				[.. field.FloatList]))]);
 
 	private static bool TryFlag(SnbtValue value, out bool flag)
 	{
@@ -525,6 +548,7 @@ internal static class ItemStateDocument
 		SaveableFieldKind.Int or SaveableFieldKind.Enum => "int",
 		SaveableFieldKind.Bool => "true | false",
 		SaveableFieldKind.String => "string",
+		SaveableFieldKind.FloatList => "float[]",
 		SaveableFieldKind.StringList => "string[]",
 		_ => "?",
 	};
@@ -551,5 +575,6 @@ internal static class ItemStateDocument
 		int IntValue,
 		bool BoolValue,
 		string StringValue,
-		IReadOnlyList<string> StringList);
+		IReadOnlyList<string> StringList,
+		IReadOnlyList<float> FloatList);
 }

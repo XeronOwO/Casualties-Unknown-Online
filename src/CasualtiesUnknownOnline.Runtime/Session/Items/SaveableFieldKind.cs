@@ -20,6 +20,7 @@ internal static class SaveableFieldKind
 	internal const int String = 4;
 	internal const int StringList = 5;
 	internal const int Enum = 6; // stored as its underlying int (GunScript.roundInChamber etc. — mutable enum state the digest must carry)
+	internal const int FloatList = 7;
 
 	internal static int Of(Type type)
 	{
@@ -46,6 +47,11 @@ internal static class SaveableFieldKind
 		if (type == typeof(List<string>))
 		{
 			return StringList;
+		}
+
+		if (type == typeof(List<float>))
+		{
+			return FloatList;
 		}
 
 		if (type.IsEnum)

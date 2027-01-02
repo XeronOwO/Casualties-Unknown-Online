@@ -242,4 +242,10 @@ public sealed class WirePlayerInteractionHealth
 
 	[ProtoMember(78)]
 	public bool PermanentAddiction { get; set; }
+
+	[ProtoMember(79)]
+	public float HeartRatePressureOffset { get; set; }
+
+	[ProtoMember(80)]
+	public float VenomFake { get; set; }
 }

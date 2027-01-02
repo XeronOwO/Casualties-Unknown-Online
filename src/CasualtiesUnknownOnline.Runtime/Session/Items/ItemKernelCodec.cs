@@ -38,7 +38,7 @@ public static class ItemKernelCodec
 			item.Label ?? "",
 			item.ColorSwatch);
 
-	private static ComponentStateMsg ToWireComponent(ItemComponentState state) =>
+	internal static ComponentStateMsg ToWireComponent(ItemComponentState state) =>
 		new()
 		{
 			TypeName = state.TypeName,
@@ -51,10 +51,11 @@ public static class ItemKernelCodec
 				BoolValue = f.BoolValue,
 				StringValue = f.StringValue,
 				StringList = [.. f.StringList],
+				FloatList = [.. f.FloatList],
 			})],
 		};
 
-	private static ItemComponentState ToKernelComponent(ComponentStateMsg state) =>
+	internal static ItemComponentState ToKernelComponent(ComponentStateMsg state) =>
 		new(
 			state.TypeName,
 			[.. state.Fields.Select(f => new ItemComponentField(
@@ -64,5 +65,8 @@ public static class ItemKernelCodec
 				f.IntValue,
 				f.BoolValue,
 				f.StringValue,
-				f.StringList))]);
+				[.. f.StringList])
+			{
+				FloatList = [.. f.FloatList],
+			})]);
 }

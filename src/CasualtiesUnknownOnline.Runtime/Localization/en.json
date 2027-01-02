@@ -1100,6 +1100,7 @@
   "item.answer.no_container": "This item has no liquid container. Leave {0} empty.",
   "item.answer.no_capacity": "This item has no liquid capacity.",
   "item.answer.over_capacity": "The container holds {0} ml, but the specified liquids total {1} ml.",
+  "item.answer.can_contents": "A can needs at least one liquid. Give each entry in liquidIds one positive amount in liquidWeights, in the same order.",
   "item.answer.unknown_liquid": "Unknown liquid ID: '{0}'.",
   "item.answer.components": "{0} requires a compound keyed by component type, e.g. {1}.",
   "item.answer.unknown_component": "This item has no '{0}' component. Available components: {1}.",

@@ -77,6 +77,7 @@ public class CharacterDataCloneTests
 
 	private static CharacterDataMsg FullyPopulated() => new()
 	{
+		AchievementsDisabled = true,
 		Skills = new CharacterSkillsMsg { Strength = 9, Resistance = 8, Intelligence = 10, ExpStrength = 1.5f, ExpResistance = 2.5f, ExpIntelligence = 3.5f },
 		Health = new CharacterHealthMsg { BloodVolume = 87.5f, Hunger = 40f, Thirst = 30f, TotalBleedSpeed = 0.25f, HeadMouth = HeadMouthState.Open, LegSpeedMult = 0.6f },
 		Limbs =

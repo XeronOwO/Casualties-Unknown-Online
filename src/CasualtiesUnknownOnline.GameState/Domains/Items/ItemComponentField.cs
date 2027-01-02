@@ -10,4 +10,7 @@ public sealed record ItemComponentField(
 	int IntValue,
 	bool BoolValue,
 	string StringValue,
-	IReadOnlyList<string> StringList);
+	IReadOnlyList<string> StringList)
+{
+	public IReadOnlyList<float> FloatList { get; init; } = [];
+}

@@ -20,6 +20,7 @@ public class SaveableFieldKindTests
 	[InlineData(typeof(bool), SaveableFieldKind.Bool)]
 	[InlineData(typeof(string), SaveableFieldKind.String)]
 	[InlineData(typeof(List<string>), SaveableFieldKind.StringList)]
+	[InlineData(typeof(List<float>), SaveableFieldKind.FloatList)]
 	public void SupportedTypes_MapToTheirKind(Type type, int expectedKind)
 	{
 		Assert.True(SaveableFieldKind.Of(type) == expectedKind,

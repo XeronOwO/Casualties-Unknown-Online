@@ -167,6 +167,7 @@ internal static class TraderRecruitPolicy
 				StrokeAmount = 0f,
 				BloodPressureChangeFromMedicine = original.BloodPressureChangeFromMedicine,
 				VenomTotal = original.VenomTotal,
+				VenomFake = original.VenomFake,
 				VenomCurrent = original.VenomCurrent,
 				MaxSpeed = original.MaxSpeed,
 				JumpSpeed = original.JumpSpeed,

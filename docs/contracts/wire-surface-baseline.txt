@@ -379,6 +379,7 @@ member|CharacterDataMsg|13|int32|single
 member|CharacterDataMsg|14|int32|single
 member|CharacterDataMsg|15|bool|single
 member|CharacterDataMsg|16|int32|repeated
+member|CharacterDataMsg|17|bool|single
 member|CharacterFavouriteMarkMsg|1|uint64|single
 member|CharacterFavouriteMarkMsg|2|uint64|single
 member|CharacterFavouriteMarkMsg|3|string|single
@@ -466,6 +467,8 @@ member|CharacterHealthMsg|81|float|single
 member|CharacterHealthMsg|82|bool|single
 member|CharacterHealthMsg|83|uint64|single
 member|CharacterHealthMsg|84|bool|single
+member|CharacterHealthMsg|85|float|single
+member|CharacterHealthMsg|86|float|single
 member|CharacterItemMsg|1|uint64|single
 member|CharacterItemMsg|2|string|single
 member|CharacterItemMsg|3|float|single
@@ -555,6 +558,7 @@ member|ComponentFieldMsg|4|int32|single
 member|ComponentFieldMsg|5|bool|single
 member|ComponentFieldMsg|6|string|single
 member|ComponentFieldMsg|7|string|repeated
+member|ComponentFieldMsg|8|float|repeated
 member|ComponentStateMsg|1|string|single
 member|ComponentStateMsg|2|ComponentFieldMsg|repeated
 member|ConsoleAnswerPartMsg|1|string|single

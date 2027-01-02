@@ -1100,6 +1100,7 @@
   "item.answer.no_container": "此物品不能盛装液体，请将 {0} 留空。",
   "item.answer.no_capacity": "此物品没有设置液体容量。",
   "item.answer.over_capacity": "容器容量为 {0} 毫升，指定的液体总量为 {1} 毫升，已超出容量。",
+  "item.answer.can_contents": "罐头至少要有一种液体。请按 liquidIds 的顺序在 liquidWeights 中为每项填写一个大于零的剂量。",
   "item.answer.unknown_liquid": "未知的液体 ID：“{0}”。",
   "item.answer.components": "请在 {0} 中按组件类型填写状态，例如 {1}。",
   "item.answer.unknown_component": "此物品不含组件“{0}”。可用组件：{1}。",

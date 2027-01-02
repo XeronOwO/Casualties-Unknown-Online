@@ -90,6 +90,31 @@ public sealed class CharacterDataMapperRegressionTests
 		Assert.Equal(7, (int)LimbType.GetField("distanceToHeart")!.GetValue(result)!);
 	}
 
+	[Fact]
+	public void EverySavedBodyScalarHasAHealthFieldAndRestoresToTheNativeBody()
+	{
+		var type = GameAssemblyHost.Game.GetType("Body", throwOnError: true)!;
+		var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+			.Where(field => field.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "JsonPropertyAttribute"))
+			.Where(field => field.Name != "skills").ToArray();
+		Assert.True(fields.Length >= 61);
+		var properties = typeof(CharacterHealthMsg).GetProperties().ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);
+		Assert.Empty(fields.Where(field => !properties.ContainsKey(field.Name)).Select(field => field.Name));
+
+		InvokeConfigure();
+		var mapper = Activator.CreateInstance(MapperType)!;
+		var body = RuntimeHelpers.GetUninitializedObject(type);
+		var map = MapperType.GetMethods().Single(m => m.Name == "Map" && m.IsGenericMethodDefinition
+			&& m.GetParameters().Length == 2 && m.GetParameters().All(p => p.ParameterType.IsGenericParameter));
+		var health = new CharacterHealthMsg();
+		foreach (var field in fields.Where(f => f.FieldType == typeof(float)))
+		{
+			properties[field.Name].SetValue(health, 7.125f);
+		}
+		map.MakeGenericMethod(typeof(CharacterHealthMsg), type).Invoke(mapper, [health, body]);
+		Assert.All(fields.Where(f => f.FieldType == typeof(float)), field => Assert.Equal(7.125f, field.GetValue(body)));
+	}
+
 	private static void InvokeConfigure()
 	{
 		var mapper = GameAssemblyHost.Adapter.GetType(

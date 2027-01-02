@@ -45,6 +45,7 @@ internal static class CharacterDataCapture
 			// pick a concrete empty slot before a transfer.
 			SlotCount = body.slots.Length,
 			HasCargo = body.hasCargo,
+			AchievementsDisabled = SteamManager.disableAchievements,
 		};
 
 		// The native character fields the game's own save carried for this character

@@ -1,0 +1,123 @@
+# Native code and multiplayer behavior
+
+- Status: In progress
+- Priority: High
+
+## What players should experience
+
+A player can start, leave and resume a shared run, use the ordinary controls,
+explore separately and rejoin the party. An action should take effect once.
+A player nearby sees and hears the result without opening another menu. Someone
+returning later finds the resulting state without replaying the original event.
+One person's inputs, injuries, menus or view must not silently control another's.
+Keep established multiplayer decisions, local options and solo play intact.
+
+## Scope and method
+
+Start at CUO `5b0d409d7`, retail 1.1.0, Steam build `27388784`.
+Assembly-CSharp SHA-256 `5F6C7BB747CD1F7D65756CAF41ECA3AC9162F8CF956DDF8DCB59A09464911773`.
+Both the installation and the build reference match. The shipped managed game code
+has 305 root types including the module and compiler data. Include every nested
+type, field, initializer, generated method, callback and body. The matching export
+has 303 top-level scripts plus assembly attributes. Engine and third-party libraries
+are dependencies. Inspect their calls where game behavior depends on them.
+
+Work down the run sheet. For each group follow native inputs, writes, callers and
+side effects through the adapter, shared model and receiving clients. Account for
+local-only and generated code, indirect hooks, coroutines, independent cameras,
+mid-run entry, resets and persistence. Use the [previous evidence](../../development/release-baseline-audit.md)
+where the path still matches. For defects record the player case, native route,
+remote route, correction and regression. Distinguish static review, tested behavior
+and live findings. Do not add features or reopen deferred personal permissions.
+
+Run `pwsh -NoProfile -File tools/review-native.ps1` after a Release build.
+Use `-Area 09` for per-method details including writes and calls, or
+`-RequireComplete` to reject unfinished areas. Each entry owns all descendants
+of its named roots. The partition is checked against the assembly, independently
+of CUO references. A checked area needs a review finding below. Inventory counts
+alone cannot establish multiplayer behavior. Keep raw listings local.
+
+## Run sheet
+
+- [x] 01 Metadata — `<Module> <PrivateImplementationDetails> UnitySourceGeneratedAssemblyMonoScriptTypes_v1 FastNoiseLite RangeF RangeI Units`
+- [x] 02 Entry — `SteamManager RPCManager DelayedAchievement PreRunScript PauseHandler RunSettings RunSettingsPreset RunSetting RunSettingBool RunSettingDropdown RunSettingFloat RunSettingDisplay SeasonalManager`
+- [x] 03 Persistence — `SaveSystem SaveInfo Saveable WorldSaveData SavedItem SavedRecipeData SettingSaveData`
+- [ ] 04 Terrain — `WorldGeneration LayerModifier BeautifulModifier ColdModifier DryModifier FloodedModifier FoggyModifier FreezingModifier HotModifier InfestedModifier IonizedModifier OxygenatedModifier RainyModifier RichModifier ShinyModifier StableModifier SterileModifier TurbulentModifier UnchippedModifier UnsightlyModifier WarmModifier BlockInfo BlockDamage ChunkScript ISimEntity ItemLootPool ItemDrop DestroyWithChance ExplosionParams`
+- [ ] 05 Travel — `BlueHeart DrillPod CargoDrillPod LifepodController LifepodPump LifepodShower LifepodButton ShuttleStartOpen EndLabScript CosmeticDoor SurgicalDeviceBehavior CargoMinigame`
+- [ ] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
+- [ ] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
+- [ ] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
+- [ ] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
+- [ ] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
+- [ ] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
+- [ ] 12 Body — `Body Limb Skills SelfHarmer Vomiter ChilledLimb Eye AnimBody FacialExpression IKHandle IKSegment ScarfPhysics TailScript Climbable ClimbableGrabInfo HookPoint GrapplingHook BleedParticle GroundBlood SleepingBagUse`
+- [ ] 13 Items — `Item ItemInfo InventorySlot ItemLock Container ContainerUnloader CustomItemBehaviour FreshItemDrop BatteryInfo BatteryItem GunScript AmmoScript Wearable WearableExtension WearableSpriteSwap UnWearer NonDescriptCan PlushScript FlareScript LightItem LampScript NanoTechScanner ScannerScript EPdaScript MindwipeScript GeigeFruitScript`
+- [ ] 14 Fluids — `LiquidType Liquids WaterContainerItem LiquidTransfer Painkillers SleepingPills Antidepressants`
+- [ ] 15 Medicine — `Minigame MinigameBase WoundView WoundViewLimb OnLimbWound BandageMinigame AmputationMinigame AEDMinigame ManualDefibMinigame DislocationMinigame HandCrankMinigame LockpingMinigame KeypadMinigame ProsthesisRepairMinigame SelfHarmMinigame ShrapnelMinigame SyringeMinigame TourniquetScript SplintLimb ECGVisualizer`
+- [ ] 16 Recipes — `Recipes Recipe RecipeItem RecipeItemButton RecipeBoxScript RecipeResult CraftingQuality BlueprintScript`
+- [ ] 17 Controls — `PlayerCamera InvButton AdaptiveButton AltHoverScript ScrollableText ItemLabel UIUtil UIHoverDescription UITooltip Recognition Shaker Utils CoUtils`
+- [ ] 18 Status — `GlobalDark VisionMask WWMRLight HitFlash DamageNumberScript FilledImagePP ImageCycle DuneMode MoodleManager Moodle BonusMoodleShowScript MoodChangeSounds`
+- [ ] 19 Sound — `MusicManager SongList MP3Menu Sound PlayedSound PantSound HearDamageSound GeigerCounterAudio`
+- [ ] 20 Console — `ConsoleScript ConsoleSettings Command`
+- [ ] 21 Preferences — `Settings SettingsMenu Setting SettingBool SettingDropdown SettingFloat SettingInt SettingKeybind KeyBinds Locale UILocalizer UnifontForce Language LanguageSelect MiniLang MenuExperimentBlink MenuParallax ExperimentOscillate`
+- [ ] 22 Tutorials — `TutorialHandler TutorialCourse BasicCourse CraftingCourse EscapeCourse MovementCourse FirstAidCourse SandboxCourse ArrowGuide TutorialCraftButtonBehaviour`
+
+## Findings
+
+### 01 Metadata
+
+Assembly metadata, the script lookup, static arrays and compiler string dispatch
+have no gameplay side effects. The 81 noise methods call only arithmetic, array
+initialization and constructors outside the type. Terrain and plant callers own
+their inputs. The range samplers consume the caller's random stream. The suspect
+range-to-range addition has no native call site. Units convert values for display.
+The inventory enumerated 562 types, 3,684 fields and 3,864 distinct method tokens,
+including 49 declarations without bodies. The 3,815 bodies contain 202,484 IL
+instructions. These totals include generated code.
+
+### 02 Entry
+
+Entry follows PreRunScript through the warning, selection, preset and load paths.
+The host offers the run, members confirm through the [party gate](../done/party-character-readiness.md)
+and WorldParamsService carries the selected dictionary, including the 52 stock keys,
+and the season. The native menu retains clipboard, credits, local completion and
+directory actions. Tutorial launch follows the host. PauseHandler cannot undo
+the ready freeze. Session time, quit and individual menus have separate owners.
+SteamCallbackPumpPatch arbitrates callback consumption. Presence, achievements
+and delayed awards use the local account. The missing load flag is covered below.
+
+### 03 Persistence
+
+Players who continue a run, take a previously dropped can or feed a teammate
+should get the original ingredients in their original doses. Continuing should
+preserve the body's symptoms and a previously disabled achievement state.
+
+The stock SaveSystem records body, limb and component properties alongside run
+values. NonDescriptCan.Start skips the roll when IDs exist. Eat consumes
+`liquidWeights[i]` for every ID. The serializer discarded float lists, leaving
+a mismatched or absent dose array. Body.heartRatePressureOffset feeds circulation
+and Body.venomFake affects the displayed symptoms. Neither was in the snapshot.
+SaveSystem also reapplies `SteamManager.disableAchievements = true` on a marked
+save. CUO replaces that load entirely.
+
+Carry matching lists through item capture, transactions, checkpoints and restore.
+Keep the native eating action. Carry both body values through health updates.
+Restore the native restriction on the owning client only, never clear an active
+restriction or infer one from permission to run commands. A teammate's character
+display must not change the viewer's achievements.
+
+The transfer and checkpoint test lost all three doses before the change. The
+field comparison found exactly the two missing body values. Both now pass.
+The owner restoration tests cover the achievement latch offline. No online
+Steam award was exercised.
+
+On 2027-01-03 the Release build based on 5b0d409d7 with these changes ran
+the retail-food case over direct IP in two staged boxes. Both verified 68 files
+and 413 patch targets. GameAdapter SHA-256 was
+03639C133B3094FF878488DEFED08888198018BCFA2B03029794E84EC258DF84.
+The host offered a can with two hot doses around a cold one. The member alone
+gained two heating effects totaling 40.84375 seconds and one cooling effect
+of 10.5 seconds. Both saw the host retain the can at 0.799 condition. The
+earlier drinks, meat and fruit checks passed too. Both clients exited and
+restored their configurations. The runner now resolves scratch saves when
+the staged host is also the plugin source.

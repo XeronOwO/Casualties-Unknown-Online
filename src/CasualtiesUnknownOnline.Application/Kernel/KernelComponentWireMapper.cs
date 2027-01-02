@@ -37,6 +37,7 @@ public static class KernelComponentWireMapper
 			BoolValue = field.BoolValue,
 			StringValue = field.StringValue,
 			StringList = [.. field.StringList],
+			FloatList = [.. field.FloatList],
 		};
 
 	private static ItemComponentField FromWire(WireComponentField field) =>
@@ -47,5 +48,8 @@ public static class KernelComponentWireMapper
 			field.IntValue,
 			field.BoolValue,
 			field.StringValue,
-			field.StringList);
+			[.. field.StringList])
+		{
+			FloatList = [.. field.FloatList],
+		};
 }

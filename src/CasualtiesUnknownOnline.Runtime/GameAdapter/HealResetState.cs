@@ -238,6 +238,8 @@ public static class HealResetState
 		health.BloodOxygen = BloodOxygen;
 		health.BloodPressure = BloodPressure;
 		health.HeartRate = HeartRate;
+		health.HeartRatePressureOffset = 0f;
+		health.VenomFake = 0f;
 		health.BloodVesselSize = BloodVesselSize;
 		health.BloodViscosity = BloodViscosity;
 		health.RespiratoryRate = RespiratoryRate;

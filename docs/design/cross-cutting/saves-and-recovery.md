@@ -99,6 +99,9 @@ listing creates no directory and never rewrites the cache. Neither path edits wo
   determines presence. Duplicate names do not affect save, continue, late entry or reconnect.
   Body and inventory use the same decision. Reject ambiguous matches; keep an unmatched file
   for the absent player. Archive schema 2 rejects old name-based saves without rewriting them.
+- A saved character keeps the native achievement restriction independently of command permissions.
+  Only restoring one's own character can set this process flag. A clean save never clears it.
+  The game disables awards until restart (`SaveSystem.cs:503–507`). Viewing a teammate has no effect.
 - **Cheat authorization has two independent layers.** Steam session grants are written with the current world cut and
   restored on Continue. IP-direct grants are scoped to that direct session and are not captured as archive grants. A
   separate host-local list grants cheats to verified members on admission, on new runs and on Continue. Apply it

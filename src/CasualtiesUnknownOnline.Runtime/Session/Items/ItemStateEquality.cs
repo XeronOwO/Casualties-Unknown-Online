@@ -122,7 +122,7 @@ internal static class ItemStateEquality
 		return true;
 	}
 
-	internal static bool FieldEquals(ComponentFieldMsg a, ComponentFieldMsg b) => a.Kind switch
+	internal static bool FieldEquals(ComponentFieldMsg a, ComponentFieldMsg b) => a.Kind == b.Kind && a.Kind switch
 	{
 		1 => Math.Abs(a.FloatValue - b.FloatValue) < 0.01f,
 		2 => a.IntValue == b.IntValue,
@@ -130,6 +130,7 @@ internal static class ItemStateEquality
 		4 => a.StringValue == b.StringValue,
 		5 => a.StringList.SequenceEqual(b.StringList),
 		6 => a.IntValue == b.IntValue, // enum — stored as its underlying int (ItemStateCodec kind 6)
+		SaveableFieldKind.FloatList => a.FloatList.AsSpan().SequenceEqual(b.FloatList),
 		_ => false,
 	};
 }

@@ -8,5 +8,6 @@ public enum ItemComponentFieldKind
 	Bool = 3,
 	String = 4,
 	StringList = 5,
-	Enum = 6
+	Enum = 6,
+	FloatList = 7,
 }

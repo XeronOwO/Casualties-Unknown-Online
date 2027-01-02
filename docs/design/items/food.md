@@ -22,6 +22,12 @@ actions stay unavailable. The game supplies the amounts, condition cost, sound, 
 random rolls and requirements. A closed stone fruit requires stamina above 30 and an intact face.
 Its action spends stamina and energy, applies pain, drops slot 2 and creates an open fruit.
 
+The can rolls its ingredients once before its first report. Each liquid ID keeps
+its matching dose, including repeated IDs. `NonDescriptCan.cs:35–62,76–79` draws
+only when no IDs exist and consumes `liquidWeights[i]` for each entry on every bite.
+The paired lists travel with the item through transfers and saves. Invalid edits
+cannot replace only one half of the pair.
+
 ## Refusals
 
 | Condition | Message key |

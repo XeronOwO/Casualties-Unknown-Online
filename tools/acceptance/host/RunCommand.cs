@@ -125,7 +125,7 @@ internal static class RunCommand
 		var hostRoot = launchOptions?.HostRoot ?? arguments.Optional("host-root");
 		var hostBox = launchOptions?.HostBox ?? arguments.Optional("host-box");
 		var hostSaveRoot = hostRoot is not null && (owned || !string.IsNullOrWhiteSpace(hostBox))
-			? BoxedSaveRoot(gameDir, hostRoot, saveRoot)
+			? BoxedSaveRoot(gameDir, hostRoot, saveRoot, hostBox)
 			: null;
 		using var launcher = launchOptions is null ? null : new ClientLauncher(launchOptions);
 		if (launcher is not null)
@@ -291,7 +291,7 @@ internal static class RunCommand
 		}
 	}
 
-	private static string BoxedSaveRoot(string gameDir, string hostRoot, string saveRoot)
+	private static string BoxedSaveRoot(string gameDir, string hostRoot, string saveRoot, string? hostBox)
 	{
 		var desktop = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDir));
 		var boxed = Path.TrimEndingDirectorySeparator(Path.GetFullPath(hostRoot));
@@ -301,6 +301,22 @@ internal static class RunCommand
 		if (gameDrive.Length != 3 || saveDrive.Length != 3)
 		{
 			throw new CommandFailure(64, "The boxed host requires local drives for the game and its scratch saves.");
+		}
+
+		// A staged pair takes its plugins from the boxed host itself. There is no
+		// matching desktop installation. Keep the save lookup in that same box.
+		if (string.Equals(desktop, boxed, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(hostBox))
+		{
+			var view = System.Text.RegularExpressions.Regex.Match(boxed,
+				@"\\Sandbox\\(?<box>[\w-]+)\\drive\\(?<letter>[a-z])\\(?<install>.+)$",
+				System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+			if (!view.Success || !string.Equals(view.Groups["box"].Value, hostBox, StringComparison.OrdinalIgnoreCase))
+			{
+				throw new CommandFailure(64, "The staged install must be in the selected host box.");
+			}
+
+			gameDrive = view.Groups["letter"].Value + @":\";
+			desktop = gameDrive + view.Groups["install"].Value;
 		}
 
 		var suffix = Path.DirectorySeparatorChar + Path.Combine("drive", gameDrive[..1], desktop[gameDrive.Length..]);

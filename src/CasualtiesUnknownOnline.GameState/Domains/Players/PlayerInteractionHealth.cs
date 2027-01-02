@@ -118,6 +118,10 @@ public sealed record PlayerInteractionHealth
 
 	public float VenomCurrent { get; init; }
 
+	public float HeartRatePressureOffset { get; init; }
+
+	public float VenomFake { get; init; }
+
 	public float MaxSpeed { get; init; }
 
 	public float JumpSpeed { get; init; }

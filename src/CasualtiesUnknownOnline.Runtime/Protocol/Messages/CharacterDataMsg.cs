@@ -136,6 +136,10 @@ public sealed class CharacterDataMsg
 	[ProtoMember(16)]
 	public List<int> HandSlots { get; set; } = [];
 
+	/// <summary>The native achievement restriction on this owner at the time of the save.</summary>
+	[ProtoMember(17)]
+	public bool AchievementsDisabled { get; set; }
+
 	/// <summary>
 	/// LOCAL-ONLY mutation counter, never serialized (no <c>ProtoMember</c>): the host's stored
 	/// snapshot is mutated in place by the event appliers (a bite, a limb latch, an injury), and a

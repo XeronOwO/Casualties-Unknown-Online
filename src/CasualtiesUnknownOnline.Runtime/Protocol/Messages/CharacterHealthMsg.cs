@@ -321,5 +321,11 @@ public sealed class CharacterHealthMsg
 	[ProtoMember(84)]
 	public bool PermanentAddiction { get; set; }
 
+	[ProtoMember(85)]
+	public float HeartRatePressureOffset { get; set; }
+
+	[ProtoMember(86)]
+	public float VenomFake { get; set; }
+
 	internal CharacterHealthMsg Copy() => (CharacterHealthMsg)MemberwiseClone();
 }

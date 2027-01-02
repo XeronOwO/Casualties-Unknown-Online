@@ -68,6 +68,12 @@ internal sealed class ItemComponentFields
 				case SaveableFieldKind.String:
 					message.StringValue = (string?)value ?? "";
 					break;
+				case SaveableFieldKind.FloatList:
+					if (value is List<float> numbers)
+					{
+						message.FloatList = [.. numbers];
+					}
+					break;
 				case SaveableFieldKind.StringList:
 					if (value is List<string> list)
 					{
@@ -94,6 +100,7 @@ internal sealed class ItemComponentFields
 				SaveableFieldKind.Int => message.IntValue,
 				SaveableFieldKind.Bool => message.BoolValue,
 				SaveableFieldKind.String => message.StringValue,
+				SaveableFieldKind.FloatList => new List<float>(message.FloatList),
 				SaveableFieldKind.StringList => new List<string>(message.StringList),
 				SaveableFieldKind.Enum => Enum.ToObject(field.FieldType, message.IntValue),
 				_ => throw new InvalidOperationException(),

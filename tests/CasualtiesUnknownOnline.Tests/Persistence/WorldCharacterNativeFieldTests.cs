@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Xunit;
@@ -40,6 +41,35 @@ public sealed class WorldCharacterNativeFieldTests
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 		Assert.Equal(!hasCargo, Assert.IsType<CharacterDataMsg>(outcome.LocalCharacter).HasCargo);
 		Assert.Equal(hasCargo, Assert.IsType<CharacterDataMsg>(restarted.Characters.GetSavedCharacter(GuestId)).HasCargo);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void AchievementRestrictionFollowsOnlyTheSavedOwnerAndCannotBeClearedByRestore(bool guestDisabled)
+	{
+		using var fixture = WorldSaveFixture.Create("achievement-state");
+		fixture.Session.AddMember(GuestId, "Guest");
+		var host = WorldSaveCaptureTests.Character(100, "bag");
+		var guest = WorldSaveCaptureTests.Character(200, "rope");
+		host.AchievementsDisabled = !guestDisabled;
+		guest.AchievementsDisabled = guestDisabled;
+		CutAtLayerEnd(fixture, host, ProtoBuf.Serializer.DeepClone(guest));
+
+		using var restarted = fixture.Restart("achievement-state-restart");
+		restarted.Session.AddMember(GuestId, "Guest");
+		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
+		var local = Assert.IsType<CharacterDataMsg>(outcome.LocalCharacter);
+		var other = Assert.IsType<CharacterDataMsg>(restarted.Characters.GetSavedCharacter(GuestId));
+		Assert.Equal(!guestDisabled, local.AchievementsDisabled);
+		Assert.Equal(guestDisabled, other.AchievementsDisabled);
+		var disabled = false;
+		Assert.Equal(guestDisabled, LocalCharacterRestore.RestoreAchievementRestriction(other, ref disabled));
+		Assert.Equal(guestDisabled, disabled);
+		Assert.False(LocalCharacterRestore.RestoreAchievementRestriction(other, ref disabled));
+		disabled = true;
+		Assert.False(LocalCharacterRestore.RestoreAchievementRestriction(local, ref disabled));
+		Assert.True(disabled);
 	}
 
 	[Fact]

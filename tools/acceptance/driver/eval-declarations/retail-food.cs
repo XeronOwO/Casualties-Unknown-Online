@@ -35,10 +35,10 @@ public static class AcceptanceRetailFood
 			hooks.Patch(AccessTools.Method(typeof(Body), "Eat", new Type[] { typeof(float), typeof(float), typeof(int) }), prefix: new HarmonyMethod(typeof(AcceptanceRetailFood).GetMethod("Eat")));
 			return "{\"ok\":true}";
 		}
-		if (mode == "mix" || mode == "meat" || mode == "fruit") {
+		if (mode == "mix" || mode == "meat" || mode == "fruit" || mode == "can") {
 			var slot = body.handSlot;
 			if (body.HoldingItem(slot)) return "{\"ok\":false,\"error\":\"occupied\"}";
-			var kind = mode == "mix" ? "waterbottle" : mode == "meat" ? "cookedanimalflesh" : "stonefruitclosed";
+			var kind = mode == "mix" ? "waterbottle" : mode == "meat" ? "cookedanimalflesh" : mode == "can" ? "nondescriptcan" : "stonefruitclosed";
 			var item = Utils.Create(kind, body.transform.position, 0f).GetComponent<Item>();
 			item.condition = 1f;
 			if (mode == "mix") {
@@ -46,6 +46,12 @@ public static class AcceptanceRetailFood
 				c.DrainAll();
 				c.AddLiquid("hotsauce", 30f);
 				c.AddLiquid("icecream", 120f);
+			}
+			if (mode == "can") {
+				var can = item.GetComponent<NonDescriptCan>();
+				can.liquidIds = new System.Collections.Generic.List<string> { "hotsauce", "icecream", "hotsauce" };
+				can.liquidWeights = new System.Collections.Generic.List<float> { 25.25f, 70f, 138.125f };
+				can.foodValue = can.waterValue = can.fatValue = can.happinessValue = can.sicknessValue = 0f;
 			}
 			body.PickUpItem(item, slot, true);
 			var tag = item.GetComponent<ItemInstanceId>();

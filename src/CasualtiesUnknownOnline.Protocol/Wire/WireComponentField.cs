@@ -29,4 +29,7 @@ public sealed class WireComponentField
 
 	[ProtoMember(7)]
 	public List<string> StringList { get; set; } = [];
+
+	[ProtoMember(8)]
+	public float[] FloatList { get; set; } = [];
 }

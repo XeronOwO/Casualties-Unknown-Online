@@ -20,7 +20,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// the official save's SavedItem + component dictionaries (SaveSystem.SaveGame),
 /// so a capture round-trips a restore exactly. Shared by the character-data
 /// domain (save/restore) and the world-item domain (spawn/drop reports).
-/// A newly created plush must finish its native selection before its first report.
+/// A newly created toy or can must finish its native selection before its first report.
 /// </summary>
 internal static class ItemStateCodec
 {
@@ -221,9 +221,14 @@ internal static class ItemStateCodec
 				continue;
 			}
 
-			if (comp is PlushScript { index: < 0 } plush)
+			// Metadata lookups also capture prefab assets. Never roll the template.
+			if (comp is PlushScript { index: < 0 } plush && item.gameObject.scene.IsValid())
 			{
 				StartPlush.Value(plush);
+			}
+			if (comp is NonDescriptCan can && can.liquidIds is not { Count: > 0 } && item.gameObject.scene.IsValid())
+			{
+				CanContents.Start(can);
 			}
 
 			var fields = plan.Capture(comp);
@@ -410,6 +415,12 @@ internal static class ItemStateCodec
 				continue;
 			}
 
+			if (comp is NonDescriptCan && !CanContents.Validate(state.Fields, out var refusal))
+			{
+				_log?.LogWarning("Skipping inconsistent can contents for {Item}: {Reason}", item.id, refusal?.Text);
+				continue;
+			}
+
 			var plan = ItemComponentFields.For(comp.GetType());
 			foreach (var field in state.Fields)
 			{
@@ -476,6 +487,12 @@ internal static class ItemStateCodec
 				}
 
 				plan.Restore(comp, field);
+			}
+			// A teammate can feed from this copy before Unity's first Start.
+			// The restored IDs keep the native initializer from drawing again.
+			if (comp is NonDescriptCan restored && item.gameObject.scene.IsValid())
+			{
+				CanContents.Start(restored);
 			}
 		}
 	}

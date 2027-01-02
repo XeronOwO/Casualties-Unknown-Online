@@ -1,6 +1,6 @@
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
-using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using System;
@@ -36,7 +36,7 @@ public static class EnemyCombatKernelCodec
 			BandageSlowAmount = limb.BandageSlowAmount,
 			SkinHealAmount = limb.SkinHealAmount,
 			Dismembered = limb.Dismembered,
-			Components = [.. limb.Components.Select(ToKernelComponent)],
+			Components = [.. limb.Components.Select(ItemKernelCodec.ToKernelComponent)],
 			IsHead = limb.IsHead,
 			IsVital = limb.IsVital,
 		};
@@ -63,7 +63,7 @@ public static class EnemyCombatKernelCodec
 			BandageSlowAmount = limb.BandageSlowAmount,
 			SkinHealAmount = limb.SkinHealAmount,
 			Dismembered = limb.Dismembered,
-			Components = [.. limb.Components.Select(ToComponentMessage)],
+			Components = [.. limb.Components.Select(ItemKernelCodec.ToWireComponent)],
 			IsHead = limb.IsHead,
 			IsVital = limb.IsVital,
 		};
@@ -122,33 +122,5 @@ public static class EnemyCombatKernelCodec
 			EnemyEffectKind.XalorisSepticTick => EnemyCombatEffectKind.XalorisSepticTick,
 			EnemyEffectKind.GrabberGrabbed => EnemyCombatEffectKind.GrabberGrabbed,
 			_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown enemy combat effect kind"),
-		};
-
-	private static ItemComponentState ToKernelComponent(ComponentStateMsg component) =>
-		new(
-			component.TypeName,
-			[.. component.Fields.Select(f => new ItemComponentField(
-				f.Name,
-				(ItemComponentFieldKind)f.Kind,
-				f.FloatValue,
-				f.IntValue,
-				f.BoolValue,
-				f.StringValue,
-				f.StringList))]);
-
-	private static ComponentStateMsg ToComponentMessage(ItemComponentState component) =>
-		new()
-		{
-			TypeName = component.TypeName,
-			Fields = [.. component.Fields.Select(f => new ComponentFieldMsg
-			{
-				Name = f.Name,
-				Kind = (int)f.Kind,
-				FloatValue = f.FloatValue,
-				IntValue = f.IntValue,
-				BoolValue = f.BoolValue,
-				StringValue = f.StringValue,
-				StringList = [.. f.StringList],
-			})],
 		};
 }

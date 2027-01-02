@@ -38,6 +38,34 @@ internal sealed class RetailFoodCase : AcceptanceCase
 			await FruitAsync("stonefruitclosed");
 			await FeedAsync(host, fruit);
 			await FruitAsync("stonefruitopen");
+			await fixture.GestureAsync(host, "close", token);
+			await fixture.ClearAsync(host, token);
+			var can = await StageAsync(host, "can");
+			await CanAsync(false);
+			await FeedAsync(host, can);
+			await CanAsync(true);
+
+			async Task CanAsync(bool eaten)
+			{
+				var phase = eaten ? "after can" : "before can";
+				var rows = await Task.WhenAll(ReadCanAsync(host), ReadCanAsync(guest));
+				context.Read("host " + phase, rows[0]);
+				context.Read("guest " + phase, rows[1]);
+
+				Task<JsonElement> ReadCanAsync(string url) => UntilAsync(() => ProbeAsync(url, "read", token), r =>
+				{
+					var hostSide = url == host;
+					var consumed = eaten && !hostSide;
+					return Text(r, "kind") == "Carried" && Text(r, "owner") == fixture.HostId
+						&& Text(r, "type") == "nondescriptcan" && r.GetProperty("held").GetBoolean() == hostSide
+						&& Near("fill", eaten ? 0.799f : 1f)
+						&& Near("heated", hostSide || consumed ? 2 : 0) && Near("cooled", hostSide ? 2 : consumed ? 1 : 0)
+						&& Near("hot", hostSide ? 7.5f : consumed ? (25.25f + 138.125f) * 0.25f : 0f)
+						&& Near("cold", hostSide ? 18f : consumed ? 70f * 0.15f : 0f);
+
+					bool Near(string key, float value) => Math.Abs(Number(r, key) - value) < 0.01f;
+				}, (url == host ? "host " : "guest ") + phase, token);
+			}
 
 			async Task FruitAsync(string kind)
 			{

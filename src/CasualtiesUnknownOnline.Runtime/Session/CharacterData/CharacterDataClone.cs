@@ -56,6 +56,7 @@ internal static class CharacterDataClone
 		// reset a player's deaths (decision 2026-11-14).
 		Deaths = source.Deaths,
 		HasCargo = source.HasCargo,
+		AchievementsDisabled = source.AchievementsDisabled,
 	};
 
 	internal static CharacterItemMsg Item(CharacterItemMsg item) => new()

@@ -6,7 +6,9 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Tests.Patching;
 using Xunit;
@@ -73,6 +75,71 @@ public sealed class ItemComponentFieldsTests(ITestOutputHelper output)
 		Assert.Contains("activated", Names<GameRef::FlareScript>());
 
 		static string[] Names<T>() => [.. ItemComponentFields.For(typeof(T)).Capture(RuntimeHelpers.GetUninitializedObject(typeof(T))).Select(f => f.Name)];
+	}
+
+	[Fact]
+	public void CanContentsSurviveAnItemTransferCheckpointAndRestore()
+	{
+		var source = (GameRef::NonDescriptCan)RuntimeHelpers.GetUninitializedObject(typeof(GameRef::NonDescriptCan));
+		source.liquidIds = ["water", "blood", "water"];
+		source.liquidWeights = [25.25f, 70f, 138.125f];
+		var plan = ItemComponentFields.For(source.GetType());
+		var item = new CharacterItemMsg
+		{
+			ItemId = "nondescriptcan",
+			Components = [new ComponentStateMsg { TypeName = source.GetType().Name, Fields = plan.Capture(source) }],
+		};
+
+		source.liquidWeights.Clear();
+		var captured = ItemKernelCodec.ToKernelData(ProtoBuf.Serializer.DeepClone(item));
+		var checkpoint = ProtoBuf.Serializer.DeepClone(KernelComponentWireMapper.ToWire(Assert.Single(captured.Components)));
+		var restored = KernelComponentWireMapper.FromWire(checkpoint);
+		var handback = ItemKernelCodec.ToCharacterItem(new(123, item.ItemId), captured with { Components = [restored] });
+		var target = (GameRef::NonDescriptCan)RuntimeHelpers.GetUninitializedObject(typeof(GameRef::NonDescriptCan));
+		foreach (var field in Assert.Single(handback.Components).Fields)
+		{
+			plan.Restore(target, field);
+		}
+
+		Assert.Equal(["water", "blood", "water"], target.liquidIds);
+		Assert.Equal([25.25f, 70f, 138.125f], target.liquidWeights);
+		Assert.True(ItemStateEquality.ComponentsMatch(item.Components, handback.Components));
+		target.liquidWeights.Reverse();
+		Assert.False(ItemStateEquality.ComponentsMatch(item.Components,
+			[new ComponentStateMsg { TypeName = source.GetType().Name, Fields = plan.Capture(target) }]));
+	}
+
+	[Fact]
+	public void CanEditsRequireCompleteOrderedPairsBeforeWritingTheItem()
+	{
+		var source = (GameRef::Item)RuntimeHelpers.GetUninitializedObject(typeof(GameRef::Item));
+		var doses = new ComponentFieldMsg { Name = "liquidWeights", Kind = SaveableFieldKind.FloatList, FloatList = [25f, 51.25f] };
+		var names = new ComponentFieldMsg { Name = "liquidIds", Kind = SaveableFieldKind.StringList, StringList = ["water", "water"] };
+		var item = new CharacterItemMsg
+		{
+			ItemId = "nondescriptcan",
+			Label = "lunch",
+			ColorSwatch = 3,
+			Condition = 1f,
+			Components = [new ComponentStateMsg { TypeName = "NonDescriptCan", Fields = [doses, names] }],
+		};
+		Assert.True(ItemStateDocument.TryBind(source, item, ItemStateDocument.Describe(item), out var bound, out var error), error?.Text);
+		Assert.Equal(item.Label, bound.Label);
+		Assert.Equal(item.ColorSwatch, bound.ColorSwatch);
+		Assert.True(ItemStateEquality.ComponentsMatch(item.Components, bound.Components));
+		names.StringList[0] = "missing-liquid";
+		Assert.False(ItemStateDocument.TryBind(source, bound, ItemStateDocument.Describe(item), out _, out error));
+		Assert.Equal("item.answer.unknown_liquid", error!.Key);
+		names.StringList[0] = "water";
+		doses.FloatList = [25f];
+		Assert.False(ItemStateDocument.TryBind(source, bound, ItemStateDocument.Describe(item), out _, out error));
+		Assert.Equal("item.answer.can_contents", error!.Key);
+		doses.FloatList = [25f, -1f];
+		Assert.False(CanContents.Validate(item.Components[0].Fields, out _));
+		doses.FloatList = [float.NaN, 12f];
+		Assert.False(CanContents.Validate(item.Components[0].Fields, out _));
+		Assert.Equal([25f, 51.25f], bound.Components[0].Fields[0].FloatList);
+		Assert.False(CanContents.Validate([names, names, doses], out _));
 	}
 
 	[Fact]

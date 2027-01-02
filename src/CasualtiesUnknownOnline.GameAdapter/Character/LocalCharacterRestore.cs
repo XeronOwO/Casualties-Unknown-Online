@@ -144,11 +144,29 @@ internal sealed class LocalCharacterRestore(
 	/// </summary>
 	internal void RestoreWearable(CharacterItemMsg itemData, Body body) => wearables.RestoreWearable(itemData, body);
 
+	internal static bool RestoreAchievementRestriction(CharacterDataMsg snapshot, ref bool disabled)
+	{
+		if (!snapshot.AchievementsDisabled || disabled)
+		{
+			return false;
+		}
+
+		disabled = true;
+		return true;
+	}
+
 	private void TryApply(Body body)
 	{
 		if (restore.Pending is not { } pending)
 		{
 			return;
+		}
+
+		// This process can only lose eligibility until restart. Never apply a display
+		// clone's flag or infer one from a member's command permissions.
+		if (RestoreAchievementRestriction(pending, ref SteamManager.disableAchievements))
+		{
+			PatchBridge.ConsoleInput?.ShowAchievementWarning();
 		}
 
 		// The position applies on the body's FIRST frame — before the

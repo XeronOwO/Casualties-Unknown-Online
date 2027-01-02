@@ -86,7 +86,18 @@ internal static class CeilingTurretPatches
 	[HarmonyPatch(typeof(TurretScript), nameof(TurretScript.Shoot))]
 	internal static class ShootPatch
 	{
-		private static void Prefix(FireInfo info) => GunFirePatch.Pellet(info);
+		private static void Prefix(FireInfo info, out IDisposable? __state)
+		{
+			__state = null;
+			GunFirePatch.Pellet(info);
+			if (PatchBridge.Impl?.IsSessionActive == true && !IsReplay && info.ignoreTrans != null
+				&& (info.ignoreTrans.TryGetComponent<GunmineScript>(out _) || info.ignoreTrans.TryGetComponent<TurretScript>(out _)))
+			{
+				__state = CallContext.Enter(CallContext.Origin.WorldGunshot);
+			}
+		}
+
+		private static void Finalizer(IDisposable? __state) => __state?.Dispose();
 
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
@@ -142,7 +153,7 @@ internal static class CeilingTurretPatches
 		// Deliver the ray ahead of the block/building changes it may cause,
 		// while the receiving body still has the cover the shot encountered.
 		PatchBridge.CeilingTurret?.BroadcastCeilingTurretShot(shot);
-		using var scope = CallContext.Enter(CallContext.Origin.CeilingTurretHostShot);
+		using var scope = CallContext.Enter(CallContext.Origin.WorldGunshot);
 		TurretScript.Shoot(shot);
 	}
 
@@ -208,7 +219,7 @@ internal static class CeilingTurretPatches
 
 		var before = building.health;
 		building.health = health;
-		if ((GunFirePatch.PlayerShot || CallContext.IsWithin(CallContext.Origin.CeilingTurretHostShot)) && before > building.health)
+		if ((GunFirePatch.PlayerShot || CallContext.IsWithin(CallContext.Origin.WorldGunshot)) && before > building.health)
 		{
 			PatchBridge.Impl?.OnBuildingEntityDamaged(building, before - building.health, playHitSound: false);
 		}

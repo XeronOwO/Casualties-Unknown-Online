@@ -82,8 +82,8 @@ internal static class CallContext
 		/// <summary>Inside BuildingEntity.CheckDamage's local death branch (health &lt; 0.5 without RemoteEntityDeath) — Item.Awake sees this scope and marks each spawned item as a building-death drop. It is the ONE origin entered through <see cref="EnterBuildingDeathDrop"/>, which publishes the dying building's own support cell beside the origin: a drop has no identity of its own, and that cell is what pairs it with a break.</summary>
 		BuildingDeathDrop,
 
-		/// <summary>The host's ceiling turret applies one shared shot.</summary>
-		CeilingTurretHostShot,
+		/// <summary>The firing side applies a shared trap or enemy shot.</summary>
+		WorldGunshot,
 
 		/// <summary>A ceiling turret ray is being replayed against the member's body.</summary>
 		CeilingTurretReplay,

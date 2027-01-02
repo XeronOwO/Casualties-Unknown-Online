@@ -44,6 +44,7 @@ internal static class EntityEventProfiles
 	[
 		EntityEventKind.GeyserActivated,
 		EntityEventKind.TurretFired,
+		EntityEventKind.GunMineFired,
 		EntityEventKind.KeypadPressed,
 		EntityEventKind.SoundCannonCharging,
 	];

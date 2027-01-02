@@ -32,6 +32,7 @@ internal static class EntityEventArchives
 		(EntityEventKind.SoundCannonCharging, false), // audible warning, never a consumption
 		(EntityEventKind.SoundCannonFired, true), // one-shot spent
 		(EntityEventKind.TurretFired, false), // repeatable beam
+		(EntityEventKind.GunMineFired, false),
 		(EntityEventKind.TurretSelfDestructed, true), // destroyed + consumed
 		(EntityEventKind.CrystalElectricShocked, false), // repeatable shock
 		(EntityEventKind.CrystalFragileBroken, true), // broken + consumed
@@ -70,6 +71,7 @@ internal static class EntityEventArchives
 	[
 		EntityEventKind.GeyserActivated,
 		EntityEventKind.TurretFired,
+		EntityEventKind.GunMineFired,
 		EntityEventKind.KeypadPressed,
 		EntityEventKind.SoundCannonCharging,
 	];

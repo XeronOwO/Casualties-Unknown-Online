@@ -51,4 +51,5 @@ public enum EntityEventKind : byte
 	CrystalKineticLaunched = 39,
 	SoundCannonCharging = 40, // Nearby warning only. Firing and personal injury are separate.
 	KeypadPressed = 41, // Airdrop key tone. Extra is the native beep number, including zero for clear.
+	GunMineFired = 42, // Native shot and reload on the triggering client. Only the live cue travels.
 }

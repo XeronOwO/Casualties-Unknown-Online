@@ -39,6 +39,7 @@ public class TrapStateProfilesTests
 	[Theory]
 	[InlineData(EntityEventKind.GeyserActivated)]
 	[InlineData(EntityEventKind.TurretFired)]
+	[InlineData(EntityEventKind.GunMineFired)]
 	public void TransientRepeatableKinds_RemainUnclassified(EntityEventKind kind) =>
 		Assert.Null(TrapStateProfiles.Map(kind));
 }

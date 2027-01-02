@@ -82,6 +82,7 @@ public class GameFieldContractTests
 		("CrystalMetamorphic", "activated", Kind.Field, typeof(bool), "the touch latch (TrapCrystalPatch.MetamorphicTouchedPatch)"),
 		("CrystalShy", "activated", Kind.Field, typeof(bool), "shared exchange latch"),
 		("CrystalHealing", "activated", Kind.Field, typeof(bool), "shared healing latch"),
+		("GunmineScript", "didReload", Kind.Field, typeof(bool), "the native gun mine reload latch"),
 		("ColdPuffScript", "build", Kind.Field, "BuildingEntity", "cold puff hit before Start"),
 		("PusSackScript", "build", Kind.Field, "BuildingEntity", "offscreen sack rupture"),
 		("PusSackScript", "broke", Kind.Field, typeof(bool), "sack consumption on snapshot restore"),

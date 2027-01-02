@@ -14,7 +14,7 @@ in [Who decides what happens to a player](../internals/judgment-ownership.md).
 | Matrix | File | Shape |
 |---|---|---|
 | Items | `docs/contracts/item-features-matrix.csv` | one row per item (192 rows), 12 feature columns |
-| Entities | `docs/contracts/entity-features-matrix.csv` | one row per entity (67 rows), 9 feature columns |
+| Entities | `docs/contracts/entity-features-matrix.csv` | one row per entity and nine feature columns |
 
 Read them with the tool, never by hand: a misaligned row is detected before any output is trusted.
 
@@ -40,7 +40,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | `excluded` | deliberately not synced; the `path` column carries the reason |
 | `missing` | not synced yet; the `path` column carries a priority — a `missing` row is an open TODO |
 
-The entity matrix carries no `missing` row today: 48 rows are `covered` and 19 are `excluded` by design.
+Each entity row describes the shared result or explains which side owns the local effect.
 An item row instead marks each feature column with `Y` or leaves it blank, and the sync verdict per
 feature is the table below.
 
@@ -162,6 +162,7 @@ host applies, relays, and each receiver replays.
 | StalactiteDropper | covered | `StalactiteDropped` |
 | GeyserScript | covered | `GeyserActivated`; the liquid type rides `GeyserStateSnapshot` |
 | SoundCannon | covered | `SoundCannonCharging` warns nearby players once. `SoundCannonFired` marks the cannon spent. Each player resolves their own hit, including cover and water. |
+| GunmineScript | covered | `GunMineFired` starts the six-second reload and plays the shot at the same mine. The triggering player resolves the contact. |
 | TurretScript | covered | `TurretFired` carries the on-screen or off-screen delay before the shot. `TurretSelfDestructed` handles destruction. |
 | CeilingTurret | covered | `CeilingTurretShot` carries the host's ray. The client tests its own body and receives shared world damage separately. Gunfire fades with distance beyond 32 units, reaching silence at 200. |
 | CrystalElectric | covered | `CrystalElectricShocked` |
@@ -210,7 +211,8 @@ the same crystal type and only the runtime behaviour needs sync.
 | CrystalTeleport | covered | `CrystalTeleportTriggered` plus the 20 Hz player stream for the body teleport |
 | CrystalEMP | covered | `CrystalEMPActivated` |
 | CrystalDripping | covered | the drip writes ride the fluid domain |
-| CrystalBurning, CrystalTemperature, CrystalSeptic, CrystalBlinding, CrystalIrradiated | excluded | local body effect |
+| CrystalBurning | covered | Both contact and unarmed attacks report the resulting crystal health. The touching character owns their burns. |
+| CrystalTemperature, CrystalSeptic, CrystalBlinding, CrystalIrradiated | excluded | local body effect |
 | CrystalGravity | excluded | local physics |
 
 **Fluid world grid**
@@ -242,8 +244,10 @@ the same crystal type and only the runtime behaviour needs sync.
 |---|---|---|
 | Openable (locks and crates) | covered | `BuildingEntityOpened` confirms the opening. `KeypadPressed` plays each airdrop tone at the capsule for other players, including clear. |
 | BuildingEntity (attack damage) | covered | `BuildingEntityDamaged`, with the hit flash replayed on non-attacker views |
-| DrillPod | excluded | world-join granularity: repair and world reset |
-| GunmineScript, SawbladeScript | excluded | hand-placed, outside the generation stream |
+| DrillPod | covered | The host commits a paid repair once at the original mount. Rejoining players see the repaired pod. |
+| SawbladeScript | covered | The hit updates blade health, contact cooldown and blood on the blade. |
+| TechballScript | covered | Any nearby player can wake a capsule. The host shares its motion and bounce cues. |
+| ColdPuffScript, PusSackScript | covered | Damage opens them once. Loading the open state has no new impact on nearby players or the fluid grid. |
 
 The serialized `Openable` components are all in `resources.assets` (17 instances, 11 root prefabs):
 `isKeypad` is true only on the `dropcapsule` prefab and the two nested `dropcapsule` props inside

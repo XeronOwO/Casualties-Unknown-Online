@@ -63,6 +63,7 @@ internal static class EntityEventBehaviorData
 		EntityEventKind.SoundCannonCharging,
 		EntityEventKind.SoundCannonFired,
 		EntityEventKind.TurretFired,
+		EntityEventKind.GunMineFired,
 		EntityEventKind.TurretSelfDestructed,
 		EntityEventKind.CaveTicksSpawned,
 		EntityEventKind.ShuttleDoorOpened,

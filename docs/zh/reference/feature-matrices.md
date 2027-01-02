@@ -11,7 +11,7 @@
 | 矩阵 | 文件 | 形状 |
 |---|---|---|
 | 物品 | `docs/contracts/item-features-matrix.csv` | 一行一个物品（192 行），12 个特性列 |
-| 实体 | `docs/contracts/entity-features-matrix.csv` | 一行一个实体（67 行），9 个特性列 |
+| 实体 | `docs/contracts/entity-features-matrix.csv` | 每个实体占一行，包含九个特性列 |
 
 用工具读，不要手翻：列数错位的行在任何输出被信任之前就会被查出来。
 
@@ -32,7 +32,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | `excluded` | 刻意不同步；`path` 列写出原因 |
 | `missing` | 还没同步；`path` 列写出优先级 —— 一行 `missing` 就是一张待办 |
 
-实体矩阵今天没有 `missing` 行：48 行 `covered`、19 行属于设计内 `excluded`。物品矩阵不写 `sync` 列，而是在每个特性列上打 `Y` 或留空，逐特性的结论见下表。
+实体表逐项说明哪些结果在房间内共享，哪些效果由各端本地处理。物品表用 `Y` 标明适用的特性，具体的同步方式见下表。
 
 ## 物品矩阵的列
 
@@ -138,6 +138,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | StalactiteDropper | 已覆盖 | `StalactiteDropped` |
 | GeyserScript | 已覆盖 | `GeyserActivated`；液体类型走 `GeyserStateSnapshot` |
 | SoundCannon | 已覆盖 | `SoundCannonCharging` 让附近玩家听到一次蓄力声。`SoundCannonFired` 只标记已发射。是否受击由各自的游戏根据遮挡和水环境判定。 |
+| GunmineScript | 已覆盖 | `GunMineFired` 让同一枚枪雷进入六秒装填期，并在原位播放射击效果。踩中枪雷的玩家在本机结算接触伤害。 |
 | TurretScript | 已覆盖 | `TurretFired` 根据触发者能否在画面中看到炮塔同步开火延迟。`TurretSelfDestructed` 同步自毁。 |
 | CeilingTurret | 已覆盖 | `CeilingTurretShot` 发送主机决定的射线。客机判定自己是否受伤，共享世界伤害单独同步。枪声在 32 格外逐渐减弱，到 200 格时消失。 |
 | CrystalElectric | 已覆盖 | `CrystalElectricShocked` |
@@ -185,7 +186,8 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | CrystalTeleport | 已覆盖 | `CrystalTeleportTriggered` 加 20 Hz 玩家流负责身体传送 |
 | CrystalEMP | 已覆盖 | `CrystalEMPActivated` |
 | CrystalDripping | 已覆盖 | 滴落写入走流体领域 |
-| CrystalBurning、CrystalTemperature、CrystalSeptic、CrystalBlinding、CrystalIrradiated | 排除 | 本地身体效果 |
+| CrystalBurning | 已覆盖 | 触碰或徒手攻击后会同步水晶剩余的耐久。烧伤由接触者在本机结算。 |
+| CrystalTemperature、CrystalSeptic、CrystalBlinding、CrystalIrradiated | 排除 | 本地身体效果 |
 | CrystalGravity | 排除 | 本地物理 |
 
 **流体世界网格**
@@ -217,8 +219,10 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 |---|---|---|
 | Openable（锁与箱子） | 已覆盖 | `BuildingEntityOpened` 确认开启。`KeypadPressed` 让队友从空投位置听到每次按键的声音，包括清空键。 |
 | BuildingEntity（受击） | 已覆盖 | `BuildingEntityDamaged`，非攻击方视角重放受击闪红 |
-| DrillPod | 排除 | 世界加入粒度：修理与世界重置 |
-| GunmineScript、SawbladeScript | 排除 | 手工放置，在生成流之外 |
+| DrillPod | 已覆盖 | 主机按钻探船的初始位置确认修复，只扣一次材料。重连后仍能看到修好的船。 |
+| SawbladeScript | 已覆盖 | 同步刀片受损、接触冷却和沾血状态。 |
+| TechballScript | 已覆盖 | 任一玩家靠近均可唤醒球舱。主机同步运动和弹跳音效。 |
+| ColdPuffScript、PusSackScript | 已覆盖 | 受损时触发一次破裂效果。恢复破裂状态时不会再次影响附近玩家或产生液体。 |
 
 序列化下来的 `Openable` 组件都在 `resources.assets` 里（17 个实例、11 个根预制体）：`isKeypad` 只在 `dropcapsule` 预制体以及 `Structures/BrickLoot` 里那两个嵌套的 `dropcapsule` 道具上为 true，`instantOpen` 只在 `foodbox`（根预制体，以及 `BioContainer` 里那份嵌套副本）上为 true。其余 `Openable` 都是撬锁。
 

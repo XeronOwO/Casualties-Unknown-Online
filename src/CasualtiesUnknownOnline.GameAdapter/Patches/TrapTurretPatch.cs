@@ -12,6 +12,20 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// <summary>Report native acquisition time, including the extra delay for a turret outside the triggering view.</summary>
 internal static class TrapTurretPatch
 {
+	[HarmonyPatch(typeof(GunmineScript), "OnWillRenderObject")]
+	internal static class GunMinePatch
+	{
+		private static void Prefix(GunmineScript __instance, out float __state) => __state = __instance.cooldown;
+
+		private static void Postfix(GunmineScript __instance, float __state)
+		{
+			if (__instance.cooldown > __state)
+			{
+				PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.GunMineFired, __instance.transform.position, 0);
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(TurretScript), "Update")]
 	internal static class WarningPatch
 	{

@@ -25,6 +25,7 @@ public class TrapDamageProfilesTests
 	[InlineData(EntityEventKind.SpikeStabbed)]
 	[InlineData(EntityEventKind.BearTrapClamped)]
 	[InlineData(EntityEventKind.TurretFired)]
+	[InlineData(EntityEventKind.GunMineFired)]
 	[InlineData(EntityEventKind.CrystalMetamorphicTriggered)]
 	[InlineData(EntityEventKind.CrystalMimicTriggered)]
 	public void NonDestructiveKinds_RemainUnclassified(EntityEventKind kind) =>

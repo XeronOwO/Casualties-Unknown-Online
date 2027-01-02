@@ -135,6 +135,8 @@ internal sealed class TrapVisualReplay(ItemKernelAuthority kernel, ISessionContr
 				return ReplayState<BananaPlantSlip>(position, kind, TrapStateActions.ApplyBananaSlip);
 			case EntityEventKind.CrystalElectricShocked:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalElectric);
+			case EntityEventKind.GunMineFired:
+				return ReplayState<GunmineScript>(position, kind, TrapStateActions.ApplyGunMine);
 			case EntityEventKind.TurretFired:
 				return ReplayState<TurretScript>(position, kind, turret => TrapStateActions.ApplyTurretFired(turret, extra));
 			case EntityEventKind.CrystalUnstableTicked:

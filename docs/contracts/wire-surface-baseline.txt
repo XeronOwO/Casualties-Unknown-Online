@@ -1365,6 +1365,7 @@ enum|EntityEventKind|CrystalHealingUsed=38
 enum|EntityEventKind|CrystalKineticLaunched=39
 enum|EntityEventKind|SoundCannonCharging=40
 enum|EntityEventKind|KeypadPressed=41
+enum|EntityEventKind|GunMineFired=42
 enum|HandshakeDimension|Unknown=0
 enum|HandshakeDimension|Protocol=1
 enum|HandshakeDimension|GameBuild=2

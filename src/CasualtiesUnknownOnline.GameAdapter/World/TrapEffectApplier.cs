@@ -94,6 +94,9 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			case EntityEventKind.CrystalElectricShocked:
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalElectric);
 				break;
+			case EntityEventKind.GunMineFired:
+				ApplyState<GunmineScript>(position, kind, TrapStateActions.ApplyGunMine);
+				break;
 			case EntityEventKind.TurretFired:
 				ApplyState<TurretScript>(position, kind, turret => TrapStateActions.ApplyTurretFired(turret, extra));
 				break;
@@ -194,7 +197,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			return CrystalStateActions.Find(position, kind.HasValue ? TrapEntityScan.EffectOf(kind.Value) : null) as T;
 		}
 
-		if (typeof(T) == typeof(BearTrap) || typeof(T) == typeof(CaveTickSpawner))
+		if (typeof(T) == typeof(BearTrap) || typeof(T) == typeof(CaveTickSpawner) || typeof(T) == typeof(GunmineScript))
 		{
 			foreach (var hazard in Object.FindObjectsOfType<T>(true))
 			{

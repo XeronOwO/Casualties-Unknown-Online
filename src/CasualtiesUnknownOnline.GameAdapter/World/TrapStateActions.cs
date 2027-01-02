@@ -502,6 +502,29 @@ internal static class TrapStateActions
 		return gain > 0f ? Sound.Play(clip, origin, true, false, null, volume * gain) : null;
 	}
 
+	private static readonly AccessTools.FieldRef<GunmineScript, bool> GunMineReloaded =
+		AccessTools.FieldRefAccess<GunmineScript, bool>("didReload");
+
+	internal static TrapActionOutcome ApplyGunMine(GunmineScript mine)
+	{
+		if (mine.cooldown > 0f)
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		// Only the camera that saw the contact fires the damaging ray. Leave the native
+		// reload clock stopped as long as the sensor is occupied.
+		mine.cooldown = 6f;
+		GunMineReloaded(mine) = false;
+		PlayTurretCue("rifleshot", mine.transform.position);
+		var particles = mine.GetComponentInChildren<ParticleSystem>();
+		if (particles != null)
+		{
+			particles.Play();
+		}
+		return TrapActionOutcome.Applied;
+	}
+
 	internal static TrapActionOutcome ApplyTurretFired(TurretScript turret, byte extra)
 	{
 		// This client may have acquired the target independently before the relay arrived.

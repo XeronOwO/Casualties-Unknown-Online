@@ -43,6 +43,7 @@ internal static class TrapEntityScan
 		new Row { Component = typeof(FanTrap), Kinds = _ => [EntityEventKind.FanBladesChanged] },
 		new Row { Component = typeof(LaserDroneScript), Kinds = _ => [EntityEventKind.LaserDroneMounted] },
 		new Row { Component = typeof(DrillPod), Kinds = _ => [EntityEventKind.DrillPodRepaired] },
+		new Row { Component = typeof(GunmineScript), Kinds = _ => [EntityEventKind.GunMineFired] },
 		new Row { Component = typeof(TurretScript), Kinds = _ => [EntityEventKind.TurretFired, EntityEventKind.TurretSelfDestructed] },
 		new Row { Component = typeof(CrystalBehaviour), Kinds = CrystalKinds },
 		new Row { Component = typeof(CaveTickSpawner), Kinds = _ => [EntityEventKind.CaveTicksSpawned] },

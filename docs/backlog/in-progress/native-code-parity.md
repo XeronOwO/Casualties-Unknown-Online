@@ -47,7 +47,7 @@ alone cannot establish multiplayer behavior. Keep raw listings local.
 - [x] 06 Environment — `FluidManager LiquidAffect LiquidFiller LiquidStack LiquidItemInfo WaterPusher OilPipeScript AutoPump GeyserScript RadiationLine FireInfo RadioactiveObject ColdPuffScript`
 - [x] 07 Buildings — `BuildingEntity UsableObject Damageable Openable MedStationScript BioTerminalScript TerminalScript ScrapEaterScript BatteryRecharger CampfireAnimation Heater LookTarget WatchScript TechballScript`
 - [x] 08 Crystals — `CrystalBehaviour CrystalEffect CrystalBlinding CrystalBurning CrystalDripping CrystalElectric CrystalEMP CrystalFragile CrystalGravity CrystalHealing CrystalIrradiated CrystalKinetic CrystalMetamorphic CrystalMimic CrystalSeptic CrystalShy CrystalTeleport CrystalTemperature CrystalUnstable CrystalDeathAnimation`
-- [ ] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
+- [x] 09 Traps — `BananaPlantSlip BarbedFence BearTrap BounceShroom CactusScript CaveTickSpawner CaveTicks CoilScript DamagingCrate FanTrap GrabberPlant GroundGlass GunmineScript JumpPadScript MineScript PistonScript SawbladeScript SoundCannon SpikeStabberScript StalactiteDropper BushCol LeadbushScript`
 - [ ] 10 Enemies — `BloodSuckerScript CeilingTurret CrystalEnemy DroneScript DroneTrack ElderThornbackBehaviour GuardScript GuardSpawner LaserDroneCryoLine LaserDroneScript Observer PusSackScript SpiderHandler SpiderHandlerTBE TurretScript XalorisScript AttackInfo CorpseScript`
 - [ ] 11 Trading — `TraderScript TraderItem Talker BoughtItem SurvivorNote`
 - [ ] 12 Body — `Body Limb Skills SelfHarmer Vomiter ChilledLimb Eye AnimBody FacialExpression IKHandle IKSegment ScarfPhysics TailScript Climbable ClimbableGrabInfo HookPoint GrapplingHook BleedParticle GroundBlood SleepingBagUse`
@@ -241,3 +241,20 @@ Both peers kept the threshold intact at 150 and 140. Projecting 149 and 139
 twice restored the open sprites and description with no exposure or liquid.
 A live hit still gave −8 and +10 once and only the host wrote liquid 7.
 These checks invoke the native callbacks and projection in a live world.
+
+### 09 Traps
+
+The owner resolves limb contact with plants, rebound surfaces, blades,
+crates, debris and spikes. Trace the one-shot latches for clamps, tick nests,
+mines and shards through layout and restore. Timed effects include coil,
+piston, cannon and turret clocks. Leaf motion and rustle stay local.
+
+The game distributes gun mines on generation. Their sensor fired a ray but
+the other client could immediately fire again. Share the live shot, particles
+and reload at the exact site. Keep damage on the firing side and report
+building losses from both mine and ordinary turret shots. The original
+gun-mine case showed six seconds on the member and zero on the host.
+On 2027-01-03 the staged member alone invoked the native sensor. Both clients
+read six seconds and a cleared reload latch. Release based on 3b7bd86e3
+verified 416 targets on each IP client, GameAdapter SHA-256
+C068E2259C00B8795117B20F0DF210D8A5D05DCADF441C73E62A8EDE424DC63D.
